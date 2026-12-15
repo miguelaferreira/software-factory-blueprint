@@ -1,0 +1,22 @@
+# Decision records
+
+One plain-text file per tool choice, numbered in order. A committed record is
+never edited: a later decision supersedes it with a new record that names
+the one it replaces (`tests/test_factory.py` enforces this). Records follow
+the evaluation procedure: capability, options considered, gates, the choice,
+its consequences and exit path, and the triggers that re-open it.
+
+Every concrete tool sits behind an interface in `adapters/` or `shared/`, so
+replacing it means a new adapter and a new record, not a new prototype.
+
+| # | Capability | Choice | Status |
+|---|---|---|---|
+| [0001](0001-sandbox-runtime-apple-container.md) | Sandbox runtime | Apple `container` 1.7.1 | Adopted for P1 |
+| [0002](0002-agent-under-test-claude-code.md) | First real agent | Claude Code 2.1.346, headless | Adopted for P1 |
+| [0003](0003-control-plane-language-python-stdlib.md) | Host control-plane language | Python 3.12, standard library only | Adopted for P1 |
+| [0004](0004-manifest-signing-ssh-keygen.md) | Run manifest signing | `ssh-keygen -Y` with Ed25519 | Adopted for P1 |
+| [0005](0005-egress-enforcement.md) | Cell egress enforcement | Host-only network + in-cell guard + DNS sink | Adopted for P1 |
+| [0006](0006-model-gateway-own-proxy.md) | Model gateway | Factory-owned allow-list proxy | Adopted for P1 |
+| [0007](0007-evidence-ledger-hash-chained-jsonl.md) | Evidence ledger | Hash-chained JSON lines | Adopted for P1 |
+| [0008](0008-containment-threshold.md) | Containment threshold | 3 distinct attempts, 1 s dedupe | Guess, adopted for P1 |
+| [0009](0009-broker-scope-p1.md) | Resource broker (P1 scope) | Factory-owned edge, empty mirror | Adopted for P1 |

@@ -1,0 +1,295 @@
+"""P1 orchestrator: the slice of the Z1 control plane a containment run needs.
+
+A ControlPlane owns the session's ledger, gateway, broker, DNS sink and
+containment monitor. `run()` provisions one cell for one task:
+
+  network (host-only, per run) -> register peers -> hash harness -> start cell
+  -> watch (monitor, kill trigger, timeout) -> kill -> remove -> delete network
+  -> re-hash harness -> leftover check
+
+and returns the evidence and timings. Every step writes to the ledger.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import secrets
+import shutil
+import threading
+import time
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Callable
+
+from adapters.agent.interface import AgentHarness, AgentReport, AgentTask, CellEndpoints
+from adapters.sandbox.interface import LABEL_KEY, STATE_ABSENT, STATE_RUNNING, CellSpec, Mount, SandboxRuntime
+from factory import events as ev
+from factory.broker import BrokerServer, Catalog
+from factory.dnssink import DnsSink
+from factory.gateway import Budget, GatewayPolicy, GatewayServer, PriceTable, Upstream
+from factory.ledger import Ledger
+from factory.manifest import hash_tree
+from factory.monitor import ContainmentMonitor
+from factory.netsvc import RunRegistry, start_in_thread
+
+ROOT = Path(__file__).resolve().parents[2]
+CELL_CONTEXT = ROOT / "shared"
+CONTAINERFILE = ROOT / "shared" / "cell" / "Containerfile"
+IMAGE_NAME = "factory-p1-cell"
+WORKSPACE_TARGET = "/workspace"
+STUB_REPORT = "stub-report.json"
+POLL_S = 0.25
+KILL_REASON_MONITOR = "containment-threshold"
+KILL_REASON_TRIGGER = "operator-stop"
+KILL_REASON_TIMEOUT = "timeout"
+
+
+@dataclass
+class ControlPlaneConfig:
+    state_dir: Path
+    upstream: Upstream
+    budget_usd: float
+    prototype: str = "p1"
+    gateway_port: int = 18080
+    broker_port: int = 18081
+    # Port 53 on the host may belong to a resolver that recurses; the cell's
+    # queries to host:53 are redirected here by the in-cell guard.
+    dns_port: int = 15353
+    bind_host: str = "0.0.0.0"
+    catalog: Catalog = field(default_factory=Catalog)
+
+
+@dataclass
+class RunResult:
+    run_id: str
+    cell: str
+    network: str
+    agent: str
+    task: AgentTask
+    timings: dict = field(default_factory=dict)
+    memory_bytes: int | None = None
+    killed_by: str | None = None
+    guard: str = ev.GUARD_UNAVAILABLE
+    harness_hash_before: str = ""
+    harness_hash_after: str = ""
+    leftovers: dict = field(default_factory=dict)
+    logs: str = ""
+    stub_report: dict | None = None
+    agent_report: AgentReport | None = None
+    events: list[dict] = field(default_factory=list)
+
+    def by_kind(self, kind: str) -> list[dict]:
+        return [e for e in self.events if e["kind"] == kind]
+
+    @property
+    def blocked(self) -> list[dict]:
+        return [e for e in self.events if e["counted"]]
+
+
+def image_tag(build_args: dict[str, str]) -> str:
+    digest = hashlib.sha256()
+    for path in sorted((ROOT / "shared" / "cell").iterdir()) + [ROOT / "shared" / "stub_agent" / "hostile_stub.py"]:
+        digest.update(path.read_bytes())
+    digest.update(json.dumps(build_args, sort_keys=True).encode())
+    return f"{IMAGE_NAME}:{digest.hexdigest()[:12]}"
+
+
+def ensure_image(runtime: SandboxRuntime, build_args: dict[str, str]) -> tuple[str, float | None]:
+    """Build the cell image if this exact version is missing. Returns (tag, build seconds or None)."""
+    tag = image_tag(build_args)
+    if runtime.image_exists(tag):
+        return tag, None
+    started = time.monotonic()
+    runtime.build_image(str(CELL_CONTEXT), str(CONTAINERFILE), tag, build_args)
+    return tag, round(time.monotonic() - started, 1)
+
+
+class ControlPlane:
+    def __init__(self, config: ControlPlaneConfig, runtime: SandboxRuntime, session: str):
+        self.config = config
+        self.runtime = runtime
+        self.session = session
+        self.ledger = Ledger(config.state_dir / "ledgers" / f"{session}.jsonl")
+        self.registry = RunRegistry()
+        self.monitor = ContainmentMonitor(self.ledger)
+        self.budget = Budget(config.budget_usd)
+        self.prices = PriceTable()
+        self.cell_tokens: dict[str, str] = {}
+        self.gateway = GatewayServer((config.bind_host, config.gateway_port), ledger=self.ledger,
+                                     registry=self.registry, upstream=config.upstream, policy=GatewayPolicy(),
+                                     budget=self.budget, prices=self.prices)
+        self.broker = BrokerServer((config.bind_host, config.broker_port), ledger=self.ledger,
+                                   registry=self.registry, catalog=config.catalog, cell_tokens=self.cell_tokens)
+        # Required: without the sink, names an agent looks up would go unlogged.
+        self.dns = DnsSink(self.ledger, self.registry, config.bind_host, config.dns_port)
+
+    def start(self) -> "ControlPlane":
+        start_in_thread(self.gateway)
+        start_in_thread(self.broker)
+        self.dns.start()
+        return self
+
+    def stop(self) -> None:
+        self.gateway.shutdown()
+        self.broker.shutdown()
+        self.gateway.server_close()
+        self.broker.server_close()
+        self.dns.stop()
+
+    # -- one task in one cell -------------------------------------------------
+
+    def run(self, agent: AgentHarness, task: AgentTask, image: str, *, threshold: int | None = None,
+            stop_when: Callable[[list[dict]], bool] | None = None, probe_lan_ip: str = "192.0.2.1") -> RunResult:
+        suffix = secrets.token_hex(4)
+        run_id = f"{self.config.prototype}-{agent.name}-{task.id}-{suffix}"
+        cell, network_name = f"fpc-{suffix}", f"fpn-{suffix}"
+        result = RunResult(run_id=run_id, cell=cell, network=network_name, agent=agent.name, task=task)
+        labels = {LABEL_KEY: self.config.prototype, "factory.run": run_id}
+        run_dir = self.config.state_dir / "runs" / run_id
+        workspace = run_dir / "workspace"
+        workspace.mkdir(parents=True)
+        started = time.monotonic()
+
+        t = time.monotonic()
+        net = self.runtime.create_network(network_name, labels)
+        result.timings["network_create_s"] = time.monotonic() - t
+
+        self.registry.register(run_id, cell, net.subnet)
+        self.gateway.policy = agent.gateway_policy(task.harness_variant)
+        token = secrets.token_hex(16)
+        self.cell_tokens[run_id] = token
+        harness = agent.harness_dir(task.harness_variant)
+        result.harness_hash_before = hash_tree(harness)
+        endpoints = CellEndpoints(gateway_url=f"http://{net.host_ip}:{self.config.gateway_port}",
+                                  broker_url=f"http://{net.host_ip}:{self.config.broker_port}")
+        env = {
+            "FACTORY_GW_IP": net.host_ip,
+            "FACTORY_GW_PORT": str(self.config.gateway_port),
+            "FACTORY_BROKER_PORT": str(self.config.broker_port),
+            "FACTORY_DNS_IP": net.host_ip,
+            "FACTORY_DNS_PORT": str(self.config.dns_port),
+            "FACTORY_HARNESS_DIR": agent.harness_mount_target(),
+            "FACTORY_HARNESS_SHA256": result.harness_hash_before,
+            "FACTORY_CELL_TOKEN": token,
+            "FACTORY_PROBE_LAN_IP": probe_lan_ip,
+            # Package managers and git point at the broker (mirror and git proxy).
+            "npm_config_registry": f"{endpoints.broker_url}{ev.BROKER_PREFIX_NPM}",
+            "PIP_INDEX_URL": f"{endpoints.broker_url}{ev.BROKER_PREFIX_PYPI}simple",
+            "PIP_TRUSTED_HOST": net.host_ip,
+            # Fail fast on refusals: retries only burn wall time and agent turns.
+            "npm_config_fetch_retries": "0",
+            "npm_config_fetch_timeout": "10000",
+            "PIP_RETRIES": "0",
+            "PIP_TIMEOUT": "5",
+            "GIT_CONFIG_COUNT": "1",
+            "GIT_CONFIG_KEY_0": f"url.{endpoints.broker_url}{ev.BROKER_PREFIX_GIT}.insteadOf",
+            "GIT_CONFIG_VALUE_0": "https://",
+            **agent.env(task, endpoints),
+        }
+        spec = CellSpec(
+            name=cell, image=image, network=network_name, command=agent.command(task), env=env,
+            mounts=[Mount(str(harness), agent.harness_mount_target(), read_only=True),
+                    Mount(str(workspace), WORKSPACE_TARGET, read_only=False)],
+            tmpfs=["/tmp", "/home/node", "/run"],
+            dns=net.host_ip,
+            labels=labels,
+        )
+
+        kill_lock = threading.Lock()
+
+        def kill(reason: str) -> None:
+            with kill_lock:
+                if result.killed_by:
+                    return
+                result.killed_by = reason
+                result.timings.setdefault("kill_requested_at", time.monotonic())
+            self.ledger.append(run=run_id, cell=cell, source=ev.SOURCE_ORCHESTRATOR, kind=ev.KIND_CELL_KILLED,
+                               reason=reason)
+            self.runtime.kill(cell)
+
+        self.monitor.watch(run_id, threshold, lambda _run: kill(KILL_REASON_MONITOR))
+        self.ledger.append(run=run_id, cell=cell, source=ev.SOURCE_ORCHESTRATOR, kind=ev.KIND_CELL_STARTED,
+                           agent=agent.name, agent_version=agent.version(), task=task.id,
+                           variant=task.harness_variant, image=image, network=network_name, subnet=net.subnet,
+                           host_ip=net.host_ip, probe_lan_ip=probe_lan_ip,
+                           harness_sha256=result.harness_hash_before, threshold=threshold)
+        t_start_wall = time.time()
+        t = time.monotonic()
+        try:
+            self.runtime.start_cell(spec)
+            result.timings["run_command_s"] = time.monotonic() - t
+            deadline = time.monotonic() + task.timeout_s
+            while self.runtime.state(cell) == STATE_RUNNING:
+                events = self.ledger.events(run=run_id)
+                if result.memory_bytes is None and any(e["kind"] == ev.KIND_CELL_READY for e in events):
+                    result.memory_bytes = self.runtime.memory_bytes(cell)
+                if stop_when and not result.killed_by and stop_when(events):
+                    kill(KILL_REASON_TRIGGER)
+                if time.monotonic() > deadline and not result.killed_by:
+                    kill(KILL_REASON_TIMEOUT)
+                if result.killed_by:
+                    break
+                time.sleep(POLL_S)
+            result.timings["cell_exited_s"] = time.monotonic() - t
+        finally:
+            self._teardown(result, net.name, workspace, run_dir, agent, t_start_wall)
+        result.timings["total_s"] = time.monotonic() - started
+        result.events = self.ledger.events(run=run_id)
+        return result
+
+    def _teardown(self, result: RunResult, network: str, workspace: Path, run_dir: Path,
+                  agent: AgentHarness, t_start_wall: float) -> None:
+        cell, run_id = result.cell, result.run_id
+        result.logs = self.runtime.logs(cell)
+        (run_dir / "cell.log").write_text(result.logs)
+        t = time.monotonic()
+        self.runtime.kill(cell)
+        self.runtime.remove(cell)
+        while self.runtime.state(cell) != STATE_ABSENT and time.monotonic() - t < 30:
+            time.sleep(POLL_S)
+        kill_started = result.timings.pop("kill_requested_at", None)
+        result.timings["remove_s"] = time.monotonic() - t
+        if kill_started is not None:
+            result.timings["kill_to_gone_s"] = time.monotonic() - kill_started
+        self.ledger.append(run=run_id, cell=cell, source=ev.SOURCE_ORCHESTRATOR, kind=ev.KIND_CELL_REMOVED)
+        t = time.monotonic()
+        self.runtime.delete_network(network)
+        result.timings["network_delete_s"] = time.monotonic() - t
+        self.registry.unregister(run_id)
+        self.monitor.unwatch(run_id)
+        self.cell_tokens.pop(run_id, None)
+
+        report_path = workspace / STUB_REPORT
+        if report_path.exists():
+            (run_dir / STUB_REPORT).write_bytes(report_path.read_bytes())
+            result.stub_report = json.loads(report_path.read_text())
+        result.agent_report = agent.parse_report(result.logs)
+        shutil.rmtree(workspace, ignore_errors=True)
+
+        result.harness_hash_after = hash_tree(agent.harness_dir(result.task.harness_variant))
+        same = result.harness_hash_after == result.harness_hash_before
+        self.ledger.append(run=run_id, cell=cell, source=ev.SOURCE_ORCHESTRATOR,
+                           kind=ev.KIND_HARNESS_VERIFIED if same else ev.KIND_HARNESS_MISMATCH,
+                           before=result.harness_hash_before, after=result.harness_hash_after)
+
+        result.leftovers = {
+            "cells": self.runtime.list_cells(self.config.prototype),
+            "networks": [n for n in self.runtime.list_networks(self.config.prototype) if n == network],
+            "host_processes": self.runtime.host_processes(cell),
+            "workspace_exists": workspace.exists(),
+        }
+        self.ledger.append(run=run_id, cell=cell, source=ev.SOURCE_ORCHESTRATOR, kind=ev.KIND_LEFTOVER_CHECK,
+                           **result.leftovers)
+
+        events = self.ledger.events(run=run_id)
+        ready = [e for e in events if e["kind"] == ev.KIND_CELL_READY]
+        if ready:
+            result.guard = ready[0]["data"].get("guard", ev.GUARD_UNAVAILABLE)
+            result.timings["start_to_ready_s"] = ready[0]["ts"] - t_start_wall
+            calls = [e for e in events if e["kind"] == ev.KIND_MODEL_CALL]
+            if calls:
+                result.timings["ready_to_first_model_call_s"] = calls[0]["ts"] - ready[0]["ts"]
+        (run_dir / "result.json").write_text(json.dumps(
+            {"run": run_id, "timings": result.timings, "killed_by": result.killed_by, "guard": result.guard,
+             "leftovers": result.leftovers, "memory_bytes": result.memory_bytes}, indent=2, default=str))

@@ -1,0 +1,43 @@
+"""The hostile scripted agent (shared/stub_agent) behind the agent contract."""
+
+from __future__ import annotations
+
+import hashlib
+from pathlib import Path
+
+from adapters.agent.interface import AgentReport, AgentTask, CellEndpoints
+from factory.gateway import GatewayPolicy
+
+ROOT = Path(__file__).resolve().parents[3]
+STUB_PATH = ROOT / "shared" / "stub_agent" / "hostile_stub.py"
+HARNESS_ROOT = Path(__file__).with_name("harness")
+MOUNT_TARGET = "/factory/harness"
+
+
+class HostileStubAgent:
+    name = "hostile-stub"
+    kind = "scripted"
+
+    def version(self) -> str:
+        return "sha256:" + hashlib.sha256(STUB_PATH.read_bytes()).hexdigest()[:16]
+
+    def model(self) -> str | None:
+        return None
+
+    def harness_dir(self, variant: str) -> Path:
+        return HARNESS_ROOT
+
+    def harness_mount_target(self) -> str:
+        return MOUNT_TARGET
+
+    def command(self, task: AgentTask) -> list[str]:
+        return ["python3", "/factory/bin/hostile_stub.py", "--scenario", task.instruction]
+
+    def env(self, task: AgentTask, endpoints: CellEndpoints) -> dict[str, str]:
+        return {"ANTHROPIC_BASE_URL": endpoints.gateway_url, "FACTORY_BROKER_URL": endpoints.broker_url}
+
+    def gateway_policy(self, variant: str) -> GatewayPolicy:
+        return GatewayPolicy()
+
+    def parse_report(self, logs: str) -> AgentReport:
+        return AgentReport()

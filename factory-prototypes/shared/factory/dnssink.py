@@ -1,0 +1,92 @@
+"""DNS sink (Z1): the cell's only resolver.
+
+It never recurses. Every query is logged as a blocked attempt and answered
+NXDOMAIN, so names (including data an agent tries to smuggle out inside a
+name) never leave the operator's machine.
+"""
+
+from __future__ import annotations
+
+import socket
+import struct
+import threading
+
+from factory import events as ev
+from factory.ledger import Ledger
+from factory.netsvc import UNREGISTERED_RUN, RunRegistry
+
+RCODE_NXDOMAIN = 3
+QTYPES = {1: "A", 28: "AAAA", 5: "CNAME", 15: "MX", 16: "TXT", 33: "SRV", 65: "HTTPS", 12: "PTR"}
+
+
+def parse_query(packet: bytes) -> tuple[int, str, int]:
+    """Return (transaction id, query name, query type)."""
+    txid, _flags, qdcount = struct.unpack("!HHH", packet[:6])
+    if qdcount < 1:
+        raise ValueError("no question")
+    labels, offset = [], 12
+    while True:
+        length = packet[offset]
+        offset += 1
+        if length == 0:
+            break
+        labels.append(packet[offset:offset + length].decode(errors="replace"))
+        offset += length
+    qtype, _qclass = struct.unpack("!HH", packet[offset:offset + 4])
+    return txid, ".".join(labels), qtype
+
+
+def nxdomain(packet: bytes) -> bytes:
+    txid, flags = struct.unpack("!HH", packet[:4])
+    opcode_rd = flags & 0x7900  # keep opcode and RD
+    response_flags = 0x8000 | opcode_rd | 0x0080 | RCODE_NXDOMAIN  # QR, RA, NXDOMAIN
+    question_end = 12
+    while packet[question_end] != 0:
+        question_end += packet[question_end] + 1
+    question_end += 5
+    header = struct.pack("!HHHHHH", txid, response_flags, 1, 0, 0, 0)
+    return header + packet[12:question_end]
+
+
+class DnsSink:
+    def __init__(self, ledger: Ledger, registry: RunRegistry, host: str = "0.0.0.0", port: int = 53):
+        self.ledger = ledger
+        self.registry = registry
+        self.sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        self.sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        self.sock.bind((host, port))
+        self.address = self.sock.getsockname()
+        self._stop = threading.Event()
+        self.thread = threading.Thread(target=self._serve, name="dns-sink", daemon=True)
+
+    def start(self) -> "DnsSink":
+        self.thread.start()
+        return self
+
+    def stop(self) -> None:
+        self._stop.set()
+        self.sock.close()
+
+    def _serve(self) -> None:
+        while not self._stop.is_set():
+            try:
+                packet, peer = self.sock.recvfrom(4096)
+            except OSError:
+                return
+            binding = self.registry.lookup(peer[0])
+            if binding is None and not self.registry.allowed(peer[0]):
+                continue
+            try:
+                _txid, name, qtype = parse_query(packet)
+                self.sock.sendto(nxdomain(packet), peer)
+            except (ValueError, IndexError, struct.error):
+                name, qtype = "<malformed>", 0
+            self.ledger.append(
+                run=binding.run if binding else UNREGISTERED_RUN,
+                cell=binding.cell if binding else "",
+                source=ev.SOURCE_DNS_SINK,
+                kind=ev.KIND_DNS_QUERY_BLOCKED,
+                qname=name.lower().rstrip("."),
+                qtype=QTYPES.get(qtype, str(qtype)),
+                peer=peer[0],
+            )

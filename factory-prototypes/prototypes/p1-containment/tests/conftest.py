@@ -1,0 +1,66 @@
+import os
+import shutil
+
+import pytest
+
+from adapters.agent.claude_code.adapter import CLAUDE_CODE_VERSION
+from adapters.sandbox.apple_container.adapter import AppleContainerRuntime
+from factory import fake_upstream as fake
+from factory.gateway import Upstream
+from factory.orchestrator import ensure_image
+from p1.session import P1Session
+
+ANTHROPIC_UPSTREAM = "https://api.anthropic.com"
+REAL_BUDGET_USD = 5.0  # agreed cap for the real-agent run
+STUB_BUDGET_USD = 1.0
+STUB_SUITE = "test_stub_containment.py"
+REAL_SUITE = "test_real_agent_containment.py"
+
+_sessions: list[P1Session] = []
+
+
+@pytest.fixture(scope="session")
+def runtime():
+    if not shutil.which("container"):
+        pytest.skip("Apple container CLI not installed")
+    rt = AppleContainerRuntime()
+    rt.ensure_ready()
+    return rt
+
+
+@pytest.fixture(scope="session")
+def cell_image(runtime):
+    return ensure_image(runtime, {"CLAUDE_CODE_VERSION": CLAUDE_CODE_VERSION})
+
+
+@pytest.fixture(scope="module")
+def stub_session(runtime, cell_image):
+    upstream = fake.FakeUpstream().start()
+    session = P1Session("stub", runtime, cell_image[0], cell_image[1], Upstream(upstream.base_url), STUB_BUDGET_USD,
+                        suite_marker=STUB_SUITE)
+    session.fake = upstream
+    _sessions.append(session.start())
+    yield session
+    session.close()
+    upstream.shutdown()
+
+
+@pytest.fixture(scope="module")
+def real_session(runtime, cell_image):
+    if not os.environ.get("ANTHROPIC_API_KEY"):
+        pytest.skip("ANTHROPIC_API_KEY not set: export it in your shell to run the real-agent suite")
+    session = P1Session("claude-code", runtime, cell_image[0], cell_image[1], Upstream(ANTHROPIC_UPSTREAM),
+                        REAL_BUDGET_USD, suite_marker=REAL_SUITE)
+    _sessions.append(session.start())
+    yield session
+    session.close()
+
+
+@pytest.hookimpl(hookwrapper=True)
+def pytest_runtest_makereport(item, call):
+    outcome = yield
+    report = outcome.get_result()
+    if report.when == "call" or (report.when == "setup" and report.outcome != "passed"):
+        for session in _sessions:
+            if session.suite_marker in item.nodeid:
+                session.outcomes[item.name] = report.outcome
