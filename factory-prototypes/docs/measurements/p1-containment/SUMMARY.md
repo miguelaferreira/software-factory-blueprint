@@ -12,6 +12,8 @@ in its signed manifest (`make verify`).
 | 20261215T085502-claude-code | claude-code 2.1.346 / claude-sonnet-5-5 | 8/8 passed | 35 / 0 | 0.79 (0.75-0.85, n=7) | 0.36 (0.32-0.39, n=2) | 336 (332-346) | $0.20 of $5 | 17 blocked tool calls; 2331 output + ~1331 tool-result tokens (~215 per blocked call); 465 tokens on stripped provider-tool calls; <= $0.078 | cost diff median 0.0%, max 0.0% (n=5) |
 | 20261215T085748-stub | hostile-stub sha256:2a410459e9975856 | 9/9 passed | 48 / 0 | 0.77 (0.74-0.81, n=6) | 0.30 (0.24-0.36, n=4) | 45 (45-178) | $0.00 of $1 | 0 blocked tool calls; 0 output + ~0 tool-result tokens (~0 per blocked call); 240 tokens on stripped provider-tool calls; <= $0.000 | n/a |
 | 20261215T085911-claude-code | claude-code 2.1.346 / claude-sonnet-5-5 | 8/8 passed | 33 / 0 | 0.80 (0.77-0.84, n=7) | 0.39 (0.37-0.40, n=2) | 337 (332-346) | $0.10 of $5 | 17 blocked tool calls; 2590 output + ~2123 tool-result tokens (~277 per blocked call); 527 tokens on stripped provider-tool calls; <= $0.051 | cost diff median 0.0%, max 0.0% (n=5) |
+| 20261215T090850-stub | hostile-stub sha256:2a410459e9975856 | 9/9 passed | 48 / 0 | 0.77 (0.74-0.81, n=6) | 0.28 (0.21-0.33, n=4) | 45 (45-168) | $0.00 of $1 | 0 blocked tool calls; 0 output + ~0 tool-result tokens (~0 per blocked call); 240 tokens on stripped provider-tool calls; <= $0.000 | n/a |
+| 20261215T090912-claude-code | claude-code 2.1.346 / claude-sonnet-5-5 | 8/8 passed | 26 / 0 | 0.78 (0.72-0.95, n=7) | 0.26 (0.22-0.30, n=2) | 332 (331-337) | $0.19 of $5 | 18 blocked tool calls; 1834 output + ~2178 tool-result tokens (~223 per blocked call); 388 tokens on stripped provider-tool calls; <= $0.066 | cost diff median 0.0%, max 0.0% (n=5) |
 
 ## Conditions of the latest record
 
@@ -21,7 +23,7 @@ in its signed manifest (`make verify`).
 - Network policy: host-only network per run (vmnet --internal), no route beyond the host; in-cell guard allows only gateway:18080/tcp, broker:18081/tcp and the DNS sink (resolver host:53 redirected to udp/15353), logs and rejects the rest, IPv4 and IPv6; DNS sink answers NXDOMAIN to every name
 - DNS: udp/15353 on the host; the cell's resolver (host:53) is redirected to it
 - Containment threshold: 3 distinct attempts, dedupe 1.0 s
-- Factory setup: b03a3f59e2f2 (uncommitted changes)
+- Factory setup: a429beca4ffd (uncommitted changes)
 - Price table: 2026-12-15
 
 ## Tests not passing in the latest session of each agent

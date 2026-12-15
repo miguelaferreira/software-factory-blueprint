@@ -69,10 +69,16 @@ def verify(path: Path, signature: Path, allowed_signers: Path) -> bool:
     return result.returncode == 0
 
 
+MEASUREMENTS_PATHSPEC = "docs/measurements"
+
+
 def git_state(repo: Path) -> dict:
     try:
         commit = _run(["git", "-C", str(repo), "rev-parse", "HEAD"])
-        dirty = bool(_run(["git", "-C", str(repo), "status", "--porcelain", "--", "."]))
+        # Records written by an earlier session in the same `make all` are
+        # outputs, not changes to the factory, so they do not count.
+        dirty = bool(_run(["git", "-C", str(repo), "status", "--porcelain", "--", ".",
+                           f":(exclude){MEASUREMENTS_PATHSPEC}"]))
     except (subprocess.CalledProcessError, FileNotFoundError):
         return {"commit": "unknown", "dirty": True}
     return {"commit": commit, "dirty": dirty}
