@@ -36,7 +36,7 @@ it was taken in, so each row names them. The numbers are from
 | G15 input: start | Cell start, run command to cell-ready | Unknown | Apple container 0.86 to 0.92 s; Podman 0.26 to 0.27 s | Apple M2 Max, 32 GB, macOS 27.2; Apple container 1.7.1 (VM per cell); Podman 6.2.1 (one shared VM, 4 CPU, 4096 MiB) | Partly: G15 itself (cells per machine) needs P7's concurrency sweep |
 | G15 input: stop | Cell stop, kill to gone | Unknown | Apple container 0.27 to 0.38 s; Podman 0.14 s | As above | Partly, as above |
 | G15 input: memory | Memory per cell | Unknown | Apple container: stub 46, Claude Code 337, OpenCode 562 MiB (VM included). Podman: stub 24, Claude Code 46 MiB, plus 868 MiB for the shared VM | As above | Partly, as above |
-| G26 (proposed) | Tokens wasted per blocked tool call | Not in the register | ~220 tokens per blocked call (Claude Code ~222 on Apple container, ~226 on Podman; OpenCode ~219), an upper bound (`factory/measure.py`) | Agent, model, harness (default: native fetch tools removed) | New entry, measured |
+| G26 | Tokens wasted per blocked tool call | Not in the register before P1 | ~220 tokens per blocked call (Claude Code ~222 on Apple container, ~226 on Podman; OpenCode ~219), an upper bound (`factory/measure.py`) | Agent, model, harness (default: native fetch tools removed) | New entry, measured |
 
 Older records use the prototype's own ids. They map as follows: P1-G1 is G8
 (containment part); P1-G2, P1-G3 and P1-G4 are the G15 inputs start, stop
