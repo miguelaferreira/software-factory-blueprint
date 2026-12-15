@@ -12,6 +12,7 @@ import json
 import subprocess
 import time
 
+from factory import host_firewall
 from adapters.sandbox.interface import (
     LABEL_KEY,
     STATE_ABSENT,
@@ -79,13 +80,26 @@ class AppleContainerRuntime:
     def create_network(self, name: str, labels: dict[str, str], ports: HostPorts, image: str) -> NetworkInfo:
         # The host is the network's gateway, so the cell reaches every host port
         # directly; the in-cell guard narrows that to `ports`.
-        args = ["network", "create", "--internal"]
+        # The network goes inside the factory's cell range (host_network.json),
+        # which the host firewall layer follows (0018).
+        subnet_v4, subnet_v6 = self._free_subnets()
+        args = ["network", "create", "--internal", "--subnet", subnet_v4, "--subnet-v6", subnet_v6]
         for key, value in labels.items():
             args += ["--label", f"{key}={value}"]
         _cli(*args, name)
         status = json.loads(_cli("network", "inspect", name).stdout)[0]["status"]
         return NetworkInfo(name=name, subnet=status["ipv4Subnet"], host_ip=status["ipv4Gateway"],
                            peer_subnet=status["ipv4Subnet"])
+
+    def _free_subnets(self) -> tuple[str, str]:
+        config = host_firewall.load()
+        data = json.loads(_cli("network", "ls", "--format", "json").stdout or "[]")
+        used = {n.get("status", {}).get("ipv4Subnet") for n in data}
+        for index in range(config.pool_size()):
+            v4, v6 = config.run_subnets(index)
+            if v4 not in used:
+                return v4, v6
+        raise AppleContainerError(f"every cell subnet in {config.cell_subnets_v4} is in use")
 
     def delete_network(self, name: str) -> None:
         for _ in range(20):

@@ -7,7 +7,7 @@ RUNTIME ?= apple-container
 AGENT ?= claude-code
 RUN_ENV := FACTORY_RECORD=1 FACTORY_RUNTIME=$(RUNTIME) FACTORY_AGENT=$(AGENT)
 
-.PHONY: help setup test unit p1-stub p1-real p1-calibrate p1-reconcile p1-summary p1 all verify clean-cells
+.PHONY: help setup test unit p1-stub p1-real p1-calibrate p1-host-exposure p1-reconcile p1-summary p1 all verify clean-cells
 
 help:
 	@echo "make setup    - create .venv with the pinned test runner (uv)"
@@ -17,6 +17,7 @@ help:
 	@echo "make all      - all of the above; real-agent tests skip with a message if no key is set"
 	@echo "make verify   - verify the signatures of recorded run manifests"
 	@echo "make p1-calibrate - threshold calibration: honest tasks, monitor observing (ANTHROPIC_API_KEY; capped at \$$3 per agent)"
+	@echo "make p1-host-exposure - which host ports a cell reaches with only the network (FACTORY_EXPECT_HOST_FIREWALL=1 after install)"
 	@echo "make p1-reconcile - G12: gateway metering against the provider's usage report (ANTHROPIC_ADMIN_KEY, FACTORY_API_KEY_NAME)"
 	@echo "make clean-cells - remove any P1 cells or networks left by an interrupted run (both runtimes)"
 
@@ -30,13 +31,19 @@ unit: setup
 	$(PYTEST) -m unit prototypes
 
 p1-stub: setup
-	$(RUN_ENV) $(PYTEST) $(P1) -m "container and not real_agent and not calibration"; status=$$?; $(MAKE) p1-summary; exit $$status
+	$(RUN_ENV) $(PYTEST) $(P1) -m "container and not real_agent and not calibration and not host_exposure"; status=$$?; $(MAKE) p1-summary; exit $$status
 
 p1-real: setup
 	$(RUN_ENV) $(PYTEST) $(P1) -m "real_agent and not calibration"; status=$$?; $(MAKE) p1-summary; exit $$status
 
 p1-calibrate: setup  ## threshold calibration (G8): honest tasks, monitor observing; capped at $$3 per agent
 	$(RUN_ENV) $(PYTEST) $(P1) -m calibration -s; status=$$?; $(MAKE) p1-summary; exit $$status
+
+p1-host-exposure: setup  ## B4: which host ports a cell reaches with only the network (guard and DNS redirect off)
+	@mkdir -p .factory/host-netstat
+	netstat -anv -p tcp > .factory/host-netstat/netstat-tcp.txt
+	netstat -anv -p udp > .factory/host-netstat/netstat-udp.txt
+	FACTORY_HOST_NETSTAT_DIR=$(CURDIR)/.factory/host-netstat FACTORY_RUNTIME=$(RUNTIME) $(PYTEST) $(P1) -m host_exposure -s
 
 p1-reconcile: setup  ## G12 against the provider's usage report; needs ANTHROPIC_ADMIN_KEY in your shell
 	PYTHONPATH=shared $(PY) python -m factory.reconcile

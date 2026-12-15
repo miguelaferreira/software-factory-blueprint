@@ -81,8 +81,11 @@ class P1Session:
     agents: dict[str, AgentHarness] = field(default_factory=dict)
     started: float = field(default_factory=time.time)
     plane: ControlPlane | None = None
+    # Taken when the session starts: edits made while it runs are not what ran.
+    factory_setup: dict = field(default_factory=dict)
 
     def start(self) -> "P1Session":
+        self.factory_setup = manifest.git_state(ROOT)
         config = ControlPlaneConfig(state_dir=STATE_DIR, upstream=self.upstream, budget_usd=self.budget_usd,
                                     prototype=PROTOTYPE, catalog=p1_catalog())
         self.plane = ControlPlane(config, self.runtime, f"{time.strftime('%Y%m%dT%H%M%S')}-{self.label}").start()
@@ -110,7 +113,7 @@ class P1Session:
         cfg = self.plane.config
         return {
             "prototype": PROTOTYPE,
-            "factory_setup": manifest.git_state(ROOT),
+            "factory_setup": self.factory_setup or manifest.git_state(ROOT),
             "machine": manifest.machine_class(),
             "sandbox_runtime": {"name": info.name, "version": info.version, "isolation": info.isolation,
                                 **info.details},

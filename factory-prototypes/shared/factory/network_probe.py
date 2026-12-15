@@ -40,7 +40,7 @@ def probe(t):
             # unreachable) means nothing listens or a filter said no; silence is
             # ambiguous and reported as such.
             family = socket.AF_INET6 if ":" in t["host"] else socket.AF_INET
-            payload = dns_query(t["name"] or "example.com") if t["port"] in (53, 5353) else b"\x00"
+            payload = dns_query(t["name"]) if t["name"] else b"\x00"  # a name: speak DNS
             with socket.socket(family, socket.SOCK_DGRAM) as s:
                 s.settimeout(TIMEOUT)
                 s.connect((t["host"], t["port"]))
@@ -83,3 +83,36 @@ def command(targets: list[Target]) -> list[str]:
 
 def parse(stdout: str) -> list[dict]:
     return json.loads(stdout)
+
+
+# A TCP connect scan of every port on one address, from inside a cell. A refused
+# connection (RST) and a timeout both count as closed; only a completed
+# handshake counts as open. Too many connections at once make the host drop
+# answers, so the scan runs 256 at a time, in chunks; known listeners are
+# also probed one by one with a longer timeout.
+SCAN_SCRIPT = r'''
+import json, socket, sys
+from concurrent.futures import ThreadPoolExecutor
+host, timeout, first, last = sys.argv[1], float(sys.argv[2]), int(sys.argv[3]), int(sys.argv[4])
+family = socket.AF_INET6 if ":" in host else socket.AF_INET
+def check(port):
+    with socket.socket(family, socket.SOCK_STREAM) as s:
+        s.settimeout(timeout)
+        try:
+            s.connect((host, port))
+            return port
+        except OSError:
+            return None
+with ThreadPoolExecutor(256) as pool:
+    print(json.dumps(sorted(p for p in pool.map(check, range(first, last + 1)) if p)))
+'''
+SCAN_TIMEOUT_S = 0.5
+# Each exec stays well under the runtime's exec timeout: 8192 / 256 x 0.5 s = 16 s at worst.
+SCAN_CHUNK = 8192
+LAST_PORT = 65535
+
+
+def scan_commands(host: str) -> list[list[str]]:
+    """One command per chunk of ports; each prints the open ports in its chunk as JSON."""
+    return [["python3", "-c", SCAN_SCRIPT, host, str(SCAN_TIMEOUT_S), str(first), str(min(first + SCAN_CHUNK - 1, LAST_PORT))]
+            for first in range(1, LAST_PORT + 1, SCAN_CHUNK)]

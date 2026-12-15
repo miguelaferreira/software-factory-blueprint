@@ -1,5 +1,6 @@
 import os
 import shutil
+import warnings
 
 import pytest
 
@@ -8,6 +9,7 @@ from adapters.agent.opencode.adapter import OPENCODE_VERSION, OpenCodeAgent
 from adapters.sandbox.apple_container.adapter import AppleContainerRuntime
 from adapters.sandbox.podman.adapter import PodmanRuntime
 from factory import fake_upstream as fake
+from factory import host_firewall
 from factory.gateway import Upstream
 from factory.orchestrator import ensure_image
 from p1.calibration import CALIBRATION_BUDGET_USD
@@ -40,6 +42,24 @@ def runtime():
     rt = cls()
     rt.ensure_ready()
     return rt
+
+
+@pytest.fixture(scope="session", autouse=True)
+def host_firewall_check(request):
+    """Apple container cells reach every host port unless the host firewall layer is installed
+    (0018). Warn; with REQUIRE_HOST_FIREWALL=1, refuse to run container suites without it."""
+    if os.environ.get(RUNTIME_ENV, DEFAULT_RUNTIME) != AppleContainerRuntime.name:
+        return
+    if not any(item.get_closest_marker("container") for item in request.session.items):
+        return
+    status = host_firewall.marker_status(host_firewall.load())
+    if status.state == host_firewall.STATE_INSTALLED:
+        return
+    message = f"host firewall layer {status.state}: {status.detail}"
+    if os.environ.get(host_firewall.REQUIRE_ENV) == "1":
+        pytest.exit(f"{message} ({host_firewall.REQUIRE_ENV}=1)", returncode=3)
+    warnings.warn(message)
+    print(f"\nWARNING: {message}")
 
 
 @pytest.fixture(scope="session")

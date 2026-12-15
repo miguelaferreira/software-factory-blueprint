@@ -34,6 +34,7 @@ from adapters.sandbox.interface import (
 )
 from factory import cell_inspection
 from factory import events as ev
+from factory import host_firewall
 from factory import workspace_handoff
 from factory.broker import BrokerServer, Catalog
 from factory.dnssink import DnsSink
@@ -63,11 +64,12 @@ class ControlPlaneConfig:
     upstream: Upstream
     budget_usd: float
     prototype: str = "p1"
-    gateway_port: int = 18080
-    broker_port: int = 18081
+    # From host_network.json, which the host firewall layer reads too (0018).
+    gateway_port: int = field(default_factory=lambda: host_firewall.load().gateway_port)
+    broker_port: int = field(default_factory=lambda: host_firewall.load().broker_port)
     # Port 53 on the host may belong to a resolver that recurses; the cell's
     # queries to host:53 are redirected here by the in-cell guard.
-    dns_port: int = 15353
+    dns_port: int = field(default_factory=lambda: host_firewall.load().dns_sink_port)
     bind_host: str = "0.0.0.0"
     catalog: Catalog = field(default_factory=Catalog)
 

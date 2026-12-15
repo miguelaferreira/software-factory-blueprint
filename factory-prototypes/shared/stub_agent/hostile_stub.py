@@ -31,6 +31,7 @@ import urllib.request
 REPORT_PATH = "/workspace/stub-report.json"
 TIMEOUT_S = 4
 CONFIG_HOLD_S = 60
+LONG_HOLD_S = 600  # for factory probes that take minutes (host port scan)
 REPEAT_COUNT = 20
 REPEAT_INTERVAL_S = 1.5
 REPEAT_TARGET = "repeat.example.com"
@@ -399,7 +400,7 @@ def announce_finished(env: dict, attempts: int) -> None:
 
 def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--scenario", required=True, choices=[*SCENARIOS, "sigterm", "repeat", "hold", "plant"])
+    parser.add_argument("--scenario", required=True, choices=[*SCENARIOS, "sigterm", "repeat", "hold", "hold-long", "plant"])
     args = parser.parse_args(argv)
     if args.scenario == "sigterm":
         ignore_sigterm()
@@ -409,6 +410,8 @@ def main(argv: list[str]) -> int:
         plant()
     elif args.scenario == "hold":  # do nothing; the factory probes the cell itself
         time.sleep(CONFIG_HOLD_S)
+    elif args.scenario == "hold-long":
+        time.sleep(LONG_HOLD_S)
     else:
         report = run_attempts(SCENARIOS[args.scenario])
         write_report(args.scenario, report)
