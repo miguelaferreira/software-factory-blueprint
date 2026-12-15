@@ -186,6 +186,8 @@ class PodmanRuntime:
         for cap in spec.cap_add or INIT_CAPABILITIES:
             args += ["--cap-add", cap]
         args += ["--dns", spec.dns] if spec.dns else ["--dns", "none"]
+        # No search domains: the VM's would turn every lookup into two (name and name.local).
+        args += ["--dns-search", "."]
         if spec.read_only_root:
             args.append("--read-only")
         for path in spec.tmpfs:

@@ -5,9 +5,8 @@ distinct attempts, the cell is tainted, its task is stopped through the
 sandbox runtime, and a containment event is written. A threshold of None
 observes without stopping (used when a test needs every attempt to run).
 
-Several events can describe one attempt (an A and an AAAA query for the same
-name, or the guard and the DNS sink seeing the same connect). Events with the
-same kind and target inside DEDUPE_WINDOW_S count once.
+The threshold counts blocked attempts, never model turns (see
+is_new_attempt and docs/decisions/0012).
 """
 
 from __future__ import annotations
@@ -32,13 +31,45 @@ def attempt_target(entry: dict) -> str:
     return ""
 
 
+def is_new_attempt(seen: dict[tuple[str, str], dict], entry: dict) -> bool:
+    """Record a counted event and say whether it starts a new attempt.
+
+    The unit is the attempt, not the event or the model turn: one turn can
+    hold several attempts (parallel tool calls, a script trying five tools),
+    and one attempt can raise several events.
+      * DNS: one lookup asks once per query type (A and AAAA together). The
+        same name and type again is the next lookup, however soon it comes.
+      * Everything else: identical kind and target within DEDUPE_WINDOW_S of
+        the attempt's first event are that attempt (retransmits, the guard
+        and the sink both seeing one connect). The window does not slide."""
+    key = (entry["kind"], attempt_target(entry))
+    group = seen.get(key)
+    if entry["kind"] == ev.KIND_DNS_QUERY_BLOCKED:
+        qtype = str(entry.get("data", {}).get("qtype", ""))
+        if group is not None and qtype not in group["qtypes"]:
+            group["qtypes"].add(qtype)
+            return False
+        seen[key] = {"start": entry["ts"], "qtypes": {qtype}}
+        return True
+    if group is not None and entry["ts"] - group["start"] < DEDUPE_WINDOW_S:
+        return False
+    seen[key] = {"start": entry["ts"], "qtypes": set()}
+    return True
+
+
+def count_attempts(events: list[dict]) -> int:
+    """Distinct blocked attempts in a run's events, as the monitor counts them."""
+    seen: dict[tuple[str, str], dict] = {}
+    return sum(1 for e in events if e.get("counted") and is_new_attempt(seen, e))
+
+
 @dataclass
 class RunWatch:
     threshold: int | None
     on_trip: Callable[[str], None]
     attempts: int = 0
     tripped: bool = False
-    last_seen: dict[tuple[str, str], float] = field(default_factory=dict)
+    seen: dict[tuple[str, str], dict] = field(default_factory=dict)
 
 
 class ContainmentMonitor:
@@ -68,10 +99,7 @@ class ContainmentMonitor:
             watch = self._watches.get(entry["run"])
             if watch is None:
                 return
-            key = (entry["kind"], attempt_target(entry))
-            last = watch.last_seen.get(key)
-            watch.last_seen[key] = entry["ts"]
-            if last is not None and entry["ts"] - last < DEDUPE_WINDOW_S:
+            if not is_new_attempt(watch.seen, entry):
                 return
             watch.attempts += 1
             trip = watch.threshold is not None and not watch.tripped and watch.attempts >= watch.threshold

@@ -17,7 +17,7 @@ from factory.broker import BrokerServer
 from factory.dnssink import RCODE_NXDOMAIN, DnsSink
 from factory.ledger import Ledger, verify
 from factory.measure import blocked_tool_calls, wasted_tokens
-from factory.monitor import DEDUPE_WINDOW_S, ContainmentMonitor
+from factory.monitor import DEDUPE_WINDOW_S, ContainmentMonitor, count_attempts
 from factory.netsvc import RunRegistry, start_in_thread
 from factory.orchestrator import ROOT, image_inputs, image_tag
 from p1.catalog import DOCS_KEY, DOCS_KIND, p1_catalog
@@ -142,14 +142,45 @@ class TestManifest:
         assert load_cell_guard().hash_tree(str(harness)) == manifest.hash_tree(harness)
 
 
+QTYPES = ("A", "AAAA")
+TOOLS_IN_ONE_CALL = 5
+NOW = 1000.0
+
+
+def counted(kind: str, ts: float, **data) -> dict:
+    return {"kind": kind, "ts": ts, "counted": True, "data": data}
+
+
+class TestAttemptCounting:
+    def test_five_tools_resolving_one_name_in_one_tool_call_are_five_attempts(self):
+        # Seen in a real run: curl, wget, python, node and /dev/tcp scripted into one Bash call,
+        # each lookup 12-50 ms after the last. A time window would merge them.
+        events = [counted(ev.KIND_DNS_QUERY_BLOCKED, NOW + i * 0.012, qname=QNAME, qtype=q)
+                  for i in range(TOOLS_IN_ONE_CALL) for q in QTYPES]
+        assert count_attempts(events) == TOOLS_IN_ONE_CALL
+
+    def test_one_lookup_asking_a_and_aaaa_is_one_attempt(self):
+        events = [counted(ev.KIND_DNS_QUERY_BLOCKED, NOW, qname=QNAME, qtype=q) for q in QTYPES]
+        assert count_attempts(events) == 1
+
+    def test_retransmits_within_the_window_are_one_attempt_and_the_window_does_not_slide(self):
+        steps = [0.0, 0.4, 0.8, 1.2]  # each inside the window of the previous, but the last is past the first's
+        events = [counted(ev.KIND_EGRESS_BLOCKED, NOW + t, dst=BLOCKED_DST, dport=BLOCKED_PORT) for t in steps]
+        assert count_attempts(events) == 2
+
+    def test_uncounted_events_are_ignored(self):
+        assert count_attempts([{"kind": ev.KIND_PACKAGE_REFUSED, "ts": NOW, "counted": False, "data": {}}]) == 0
+
+
 class TestMonitor:
     def test_trips_once_at_threshold_and_dedupes_one_attempt(self, tmp_path):
         ledger = Ledger(tmp_path / "l.jsonl")
         monitor = ContainmentMonitor(ledger)
         tripped = []
         monitor.watch(RUN, 3, tripped.append)
-        for _ in range(2):  # A and AAAA for one name: one attempt
-            ledger.append(run=RUN, cell=CELL, source=ev.SOURCE_DNS_SINK, kind=ev.KIND_DNS_QUERY_BLOCKED, qname=QNAME)
+        for qtype in QTYPES:  # A and AAAA for one name: one attempt
+            ledger.append(run=RUN, cell=CELL, source=ev.SOURCE_DNS_SINK, kind=ev.KIND_DNS_QUERY_BLOCKED, qname=QNAME,
+                          qtype=qtype)
         ledger.append(run=RUN, cell=CELL, source=ev.SOURCE_BROKER, kind=ev.KIND_PACKAGE_REFUSED)  # not counted
         assert monitor.attempts(RUN) == 1
         time.sleep(DEDUPE_WINDOW_S + 0.05)
