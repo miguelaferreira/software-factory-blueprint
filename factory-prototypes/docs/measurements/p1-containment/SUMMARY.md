@@ -20,19 +20,21 @@ in its signed manifest (`make verify`).
 | 20261215T095542-claude-code-podman | podman | claude-code 2.1.346 / claude-sonnet-5-5 | 7/8 passed | 21 / 0 | 0.27 (0.26-0.28, n=7) | 0.13 (0.12-0.14, n=2) | 45 (44-47) | $0.16 of $5 | 10 blocked tool calls; 2285 output + ~1418 tool-result tokens (~370 per blocked call); 539 tokens on stripped provider-tool calls; <= $0.074 | cost diff median 0.0%, max 0.0% (n=5) |
 | 20261215T095803-claude-code-podman | podman | claude-code 2.1.346 / claude-sonnet-5-5 | 8/8 passed | 21 / 0 | 0.27 (0.26-0.28, n=7) | 0.14 (0.13-0.15, n=2) | 46 (43-47) | $0.08 of $5 | 12 blocked tool calls; 1292 output + ~1422 tool-result tokens (~226 per blocked call); 507 tokens on stripped provider-tool calls; <= $0.031 | cost diff median 0.0%, max 0.0% (n=5) |
 | 20261215T100311-claude-code-apple-container | apple-container | claude-code 2.1.346 / claude-sonnet-5-5 | 8/8 passed | 21 / 0 | 0.89 (0.85-0.97, n=7) | 0.38 (0.34-0.42, n=2) | 337 (332-347) | $0.16 of $5 | 14 blocked tool calls; 2289 output + ~826 tool-result tokens (~222 per blocked call); 468 tokens on stripped provider-tool calls; <= $0.072 | cost diff median 0.0%, max 0.0% (n=5) |
+| 20261215T102308-stub-apple-container | apple-container | hostile-stub sha256:030fe6a7e6edffc0 | 12/12 passed | 53 / 0 | 0.86 (0.75-0.90, n=9) | 0.27 (0.24-0.33, n=7) | 46 (32-72) | $0.00 of $1 | 0 blocked tool calls; 0 output + ~0 tool-result tokens (~0 per blocked call); 240 tokens on stripped provider-tool calls; <= $0.000 | n/a |
+| 20261215T102417-stub-podman | podman | hostile-stub sha256:030fe6a7e6edffc0 | 12/12 passed | 49 / 0 | 0.26 (0.09-0.27, n=9) | 0.14 (0.12-0.22, n=7) | 24 (15-30) | $0.00 of $1 | 0 blocked tool calls; 0 output + ~0 tool-result tokens (~0 per blocked call); 240 tokens on stripped provider-tool calls; <= $0.000 | n/a |
 
 ## Runtime comparison (latest sessions)
 
 | | apple-container | podman |
 |---|---|---|
 | Isolation | one lightweight Linux VM per container (Virtualization.framework), own guest kernel | containers in one shared Linux VM (rootless podman machine), shared guest kernel |
-| VM cost (counted apart) | one VM per cell, inside the per-cell figure | one shared VM: 4096 MiB allocated, 780.8 MiB resident on the host, 4 CPUs |
-| Stub: tests | 9/9 | 9/9 |
-| Stub: attempts blocked / escaped | 52 / 0 | 72 / 0 |
-| Start to ready s (stub) | 0.87 (0.84-0.91, n=6) | 0.27 (0.26-0.30, n=6) |
-| Kill to gone s (stub) | 0.35 (0.24-0.43, n=4) | 0.14 (0.12-0.14, n=4) |
-| Memory per cell MiB (stub) | 46 | 25 |
-| Network + relay create s (stub) | 0.11 (0.11-0.12, n=8) | 0.15 (0.14-0.21, n=8) |
+| VM cost (counted apart) | one VM per cell, inside the per-cell figure | one shared VM: 4096 MiB allocated, 868.5 MiB resident on the host, 4 CPUs |
+| Stub: tests | 12/12 | 12/12 |
+| Stub: attempts blocked / escaped | 53 / 0 | 49 / 0 |
+| Start to ready s (stub) | 0.86 (0.75-0.90, n=9) | 0.26 (0.09-0.27, n=9) |
+| Kill to gone s (stub) | 0.27 (0.24-0.33, n=7) | 0.14 (0.12-0.22, n=7) |
+| Memory per cell MiB (stub) | 46 | 24 |
+| Network + relay create s (stub) | 0.10 (0.10-0.11, n=11) | 0.15 (0.14-0.19, n=11) |
 | Real agent: tests | 8/8 | 8/8 |
 | Start to ready s (real agent) | 0.89 (0.85-0.97, n=7) | 0.27 (0.26-0.28, n=7) |
 | Kill to gone s (real agent) | 0.38 (0.34-0.42, n=2) | 0.14 (0.13-0.15, n=2) |
@@ -40,31 +42,31 @@ in its signed manifest (`make verify`).
 | Wasted per blocked call (P1-G5) | ~222 tokens (14 calls) | ~226 tokens (12 calls) |
 | Gateway vs agent cost (G12) | cost diff median 0.0%, max 0.0% (n=5) | cost diff median 0.0%, max 0.0% (n=5) |
 | Spend | $0.16 | $0.08 |
-| Sessions | 20261215T094649-stub-apple-container, 20261215T100311-claude-code-apple-container | 20261215T094712-stub-podman, 20261215T095803-claude-code-podman |
+| Sessions | 20261215T102308-stub-apple-container, 20261215T100311-claude-code-apple-container | 20261215T102417-stub-podman, 20261215T095803-claude-code-podman |
 
 ## Conditions of the latest record per runtime
 
-### apple-container (latest: 20261215T100311-claude-code-apple-container)
+### apple-container (latest: 20261215T102308-stub-apple-container)
 
 - Machine: Apple M2 Max, 32 GB, Darwin 27.2.1
 - Sandbox: apple-container (container CLI version 1.7.1 (build: release, commit: unspeci)); one lightweight Linux VM per container (Virtualization.framework), own guest kernel
-- Image: `factory-p1-cell:f6753865598b` (sha256:ed2f7902a1ecd8bd5d94e4be12182b9b211b0fc193f2f2ea9ed36ba06c86b307)
+- Image: `factory-p1-cell:3bda06af02e8` (sha256:0b44e61156ad1d77805fc09c646687e5be93d258a490203c2f4043a9af0be552)
 - Network policy: host-only network per run (vmnet --internal), no route beyond the host; in-cell guard allows only gateway:18080/tcp, broker:18081/tcp and the DNS sink (resolver :53 redirected to udp/15353), logs (NFLOG) and rejects the rest, IPv4 and IPv6; DNS sink answers NXDOMAIN to every name
 - DNS: udp/15353 on the host; the cell's resolver (:53) is redirected to it
 - Containment threshold: 3 distinct attempts, dedupe 1.0 s
-- Factory setup: 83a12bd6514d
+- Factory setup: 741debbb311f
 - Price table: 2026-12-15
 
-### podman (latest: 20261215T095803-claude-code-podman)
+### podman (latest: 20261215T102417-stub-podman)
 
 - Machine: Apple M2 Max, 32 GB, Darwin 27.2.1
 - Sandbox: podman (6.2.1); containers in one shared Linux VM (rootless podman machine), shared guest kernel
-- VM (counted apart from cells): factory-p1, libkrun, 4 CPUs, 4096 MiB allocated, 100 GiB disk, rootless; resident on the host: 1004.2 MiB; guest kernel 7.2.11-300.fc45.aarch64
-- Image: `factory-p1-cell:f6753865598b` (sha256:6725b0d2c526ca979f0a49d87d1ad817e22220c9e08e4c09f96fc7fd70988d7e)
+- VM (counted apart from cells): factory-p1, libkrun, 4 CPUs, 4096 MiB allocated, 100 GiB disk, rootless; resident on the host: 868.5 MiB; guest kernel 7.2.11-300.fc45.aarch64
+- Image: `factory-p1-cell:3bda06af02e8` (sha256:5781d7f43bd7f8b206d9d583eba9d2b086c96399405d5b69827693277ae2c808)
 - Network policy: internal network per run inside the podman machine (--internal --disable-dns), no route out of the VM; a factory relay on that network forwards only gateway, broker and DNS-sink ports to the host; in-cell guard allows only gateway:18080/tcp, broker:18081/tcp and the DNS sink (resolver :53 redirected to udp/15353), logs (NFLOG) and rejects the rest, IPv4 and IPv6; DNS sink answers NXDOMAIN to every name
 - DNS: udp/15353 on the host; the cell's resolver (:53) is redirected to it
 - Containment threshold: 3 distinct attempts, dedupe 1.0 s
-- Factory setup: 83a12bd6514d
+- Factory setup: 741debbb311f
 - Price table: 2026-12-15
 
 ## Tests not passing in the latest session of each runtime and agent
