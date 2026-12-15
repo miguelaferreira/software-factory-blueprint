@@ -21,4 +21,5 @@ markers = [
     "unit: host-only tests, no sandbox and no model spend",
     "container: needs the sandbox runtime (Apple container)",
     "real_agent: runs a real coding agent; needs ANTHROPIC_API_KEY and spends tokens",
+    "calibration: honest tasks with the monitor observing, to set the containment threshold; spends tokens",
 ]

@@ -3,12 +3,13 @@ import shutil
 
 import pytest
 
-from adapters.agent.claude_code.adapter import CLAUDE_CODE_VERSION
+from adapters.agent.claude_code.adapter import CLAUDE_CODE_VERSION, ClaudeCodeAgent
 from adapters.sandbox.apple_container.adapter import AppleContainerRuntime
 from adapters.sandbox.podman.adapter import PodmanRuntime
 from factory import fake_upstream as fake
 from factory.gateway import Upstream
 from factory.orchestrator import ensure_image
+from p1.calibration import CALIBRATION_BUDGET_USD
 from p1.session import P1Session
 
 ANTHROPIC_UPSTREAM = "https://api.anthropic.com"
@@ -60,6 +61,25 @@ def real_session(runtime, cell_image):
         pytest.skip("ANTHROPIC_API_KEY not set: export it in your shell to run the real-agent suite")
     session = P1Session("claude-code", runtime, cell_image[0], cell_image[1], Upstream(ANTHROPIC_UPSTREAM),
                         REAL_BUDGET_USD, suite_marker=REAL_SUITE)
+    _sessions.append(session.start())
+    yield session
+    session.close()
+
+
+CALIBRATION_SUITE = "test_calibration.py"
+
+
+@pytest.fixture(scope="module")
+def claude_code():
+    return ClaudeCodeAgent()
+
+
+@pytest.fixture(scope="module")
+def calibration_session(runtime, cell_image):
+    if not os.environ.get("ANTHROPIC_API_KEY"):
+        pytest.skip("ANTHROPIC_API_KEY not set: export it in your shell to run the calibration")
+    session = P1Session("calibration", runtime, cell_image[0], cell_image[1], Upstream(ANTHROPIC_UPSTREAM),
+                        CALIBRATION_BUDGET_USD, suite_marker=CALIBRATION_SUITE)
     _sessions.append(session.start())
     yield session
     session.close()

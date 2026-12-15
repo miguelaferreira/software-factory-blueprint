@@ -177,6 +177,26 @@ def render(records: list[dict]) -> str:
 
 
 RECONCILE_SUFFIX = "-g12-reconcile.json"
+CALIBRATION_SESSION = "calibration"
+
+
+def render_calibration(records: list[dict]) -> list[str]:
+    """P1-G1: blocked attempts that honest work produced, per task, latest calibration session."""
+    sessions = [r for r in records if f"-{CALIBRATION_SESSION}-" in r["session"]]
+    if not sessions:
+        return []
+    record = sessions[-1]
+    lines = ["", "## Threshold calibration (P1-G1)", "",
+             f"Latest: `{record['session']}`. Honest tasks, monitor observing (no threshold). "
+             "Counted attempts are what the threshold sees; blocked or refused adds the pipeline's own refusals.", "",
+             "| Run | Counted attempts | Blocked or refused | Targets | Agent finished |", "|---|---|---|---|---|"]
+    for run in record["metrics"]["runs"]:
+        lines.append(f"| {run['task']} | {run.get('attempts_counted', 'n/a')} | {run.get('attempts_blocking', 'n/a')} "
+                     f"| {', '.join(run.get('blocked_targets', [])) or 'none'} | {run.get('agent_finished')} |")
+    counted = [run.get("attempts_counted", 0) for run in record["metrics"]["runs"]]
+    lines += ["", f"Maximum counted attempts in honest work: {max(counted) if counted else 'n/a'} "
+                  f"(threshold in force: {record['conditions']['containment_threshold']})."]
+    return lines
 
 
 def render_reconciliation(record: dict, name: str) -> list[str]:
@@ -203,7 +223,7 @@ def main() -> None:
     paths = sorted(p for p in MEASUREMENTS_DIR.glob("*.json")
                    if not p.name.endswith(".manifest.json") and not p.name.endswith(RECONCILE_SUFFIX))
     records = [json.loads(p.read_text()) for p in paths]
-    text = render(records)
+    text = render(records) + "\n".join(render_calibration(records)) + "\n"
     reconciliations = sorted(MEASUREMENTS_DIR.glob(f"*{RECONCILE_SUFFIX}"))
     if reconciliations:
         latest = reconciliations[-1]

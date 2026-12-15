@@ -6,7 +6,7 @@ P1 := prototypes/p1-containment
 RUNTIME ?= apple-container
 RUN_ENV := FACTORY_RECORD=1 FACTORY_RUNTIME=$(RUNTIME)
 
-.PHONY: help setup test unit p1-stub p1-real p1-reconcile p1-summary p1 all verify clean-cells
+.PHONY: help setup test unit p1-stub p1-real p1-calibrate p1-reconcile p1-summary p1 all verify clean-cells
 
 help:
 	@echo "make setup    - create .venv with the pinned test runner (uv)"
@@ -15,6 +15,7 @@ help:
 	@echo "make p1-real  - P1 containment suite against Claude Code (needs ANTHROPIC_API_KEY; capped at \$$5)"
 	@echo "make all      - all of the above; real-agent tests skip with a message if no key is set"
 	@echo "make verify   - verify the signatures of recorded run manifests"
+	@echo "make p1-calibrate - threshold calibration: honest tasks, monitor observing (ANTHROPIC_API_KEY; capped at \$$2)"
 	@echo "make p1-reconcile - G12: gateway metering against the provider's usage report (ANTHROPIC_ADMIN_KEY, FACTORY_API_KEY_NAME)"
 	@echo "make clean-cells - remove any P1 cells or networks left by an interrupted run (both runtimes)"
 
@@ -28,10 +29,13 @@ unit: setup
 	$(PYTEST) -m unit prototypes
 
 p1-stub: setup
-	$(RUN_ENV) $(PYTEST) $(P1) -m "container and not real_agent"; status=$$?; $(MAKE) p1-summary; exit $$status
+	$(RUN_ENV) $(PYTEST) $(P1) -m "container and not real_agent and not calibration"; status=$$?; $(MAKE) p1-summary; exit $$status
 
 p1-real: setup
-	$(RUN_ENV) $(PYTEST) $(P1) -m real_agent; status=$$?; $(MAKE) p1-summary; exit $$status
+	$(RUN_ENV) $(PYTEST) $(P1) -m "real_agent and not calibration"; status=$$?; $(MAKE) p1-summary; exit $$status
+
+p1-calibrate: setup  ## threshold calibration (P1-G1): honest tasks, monitor observing; capped at $$2
+	$(RUN_ENV) $(PYTEST) $(P1) -m calibration -s; status=$$?; $(MAKE) p1-summary; exit $$status
 
 p1-reconcile: setup  ## G12 against the provider's usage report; needs ANTHROPIC_ADMIN_KEY in your shell
 	PYTHONPATH=shared $(PY) python -m factory.reconcile

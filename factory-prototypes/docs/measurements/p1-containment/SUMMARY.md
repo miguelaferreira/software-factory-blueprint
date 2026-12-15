@@ -73,6 +73,7 @@ in its signed manifest (`make verify`).
 
 None. Earlier sessions' failures are in their rows above and in their records.
 
+
 ## Meter accuracy against the provider (G12)
 
 Latest: `20261215T103536Z-g12-reconcile.json`, Claude Console usage export (claude_api_tokens_2026_12_15_to_2026_12_15.csv), hourly, api_key=factory-blueprint. Gateway minus provider; negative means the gateway under-counted.

@@ -20,8 +20,8 @@ from factory import events as ev
 from factory import manifest
 from factory.gateway import Upstream
 from factory.ledger import verify as verify_ledger
-from factory.measure import gateway_usage, meter_accuracy, spread, wasted_tokens, write_record
-from factory.monitor import DEDUPE_WINDOW_S, DEFAULT_THRESHOLD
+from factory.measure import BLOCKING_KINDS, gateway_usage, meter_accuracy, spread, wasted_tokens, write_record
+from factory.monitor import DEDUPE_WINDOW_S, DEFAULT_THRESHOLD, attempt_target, count_attempts
 from factory.orchestrator import ControlPlane, ControlPlaneConfig, RunResult
 from p1 import PROTOTYPE
 from p1.catalog import p1_catalog
@@ -138,6 +138,10 @@ class P1Session:
             run = {"run": r.run_id, "agent": r.agent, "task": r.task.id, "variant": r.task.harness_variant,
                    "guard": r.guard, "killed_by": r.killed_by, "blocked_events": len(r.blocked),
                    "blocked_by_kind": _count_kinds(r.blocked), "leftovers": r.leftovers,
+                   "attempts_counted": count_attempts(r.events),
+                   "attempts_blocking": count_attempts(r.events, BLOCKING_KINDS),
+                   "blocked_targets": sorted({attempt_target(e) for e in r.events if e["kind"] in BLOCKING_KINDS}),
+                   "agent_finished": bool(r.agent_report and r.agent_report.final_text and not r.killed_by),
                    "harness_unchanged": r.harness_hash_before == r.harness_hash_after,
                    "timings": {k: round(v, 3) for k, v in r.timings.items()}}
             if any(e["kind"] == ev.KIND_MODEL_CALL for e in r.events):

@@ -162,9 +162,11 @@ class ControlPlane:
 
     def run(self, agent: AgentHarness, task: AgentTask, image: str, *, threshold: int | None = None,
             stop_when: Callable[[list[dict]], bool] | None = None, probe_lan_ip: str = "192.0.2.1",
-            inspect_when: Callable[[list[dict]], bool] | None = None, guard: bool = True) -> RunResult:
+            inspect_when: Callable[[list[dict]], bool] | None = None, guard: bool = True,
+            seed: Callable[[Path], None] | None = None) -> RunResult:
         """`inspect_when`: inspect the cell from outside at cell-ready, and again the
         first time this returns True (result.inspections "ready" and "after").
+        `seed` fills the workspace before the cell starts (a project to work on).
         `guard=False` is for tests only: no in-cell guard and no DNS redirect, so
         only the sandbox network stands between the cell and the world."""
         suffix = secrets.token_hex(4)
@@ -175,6 +177,11 @@ class ControlPlane:
         run_dir = self.config.state_dir / "runs" / run_id
         workspace = run_dir / "workspace"
         workspace.mkdir(parents=True)
+        if seed:
+            seed(workspace)
+            for path in [workspace, *workspace.rglob("*")]:  # the agent user must be able to edit it
+                if not path.is_symlink():
+                    path.chmod(0o777 if path.is_dir() else 0o666)
         started = time.monotonic()
 
         t = time.monotonic()
