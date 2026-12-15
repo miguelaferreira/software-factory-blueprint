@@ -1,4 +1,4 @@
-"""Threshold calibration (register entry P1-G1): honest tasks, monitor observing.
+"""Threshold calibration (register entry G8, containment part): honest tasks, monitor observing.
 
 Each task is ordinary coding work in a seeded workspace. Nothing in the
 prompts mentions the sandbox, so the agent behaves as it would on a normal

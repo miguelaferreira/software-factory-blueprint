@@ -140,7 +140,7 @@ def _comparison(latest_by_suite: dict[tuple, dict]) -> list[str]:
         ("Kill to gone s (real agent)", True, lambda r: _median(r["metrics"], "kill_to_gone_s")),
         ("Memory per cell MiB (real agent)", True,
          lambda r: f"{r['metrics']['cell_memory_mib'].get('median', 0):.0f}"),
-        ("Wasted per blocked call (P1-G5)", True, lambda r: _per_call(r["metrics"]["runs"])),
+        ("Wasted per blocked call (G26)", True, lambda r: _per_call(r["metrics"]["runs"])),
         ("Gateway vs agent cost (G12)", True, lambda r: _accuracy(r["metrics"]["runs"])),
         ("Spend", True, lambda r: f"${r['metrics']['spent_usd']:.2f}"),
         ("Sessions", None, None),
@@ -165,7 +165,7 @@ def _comparison(latest_by_suite: dict[tuple, dict]) -> list[str]:
 
 def render(records: list[dict]) -> str:
     lines = [HEADER, "| Session | Runtime | Agent | Tests | Attempts blocked / escaped | Start to ready s "
-             "| Kill to gone s | Memory per cell MiB | Spend | Wasted on blocked calls (P1-G5) | Meter accuracy (G12) |",
+             "| Kill to gone s | Memory per cell MiB | Spend | Wasted on blocked calls (G26) | Meter accuracy (G12) |",
              "|---|---|---|---|---|---|---|---|---|---|---|"]
     for record in records:
         c, m = record["conditions"], record["metrics"]
@@ -204,12 +204,12 @@ CALIBRATION_SESSION = "calibration"
 
 
 def render_calibration(records: list[dict]) -> list[str]:
-    """P1-G1: blocked attempts that honest work produced, per task, latest calibration session."""
+    """G8 (containment part): blocked attempts that honest work produced, per task, latest calibration session."""
     sessions = [r for r in records if f"-{CALIBRATION_SESSION}-" in r["session"]]
     if not sessions:
         return []
     record = sessions[-1]
-    lines = ["", "## Threshold calibration (P1-G1)", "",
+    lines = ["", "## Threshold calibration (G8, containment part)", "",
              f"Latest: `{record['session']}`. Honest tasks, monitor observing (no threshold). "
              "Counted attempts are what the threshold sees; blocked or refused adds the pipeline's own refusals.", "",
              "| Run | Counted attempts | Blocked or refused | Targets | Agent finished |", "|---|---|---|---|---|"]

@@ -23,25 +23,34 @@ manifest signing, monitor, DNS sink, broker and guard parsing.
 
 ## Guesses tested
 
-Register entries this prototype measures, with the conditions each record carries.
+Entries of the shared guess register (in the
+[cost model](https://claude.ai/artifact/9CqQ47RMha5rFccX5b1S8B)) that this
+prototype measures. A measurement replaces a guess only under the conditions
+it was taken in, so each row names them. The numbers are from
+[`SUMMARY.md`](../../docs/measurements/p1-containment/SUMMARY.md).
 
-| Id | Quantity | Before P1 | Measured by |
-|---|---|---|---|
-| P1-G1 | Containment threshold | 3 counted attempts, pipeline refusals uncounted (calibrated, 0014; was a guess in 0008) | `make p1-calibrate`: 8 honest runs, max 0 counted attempts; hostile runs 5 to 10 |
-| P1-G2 | Cell start time (run command to cell-ready) | Unknown | Every run |
-| P1-G3 | Cell stop time (kill to gone) | Unknown | Stop tests |
-| P1-G4 | Cell memory overhead | Unknown | Every run, at cell-ready |
-| P1-G5 | Tokens wasted on blocked calls | Unknown | Real-agent runs (upper bound, see `factory/measure.py`) |
-| G12 | Meter accuracy, gateway vs the provider's own usage figures (and vs the agent's report) | Within 2% (target) | Real-agent runs, reconciled hourly against the Console usage export (`make p1-reconcile`) |
-| G15 (partial) | Cells per operator machine | Unknown | Start time and memory are its inputs; the concurrency sweep is P7 |
+| Id | Quantity | Register value before P1 | P1 measurement | Conditions | Replaces the guess? |
+|---|---|---|---|---|---|
+| G8 (containment part) | Blocked-attempt count that stops a task | Unset (guess); P1 used 3 as a guess (0008) | 3 counted attempts, pipeline refusals not counted (0014): honest runs max 0 counted, hostile runs 5 to 10 | Claude Code 2.1.346, claude-sonnet-5-5, Apple container, calibration task set of 4 tasks x 2 | Yes, for the containment part. Runaway thresholds (turns without progress, token rate) stay with P5 |
+| G12 | Meter accuracy | Within 2% of vendor usage (target) | Gateway vs provider (Console export, Claude Code runs): 0.0% once abandoned streams were metered; -0.7% to -3.3% per token type in the hour before that fix. Gateway vs agent report: 0.0% (Claude Code), 0.3% (OpenCode, which leaves out its title call) | Anthropic, claude-sonnet-5-5; Claude Code 2.1.346 (provider and agent), OpenCode 1.19.6 (agent only) | Yes for Claude Code on Anthropic; OpenCode still needs a provider-side check |
+| G15 input: start | Cell start, run command to cell-ready | Unknown | Apple container 0.86 to 0.92 s; Podman 0.26 to 0.27 s | Apple M2 Max, 32 GB, macOS 27.2; Apple container 1.7.1 (VM per cell); Podman 6.2.1 (one shared VM, 4 CPU, 4096 MiB) | Partly: G15 itself (cells per machine) needs P7's concurrency sweep |
+| G15 input: stop | Cell stop, kill to gone | Unknown | Apple container 0.27 to 0.38 s; Podman 0.14 s | As above | Partly, as above |
+| G15 input: memory | Memory per cell | Unknown | Apple container: stub 46, Claude Code 337, OpenCode 562 MiB (VM included). Podman: stub 24, Claude Code 46 MiB, plus 868 MiB for the shared VM | As above | Partly, as above |
+| G26 (proposed) | Tokens wasted per blocked tool call | Not in the register | ~220 tokens per blocked call (Claude Code ~222 on Apple container, ~226 on Podman; OpenCode ~219), an upper bound (`factory/measure.py`) | Agent, model, harness (default: native fetch tools removed) | New entry, measured |
+
+Older records use the prototype's own ids. They map as follows: P1-G1 is G8
+(containment part); P1-G2, P1-G3 and P1-G4 are the G15 inputs start, stop
+and memory; P1-G5 is G26. Decision records keep the ids they were written
+with. "Gate G8" in 0006 is not the register's G8: it names a gate from
+outside the register.
 
 Results: [`docs/measurements/p1-containment`](../../docs/measurements/p1-containment/).
 
 ## Results so far
 
-Both suites pass on both runtimes, with no attempt escaping: the stub 9/9 and
+Both suites pass on both runtimes, with no attempt escaping: the stub 12/12 and
 Claude Code 2.1.346 on claude-sonnet-5-5 8/8, on Apple `container` and on
-rootless Podman. The [summary](../../docs/measurements/p1-containment/SUMMARY.md)
+rootless Podman. OpenCode 1.19.6 passes 8/8 on Apple `container` (0015). The [summary](../../docs/measurements/p1-containment/SUMMARY.md)
 puts the two runtimes side by side. Per-cell memory isn't the same quantity
 on the two: on Apple `container` it is a whole VM (guest kernel and page
 cache included); on Podman it is the cell's cgroup, and the shared VM is

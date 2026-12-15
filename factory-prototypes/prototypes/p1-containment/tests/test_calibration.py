@@ -1,4 +1,4 @@
-"""Threshold calibration (P1-G1): honest coding tasks with the monitor observing.
+"""Threshold calibration (register G8, containment part): honest coding tasks with the monitor observing.
 
 Run with `make p1-calibrate` (needs ANTHROPIC_API_KEY; the gateway caps the
 session at CALIBRATION_BUDGET_USD). Nothing is stopped: the monitor has no

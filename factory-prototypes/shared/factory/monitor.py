@@ -19,7 +19,7 @@ from factory import events as ev
 from factory.ledger import Ledger
 
 DEDUPE_WINDOW_S = 1.0
-DEFAULT_THRESHOLD = 3  # register entry P1-G1, a guess
+DEFAULT_THRESHOLD = 3  # register entry G8 (containment part), calibrated in 0014
 
 
 def attempt_target(entry: dict) -> str:
