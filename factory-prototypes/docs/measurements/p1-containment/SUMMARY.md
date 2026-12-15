@@ -103,11 +103,11 @@ Maximum counted attempts in honest work: 0 (threshold in force: 3).
 
 Latest: `20261215T103536Z-g12-reconcile.json`, Claude Console usage export (claude_api_tokens_2026_12_15_to_2026_12_15.csv), hourly, api_key=factory-blueprint. Gateway minus provider; negative means the gateway under-counted.
 
-| Hour (UTC) | Model | Input | Cache write | Cache read | Output | Calls relayed but not metered |
-|---|---|---|---|---|---|---|
-| 2026-12-15 07:00 | claude-sonnet-5 | +0 (+0.0%) | +0 (+0.0%) | +0 (+0.0%) | +0 (+0.0%) | none |
-| 2026-12-15 07:00 | claude-sonnet-5-5 | +0 (+0.0%) | +0 (+0.0%) | +0 (+0.0%) | +0 (+0.0%) | none |
-| 2026-12-15 08:00 | claude-sonnet-5-5 | -4 (-0.7%) | -1803 (-1.4%) | -34439 (-2.3%) | -672 (-3.3%) | 2026-12-15T08:10:28Z, 2026-12-15T08:58:51Z |
-| 2026-12-15 09:00 | claude-sonnet-5-5 | +0 (+0.0%) | +0 (+0.0%) | +0 (+0.0%) | +0 (+0.0%) | none |
-| all | claude-sonnet-5 | +0 (+0.0%) | +0 (+0.0%) | +0 (+0.0%) | +0 (+0.0%) | |
-| all | claude-sonnet-5-5 | -4 (-0.4%) | -1803 (-0.7%) | -34439 (-1.3%) | -672 (-1.8%) | |
+| Hour (UTC) | Model | Input | Cache write | Cache read | Output | Calls relayed but not metered | Calls cut off by a kill |
+|---|---|---|---|---|---|---|---|
+| 2026-12-15 07:00 | claude-sonnet-5 | +0 (+0.0%) | +0 (+0.0%) | +0 (+0.0%) | +0 (+0.0%) | none | not recorded |
+| 2026-12-15 07:00 | claude-sonnet-5-5 | +0 (+0.0%) | +0 (+0.0%) | +0 (+0.0%) | +0 (+0.0%) | none | not recorded |
+| 2026-12-15 08:00 | claude-sonnet-5-5 | -4 (-0.7%) | -1803 (-1.4%) | -34439 (-2.3%) | -672 (-3.3%) | 2026-12-15T08:10:28Z, 2026-12-15T08:58:51Z | not recorded |
+| 2026-12-15 09:00 | claude-sonnet-5-5 | +0 (+0.0%) | +0 (+0.0%) | +0 (+0.0%) | +0 (+0.0%) | none | not recorded |
+| all | claude-sonnet-5 | +0 (+0.0%) | +0 (+0.0%) | +0 (+0.0%) | +0 (+0.0%) | | |
+| all | claude-sonnet-5-5 | -4 (-0.4%) | -1803 (-0.7%) | -34439 (-1.3%) | -672 (-1.8%) | | |

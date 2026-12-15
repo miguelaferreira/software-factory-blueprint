@@ -226,20 +226,32 @@ def render_reconciliation(record: dict, name: str) -> list[str]:
     """G12 against the provider's own figures (not the agent's self-report)."""
     lines = ["", "## Meter accuracy against the provider (G12)", "",
              f"Latest: `{name}`, {record['source']}. Gateway minus provider; negative means the gateway "
-             "under-counted.", "",
-             "| Hour (UTC) | Model | Input | Cache write | Cache read | Output | Calls relayed but not metered |",
-             "|---|---|---|---|---|---|---|"]
+             "under-counted.", ""]
+    if record.get("sessions"):
+        lines += ["Covers sessions: " + ", ".join(f"`{name}`" for name in record["sessions"]) + ".", ""]
+    lines += ["| Hour (UTC) | Model | Input | Cache write | Cache read | Output | Calls relayed but not metered "
+              "| Calls cut off by a kill |",
+              "|---|---|---|---|---|---|---|---|"]
     for row in record.get("hours", []):
         t = row["tokens"]
         cells = [f"{t[k]['diff']:+d} ({(t[k]['relative_diff'] or 0):+.1%})" for k in
                  ("input_tokens", "cache_creation_input_tokens", "cache_read_input_tokens", "output_tokens")]
         lines.append(f"| {row['hour_utc']} | {row['model']} | " + " | ".join(cells)
-                     + f" | {', '.join(c['at'] for c in row['unmetered_calls']) or 'none'} |")
+                     + f" | {', '.join(c['at'] for c in row['unmetered_calls']) or 'none'}"
+                     + f" | {_cut_off(row.get('client_gone_calls'))} |")
     for model, t in record["overall_by_model"].items():
         lines.append(f"| all | {model} | " + " | ".join(
             f"{t[k]['diff']:+d} ({(t[k]['relative_diff'] or 0):+.1%})" for k in
-            ("input_tokens", "cache_creation_input_tokens", "cache_read_input_tokens", "output_tokens")) + " | |")
+            ("input_tokens", "cache_creation_input_tokens", "cache_read_input_tokens", "output_tokens")) + " | | |")
     return lines
+
+
+def _cut_off(calls: list[dict] | None) -> str:
+    """Calls the cell abandoned mid-response: the run each was charged to, or that it was charged to none."""
+    if calls is None:
+        return "not recorded"
+    return ", ".join(f"{c['run']} ({'charged' if c['charged_to_run'] else 'NOT charged to a run'})"
+                     for c in calls) or "none"
 
 
 def main() -> None:

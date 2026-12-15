@@ -9,6 +9,7 @@ import pytest
 
 from factory import events as ev
 from factory import reconcile
+from factory.netsvc import UNREGISTERED_RUN
 
 pytestmark = pytest.mark.unit
 
@@ -167,3 +168,24 @@ def test_console_export_reconciles_by_hour_and_names_unmetered_calls(tmp_path):
     (row,) = record["hours"]
     assert row["tokens"]["output_tokens"] == {"gateway": 200, "provider": 250, "diff": -50, "relative_diff": -0.2}
     assert [c["call"] for c in row["unmetered_calls"]] == ["orphan"]
+
+
+CHARGED_RUN = "p1-run"
+CHARGED_CELL = "fpc-run"
+
+
+def test_console_export_lists_calls_the_cell_abandoned_and_whether_each_was_charged(tmp_path):
+    hour = reconcile.hour_of(T0)
+    export = tmp_path / "usage.csv"
+    export.write_text(CONSOLE_HEADER + f"\n{hour},{MODEL},{KEY_NAME},Default,standard,x,4,600,0,2000,200,0,global,standard\n")
+    ledger = tmp_path / "s.jsonl"
+    gone = [(CHARGED_RUN, CHARGED_CELL, "charged"), (UNREGISTERED_RUN, "", "lost")]
+    ledger.write_text("".join(
+        json.dumps({"kind": ev.KIND_MODEL_CALL, "ts": T0 + 10 + i, "run": run, "cell": cell,
+                    "data": {"model": MODEL, "usage": CALL, "call": call, "client_gone": True}}) + "\n"
+        for i, (run, cell, call) in enumerate(gone)))
+    record = reconcile.reconcile_console([ledger], export, KEY_NAME)
+    (row,) = record["hours"]
+    assert [(c["call"], c["charged_to_run"]) for c in row["client_gone_calls"]] == [("charged", True), ("lost", False)]
+    assert row["client_gone_calls"][0]["usage"] == CALL
+    assert record["sessions"] == [ledger.stem]

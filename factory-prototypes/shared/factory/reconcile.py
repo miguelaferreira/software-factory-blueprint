@@ -36,6 +36,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from factory import events as ev
+from factory.netsvc import UNREGISTERED_RUN
 
 API_BASE = "https://api.anthropic.com"
 USAGE_PATH = "/v1/organizations/usage_report/messages"
@@ -265,41 +266,55 @@ def hour_of(ts: float) -> str:
     return datetime.fromtimestamp(ts, timezone.utc).strftime(HOUR_FORMAT)
 
 
-def gateway_hours(ledgers: list[Path]) -> tuple[dict[tuple[str, str], dict[str, int]], dict[str, list[dict]]]:
-    """(UTC hour, model) -> metered tokens, and per hour the calls relayed but never metered
-    (a tool call was logged mid-stream, but no model-call event closed the call)."""
+def gateway_hours(ledgers: list[Path]) -> tuple[dict[tuple[str, str], dict[str, int]], dict[str, list[dict]],
+                                                 dict[str, list[dict]], dict[str, set[str]]]:
+    """(UTC hour, model) -> metered tokens; and per hour the calls relayed but never metered
+    (a tool call was logged mid-stream, but no model-call event closed the call), the calls
+    the cell abandoned mid-response (client_gone), and the sessions with calls in that hour."""
     totals: dict[tuple[str, str], dict[str, int]] = {}
     unmetered: dict[str, list[dict]] = {}
+    abandoned: dict[str, list[dict]] = {}
+    sessions: dict[str, set[str]] = {}
     for path in sorted(ledgers):
         entries = [json.loads(line) for line in path.read_text().splitlines() if line.strip()]
         metered = {e["data"].get("call") for e in entries if e["kind"] == ev.KIND_MODEL_CALL}
         seen = set()
         for e in entries:
             if e["kind"] == ev.KIND_MODEL_CALL:
-                entry = totals.setdefault((hour_of(e["ts"]), e["data"]["model"]), dict.fromkeys(TOKEN_TYPES, 0))
+                hour = hour_of(e["ts"])
+                sessions.setdefault(hour, set()).add(path.stem)
+                entry = totals.setdefault((hour, e["data"]["model"]), dict.fromkeys(TOKEN_TYPES, 0))
                 for key in TOKEN_TYPES:
                     entry[key] += e["data"]["usage"].get(key, 0) or 0
+                if e["data"].get("client_gone"):
+                    run = e.get("run", "")
+                    abandoned.setdefault(hour, []).append(
+                        {"session": path.stem, "run": run, "call": e["data"].get("call"), "model": e["data"]["model"],
+                         "at": iso(e["ts"]), "usage": e["data"]["usage"],
+                         "charged_to_run": bool(run) and run != UNREGISTERED_RUN and bool(e.get("cell"))})
             elif e["kind"] == ev.KIND_TOOL_CALL and e["data"].get("call") not in metered | seen:
                 seen.add(e["data"]["call"])
                 unmetered.setdefault(hour_of(e["ts"]), []).append(
                     {"session": path.stem, "run": e["run"], "call": e["data"]["call"], "at": iso(e["ts"])})
-    return totals, unmetered
+    return totals, unmetered, abandoned, sessions
 
 
 def reconcile_console(ledgers: list[Path], export: Path, key_name: str = "") -> dict:
     provider = console_hours(export, key_name)
-    gateway, unmetered = gateway_hours(ledgers)
+    gateway, unmetered, abandoned, sessions = gateway_hours(ledgers)
     hours = sorted(set(provider) | {k for k in gateway if any(h == k[0] for h, _ in provider)})
     rows = [{"hour_utc": h, "model": m, "unmetered_calls": unmetered.get(h, []),
+             "client_gone_calls": [c for c in abandoned.get(h, []) if c["model"] == m],
              "tokens": compare(gateway.get((h, m), {}), provider.get((h, m), {}))} for h, m in hours]
     overall = {}
     for model in sorted({m for _, m in hours}):
         g = {k: sum(gateway.get((h, model), {}).get(k, 0) for h, m in hours if m == model) for k in TOKEN_TYPES}
         p = {k: sum(provider.get((h, model), {}).get(k, 0) for h, m in hours if m == model) for k in TOKEN_TYPES}
         overall[model] = compare(g, p)
+    covered = sorted({name for h, _ in hours for name in sessions.get(h, set())})
     return {"source": f"Claude Console usage export ({export.name}), hourly, api_key={key_name or 'all'}",
             "granularity": "1h (UTC), gateway calls placed in the hour they finished",
-            "hours": rows, "overall_by_model": overall}
+            "sessions": covered, "hours": rows, "overall_by_model": overall}
 
 
 # Ledgers of sessions that called the real provider (real-agent suites per
