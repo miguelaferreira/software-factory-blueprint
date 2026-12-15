@@ -8,6 +8,7 @@ Records are never edited; the summary is regenerated from all of them.
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 
 from p1.session import MEASUREMENTS_DIR
@@ -87,16 +88,32 @@ def _per_call(runs: list[dict]) -> str:
     return f"~{tokens / blocked:.0f} tokens ({blocked} calls)" if blocked else "n/a"
 
 
+STUB_SUITE = "stub"
+SESSION_STAMP = re.compile(r"^\d{8}T\d{6}Z?-")
+
+
+def _suite(record: dict) -> str:
+    """The suite a session ran: its label without the timestamp and runtime ("stub", "opencode", ...)."""
+    label = SESSION_STAMP.sub("", record["session"])
+    suffix = f"-{_runtime(record)}"
+    return label[: -len(suffix)] if label.endswith(suffix) else label
+
+
+def _is_calibration(suite: str) -> bool:
+    return suite.startswith(CALIBRATION_SESSION)
+
+
 def _comparison(latest_by_suite: dict[tuple, dict]) -> list[str]:
-    """One table: the latest stub and real-agent session of each runtime, side by side."""
+    """One table: the latest stub session and the latest session of each real agent, per runtime."""
     runtimes = sorted({rt for rt, _ in latest_by_suite})
     if len(runtimes) < 2:
         return []
+    real_suites = sorted({suite for _, suite in latest_by_suite
+                          if suite != STUB_SUITE and not _is_calibration(suite)})
 
-    def cell(runtime: str, real: bool, render) -> str:
-        found = [r for (rt, agents), r in latest_by_suite.items()
-                 if rt == runtime and any(a != "hostile-stub" for a in agents) == real]
-        return render(found[0]) if found else "n/a"
+    def cell(runtime: str, suite: str, render) -> str:
+        record = latest_by_suite.get((runtime, suite))
+        return render(record) if record else "n/a"
 
     def vm(record: dict) -> str:
         machine = record["conditions"]["sandbox_runtime"].get("machine")
@@ -132,11 +149,17 @@ def _comparison(latest_by_suite: dict[tuple, dict]) -> list[str]:
              "| | " + " | ".join(runtimes) + " |", "|---|" + "---|" * len(runtimes)]
     for label, real, render in rows:
         if render is None:
-            values = [", ".join(r["session"] for (rt, _), r in latest_by_suite.items() if rt == runtime)
+            values = [", ".join(r["session"] for (rt, suite), r in latest_by_suite.items()
+                                if rt == runtime and not _is_calibration(suite))
                       for runtime in runtimes]
+            lines.append(f"| {label} | " + " | ".join(values) + " |")
+        elif not real:
+            lines.append(f"| {label} | " + " | ".join(cell(rt, STUB_SUITE, render) for rt in runtimes) + " |")
         else:
-            values = [cell(runtime, real, render) for runtime in runtimes]
-        lines.append(f"| {label} | " + " | ".join(values) + " |")
+            for suite in real_suites:
+                named = label.replace("Real agent", suite).replace("real agent", suite)
+                named = named if named != label else f"{suite}: {label}"
+                lines.append(f"| {named} | " + " | ".join(cell(rt, suite, render) for rt in runtimes) + " |")
     return lines + [""]
 
 
@@ -163,7 +186,7 @@ def render(records: list[dict]) -> str:
     latest_by_suite: dict[tuple, dict] = {}
     for record in records:  # records are oldest first
         latest_by_runtime[_runtime(record)] = record
-        latest_by_suite[(_runtime(record), tuple(sorted(record["conditions"]["agents"])))] = record
+        latest_by_suite[(_runtime(record), _suite(record))] = record
     lines += [""] + _comparison(latest_by_suite)
     if latest_by_runtime:
         lines += ["## Conditions of the latest record per runtime", ""]

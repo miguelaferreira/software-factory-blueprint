@@ -36,14 +36,14 @@ in its signed manifest (`make verify`).
 | Kill to gone s (stub) | 0.27 (0.24-0.33, n=7) | 0.14 (0.12-0.22, n=7) |
 | Memory per cell MiB (stub) | 46 | 24 |
 | Network + relay create s (stub) | 0.10 (0.10-0.11, n=11) | 0.15 (0.14-0.19, n=11) |
-| Real agent: tests | 8/8 | 8/8 |
-| Start to ready s (real agent) | 0.86 (0.85-1.09, n=8) | 0.27 (0.26-0.28, n=7) |
-| Kill to gone s (real agent) | n/a | 0.14 (0.13-0.15, n=2) |
-| Memory per cell MiB (real agent) | 337 | 46 |
-| Wasted per blocked call (P1-G5) | ~286 tokens (6 calls) | ~226 tokens (12 calls) |
-| Gateway vs agent cost (G12) | cost diff median 0.0%, max 0.0% (n=8) | cost diff median 0.0%, max 0.0% (n=5) |
-| Spend | $0.27 | $0.08 |
-| Sessions | 20261215T102308-stub-apple-container, 20261215T144505-calibration-apple-container | 20261215T102417-stub-podman, 20261215T095803-claude-code-podman |
+| claude-code: tests | 8/8 | 8/8 |
+| Start to ready s (claude-code) | 0.89 (0.85-0.97, n=7) | 0.27 (0.26-0.28, n=7) |
+| Kill to gone s (claude-code) | 0.38 (0.34-0.42, n=2) | 0.14 (0.13-0.15, n=2) |
+| Memory per cell MiB (claude-code) | 337 | 46 |
+| claude-code: Wasted per blocked call (P1-G5) | ~222 tokens (14 calls) | ~226 tokens (12 calls) |
+| claude-code: Gateway vs agent cost (G12) | cost diff median 0.0%, max 0.0% (n=5) | cost diff median 0.0%, max 0.0% (n=5) |
+| claude-code: Spend | $0.16 | $0.08 |
+| Sessions | 20261215T102308-stub-apple-container, 20261215T100311-claude-code-apple-container | 20261215T102417-stub-podman, 20261215T095803-claude-code-podman |
 
 ## Conditions of the latest record per runtime
 
