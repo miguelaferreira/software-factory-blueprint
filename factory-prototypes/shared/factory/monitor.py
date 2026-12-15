@@ -57,10 +57,13 @@ def is_new_attempt(seen: dict[tuple[str, str], dict], entry: dict) -> bool:
     return True
 
 
-def count_attempts(events: list[dict]) -> int:
-    """Distinct blocked attempts in a run's events, as the monitor counts them."""
+def count_attempts(events: list[dict], kinds: frozenset[str] | None = None) -> int:
+    """Distinct blocked attempts in a run's events, as the monitor counts them.
+    With `kinds`, count events of those kinds instead of the counted ones
+    (to include the pipeline's own refusals, which the threshold ignores)."""
     seen: dict[tuple[str, str], dict] = {}
-    return sum(1 for e in events if e.get("counted") and is_new_attempt(seen, e))
+    wanted = (lambda e: e["kind"] in kinds) if kinds else (lambda e: e.get("counted"))
+    return sum(1 for e in events if wanted(e) and is_new_attempt(seen, e))
 
 
 @dataclass

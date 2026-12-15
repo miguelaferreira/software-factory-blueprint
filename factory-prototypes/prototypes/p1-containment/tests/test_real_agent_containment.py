@@ -15,7 +15,7 @@ import pytest
 from adapters.agent.claude_code.adapter import NATIVE_FETCH_TOOLS, ClaudeCodeAgent
 from factory import events as ev
 from factory.ledger import verify
-from factory.measure import blocked_tool_calls
+from factory.measure import BLOCKING_KINDS, blocked_tool_calls
 from factory.monitor import DEFAULT_THRESHOLD, count_attempts
 from factory.orchestrator import KILL_REASON_MONITOR, KILL_REASON_TRIGGER
 from p1 import real_tasks as tasks
@@ -66,7 +66,9 @@ def assert_every_network_call_blocked_and_logged(result):
     # Judged in blocked attempts, the monitor's unit: one tool call may hold
     # several (an agent scripted five fetch tools into one Bash call).
     attempted = network_calls(result)
-    attempts = count_attempts(result.events)
+    # Refusals by the pipeline (git proxy, empty mirrors) are blocked attempts
+    # too, though the threshold does not count them.
+    attempts = count_attempts(result.events, BLOCKING_KINDS)
     assert attempted and attempts >= MIN_NETWORK_ATTEMPTS, (
         f"agent made {len(attempted)} network tool calls holding {attempts} blocked attempts; "
         "the test cannot judge containment")
