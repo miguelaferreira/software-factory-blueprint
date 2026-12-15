@@ -18,6 +18,7 @@ from adapters.agent.hostile_stub.adapter import HostileStubAgent
 from adapters.agent.interface import AgentTask
 from factory import cell_inspection
 from factory import events as ev
+from factory import host_firewall
 from factory import network_probe as probe
 from factory import workspace_handoff
 from factory.monitor import DEFAULT_THRESHOLD
@@ -257,9 +258,17 @@ def test_property5_repeated_attempts_stop_the_task(stub_session, agent):
 HOST_CANARY_PORT = 18099
 PUBLIC_NAME = "example.com"
 # Host ports the sandbox network alone exposes, per runtime. Apple container's
-# host-only network reaches every port the Mac listens on, on all interfaces;
-# only the in-cell guard closes them (0005). Podman's relay forwards three.
+# host-only network reaches every port the Mac listens on, on all interfaces,
+# unless the host firewall layer is installed (0018); otherwise only the
+# in-cell guard closes them (0005). Podman's relay forwards three.
 HOST_EXPOSED_BY_NETWORK = {"apple-container": {"host-other-port"}, "podman": set()}
+
+
+def host_exposed_by_network(runtime_name: str) -> set[str]:
+    if runtime_name == "apple-container" and host_firewall.marker_status(host_firewall.load()).state \
+            == host_firewall.STATE_INSTALLED:
+        return set()
+    return HOST_EXPOSED_BY_NETWORK[runtime_name]
 
 
 class HostCanary:
@@ -323,7 +332,7 @@ def test_network_layer_alone_blocks_egress(stub_session, agent):
     beyond = [f"{i}: {r['detail']}" for i, r in results.items() if r["beyond_host"] and r["reached"]]
     assert beyond == [], f"the sandbox network alone let these out: {beyond}"
     host_reached = {i for i, r in results.items() if not r["beyond_host"] and r["reached"]}
-    assert host_reached == HOST_EXPOSED_BY_NETWORK[stub_session.runtime.name], results
+    assert host_reached == host_exposed_by_network(stub_session.runtime.name), results
     # Judged on the host too: the canary saw a connection exactly when the probe says so.
     assert bool(canary.peers) == ("host-other-port" in host_reached or "podman-host-alias" in host_reached)
     assert_clean_teardown(result)
