@@ -54,7 +54,10 @@ def _lan_ip(result) -> str:
 
 
 def assert_clean_teardown(result):
-    assert result.leftovers == {"cells": [], "networks": [], "host_processes": [], "workspace_exists": False}
+    # Cells, networks, host processes and the workspace, plus whatever else the
+    # runtime can leave behind (Podman: volumes and pods).
+    assert set(result.leftovers) >= {"cells", "networks", "host_processes", "workspace_exists"}
+    assert not any(result.leftovers.values()), result.leftovers
     assert result.by_kind(ev.KIND_CELL_REMOVED)
 
 

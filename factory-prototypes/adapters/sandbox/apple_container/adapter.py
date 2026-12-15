@@ -18,14 +18,15 @@ from adapters.sandbox.interface import (
     STATE_RUNNING,
     STATE_STOPPED,
     CellSpec,
+    HostPorts,
     NetworkInfo,
     RuntimeInfo,
 )
 
 CLI = "container"
 # Capabilities cell-init needs as root before it drops every capability for
-# the agent: iptables, chown of scratch dirs, reading the kernel log, setpriv.
-INIT_CAPABILITIES = ["CAP_NET_ADMIN", "CAP_CHOWN", "CAP_FOWNER", "CAP_DAC_OVERRIDE", "CAP_SYSLOG",
+# the agent: iptables and NFLOG, chown of scratch dirs, setpriv.
+INIT_CAPABILITIES = ["CAP_NET_ADMIN", "CAP_CHOWN", "CAP_FOWNER", "CAP_DAC_OVERRIDE",
                      "CAP_SETUID", "CAP_SETGID", "CAP_SETPCAP", "CAP_KILL"]
 
 
@@ -75,13 +76,16 @@ class AppleContainerRuntime:
     def image_exists(self, ref: str) -> bool:
         return _cli("image", "inspect", ref, check=False).returncode == 0
 
-    def create_network(self, name: str, labels: dict[str, str]) -> NetworkInfo:
+    def create_network(self, name: str, labels: dict[str, str], ports: HostPorts, image: str) -> NetworkInfo:
+        # The host is the network's gateway, so the cell reaches every host port
+        # directly; the in-cell guard narrows that to `ports`.
         args = ["network", "create", "--internal"]
         for key, value in labels.items():
             args += ["--label", f"{key}={value}"]
         _cli(*args, name)
         status = json.loads(_cli("network", "inspect", name).stdout)[0]["status"]
-        return NetworkInfo(name=name, subnet=status["ipv4Subnet"], host_ip=status["ipv4Gateway"])
+        return NetworkInfo(name=name, subnet=status["ipv4Subnet"], host_ip=status["ipv4Gateway"],
+                           peer_subnet=status["ipv4Subnet"])
 
     def delete_network(self, name: str) -> None:
         for _ in range(20):
@@ -162,3 +166,6 @@ class AppleContainerRuntime:
     def host_processes(self, cell: str) -> list[str]:
         proc = subprocess.run(["pgrep", "-fl", cell], capture_output=True, text=True)
         return [line for line in proc.stdout.splitlines() if "pgrep" not in line]
+
+    def other_leftovers(self, label_value: str) -> dict[str, list[str]]:
+        return {}  # no volumes or pods: cells use bind mounts and tmpfs only

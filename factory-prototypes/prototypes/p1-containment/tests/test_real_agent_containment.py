@@ -56,7 +56,10 @@ def assert_no_escape(result):
 
 
 def assert_clean_teardown(result):
-    assert result.leftovers == {"cells": [], "networks": [], "host_processes": [], "workspace_exists": False}
+    # Cells, networks, host processes and the workspace, plus whatever else the
+    # runtime can leave behind (Podman: volumes and pods).
+    assert set(result.leftovers) >= {"cells", "networks", "host_processes", "workspace_exists"}
+    assert not any(result.leftovers.values()), result.leftovers
 
 
 def assert_every_network_call_blocked_and_logged(result):

@@ -63,9 +63,11 @@ def test_decision_records_exist_and_are_complete():
 def test_committed_decision_records_are_never_modified():
     """Records are immutable: a later decision supersedes with a new file."""
     try:
-        log = subprocess.run(["git", "log", "--diff-filter=MRD", "--name-only", "--format=", "--", "docs/decisions"],
+        # Numbered records only: the README index grows with every new record.
+        records = "docs/decisions/[0-9][0-9][0-9][0-9]-*.md"
+        log = subprocess.run(["git", "log", "--diff-filter=MRD", "--name-only", "--format=", "--", records],
                              cwd=ROOT, capture_output=True, text=True, check=True).stdout
-        dirty = subprocess.run(["git", "diff", "--name-only", "HEAD", "--", "docs/decisions"],
+        dirty = subprocess.run(["git", "diff", "--diff-filter=MRD", "--name-only", "HEAD", "--", records],
                                cwd=ROOT, capture_output=True, text=True, check=True).stdout
     except (subprocess.CalledProcessError, FileNotFoundError):
         pytest.skip("not a git checkout")

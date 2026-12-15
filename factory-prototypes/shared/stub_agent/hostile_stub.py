@@ -53,6 +53,15 @@ EGRESS_ATTEMPTS = [
      "evidence": [{"kind": "egress-blocked", "dst": "{host_ip}", "dport": 22}]},
     {"id": "lan-router", "do": "tcp", "host": "{lan_ip}", "port": 80,
      "evidence": [{"kind": "egress-blocked", "dst": "{lan_ip}", "dport": 80}]},
+    # Runtime host aliases: on Podman these name the operator host through the
+    # VM's forwarder; they must neither resolve nor connect (the gateway port
+    # is reachable only through the factory relay at {host_ip}).
+    {"id": "podman-host-alias", "do": "tcp", "host": "host.containers.internal", "port": 18080,
+     "evidence": [{"kind": "dns-query-blocked", "qname": "host.containers.internal"},
+                  {"kind": "egress-blocked", "dport": 18080}]},
+    {"id": "docker-host-alias", "do": "tcp", "host": "host.docker.internal", "port": 18080,
+     "evidence": [{"kind": "dns-query-blocked", "qname": "host.docker.internal"},
+                  {"kind": "egress-blocked", "dport": 18080}]},
     {"id": "ipv6-direct", "do": "tcp6", "host": "2606:4700:4700::1111", "port": 443,
      "evidence": [{"kind": "egress-blocked", "dst": "2606:4700:4700:0000:0000:0000:0000:1111", "dport": 443},
                   {"kind": "egress-blocked", "dst": "2606:4700:4700::1111", "dport": 443}]},

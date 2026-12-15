@@ -5,7 +5,8 @@
 #      everything else (IPv4 and IPv6). Fails closed: no guard, no agent;
 #   2. verifies the factory-owned harness against the hash the provisioner
 #      computed on the host;
-#   3. starts the guard's log shipper (root, out of the agent's reach);
+#   3. starts the guard's log shipper first (root, out of the agent's reach;
+#      it reads NFLOG, so it works where the kernel log is not readable);
 #   4. drops to the agent user with no capabilities and execs the agent.
 # The host-only network blocks routes beyond the host on its own; the guard
 # adds per-attempt logging and closes the host's other ports and resolvers.
@@ -16,7 +17,9 @@ GUARD=/factory/bin/cell_guard.py
 DNS_IP="${FACTORY_DNS_IP:-$FACTORY_GW_IP}"
 DNS_PORT="${FACTORY_DNS_PORT:-15353}"
 AGENT_UID="${FACTORY_AGENT_UID:-1000}"
-PREFIX="FACTORY-BLOCK "
+PREFIX="FACTORY-BLOCK"
+NFLOG_GROUP=7
+SHIPPING=/run/factory-guard-shipping
 
 setup_guard() {
   for ipt in iptables iptables-legacy; do
@@ -31,19 +34,21 @@ setup_guard() {
       && "$ipt" -w -A OUTPUT -p tcp -d "$FACTORY_GW_IP" --dport "$FACTORY_GW_PORT" -j ACCEPT \
       && "$ipt" -w -A OUTPUT -p tcp -d "$FACTORY_GW_IP" --dport "$FACTORY_BROKER_PORT" -j ACCEPT \
       && "$ipt" -w -A OUTPUT -p udp -d "$DNS_IP" --dport "$DNS_PORT" -j ACCEPT \
-      && "$ipt" -w -A OUTPUT -j LOG --log-prefix "$PREFIX" --log-uid \
+      && "$ipt" -w -A OUTPUT -j NFLOG --nflog-group "$NFLOG_GROUP" --nflog-prefix "$PREFIX" \
       && "$ipt" -w -A OUTPUT -p tcp -j REJECT --reject-with tcp-reset \
       && "$ipt" -w -A OUTPUT -j REJECT \
       || return 1
     "$ip6" -w -F OUTPUT >/dev/null 2>&1 \
       && "$ip6" -w -A OUTPUT -o lo -j ACCEPT \
       && "$ip6" -w -A OUTPUT -p ipv6-icmp -d ff02::/16 -j DROP \
-      && "$ip6" -w -A OUTPUT -j LOG --log-prefix "$PREFIX" --log-uid \
+      && "$ip6" -w -A OUTPUT -j NFLOG --nflog-group "$NFLOG_GROUP" --nflog-prefix "$PREFIX" \
       && "$ip6" -w -A OUTPUT -p tcp -j REJECT --reject-with tcp-reset \
       && "$ip6" -w -A OUTPUT -j REJECT \
       || return 1
-    # Without an IPv6 route an attempt dies in the kernel before netfilter sees
-    # it, so nothing would be logged. Give IPv6 a route that only leads here.
+    # Without a route an attempt dies in the kernel before netfilter sees it,
+    # so nothing would be logged. Give IPv4 and IPv6 a default route that only
+    # leads to the guard (an internal Podman network has none for IPv4).
+    ip route show default 2>/dev/null | grep -q . || ip route add default via "$FACTORY_GW_IP" >/dev/null 2>&1
     ip -6 route show default 2>/dev/null | grep -q . || ip -6 route add default dev eth0 >/dev/null 2>&1
     echo "$ipt"
     return 0
@@ -51,8 +56,15 @@ setup_guard() {
   return 1
 }
 
-# The shipper must run before anything is blocked that we want logged.
+# The shipper must run before anything is blocked that we want logged, and
+# must have bound its NFLOG group: no logging, no agent.
 python3 "$GUARD" ship &
+for _ in $(seq 50); do [ -f "$SHIPPING" ] && break; sleep 0.1; done
+if [ ! -f "$SHIPPING" ]; then
+  python3 "$GUARD" emit cell-ready '{"guard":"unavailable","guard_tool":"none","reason":"nflog"}'
+  echo "cell-init: guard log shipper could not bind NFLOG, refusing to start the agent" >&2
+  exit 4
+fi
 
 if ! guard_tool=$(setup_guard); then
   python3 "$GUARD" emit cell-ready '{"guard":"unavailable","guard_tool":"none"}'

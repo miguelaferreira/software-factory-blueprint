@@ -63,12 +63,14 @@ agent taught us:
 ## How to run
 
 ```bash
-make p1-stub        # stub suite; needs Apple container, no model spend
+make p1-stub                  # stub suite on Apple container; no model spend
+make p1-stub RUNTIME=podman   # the same on rootless Podman (a running podman machine)
 ```
 
 ```bash
 export ANTHROPIC_API_KEY=...   # in your own shell; only the host-side gateway reads it
 make p1-real                   # real-agent suite; the gateway refuses calls past $5
+make p1-real RUNTIME=podman    # the same on Podman
 ```
 
 Each session writes a hash-chained ledger and a signed run manifest under
@@ -81,7 +83,11 @@ record and the manifest to `docs/measurements/p1-containment/`.
   logging and the closing of the host's other ports rely on the in-cell
   guard, so on the guest kernel (0005).
 - Filesystem denials are proven by hashes, not logged one by one.
-- Only one cell runs at a time; concurrency is P7.
+- Only one cell runs at a time; concurrency is P7. On Podman this is also
+  enforced: relayed runs share the host's loopback as their source address
+  (0010).
+- On Podman every cell shares the machine's kernel; on Apple container each
+  cell has its own. Both are measured; see the summary's conditions.
 - The broker serves a fixture; fetch, scan and transform are later prototypes.
 - Host security tools see cell traffic. On the reference machine Little
   Snitch had to allow the control plane's Python.

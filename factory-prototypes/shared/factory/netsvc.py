@@ -43,6 +43,10 @@ class RunRegistry:
         with self._lock:
             self._bindings.pop(run, None)
 
+    def active_runs(self) -> list[str]:
+        with self._lock:
+            return list(self._bindings)
+
     def lookup(self, ip: str) -> RunBinding | None:
         address = ipaddress.ip_address(ip.split("%")[0])
         if address.version == 6 and address.ipv4_mapped:

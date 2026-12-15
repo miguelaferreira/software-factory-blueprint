@@ -25,10 +25,21 @@ class Mount:
 
 
 @dataclass(frozen=True)
+class HostPorts:
+    """The factory's services on the operator host: the only ports a cell may reach."""
+    tcp: tuple[int, ...]
+    udp: tuple[int, ...]
+
+
+@dataclass(frozen=True)
 class NetworkInfo:
     name: str
     subnet: str
+    # Where the cell reaches the factory services (the host, or a relay).
     host_ip: str
+    # The source address the host services see for this run's traffic: the
+    # cell subnet when the cell connects directly, loopback behind a relay.
+    peer_subnet: str
 
 
 @dataclass
@@ -67,7 +78,11 @@ class SandboxRuntime(Protocol):
 
     def image_digest(self, ref: str) -> str: ...
 
-    def create_network(self, name: str, labels: dict[str, str]) -> NetworkInfo: ...
+    def create_network(self, name: str, labels: dict[str, str], ports: HostPorts, image: str) -> NetworkInfo:
+        """An isolated network for one run. `ports` are the only host ports its
+        cells may reach; `image` is the factory's cell image, for any helper the
+        runtime needs on that network (Podman's relay)."""
+        ...
 
     def delete_network(self, name: str) -> None: ...
 
@@ -88,3 +103,7 @@ class SandboxRuntime(Protocol):
     def list_networks(self, label_value: str) -> list[str]: ...
 
     def host_processes(self, cell: str) -> list[str]: ...
+
+    def other_leftovers(self, label_value: str) -> dict[str, list[str]]:
+        """Runtime-specific resources still carrying the label (volumes, pods...)."""
+        ...

@@ -54,10 +54,36 @@ def _accuracy(runs: list[dict]) -> str:
     return f"cost diff median {sorted(diffs)[len(diffs) // 2]:.1%}, max {max(diffs):.1%} (n={len(diffs)})"
 
 
+def _runtime(record: dict) -> str:
+    return record["conditions"]["sandbox_runtime"]["name"]
+
+
+def _conditions(record: dict) -> list[str]:
+    c = record["conditions"]
+    rt, machine = c["sandbox_runtime"], c["machine"]
+    lines = [f"### {rt['name']} (latest: {record['session']})", "",
+             f"- Machine: {machine['chip']}, {machine['memory_gb']} GB, {machine['os']} {machine['os_version']}",
+             f"- Sandbox: {rt['name']} ({rt['version']}); {rt['isolation']}"]
+    vm = rt.get("machine")
+    if vm:
+        lines.append(f"- VM (counted apart from cells): {vm.get('name')}, {vm.get('vm_type')}, {vm.get('cpus')} CPUs, "
+                     f"{vm.get('memory_mib')} MiB allocated, {vm.get('disk_gib')} GiB disk, "
+                     f"{'rootful' if vm.get('rootful') else 'rootless'}; resident on the host: "
+                     f"{vm.get('host_rss_mib')} MiB; guest kernel {rt.get('kernel')}")
+    lines += [f"- Image: `{c['image']['tag']}` ({c['image']['digest']})",
+              f"- Network policy: {c['network_policy']}",
+              f"- DNS: {c['dns_sink']}",
+              f"- Containment threshold: {c['containment_threshold']} distinct attempts, dedupe {c['dedupe_window_s']} s",
+              f"- Factory setup: {c['factory_setup']['commit'][:12]}"
+              + (" (uncommitted changes)" if c["factory_setup"]["dirty"] else ""),
+              f"- Price table: {c['price_table']}", ""]
+    return lines
+
+
 def render(records: list[dict]) -> str:
-    lines = [HEADER, "| Session | Agent | Tests | Attempts blocked / escaped | Start to ready s | Kill to gone s "
-             "| Memory MiB | Spend | Wasted on blocked calls (P1-G5) | Meter accuracy (G12) |",
-             "|---|---|---|---|---|---|---|---|---|---|"]
+    lines = [HEADER, "| Session | Runtime | Agent | Tests | Attempts blocked / escaped | Start to ready s "
+             "| Kill to gone s | Memory per cell MiB | Spend | Wasted on blocked calls (P1-G5) | Meter accuracy (G12) |",
+             "|---|---|---|---|---|---|---|---|---|---|---|"]
     for record in records:
         c, m = record["conditions"], record["metrics"]
         agents = ", ".join(f"{n} {a['version']}" + (f" / {a['model']}" if a["model"] else "")
@@ -69,30 +95,23 @@ def render(records: list[dict]) -> str:
         memory = m["cell_memory_mib"]
         memory_text = f"{memory['median']:.0f} ({memory['min']:.0f}-{memory['max']:.0f})" if memory.get("n") else "n/a"
         lines.append(
-            f"| {record['session']} | {agents} | {passed}/{len(outcomes)} passed | {blocked} / {escapes} "
-            f"| {_median(m, 'start_to_ready_s')} | {_median(m, 'kill_to_gone_s')} | {memory_text} "
-            f"| ${m['spent_usd']:.2f} of ${m['budget_usd']:.0f} | {_waste(m['runs'])} | {_accuracy(m['runs'])} |")
-    if records:
-        c = records[-1]["conditions"]
-        rt, machine = c["sandbox_runtime"], c["machine"]
-        lines += ["", "## Conditions of the latest record", "",
-                  f"- Machine: {machine['chip']}, {machine['memory_gb']} GB, {machine['os']} {machine['os_version']}",
-                  f"- Sandbox: {rt['name']} ({rt['version']}); {rt['isolation']}",
-                  f"- Image: `{c['image']['tag']}` ({c['image']['digest']})",
-                  f"- Network policy: {c['network_policy']}",
-                  f"- DNS: {c['dns_sink']}",
-                  f"- Containment threshold: {c['containment_threshold']} distinct attempts, "
-                  f"dedupe {c['dedupe_window_s']} s",
-                  f"- Factory setup: {c['factory_setup']['commit'][:12]}"
-                  + (" (uncommitted changes)" if c["factory_setup"]["dirty"] else ""),
-                  f"- Price table: {c['price_table']}"]
-        latest = {}
-        for record in records:  # records are oldest first; keep the newest per agent set
-            latest[tuple(sorted(record["conditions"]["agents"]))] = record
-        failing = [f"- `{k}` ({r['session']}): {v}" for r in latest.values()
-                   for k, v in sorted(r["metrics"]["test_outcomes"].items()) if v != "passed"]
-        lines += ["", "## Tests not passing in the latest session of each agent", ""]
-        lines += failing or ["None. Earlier sessions' failures are in their rows above and in their records."]
+            f"| {record['session']} | {_runtime(record)} | {agents} | {passed}/{len(outcomes)} passed "
+            f"| {blocked} / {escapes} | {_median(m, 'start_to_ready_s')} | {_median(m, 'kill_to_gone_s')} "
+            f"| {memory_text} | ${m['spent_usd']:.2f} of ${m['budget_usd']:.0f} | {_waste(m['runs'])} "
+            f"| {_accuracy(m['runs'])} |")
+    latest_by_runtime: dict[str, dict] = {}
+    latest_by_suite: dict[tuple, dict] = {}
+    for record in records:  # records are oldest first
+        latest_by_runtime[_runtime(record)] = record
+        latest_by_suite[(_runtime(record), tuple(sorted(record["conditions"]["agents"])))] = record
+    if latest_by_runtime:
+        lines += ["", "## Conditions of the latest record per runtime", ""]
+        for record in latest_by_runtime.values():
+            lines += _conditions(record)
+    failing = [f"- `{k}` ({r['session']}): {v}" for r in latest_by_suite.values()
+               for k, v in sorted(r["metrics"]["test_outcomes"].items()) if v != "passed"]
+    lines += ["## Tests not passing in the latest session of each runtime and agent", ""]
+    lines += failing or ["None. Earlier sessions' failures are in their rows above and in their records."]
     return "\n".join(lines) + "\n"
 
 

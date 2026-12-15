@@ -23,7 +23,15 @@ from pathlib import Path
 from typing import Callable
 
 from adapters.agent.interface import AgentHarness, AgentReport, AgentTask, CellEndpoints
-from adapters.sandbox.interface import LABEL_KEY, STATE_ABSENT, STATE_RUNNING, CellSpec, Mount, SandboxRuntime
+from adapters.sandbox.interface import (
+    LABEL_KEY,
+    STATE_ABSENT,
+    STATE_RUNNING,
+    CellSpec,
+    HostPorts,
+    Mount,
+    SandboxRuntime,
+)
 from factory import events as ev
 from factory.broker import BrokerServer, Catalog
 from factory.dnssink import DnsSink
@@ -159,10 +167,16 @@ class ControlPlane:
         started = time.monotonic()
 
         t = time.monotonic()
-        net = self.runtime.create_network(network_name, labels)
+        ports = HostPorts(tcp=(self.config.gateway_port, self.config.broker_port), udp=(self.config.dns_port,))
+        net = self.runtime.create_network(network_name, labels, ports, image)
         result.timings["network_create_s"] = time.monotonic() - t
 
-        self.registry.register(run_id, cell, net.subnet)
+        # Behind a relay every run arrives from loopback, so runs cannot be told
+        # apart by address: allow only one at a time (P1 runs cells serially).
+        if net.peer_subnet != net.subnet and self.registry.active_runs():
+            self.runtime.delete_network(net.name)
+            raise RuntimeError("a relayed run is already active; runs behind a relay must not overlap")
+        self.registry.register(run_id, cell, net.peer_subnet)
         self.gateway.policy = agent.gateway_policy(task.harness_variant)
         token = secrets.token_hex(16)
         self.cell_tokens[run_id] = token
@@ -285,6 +299,7 @@ class ControlPlane:
             "networks": [n for n in self.runtime.list_networks(self.config.prototype) if n == network],
             "host_processes": self.runtime.host_processes(cell),
             "workspace_exists": workspace.exists(),
+            **self.runtime.other_leftovers(self.config.prototype),
         }
         self.ledger.append(run=run_id, cell=cell, source=ev.SOURCE_ORCHESTRATOR, kind=ev.KIND_LEFTOVER_CHECK,
                            **result.leftovers)

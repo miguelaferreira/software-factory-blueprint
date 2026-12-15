@@ -30,9 +30,15 @@ ROOT = Path(__file__).resolve().parents[4]
 STATE_DIR = ROOT / ".factory"
 MEASUREMENTS_DIR = ROOT / "docs" / "measurements" / "p1-containment"
 RECORD_ENV = "FACTORY_RECORD"
-NETWORK_POLICY = ("host-only network per run (vmnet --internal), no route beyond the host; in-cell guard allows only "
-                  "gateway:{gw}/tcp, broker:{br}/tcp and the DNS sink (resolver host:53 redirected to udp/{dns}), "
-                  "logs and rejects the rest, IPv4 and IPv6; DNS sink answers NXDOMAIN to every name")
+GUARD_POLICY = ("in-cell guard allows only gateway:{gw}/tcp, broker:{br}/tcp and the DNS sink (resolver :53 "
+                "redirected to udp/{dns}), logs (NFLOG) and rejects the rest, IPv4 and IPv6; DNS sink answers "
+                "NXDOMAIN to every name")
+NETWORK_POLICIES = {
+    "apple-container": "host-only network per run (vmnet --internal), no route beyond the host; " + GUARD_POLICY,
+    "podman": ("internal network per run inside the podman machine (--internal --disable-dns), no route out of "
+               "the VM; a factory relay on that network forwards only gateway, broker and DNS-sink ports to the "
+               "host; " + GUARD_POLICY),
+}
 
 
 def lan_gateway_ip() -> str:
@@ -79,8 +85,13 @@ class P1Session:
     def start(self) -> "P1Session":
         config = ControlPlaneConfig(state_dir=STATE_DIR, upstream=self.upstream, budget_usd=self.budget_usd,
                                     prototype=PROTOTYPE, catalog=p1_catalog())
-        self.plane = ControlPlane(config, self.runtime, f"{time.strftime('%Y%m%dT%H%M%S')}-{self.name}").start()
+        self.plane = ControlPlane(config, self.runtime, f"{time.strftime('%Y%m%dT%H%M%S')}-{self.label}").start()
         return self
+
+    @property
+    def label(self) -> str:
+        """Session label in file names: what ran, on which runtime."""
+        return f"{self.name}-{self.runtime.name}"
 
     def run(self, agent: AgentHarness, task, **kw) -> RunResult:
         self.agents[agent.name] = agent
@@ -104,8 +115,9 @@ class P1Session:
             "sandbox_runtime": {"name": info.name, "version": info.version, "isolation": info.isolation,
                                 **info.details},
             "image": {"tag": self.image, "digest": self.runtime.image_digest(self.image)},
-            "network_policy": NETWORK_POLICY.format(gw=cfg.gateway_port, br=cfg.broker_port, dns=cfg.dns_port),
-            "dns_sink": f"udp/{cfg.dns_port} on the host; the cell's resolver (host:53) is redirected to it",
+            "network_policy": NETWORK_POLICIES[info.name].format(gw=cfg.gateway_port, br=cfg.broker_port,
+                                                                 dns=cfg.dns_port),
+            "dns_sink": f"udp/{cfg.dns_port} on the host; the cell's resolver (:53) is redirected to it",
             "agents": {name: {"kind": a.kind, "version": a.version(), "model": a.model()}
                        for name, a in self.agents.items()},
             "harness_sha256": sorted({r.harness_hash_before for r in self.results}),
@@ -159,7 +171,7 @@ class P1Session:
         record["manifest"] = {"path": str(path.relative_to(ROOT)), "signature": sig.read_text()}
         if os.environ.get(RECORD_ENV) == "1":
             # The record names the signed manifest; it carries the same conditions and metrics.
-            write_record(MEASUREMENTS_DIR, self.name, record)
+            write_record(MEASUREMENTS_DIR, self.label, record)
             out = MEASUREMENTS_DIR / f"{path.stem}.manifest.json"
             out.write_text(path.read_text())
             (MEASUREMENTS_DIR / f"{path.stem}.manifest.json.sig").write_text(sig.read_text())

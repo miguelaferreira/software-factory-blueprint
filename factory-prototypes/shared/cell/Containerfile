@@ -16,7 +16,7 @@ RUN apt-get update \
 RUN npm install -g "@anthropic-ai/claude-code@${CLAUDE_CODE_VERSION}" \
  && npm cache clean --force
 
-COPY cell/cell-init.sh cell/cell_guard.py stub_agent/hostile_stub.py /factory/bin/
+COPY cell/cell-init.sh cell/cell_guard.py cell/relay.py stub_agent/hostile_stub.py /factory/bin/
 RUN chmod 0755 /factory/bin/* && mkdir -p /workspace /factory/harness
 
 WORKDIR /workspace

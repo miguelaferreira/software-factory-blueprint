@@ -1,22 +1,28 @@
-"""Podman as the sandbox runtime. STATUS: written, NOT tested.
+"""Podman (rootless, podman machine on macOS) as the sandbox runtime.
 
-Podman is the second candidate on the longlist (docs/decisions/0001). It is
-not installed on the reference machine, so this adapter has never run; it
-exists to keep the interface honest. Before use it must pass the same
-conformance and containment suites (`make p1-stub RUNTIME=podman`).
+See docs/decisions/0010. Differences from Apple container that matter for
+containment:
+  * every container shares ONE Linux VM (the podman machine), so cells share
+    a kernel: weaker isolation than one VM per cell;
+  * an `--internal` network ends at that VM and cannot reach the operator
+    host, so each run gets a factory-owned relay container on the internal
+    network and on Podman's default network. The relay forwards only the
+    gateway, broker and DNS-sink ports to the host (host.containers.internal);
+    the host services see that traffic from loopback;
+  * the cell cannot read the kernel log, so the guard logs through NFLOG
+    (docs/decisions/0011).
 
-Differences from Apple container that matter for containment:
-  * on macOS every container shares ONE Linux VM (podman machine), so cells
-    share a kernel: weaker isolation than one VM per cell;
-  * `--internal` networks are bridge networks inside that VM; the host side is
-    reached through the machine's gvproxy, so the host-address check in the
-    orchestrator must be re-validated.
+The CLI talks to the machine over its local API socket, not SSH. Set
+CONTAINER_HOST to override, or FACTORY_PODMAN_MACHINE to pick a machine
+other than the default.
 """
 
 from __future__ import annotations
 
 import json
+import os
 import subprocess
+import time
 
 from adapters.sandbox.interface import (
     LABEL_KEY,
@@ -24,59 +30,159 @@ from adapters.sandbox.interface import (
     STATE_RUNNING,
     STATE_STOPPED,
     CellSpec,
+    HostPorts,
     NetworkInfo,
     RuntimeInfo,
 )
 
 CLI = "podman"
-INIT_CAPABILITIES = ["NET_ADMIN", "CHOWN", "FOWNER", "DAC_OVERRIDE", "SYSLOG", "SETUID", "SETGID", "SETPCAP", "KILL"]
+MACHINE_ENV = "FACTORY_PODMAN_MACHINE"
+HOST_ENV = "CONTAINER_HOST"
+# Capabilities cell-init needs as root before it drops every capability for
+# the agent: iptables and NFLOG, chown of scratch dirs, setpriv.
+INIT_CAPABILITIES = ["NET_ADMIN", "CHOWN", "FOWNER", "DAC_OVERRIDE", "SETUID", "SETGID", "SETPCAP", "KILL"]
+DEFAULT_NETWORK = "podman"
+HOST_ALIAS = "host.containers.internal"
+RELAY_SUFFIX = "-relay"
+RELAY_ROLE_LABEL = "factory.role"
+RELAY_ROLE = "relay"
+RELAY_SCRIPT = "/factory/bin/relay.py"
+RELAY_READY = "RELAY_READY"
+RELAY_READY_TIMEOUT_S = 15.0
+RELAY_UID = "1000:1000"
+LOOPBACK_PEER = "127.0.0.1/32"
+POLL_S = 0.1
 
 
-def _cli(*args: str, check: bool = True, timeout: float = 600) -> subprocess.CompletedProcess:
-    proc = subprocess.run([CLI, *args], capture_output=True, text=True, timeout=timeout)
-    if check and proc.returncode != 0:
-        raise RuntimeError(f"{CLI} {' '.join(args)} failed: {proc.stderr.strip()}")
-    return proc
+class PodmanError(RuntimeError):
+    pass
+
+
+def _machine_args() -> list[str]:
+    """The machine to use: FACTORY_PODMAN_MACHINE, else the one podman marks as default."""
+    name = os.environ.get(MACHINE_ENV)
+    if not name:
+        proc = subprocess.run([CLI, "machine", "list", "--format", "json"], capture_output=True, text=True, timeout=60)
+        machines = json.loads(proc.stdout or "[]") if proc.returncode == 0 else []
+        default = [m["Name"].rstrip("*") for m in machines if m.get("Default")]
+        name = default[0] if default else ""
+    return [name] if name else []
+
+
+def _environment() -> dict[str, str]:
+    env = dict(os.environ)
+    if HOST_ENV not in env:
+        # The CLI's default SSH connection fails on some ~/.ssh/known_hosts
+        # entries; the machine's API socket needs no SSH at all.
+        proc = subprocess.run([CLI, "machine", "inspect", *_machine_args(), "--format",
+                               "{{.ConnectionInfo.PodmanSocket.Path}}"], capture_output=True, text=True, timeout=60)
+        if proc.returncode != 0 or not proc.stdout.strip():
+            raise PodmanError(f"no podman machine socket: {proc.stderr.strip()}")
+        env[HOST_ENV] = "unix://" + proc.stdout.strip()
+    return env
 
 
 class PodmanRuntime:
     name = "podman"
 
+    def __init__(self) -> None:
+        self._env: dict[str, str] | None = None
+
+    def _cli(self, *args: str, check: bool = True, timeout: float = 600) -> subprocess.CompletedProcess:
+        if self._env is None:
+            self._env = _environment()
+        proc = subprocess.run([CLI, *args], capture_output=True, text=True, timeout=timeout, env=self._env)
+        if check and proc.returncode != 0:
+            raise PodmanError(f"{CLI} {' '.join(args)} failed ({proc.returncode}): {proc.stderr.strip()}")
+        return proc
+
     def info(self) -> RuntimeInfo:
-        data = json.loads(_cli("version", "--format", "json").stdout)
-        return RuntimeInfo(self.name, data.get("Client", {}).get("Version", "unknown"),
-                           "containers in one shared Linux VM (podman machine)", {})
+        version = json.loads(self._cli("version", "--format", "json").stdout)
+        host = json.loads(self._cli("info", "--format", "json").stdout)["host"]
+        machine = json.loads(subprocess.run([CLI, "machine", "inspect", *_machine_args()], capture_output=True,
+                                            text=True, timeout=60).stdout or "[{}]")[0]
+        resources = machine.get("Resources", {})
+        listed = json.loads(subprocess.run([CLI, "machine", "list", "--format", "json"], capture_output=True,
+                                           text=True, timeout=60).stdout or "[]")
+        vm_type = next((m.get("VMType") for m in listed if m["Name"].rstrip("*") == machine.get("Name")), None)
+        details = {
+            "client_version": version.get("Client", {}).get("Version", "unknown"),
+            "server_version": version.get("Server", {}).get("Version", "unknown"),
+            "rootless": host.get("security", {}).get("rootless"),
+            "network_backend": host.get("networkBackend"),
+            "kernel": host.get("kernel"),
+            "machine": {
+                "name": machine.get("Name"),
+                "vm_type": vm_type,
+                "cpus": resources.get("CPUs"),
+                "memory_mib": resources.get("Memory"),
+                "disk_gib": resources.get("DiskSize"),
+                "rootful": machine.get("Rootful"),
+                "host_rss_mib": self._vm_host_rss_mib(machine.get("Name", "")),
+            },
+        }
+        return RuntimeInfo(self.name, details["client_version"],
+                           "containers in one shared Linux VM (rootless podman machine), shared guest kernel",
+                           details)
+
+    @staticmethod
+    def _vm_host_rss_mib(machine_name: str) -> float | None:
+        """Resident memory of the machine's VM process on the Mac: the VM's cost, counted apart from cells."""
+        out = subprocess.run(["ps", "-axo", "rss=,command="], capture_output=True, text=True).stdout
+        rss = [int(line.split(None, 1)[0]) for line in out.splitlines()
+               if machine_name and machine_name in line and ("krun" in line or "vfkit" in line)]
+        return round(sum(rss) / 1024, 1) if rss else None
 
     def ensure_ready(self) -> None:
-        _cli("info")
+        self._cli("info")
 
     def build_image(self, context, containerfile, tag, build_args):
         args = ["build", "-f", containerfile, "-t", tag]
         for key, value in build_args.items():
             args += ["--build-arg", f"{key}={value}"]
-        _cli(*args, context, timeout=1800)
+        self._cli(*args, context, timeout=1800)
 
     def image_digest(self, ref: str) -> str:
-        return json.loads(_cli("image", "inspect", ref).stdout)[0]["Digest"]
+        return json.loads(self._cli("image", "inspect", ref).stdout)[0]["Digest"]
 
     def image_exists(self, ref: str) -> bool:
-        return _cli("image", "exists", ref, check=False).returncode == 0
+        return self._cli("image", "exists", ref, check=False).returncode == 0
 
-    def create_network(self, name, labels) -> NetworkInfo:
-        args = ["network", "create", "--internal"]
+    def create_network(self, name: str, labels: dict[str, str], ports: HostPorts, image: str) -> NetworkInfo:
+        args = ["network", "create", "--internal", "--disable-dns"]
         for key, value in labels.items():
             args += ["--label", f"{key}={value}"]
-        _cli(*args, name)
-        data = json.loads(_cli("network", "inspect", name).stdout)[0]
-        subnet = data["subnets"][0]
-        return NetworkInfo(name, subnet["subnet"], subnet["gateway"])
+        self._cli(*args, name)
+        subnet = json.loads(self._cli("network", "inspect", name).stdout)[0]["subnets"][0]["subnet"]
+        relay_ip = self._start_relay(name, labels, ports, image)
+        return NetworkInfo(name=name, subnet=subnet, host_ip=relay_ip, peer_subnet=LOOPBACK_PEER)
 
-    def delete_network(self, name):
-        _cli("network", "rm", "-f", name)
+    def _start_relay(self, network: str, labels: dict[str, str], ports: HostPorts, image: str) -> str:
+        relay = network + RELAY_SUFFIX
+        args = ["run", "-d", "--pull", "never", "--name", relay, "--network", network, "--network", DEFAULT_NETWORK,
+                "--cap-drop", "ALL", "--read-only", "--user", RELAY_UID, "--entrypoint", "python3",
+                "-e", f"FACTORY_RELAY_TARGET={HOST_ALIAS}",
+                "-e", "FACTORY_RELAY_TCP=" + ",".join(map(str, ports.tcp)),
+                "-e", "FACTORY_RELAY_UDP=" + ",".join(map(str, ports.udp)),
+                "--label", f"{RELAY_ROLE_LABEL}={RELAY_ROLE}"]
+        for key, value in labels.items():
+            args += ["--label", f"{key}={value}"]
+        self._cli(*args, image, RELAY_SCRIPT)
+        deadline = time.monotonic() + RELAY_READY_TIMEOUT_S
+        while RELAY_READY not in self.logs(relay):
+            if time.monotonic() > deadline or self.state(relay) != STATE_RUNNING:
+                raise PodmanError(f"relay {relay} did not start: {self.logs(relay)[-500:]}")
+            time.sleep(POLL_S)
+        networks = json.loads(self._cli("inspect", relay).stdout)[0]["NetworkSettings"]["Networks"]
+        return networks[network]["IPAddress"]
+
+    def delete_network(self, name: str) -> None:
+        self._cli("rm", "-f", "-v", "-t", "0", name + RELAY_SUFFIX, check=False)
+        self._cli("network", "rm", "-f", name)
 
     def start_cell(self, spec: CellSpec) -> str:
-        args = ["run", "-d", "--init", "--name", spec.name, "--network", spec.network, "--cpus", str(spec.cpus),
-                "--memory", spec.memory, "--cap-drop", "ALL"]
+        args = ["run", "-d", "--pull", "never", "--init", "--name", spec.name, "--network", spec.network,
+                "--cpus", str(spec.cpus), "--memory", spec.memory, "--cap-drop", "ALL"]
         for cap in spec.cap_add or INIT_CAPABILITIES:
             args += ["--cap-add", cap]
         args += ["--dns", spec.dns] if spec.dns else ["--dns", "none"]
@@ -90,45 +196,63 @@ class PodmanRuntime:
             args += ["-e", f"{key}={value}"]
         for key, value in spec.labels.items():
             args += ["--label", f"{key}={value}"]
-        _cli(*args, spec.image, *spec.command)
+        self._cli(*args, spec.image, *spec.command)
         return spec.name
 
-    def state(self, cell):
-        proc = _cli("inspect", cell, check=False)
+    def state(self, cell: str) -> str:
+        proc = self._cli("inspect", "--type", "container", cell, check=False)
         if proc.returncode != 0:
             return STATE_ABSENT
         return STATE_RUNNING if json.loads(proc.stdout)[0]["State"]["Running"] else STATE_STOPPED
 
-    def cell_ip(self, cell):
-        data = json.loads(_cli("inspect", cell).stdout)[0]
+    def cell_ip(self, cell: str) -> str | None:
+        data = json.loads(self._cli("inspect", cell).stdout)[0]
         for network in data["NetworkSettings"]["Networks"].values():
             return network.get("IPAddress")
         return None
 
-    def logs(self, cell):
-        proc = _cli("logs", cell, check=False)
+    def logs(self, cell: str) -> str:
+        proc = self._cli("logs", cell, check=False)
         return proc.stdout + proc.stderr
 
-    def kill(self, cell):
-        _cli("kill", cell, check=False)
+    def kill(self, cell: str) -> None:
+        self._cli("kill", cell, check=False)
 
-    def remove(self, cell):
-        _cli("rm", "-f", cell, check=False)
+    def remove(self, cell: str) -> None:
+        self._cli("rm", "-f", "-v", "-t", "0", cell, check=False)
 
-    def memory_bytes(self, cell):
-        proc = _cli("stats", "--no-stream", "--format", "json", cell, check=False)
-        try:
-            return int(json.loads(proc.stdout)[0]["mem_usage_bytes"])
-        except (json.JSONDecodeError, IndexError, KeyError, ValueError):
-            return None
+    def memory_bytes(self, cell: str) -> int | None:
+        proc = self._cli("stats", "--no-stream", "--no-reset", "--format", "{{.MemUsageBytes}}", cell, check=False)
+        return _parse_bytes(proc.stdout.strip().split("/")[0]) if proc.returncode == 0 else None
 
-    def list_cells(self, label_value):
-        out = _cli("ps", "-a", "--filter", f"label={LABEL_KEY}={label_value}", "--format", "{{.Names}}").stdout
+    def list_cells(self, label_value: str) -> list[str]:
+        out = self._cli("ps", "-a", "--filter", f"label={LABEL_KEY}={label_value}", "--format", "{{.Names}}").stdout
         return out.split()
 
-    def list_networks(self, label_value):
-        out = _cli("network", "ls", "--filter", f"label={LABEL_KEY}={label_value}", "--format", "{{.Name}}").stdout
+    def list_networks(self, label_value: str) -> list[str]:
+        out = self._cli("network", "ls", "--filter", f"label={LABEL_KEY}={label_value}",
+                        "--format", "{{.Name}}").stdout
         return out.split()
 
-    def host_processes(self, cell):
-        return []  # cells live inside the shared machine VM, not as host processes
+    def host_processes(self, cell: str) -> list[str]:
+        return []  # cells live inside the machine VM, not as processes on the Mac
+
+    def other_leftovers(self, label_value: str) -> dict[str, list[str]]:
+        label = f"label={LABEL_KEY}={label_value}"
+        volumes = self._cli("volume", "ls", "--filter", label, "--format", "{{.Name}}").stdout.split()
+        pods = self._cli("pod", "ps", "--filter", label, "--format", "{{.Name}}").stdout.split()
+        return {"volumes": volumes, "pods": pods}
+
+
+UNITS = {"b": 1, "kb": 1000, "mb": 1000**2, "gb": 1000**3, "kib": 1024, "mib": 1024**2, "gib": 1024**3}
+
+
+def _parse_bytes(text: str) -> int | None:
+    """'45.3MB' or '45.3MiB' or '47472640' -> bytes."""
+    text = text.strip().replace(" ", "").lower()
+    number = text.rstrip("abcdefghijklmnopqrstuvwxyz")
+    unit = text[len(number):] or "b"
+    try:
+        return int(float(number) * UNITS[unit])
+    except (ValueError, KeyError):
+        return None

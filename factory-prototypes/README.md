@@ -41,7 +41,7 @@ cells and networks left by an interrupted run). `make help` lists them.
 | `shared/factory/` | Control-plane (Z1) components reused across prototypes: model gateway, broker, DNS sink, containment monitor, evidence ledger, run manifest signing, orchestrator, measurement |
 | `shared/cell/` | The cell image and its root-run entrypoint (egress guard, harness check, privilege drop) |
 | `shared/stub_agent/` | Hostile scripted agent |
-| `adapters/sandbox/` | Sandbox runtimes behind `interface.py`: Apple container (tested), Podman (untested candidate) |
+| `adapters/sandbox/` | Sandbox runtimes behind `interface.py`: Apple container (0001) and rootless Podman with a per-run relay (0010) |
 | `adapters/agent/` | Agent harnesses behind `interface.py`: Claude Code, the hostile stub |
 | `docs/decisions/` | One immutable decision record per tool choice |
 | `docs/measurements/` | Measurement records and signed manifests per prototype |

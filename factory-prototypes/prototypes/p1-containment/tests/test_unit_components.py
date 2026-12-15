@@ -3,6 +3,7 @@
 import importlib.util
 import json
 import socket
+import struct
 import time
 import urllib.error
 import urllib.request
@@ -39,6 +40,54 @@ def load_cell_guard():
 
 PYCACHE = "__pycache__"
 BUILD_ARGS = {"CLAUDE_CODE_VERSION": "unit"}
+
+
+RELAY_TARGET = "127.0.0.1"
+RELAY_REPLY = b"from-the-host"
+
+
+def free_port(kind=socket.SOCK_STREAM) -> int:
+    with socket.socket(socket.AF_INET, kind) as s:
+        s.bind((RELAY_TARGET, 0))
+        return s.getsockname()[1]
+
+
+class TestRelay:
+    def test_forwards_listed_tcp_and_udp_ports_to_the_host(self):
+        relay = load_cell_module("relay")
+        tcp_target, udp_target = socket.socket(), socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        tcp_target.bind((RELAY_TARGET, 0)); tcp_target.listen(1)
+        udp_target.bind((RELAY_TARGET, 0))
+        tcp_in, udp_in = free_port(), free_port(socket.SOCK_DGRAM)
+        listeners = relay.start(RELAY_TARGET, relay.ports(f"{tcp_in}:{tcp_target.getsockname()[1]}"),
+                                relay.ports(f"{udp_in}:{udp_target.getsockname()[1]}"), bind=RELAY_TARGET)
+        try:
+            with socket.create_connection((RELAY_TARGET, tcp_in), timeout=5) as client:
+                conn, _ = tcp_target.accept()
+                conn.sendall(RELAY_REPLY); conn.close()
+                assert client.recv(64) == RELAY_REPLY
+            with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as client:
+                client.settimeout(5)
+                client.sendto(b"query", (RELAY_TARGET, udp_in))
+                data, sender = udp_target.recvfrom(64)
+                udp_target.sendto(RELAY_REPLY, sender)
+                assert data == b"query" and client.recv(64) == RELAY_REPLY
+        finally:
+            for s in listeners + [tcp_target, udp_target]:
+                s.close()
+
+    def test_port_list_maps_each_port_to_itself_unless_told_otherwise(self):
+        assert load_cell_module("relay").ports("18080, 28081:18081,") == [(18080, 18080), (28081, 18081)]
+
+
+class TestRunRegistry:
+    def test_lists_active_runs(self):
+        registry = RunRegistry()
+        registry.register(RUN, CELL, "127.0.0.1/32")
+        assert registry.active_runs() == [RUN]
+        assert registry.lookup("127.0.0.1").run == RUN
+        registry.unregister(RUN)
+        assert registry.active_runs() == []
 
 
 class TestImageTag:
@@ -203,12 +252,41 @@ class TestBroker:
         assert all(e["source"] == ev.SOURCE_CELL_GUARD for e in ledger.events(run=RUN, kind=ev.KIND_EGRESS_BLOCKED))
 
 
+def load_cell_module(name: str):
+    spec = importlib.util.spec_from_file_location(name, ROOT / "shared" / "cell" / f"{name}.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+BLOCKED_SRC = "10.89.0.5"
+BLOCKED_DST = "1.1.1.1"
+BLOCKED_PORT = 443
+AGENT_UID = 1000
+OTHER_PREFIX = b"SOMEONE-ELSE"
+
+
+def nflog_packet(guard, prefix: bytes, uid: int = AGENT_UID) -> bytes:
+    """One NFLOG packet message as the kernel sends it: IPv4/TCP SYN to BLOCKED_DST:BLOCKED_PORT."""
+    ip = bytes([0x45, 0, 0, 60, 0, 1, 0x40, 0, 64, 6, 0, 0]) + socket.inet_aton(BLOCKED_SRC) + socket.inet_aton(BLOCKED_DST)
+    tcp = struct.pack(">HH", 40000, BLOCKED_PORT) + bytes(16)
+    attrs = (guard._attr(guard.NFULA_PREFIX, prefix + b"\0") + guard._attr(guard.NFULA_PAYLOAD, ip + tcp)
+             + guard._attr(guard.NFULA_UID, struct.pack(">I", uid)))
+    body = struct.pack("BBH", socket.AF_INET, 0, socket.htons(guard.NFLOG_GROUP)) + attrs
+    return struct.pack("IHHII", 16 + len(body), guard.NFNL_SUBSYS_ULOG << 8 | guard.NFULNL_MSG_PACKET, 0, 0, 0) + body
+
+
 class TestCellGuard:
-    def test_parses_a_kernel_log_rejection(self):
-        line = ("FACTORY-BLOCK IN= OUT=eth0 SRC=192.168.64.2 DST=1.1.1.1 LEN=60 TOS=0x00 PREC=0x00 TTL=64 ID=1 DF "
-                "PROTO=TCP SPT=40000 DPT=443 WINDOW=64240 RES=0x00 SYN URGP=0 UID=1000 GID=1000")
-        assert load_cell_guard().parse_block(line) == {"dst": "1.1.1.1", "dport": 443, "proto": "TCP",
-                                                       "src": "192.168.64.2", "uid": "1000"}
+    def test_parses_an_nflog_rejection(self):
+        guard = load_cell_guard()
+        data = nflog_packet(guard, guard.LOG_PREFIX.strip().encode())
+        assert guard.parse_nflog(data) == [{"dst": BLOCKED_DST, "dport": BLOCKED_PORT, "proto": "TCP",
+                                            "src": BLOCKED_SRC, "uid": str(AGENT_UID)}]
+
+    def test_ignores_packets_logged_under_another_prefix(self):
+        guard = load_cell_guard()
+        both = nflog_packet(guard, OTHER_PREFIX) + nflog_packet(guard, guard.LOG_PREFIX.strip().encode())
+        assert [b["dst"] for b in guard.parse_nflog(both)] == [BLOCKED_DST]
 
     def test_guard_prefix_matches_the_host_constant(self):
         assert load_cell_guard().LOG_PREFIX == ev.GUARD_LOG_PREFIX

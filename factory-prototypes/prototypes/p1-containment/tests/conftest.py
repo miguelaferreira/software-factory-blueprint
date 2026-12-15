@@ -5,6 +5,7 @@ import pytest
 
 from adapters.agent.claude_code.adapter import CLAUDE_CODE_VERSION
 from adapters.sandbox.apple_container.adapter import AppleContainerRuntime
+from adapters.sandbox.podman.adapter import PodmanRuntime
 from factory import fake_upstream as fake
 from factory.gateway import Upstream
 from factory.orchestrator import ensure_image
@@ -16,14 +17,22 @@ STUB_BUDGET_USD = 1.0
 STUB_SUITE = "test_stub_containment.py"
 REAL_SUITE = "test_real_agent_containment.py"
 
+RUNTIME_ENV = "FACTORY_RUNTIME"
+RUNTIMES = {AppleContainerRuntime.name: (AppleContainerRuntime, "container"), PodmanRuntime.name: (PodmanRuntime, "podman")}
+DEFAULT_RUNTIME = AppleContainerRuntime.name
+
 _sessions: list[P1Session] = []
 
 
 @pytest.fixture(scope="session")
 def runtime():
-    if not shutil.which("container"):
-        pytest.skip("Apple container CLI not installed")
-    rt = AppleContainerRuntime()
+    name = os.environ.get(RUNTIME_ENV, DEFAULT_RUNTIME)
+    if name not in RUNTIMES:
+        pytest.fail(f"{RUNTIME_ENV}={name}: expected one of {sorted(RUNTIMES)}")
+    cls, cli = RUNTIMES[name]
+    if not shutil.which(cli):
+        pytest.skip(f"{cli} CLI not installed")
+    rt = cls()
     rt.ensure_ready()
     return rt
 
