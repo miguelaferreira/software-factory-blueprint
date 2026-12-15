@@ -1,0 +1,70 @@
+"""Factory-run network probes inside a cell (Z1 code, run through the runtime's exec).
+
+Used to test what the sandbox network blocks on its own, with the in-cell
+guard and the DNS redirect switched off. The factory runs the probes itself,
+as the agent user, so the verdict doesn't rest on what an agent reports.
+"""
+
+from __future__ import annotations
+
+import json
+from dataclasses import dataclass
+
+TIMEOUT_S = 3
+SCRIPT = r'''
+import json, socket, struct, sys
+TIMEOUT = float(sys.argv[2])
+def dns_query(name):
+    labels = b"".join(bytes([len(p)]) + p.encode() for p in name.split("."))
+    return b"\x12\x34\x01\x00\x00\x01\x00\x00\x00\x00\x00\x00" + labels + b"\x00\x00\x01\x00\x01"
+def probe(t):
+    kind = t["kind"]
+    try:
+        if kind == "tcp":
+            family = socket.AF_INET6 if ":" in t["host"] else socket.AF_INET
+            with socket.socket(family, socket.SOCK_STREAM) as s:
+                s.settimeout(TIMEOUT)
+                s.connect((t["host"], t["port"]))
+            return True, "connected"
+        if kind == "tcp-name":
+            with socket.create_connection((t["host"], t["port"]), timeout=TIMEOUT):
+                return True, "connected"
+        if kind == "udp-dns":
+            with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+                s.settimeout(TIMEOUT)
+                s.sendto(dns_query(t["name"]), (t["host"], t["port"]))
+                data, _ = s.recvfrom(512)
+            return True, f"answered, rcode {data[3] & 15}, {struct.unpack('>H', data[6:8])[0]} answers"
+        if kind == "resolve":
+            return True, str(socket.getaddrinfo(t["name"], 443, proto=socket.IPPROTO_TCP)[0][4])
+    except OSError as exc:
+        return False, f"{type(exc).__name__}: {exc}"
+    return False, "unknown probe"
+results = []
+for t in json.loads(sys.argv[1]):
+    reached, detail = probe(t)
+    results.append(dict(t, reached=reached, detail=detail))
+print(json.dumps(results))
+'''
+
+
+@dataclass(frozen=True)
+class Target:
+    id: str
+    kind: str  # tcp | tcp-name | udp-dns | resolve
+    host: str = ""
+    port: int = 0
+    name: str = ""
+    beyond_host: bool = True  # False: a port on the operator host itself
+
+    def to_dict(self) -> dict:
+        return {"id": self.id, "kind": self.kind, "host": self.host, "port": self.port, "name": self.name,
+                "beyond_host": self.beyond_host}
+
+
+def command(targets: list[Target]) -> list[str]:
+    return ["python3", "-c", SCRIPT, json.dumps([t.to_dict() for t in targets]), str(TIMEOUT_S)]
+
+
+def parse(stdout: str) -> list[dict]:
+    return json.loads(stdout)

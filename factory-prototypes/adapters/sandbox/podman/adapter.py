@@ -217,6 +217,9 @@ class PodmanRuntime:
         proc = self._cli("logs", cell, check=False)
         return proc.stdout + proc.stderr
 
+    def exec(self, cell: str, argv: list[str], user: str = "0") -> str:
+        return self._cli("exec", "--user", user, cell, *argv, timeout=60).stdout
+
     def kill(self, cell: str) -> None:
         self._cli("kill", cell, check=False)
 

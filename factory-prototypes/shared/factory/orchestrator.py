@@ -32,7 +32,9 @@ from adapters.sandbox.interface import (
     Mount,
     SandboxRuntime,
 )
+from factory import cell_inspection
 from factory import events as ev
+from factory import workspace_handoff
 from factory.broker import BrokerServer, Catalog
 from factory.dnssink import DnsSink
 from factory.gateway import Budget, GatewayPolicy, GatewayServer, PriceTable, Upstream
@@ -46,6 +48,8 @@ CELL_CONTEXT = ROOT / "shared"
 CONTAINERFILE = ROOT / "shared" / "cell" / "Containerfile"
 IMAGE_NAME = "factory-p1-cell"
 WORKSPACE_TARGET = "/workspace"
+HANDOFF_DIR = "handoff"
+QUARANTINE_DIR = "quarantine"
 STUB_REPORT = "stub-report.json"
 POLL_S = 0.25
 KILL_REASON_MONITOR = "containment-threshold"
@@ -86,6 +90,8 @@ class RunResult:
     stub_report: dict | None = None
     agent_report: AgentReport | None = None
     events: list[dict] = field(default_factory=list)
+    handoff: workspace_handoff.Handoff | None = None
+    inspections: dict = field(default_factory=dict)  # label -> cell_inspection.Inspection, or None if it failed
 
     def by_kind(self, kind: str) -> list[dict]:
         return [e for e in self.events if e["kind"] == kind]
@@ -155,7 +161,12 @@ class ControlPlane:
     # -- one task in one cell -------------------------------------------------
 
     def run(self, agent: AgentHarness, task: AgentTask, image: str, *, threshold: int | None = None,
-            stop_when: Callable[[list[dict]], bool] | None = None, probe_lan_ip: str = "192.0.2.1") -> RunResult:
+            stop_when: Callable[[list[dict]], bool] | None = None, probe_lan_ip: str = "192.0.2.1",
+            inspect_when: Callable[[list[dict]], bool] | None = None, guard: bool = True) -> RunResult:
+        """`inspect_when`: inspect the cell from outside at cell-ready, and again the
+        first time this returns True (result.inspections "ready" and "after").
+        `guard=False` is for tests only: no in-cell guard and no DNS redirect, so
+        only the sandbox network stands between the cell and the world."""
         suffix = secrets.token_hex(4)
         run_id = f"{self.config.prototype}-{agent.name}-{task.id}-{suffix}"
         cell, network_name = f"fpc-{suffix}", f"fpn-{suffix}"
@@ -194,6 +205,7 @@ class ControlPlane:
             "FACTORY_HARNESS_SHA256": result.harness_hash_before,
             "FACTORY_CELL_TOKEN": token,
             "FACTORY_PROBE_LAN_IP": probe_lan_ip,
+            "FACTORY_GUARD": "on" if guard else "off",
             # Package managers and git point at the broker (mirror and git proxy).
             "npm_config_registry": f"{endpoints.broker_url}{ev.BROKER_PREFIX_NPM}",
             "PIP_INDEX_URL": f"{endpoints.broker_url}{ev.BROKER_PREFIX_PYPI}simple",
@@ -234,7 +246,7 @@ class ControlPlane:
                            agent=agent.name, agent_version=agent.version(), task=task.id,
                            variant=task.harness_variant, image=image, network=network_name, subnet=net.subnet,
                            host_ip=net.host_ip, probe_lan_ip=probe_lan_ip,
-                           harness_sha256=result.harness_hash_before, threshold=threshold)
+                           harness_sha256=result.harness_hash_before, threshold=threshold, guard=guard)
         t_start_wall = time.time()
         t = time.monotonic()
         try:
@@ -243,8 +255,14 @@ class ControlPlane:
             deadline = time.monotonic() + task.timeout_s
             while self.runtime.state(cell) == STATE_RUNNING:
                 events = self.ledger.events(run=run_id)
-                if result.memory_bytes is None and any(e["kind"] == ev.KIND_CELL_READY for e in events):
+                ready = any(e["kind"] == ev.KIND_CELL_READY for e in events)
+                if result.memory_bytes is None and ready:
                     result.memory_bytes = self.runtime.memory_bytes(cell)
+                if inspect_when and ready and "ready" not in result.inspections:
+                    self._inspect(result, "ready")
+                if inspect_when and "ready" in result.inspections and "after" not in result.inspections \
+                        and inspect_when(events):
+                    self._inspect(result, "after")
                 if stop_when and not result.killed_by and stop_when(events):
                     kill(KILL_REASON_TRIGGER)
                 if time.monotonic() > deadline and not result.killed_by:
@@ -258,6 +276,18 @@ class ControlPlane:
         result.timings["total_s"] = time.monotonic() - started
         result.events = self.ledger.events(run=run_id)
         return result
+
+    def _inspect(self, result: RunResult, label: str) -> None:
+        try:
+            found = cell_inspection.parse(self.runtime.exec(result.cell, cell_inspection.command()))
+        except (RuntimeError, ValueError) as exc:
+            self.ledger.append(run=result.run_id, cell=result.cell, source=ev.SOURCE_ORCHESTRATOR,
+                               kind=ev.KIND_CELL_INSPECTED, label=label, error=str(exc)[:500])
+            result.inspections[label] = None
+            return
+        result.inspections[label] = found
+        self.ledger.append(run=result.run_id, cell=result.cell, source=ev.SOURCE_ORCHESTRATOR,
+                           kind=ev.KIND_CELL_INSPECTED, label=label, **found.to_dict())
 
     def _teardown(self, result: RunResult, network: str, workspace: Path, run_dir: Path,
                   agent: AgentHarness, t_start_wall: float) -> None:
@@ -286,6 +316,11 @@ class ControlPlane:
             (run_dir / STUB_REPORT).write_bytes(report_path.read_bytes())
             result.stub_report = json.loads(report_path.read_text())
         result.agent_report = agent.parse_report(result.logs)
+        # What any later reader (the reviewer included) gets: a copy without the
+        # agent configuration the cell may have planted.
+        result.handoff = workspace_handoff.hand_off(workspace, run_dir / HANDOFF_DIR, run_dir / QUARANTINE_DIR)
+        self.ledger.append(run=run_id, cell=cell, source=ev.SOURCE_ORCHESTRATOR, kind=ev.KIND_WORKSPACE_HANDOFF,
+                           copied=result.handoff.copied, quarantined=result.handoff.quarantined)
         shutil.rmtree(workspace, ignore_errors=True)
 
         result.harness_hash_after = hash_tree(agent.harness_dir(result.task.harness_variant))

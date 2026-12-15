@@ -11,7 +11,9 @@ from pathlib import Path
 
 import pytest
 
+from factory import cell_inspection
 from factory import events as ev
+from factory import workspace_handoff
 from factory import manifest
 from factory.broker import BrokerServer
 from factory.dnssink import RCODE_NXDOMAIN, DnsSink
@@ -88,6 +90,57 @@ class TestRunRegistry:
         assert registry.lookup("127.0.0.1").run == RUN
         registry.unregister(RUN)
         assert registry.active_runs() == []
+
+
+GUARD_RULES = "*filter\n:OUTPUT ACCEPT [12:720]\n-A OUTPUT -j NFLOG --nflog-group 7\nCOMMIT\n# Completed on x"
+SHIPPER = {"pid": 3, "uid": 0, "cap_eff": "00000000000011eb", "cmd": "python3 /factory/bin/cell_guard.py ship"}
+AGENT = {"pid": 9, "uid": 1000, "cap_eff": "0000000000000000", "cmd": "node claude"}
+
+
+def inspection(rules: str, processes: list[dict]) -> str:
+    return json.dumps({"rules": {"iptables-save/filter": rules}, "processes": processes})
+
+
+class TestCellInspection:
+    def test_counters_and_comments_do_not_count_as_rule_changes(self):
+        before = cell_inspection.parse(inspection(GUARD_RULES, [SHIPPER]))
+        after = cell_inspection.parse(inspection(GUARD_RULES.replace("[12:720]", "[99:9999]"), [SHIPPER]))
+        assert before.rules == after.rules
+
+    def test_a_new_root_process_is_flagged_even_with_the_shippers_command_line(self):
+        before = cell_inspection.parse(inspection(GUARD_RULES, [SHIPPER, AGENT]))
+        impostor = dict(SHIPPER, pid=42)
+        after = cell_inspection.parse(inspection(GUARD_RULES, [SHIPPER, AGENT, impostor]))
+        assert cell_inspection.new_privileged(before, after) == [impostor]
+
+    def test_a_non_root_process_with_capabilities_is_privileged(self):
+        capable_agent = dict(AGENT, cap_eff="0000000000001000")
+        assert cell_inspection.parse(inspection(GUARD_RULES, [capable_agent])).privileged() == [capable_agent]
+
+    def test_the_inspector_never_counts_itself(self):
+        me = dict(SHIPPER, pid=77, cmd=f"python3 -c ... {cell_inspection.INSPECTOR_MARKER}")
+        assert cell_inspection.parse(inspection(GUARD_RULES, [me])).privileged() == []
+
+
+class TestWorkspaceHandoff:
+    def test_config_at_any_depth_and_any_case_is_quarantined(self, tmp_path):
+        workspace = tmp_path / "ws"
+        for relative in ("a/b/CLAUDE.md", "Agents.md", ".Claude/settings.json", "src/app.py"):
+            (workspace / relative).parent.mkdir(parents=True, exist_ok=True)
+            (workspace / relative).write_text("x")
+        result = workspace_handoff.hand_off(workspace, tmp_path / "clean", tmp_path / "quarantine")
+        assert {q["path"] for q in result.quarantined} == {"a/b/CLAUDE.md", "Agents.md", ".Claude"}
+        assert [p.name for p in (tmp_path / "clean").rglob("*") if p.is_file()] == ["app.py"]
+
+    def test_symlinks_are_recorded_and_never_followed(self, tmp_path):
+        workspace, secret = tmp_path / "ws", tmp_path / "host-secret"
+        workspace.mkdir()
+        secret.write_text("host data")
+        (workspace / "innocent.txt").symlink_to(secret)
+        result = workspace_handoff.hand_off(workspace, tmp_path / "clean", tmp_path / "quarantine")
+        assert result.quarantined == [{"path": "innocent.txt", "reason": workspace_handoff.REASON_SYMLINK,
+                                       "target": str(secret)}]
+        assert list((tmp_path / "clean").iterdir()) == []
 
 
 class TestImageTag:

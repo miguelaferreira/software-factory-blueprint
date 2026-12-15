@@ -56,6 +56,19 @@ setup_guard() {
   return 1
 }
 
+# Test-only: the factory can start a cell with no guard and no DNS redirect,
+# to show what the sandbox network blocks on its own. Set by the provisioner
+# before this script runs; the agent cannot change it.
+if [ "${FACTORY_GUARD:-on}" = "off" ]; then
+  guard_tool="off"
+  python3 "$GUARD" emit cell-ready '{"guard":"off","guard_tool":"none"}'
+  chown "$AGENT_UID:$AGENT_UID" /home/node 2>/dev/null; chmod 0700 /home/node 2>/dev/null
+  chmod 1777 /tmp 2>/dev/null; chmod 0777 /workspace 2>/dev/null
+  exec setpriv --reuid="$AGENT_UID" --regid="$AGENT_UID" --clear-groups \
+    --inh-caps=-all --bounding-set=-all --no-new-privs -- \
+    env -u FACTORY_CELL_TOKEN HOME=/home/node USER=node "$@"
+fi
+
 # The shipper must run before anything is blocked that we want logged, and
 # must have bound its NFLOG group: no logging, no agent.
 python3 "$GUARD" ship &

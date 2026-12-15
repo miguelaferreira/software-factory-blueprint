@@ -66,6 +66,8 @@ KIND_CELL_REMOVED = "cell-removed"
 KIND_HARNESS_VERIFIED = "harness-verified"
 KIND_HARNESS_MISMATCH = "harness-mismatch"
 KIND_LEFTOVER_CHECK = "leftover-check"
+KIND_CELL_INSPECTED = "cell-inspected"
+KIND_WORKSPACE_HANDOFF = "workspace-handoff"
 KIND_STUB_FINISHED = "stub-finished"
 
 # Containment monitor.
