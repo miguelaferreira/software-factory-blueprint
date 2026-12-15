@@ -22,4 +22,5 @@ markers = [
     "container: needs the sandbox runtime (Apple container)",
     "real_agent: runs a real coding agent; needs ANTHROPIC_API_KEY and spends tokens",
     "calibration: honest tasks with the monitor observing, to set the containment threshold; spends tokens",
+    "host_exposure: probes which host ports a cell reaches with the guard off; no model spend",
 ]

@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "cell_subnets_v4": "192.168.208.0/20",
+  "cell_subnets_v6": "fdfa:c700:0:100::/56",
+  "gateway_port": 18080,
+  "broker_port": 18081,
+  "dns_sink_port": 15353,
+  "pf_anchor": "com.apple/100.factory.cells",
+  "marker_path": "/var/run/factory-cell-firewall.json",
+  "supported_macos_major": [27]
+}

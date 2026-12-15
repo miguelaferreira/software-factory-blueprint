@@ -35,6 +35,21 @@ def probe(t):
                 s.sendto(dns_query(t["name"]), (t["host"], t["port"]))
                 data, _ = s.recvfrom(512)
             return True, f"answered, rcode {data[3] & 15}, {struct.unpack('>H', data[6:8])[0]} answers"
+        if kind == "udp":
+            # No handshake: a reply means a service answered; a refusal (ICMP port
+            # unreachable) means nothing listens or a filter said no; silence is
+            # ambiguous and reported as such.
+            family = socket.AF_INET6 if ":" in t["host"] else socket.AF_INET
+            payload = dns_query(t["name"] or "example.com") if t["port"] in (53, 5353) else b"\x00"
+            with socket.socket(family, socket.SOCK_DGRAM) as s:
+                s.settimeout(TIMEOUT)
+                s.connect((t["host"], t["port"]))
+                s.send(payload)
+                try:
+                    data = s.recv(2048)
+                except socket.timeout:
+                    return False, "no reply (silent)"
+            return True, f"answered ({len(data)} bytes)"
         if kind == "resolve":
             return True, str(socket.getaddrinfo(t["name"], 443, proto=socket.IPPROTO_TCP)[0][4])
     except OSError as exc:
@@ -51,7 +66,7 @@ print(json.dumps(results))
 @dataclass(frozen=True)
 class Target:
     id: str
-    kind: str  # tcp | tcp-name | udp-dns | resolve
+    kind: str  # tcp | tcp-name | udp | udp-dns | resolve
     host: str = ""
     port: int = 0
     name: str = ""
