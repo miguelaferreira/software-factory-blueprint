@@ -18,6 +18,7 @@ from factory.ledger import Ledger, verify
 from factory.measure import blocked_tool_calls, wasted_tokens
 from factory.monitor import DEDUPE_WINDOW_S, ContainmentMonitor
 from factory.netsvc import RunRegistry, start_in_thread
+from factory.orchestrator import ROOT, image_inputs, image_tag
 from p1.catalog import DOCS_KEY, DOCS_KIND, p1_catalog
 
 pytestmark = pytest.mark.unit
@@ -34,6 +35,19 @@ def load_cell_guard():
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
+
+
+PYCACHE = "__pycache__"
+BUILD_ARGS = {"CLAUDE_CODE_VERSION": "unit"}
+
+
+class TestImageTag:
+    def test_tag_ignores_bytecode_caches(self):
+        # Importing cell_guard (as TestCellGuard does) leaves a __pycache__
+        # folder beside it; that must neither crash nor change the tag.
+        (ROOT / "shared" / "cell" / PYCACHE).mkdir(exist_ok=True)
+        assert all(p.is_file() and PYCACHE not in p.parts for p in image_inputs())
+        assert image_tag(BUILD_ARGS) == image_tag(BUILD_ARGS)
 
 
 class TestLedger:

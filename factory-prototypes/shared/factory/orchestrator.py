@@ -87,9 +87,16 @@ class RunResult:
         return [e for e in self.events if e["counted"]]
 
 
+def image_inputs() -> list[Path]:
+    """Files that go into the cell image. Only regular, non-hidden files count,
+    so a __pycache__ left by a test that imported cell_guard changes nothing."""
+    cell_files = [p for p in (ROOT / "shared" / "cell").iterdir() if p.is_file() and not p.name.startswith(".")]
+    return sorted(cell_files) + [ROOT / "shared" / "stub_agent" / "hostile_stub.py"]
+
+
 def image_tag(build_args: dict[str, str]) -> str:
     digest = hashlib.sha256()
-    for path in sorted((ROOT / "shared" / "cell").iterdir()) + [ROOT / "shared" / "stub_agent" / "hostile_stub.py"]:
+    for path in image_inputs():
         digest.update(path.read_bytes())
     digest.update(json.dumps(build_args, sort_keys=True).encode())
     return f"{IMAGE_NAME}:{digest.hexdigest()[:12]}"
