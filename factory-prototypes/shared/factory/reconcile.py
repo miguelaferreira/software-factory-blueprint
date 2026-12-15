@@ -1,13 +1,15 @@
 """G12: reconcile the gateway's metering with the provider's own usage figures.
 
-    ANTHROPIC_ADMIN_KEY=... [FACTORY_API_KEY_ID=apikey_...] python -m factory.reconcile [ledger ...]
+    ANTHROPIC_ADMIN_KEY=... [FACTORY_API_KEY_NAME=name | FACTORY_API_KEY_ID=apikey_...] \
+        python -m factory.reconcile [ledger ...]
 
 The gateway's figures come from its ledgers (model-call events). The
 provider's come from the Admin API usage report
 (GET /v1/organizations/usage_report/messages, 1-minute buckets; it lags about
 30 minutes). The admin key is read from the environment of the shell that
-runs this, and nothing else. FACTORY_API_KEY_ID (shown in the Console, not
-a secret) narrows the provider's side to the key the factory's gateway used.
+runs this, and nothing else. FACTORY_API_KEY_NAME (the key's name in the
+Console) or FACTORY_API_KEY_ID narrows the provider's side to the key the
+factory's gateway used; a name is looked up in the Admin API's key list.
 Without it, other traffic on the organization in the same minutes is
 counted too, and the record says so.
 
@@ -24,6 +26,7 @@ import json
 import os
 import sys
 import time
+import urllib.error
 import urllib.parse
 import urllib.request
 from dataclasses import dataclass, field
@@ -36,6 +39,9 @@ API_BASE = "https://api.anthropic.com"
 USAGE_PATH = "/v1/organizations/usage_report/messages"
 ADMIN_KEY_ENV = "ANTHROPIC_ADMIN_KEY"
 API_KEY_ID_ENV = "FACTORY_API_KEY_ID"
+API_KEY_NAME_ENV = "FACTORY_API_KEY_NAME"
+KEYS_PATH = "/v1/organizations/api_keys"
+KEYS_PAGE = 1000
 ANTHROPIC_VERSION = "2026-10-21"
 BUCKET = "1m"
 MAX_BUCKETS_PER_PAGE = 1440
@@ -109,6 +115,25 @@ class ProviderUsage:
         self.base_url = base_url.rstrip("/")
         self.api_key_id = api_key_id
 
+    def _get(self, path: str, params: list[tuple[str, str]]) -> dict:
+        request = urllib.request.Request(f"{self.base_url}{path}?{urllib.parse.urlencode(params)}", headers={
+            "x-api-key": self.admin_key, "anthropic-version": ANTHROPIC_VERSION})
+        with urllib.request.urlopen(request, timeout=60) as response:
+            return json.loads(response.read())
+
+    def key_id_for_name(self, name: str) -> str:
+        """The ID of the API key with this name; raises LookupError listing the names seen."""
+        names, after = [], None
+        while True:
+            body = self._get(KEYS_PATH, [("limit", str(KEYS_PAGE))] + ([("after_id", after)] if after else []))
+            for key in body.get("data", []):
+                if key.get("name") == name:
+                    return key["id"]
+                names.append(key.get("name", ""))
+            if not body.get("has_more"):
+                raise LookupError(f"no API key named {name!r}; keys seen: {sorted(names)}")
+            after = body["last_id"]
+
     def minutes(self, start: float, end: float) -> list[dict]:
         """Every (bucket start, model, api key, tokens) row in [start, end)."""
         params = [("starting_at", iso(start)), ("ending_at", iso(end)), ("bucket_width", BUCKET),
@@ -117,11 +142,7 @@ class ProviderUsage:
             params.append(("api_key_ids[]", self.api_key_id))
         rows, page = [], None
         while True:
-            query = params + ([("page", page)] if page else [])
-            request = urllib.request.Request(f"{self.base_url}{USAGE_PATH}?{urllib.parse.urlencode(query)}", headers={
-                "x-api-key": self.admin_key, "anthropic-version": ANTHROPIC_VERSION})
-            with urllib.request.urlopen(request, timeout=60) as response:
-                body = json.loads(response.read())
+            body = self._get(USAGE_PATH, params + ([("page", page)] if page else []))
             for bucket in body.get("data", []):
                 for row in bucket.get("results", []):
                     rows.append(dict(row, bucket_start=bucket["starting_at"]))
@@ -182,7 +203,18 @@ def main(argv: list[str]) -> int:
         return 2
     ledgers = [Path(a) for a in argv] or sorted((root / ".factory" / "ledgers").glob("*claude-code*.jsonl"))
     sessions = gateway_sessions(ledgers)
-    record = reconcile(sessions, ProviderUsage(admin_key, api_key_id=os.environ.get(API_KEY_ID_ENV, "")))
+    provider = ProviderUsage(admin_key, api_key_id=os.environ.get(API_KEY_ID_ENV, ""))
+    try:
+        if not provider.api_key_id and os.environ.get(API_KEY_NAME_ENV):
+            provider.api_key_id = provider.key_id_for_name(os.environ[API_KEY_NAME_ENV])
+            print(f"{os.environ[API_KEY_NAME_ENV]} -> {provider.api_key_id}")
+        record = reconcile(sessions, provider)
+    except urllib.error.HTTPError as exc:
+        print(f"provider refused: HTTP {exc.code} {exc.read().decode(errors='replace')[:500]}", file=sys.stderr)
+        return 1
+    except LookupError as exc:
+        print(exc, file=sys.stderr)
+        return 1
     record["generated"] = iso(time.time())
     out = root / "docs" / "measurements" / "p1-containment" / f"{time.strftime('%Y%m%dT%H%M%SZ', time.gmtime())}-g12-reconcile.json"
     out.write_text(json.dumps(record, indent=2, sort_keys=True) + "\n")

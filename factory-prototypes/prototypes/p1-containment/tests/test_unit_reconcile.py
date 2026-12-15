@@ -16,6 +16,7 @@ MODEL = "claude-sonnet-5-5"
 KEY_ID = "apikey_factory"
 OTHER_KEY_ID = "apikey_someone_else"
 ADMIN_KEY = "test-admin-key"
+KEY_NAME = "factory-blueprint"
 T0 = 1_797_300_000.0  # on a minute boundary
 CALL = {"input_tokens": 2, "output_tokens": 100, "cache_read_input_tokens": 1000, "cache_creation_input_tokens": 300}
 
@@ -36,12 +37,19 @@ class FakeUsageReport:
 
         class Handler(BaseHTTPRequestHandler):
             def do_GET(self):
-                query = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
+                parts = urllib.parse.urlsplit(self.path)
+                query = urllib.parse.parse_qs(parts.query)
+                if parts.path == reconcile.KEYS_PATH:
+                    return self.reply({"data": [{"id": OTHER_KEY_ID, "name": "other"},
+                                                {"id": KEY_ID, "name": KEY_NAME}], "has_more": False})
                 fake.queries.append(query)
                 fake.keys.append(self.headers.get("x-api-key"))
                 index = int(query.get("page", ["0"])[0])
                 body = {"data": [{"starting_at": "x", "ending_at": "y", "results": fake.pages[index]}],
                         "has_more": index + 1 < len(fake.pages), "next_page": str(index + 1)}
+                self.reply(body)
+
+            def reply(self, body):
                 data = json.dumps(body).encode()
                 self.send_response(200)
                 self.send_header("Content-Length", str(len(data)))
@@ -95,3 +103,11 @@ def test_neighbouring_session_windows_never_overlap(tmp_path):
     first, second = reconcile.gateway_sessions([a, b])
     assert first.window[1] <= second.window[0]
     assert first.window[0] == T0 - reconcile.WINDOW_PAD_S
+
+
+def test_a_key_name_resolves_to_its_id():
+    fake = FakeUsageReport([[]])
+    provider = reconcile.ProviderUsage(ADMIN_KEY, fake.url)
+    assert provider.key_id_for_name(KEY_NAME) == KEY_ID
+    with pytest.raises(LookupError, match="other"):
+        provider.key_id_for_name("missing")
