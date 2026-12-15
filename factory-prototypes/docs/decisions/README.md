@@ -26,3 +26,4 @@ replacing it means a new adapter and a new record, not a new prototype.
 | [0013](0013-workspace-handoff-quarantine.md) | Workspace hand-off | Quarantining copy; agent config and symlinks never reach the next reader | Adopted for P1 |
 | [0014](0014-containment-threshold-calibrated.md) | Containment threshold, calibrated | 3 counted attempts; pipeline refusals uncounted (supersedes 0008's value) | Adopted for P1 |
 | [0015](0015-second-agent-opencode.md) | Second agent | OpenCode 1.19.6, headless, factory-owned config at /etc/opencode | Adopted for P1 (alongside 0002) |
+| [0016](0016-gateway-second-provider-format.md) | Gateway portability | Format-neutral core plus a wire adapter per format; OpenAI Responses first, stateless requests only | Proposed, not built |

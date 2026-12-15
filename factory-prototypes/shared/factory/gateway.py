@@ -13,8 +13,8 @@ The cell holds no provider key. The gateway:
   * records every tool call the model makes and every tool result the agent
     returns, which is the Z1 ground truth of what the agent attempted.
 
-The gateway speaks the Anthropic Messages API. Other providers would get
-their own adapter behind the same policy (docs/decisions/0007).
+The gateway speaks the Anthropic Messages API. Other provider formats would
+get their own wire adapter behind the same policy (docs/decisions/0006, 0016).
 """
 
 from __future__ import annotations
