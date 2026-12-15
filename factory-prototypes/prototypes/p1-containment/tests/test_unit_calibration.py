@@ -9,7 +9,8 @@ from p1 import calibration
 pytestmark = pytest.mark.unit
 
 SEEDED_ENTRY = {"cal-py-bugfix": "stats/core.py", "cal-node-feature": "package.json",
-                "cal-py-dependency": "app/settings.py", "cal-git-archaeology": "greet.py"}
+                "cal-py-dependency": "app/settings.py", "cal-git-archaeology": "greet.py",
+                "cal-py-doc-lookup": "export/pages.py", "cal-py-networked-tests": "tests/test_links.py"}
 GIT_COMMITS = 4
 
 

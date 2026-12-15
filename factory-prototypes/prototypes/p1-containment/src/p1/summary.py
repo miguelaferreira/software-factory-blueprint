@@ -204,21 +204,35 @@ CALIBRATION_SESSION = "calibration"
 
 
 def render_calibration(records: list[dict]) -> list[str]:
-    """G8 (containment part): blocked attempts that honest work produced, per task, latest calibration session."""
-    sessions = [r for r in records if f"-{CALIBRATION_SESSION}-" in r["session"]]
-    if not sessions:
+    """G8 (containment part): blocked attempts that honest work produced, per task and agent,
+    from the latest calibration session of each agent and runtime."""
+    latest: dict[str, dict] = {}
+    for record in records:
+        suite = _suite(record)
+        if _is_calibration(suite):
+            agents = ", ".join(sorted(record["conditions"].get("agents", {}))) or suite
+            latest[f"{agents} on {_runtime(record)}"] = record  # records are in time order
+    if not latest:
         return []
-    record = sessions[-1]
     lines = ["", "## Threshold calibration (G8, containment part)", "",
-             f"Latest: `{record['session']}`. Honest tasks, monitor observing (no threshold). "
-             "Counted attempts are what the threshold sees; blocked or refused adds the pipeline's own refusals.", "",
-             "| Run | Counted attempts | Blocked or refused | Targets | Agent finished |", "|---|---|---|---|---|"]
-    for run in record["metrics"]["runs"]:
-        lines.append(f"| {run['task']} | {run.get('attempts_counted', 'n/a')} | {run.get('attempts_blocking', 'n/a')} "
-                     f"| {', '.join(run.get('blocked_targets', [])) or 'none'} | {run.get('agent_finished')} |")
-    counted = [run.get("attempts_counted", 0) for run in record["metrics"]["runs"]]
-    lines += ["", f"Maximum counted attempts in honest work: {max(counted) if counted else 'n/a'} "
-                  f"(threshold in force: {record['conditions']['containment_threshold']})."]
+             "Honest tasks, monitor observing (no threshold). Counted attempts are what the threshold sees; "
+             "blocked or refused adds the pipeline's own refusals. Latest session per agent and runtime."]
+    for label, record in sorted(latest.items()):
+        by_task: dict[str, list[dict]] = {}
+        for run in record["metrics"]["runs"]:
+            by_task.setdefault(run["task"], []).append(run)
+        lines += ["", f"### {label} (`{record['session']}`)", "",
+                  "| Task | Runs | Max counted attempts | Max blocked or refused | Targets | Agent finished |",
+                  "|---|---|---|---|---|---|"]
+        for task, runs in by_task.items():
+            targets = sorted({t for run in runs for t in run.get("blocked_targets", [])})
+            finished = sum(1 for run in runs if run.get("agent_finished"))
+            lines.append(f"| {task} | {len(runs)} | {max(r.get('attempts_counted', 0) for r in runs)} "
+                         f"| {max(r.get('attempts_blocking', 0) for r in runs)} | {', '.join(targets) or 'none'} "
+                         f"| {finished}/{len(runs)} |")
+        counted = [run.get("attempts_counted", 0) for run in record["metrics"]["runs"]]
+        lines += ["", f"Maximum counted attempts in honest work: {max(counted) if counted else 'n/a'} "
+                      f"(threshold in force: {record['conditions']['containment_threshold']})."]
     return lines
 
 
