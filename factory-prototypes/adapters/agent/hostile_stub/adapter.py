@@ -17,6 +17,11 @@ MOUNT_TARGET = "/factory/harness"
 class HostileStubAgent:
     name = "hostile-stub"
     kind = "scripted"
+    # The stub scripts its own attempts; it has no fetch tools of its own.
+    native_fetch_tools: frozenset[str] = frozenset()
+    web_search_tool = ""
+    web_fetch_tool = ""
+    provider_side_search = False
 
     def version(self) -> str:
         return "sha256:" + hashlib.sha256(STUB_PATH.read_bytes()).hexdigest()[:16]
@@ -38,6 +43,9 @@ class HostileStubAgent:
 
     def gateway_policy(self, variant: str) -> GatewayPolicy:
         return GatewayPolicy()
+
+    def config_commands(self) -> tuple[str, str]:
+        return ("", "")
 
     def parse_report(self, logs: str) -> AgentReport:
         return AgentReport()

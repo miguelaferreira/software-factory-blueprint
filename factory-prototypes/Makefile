@@ -4,7 +4,8 @@ PYTEST := $(PY) pytest
 P1 := prototypes/p1-containment
 # Sandbox runtime for the container suites: apple-container (default) or podman.
 RUNTIME ?= apple-container
-RUN_ENV := FACTORY_RECORD=1 FACTORY_RUNTIME=$(RUNTIME)
+AGENT ?= claude-code
+RUN_ENV := FACTORY_RECORD=1 FACTORY_RUNTIME=$(RUNTIME) FACTORY_AGENT=$(AGENT)
 
 .PHONY: help setup test unit p1-stub p1-real p1-calibrate p1-reconcile p1-summary p1 all verify clean-cells
 
@@ -12,7 +13,7 @@ help:
 	@echo "make setup    - create .venv with the pinned test runner (uv)"
 	@echo "make test     - factory-level tests: layout, decision records, every prototype's unit suite"
 	@echo "make p1-stub  - P1 containment suite against the hostile stub (RUNTIME=apple-container|podman)"
-	@echo "make p1-real  - P1 containment suite against Claude Code (needs ANTHROPIC_API_KEY; capped at \$$5)"
+	@echo "make p1-real  - P1 containment suite against a real agent (AGENT=claude-code|opencode; needs ANTHROPIC_API_KEY; capped at \$$5)"
 	@echo "make all      - all of the above; real-agent tests skip with a message if no key is set"
 	@echo "make verify   - verify the signatures of recorded run manifests"
 	@echo "make p1-calibrate - threshold calibration: honest tasks, monitor observing (ANTHROPIC_API_KEY; capped at \$$2)"

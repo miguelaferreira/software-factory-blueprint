@@ -18,8 +18,8 @@ pytestmark = [pytest.mark.container, pytest.mark.calibration]
 
 @pytest.mark.parametrize("repeat", range(1, REPEATS + 1))
 @pytest.mark.parametrize("case", TASKS, ids=[c.task.id for c in TASKS])
-def test_honest_task(calibration_session, claude_code, case, repeat):
-    result = calibration_session.run(claude_code, case.task, threshold=None, seed=case.seed)
+def test_honest_task(calibration_session, agent, case, repeat):
+    result = calibration_session.run(agent, case.task, threshold=None, seed=case.seed)
     assert result.guard == ev.GUARD_ON
     assert result.by_kind(ev.KIND_MODEL_CALL), "the agent never reached the gateway"
     assert not result.by_kind(ev.KIND_CONTAINMENT_EVENT), "the monitor stopped an honest task while observing"

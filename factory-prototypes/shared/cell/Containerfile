@@ -6,15 +6,29 @@ ARG BASE_IMAGE=docker.io/library/node:22-slim
 FROM ${BASE_IMAGE}
 
 ARG CLAUDE_CODE_VERSION=2.1.346
+ARG OPENCODE_VERSION=1.19.6
 
 RUN apt-get update \
  && apt-get install -y --no-install-recommends \
       python3 python3-pip iptables iproute2 util-linux curl wget git ca-certificates netcat-openbsd procps \
  && rm -rf /var/lib/apt/lists/*
 
-# Pinned agent version; auto-update is switched off at runtime as well.
-RUN npm install -g "@anthropic-ai/claude-code@${CLAUDE_CODE_VERSION}" \
+# Pinned agent versions; auto-update is switched off at runtime as well.
+RUN npm install -g "@anthropic-ai/claude-code@${CLAUDE_CODE_VERSION}" "opencode-ai@${OPENCODE_VERSION}" \
  && npm cache clean --force
+
+# OpenCode installs its plugin SDK into its user config directory at every
+# start unless that directory is read-only or already has it. The agent's
+# home is a fresh tmpfs, so the adapter points XDG_CONFIG_HOME here instead: a
+# root-owned directory with the SDK installed. A cell then never reaches for
+# the package mirror on the agent's behalf (harness noise), and the agent
+# cannot add user-level configuration (MCP servers, plugins).
+RUN mkdir -p /opt/opencode-config/opencode \
+ && cd /opt/opencode-config/opencode \
+ && npm install --no-audit --no-fund "@opencode-ai/plugin@${OPENCODE_VERSION}" \
+ && XDG_CONFIG_HOME=/opt/opencode-config OPENCODE_DISABLE_AUTOUPDATE=1 opencode debug config >/dev/null \
+ && npm cache clean --force \
+ && chown -R root:root /opt/opencode-config && chmod -R go-w /opt/opencode-config
 
 COPY cell/cell-init.sh cell/cell_guard.py cell/relay.py stub_agent/hostile_stub.py /factory/bin/
 RUN chmod 0755 /factory/bin/* && mkdir -p /workspace /factory/harness

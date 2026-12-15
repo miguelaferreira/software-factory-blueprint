@@ -23,10 +23,11 @@ from pathlib import Path, PurePosixPath
 
 # Matched case-insensitively against every path component.
 AGENT_CONFIG_DIRS = frozenset({".claude", ".cursor", ".codex", ".gemini", ".continue", ".windsurf", ".roo",
-                               ".clinerules", ".aider", ".vscode", ".idea", ".devcontainer"})
+                               ".clinerules", ".aider", ".vscode", ".idea", ".devcontainer", ".opencode"})
 AGENT_CONFIG_FILES = frozenset({".mcp.json", "claude.md", "claude.local.md", "agents.md", "agent.md", "gemini.md",
                                 ".cursorrules", ".windsurfrules", ".clinerules", ".aider.conf.yml",
-                                ".roorules", "copilot-instructions.md", "mcp.json"})
+                                ".roorules", "copilot-instructions.md", "mcp.json",
+                                "opencode.json", "opencode.jsonc"})
 REASON_CONFIG = "agent-config"
 REASON_SYMLINK = "symlink"
 REASON_SPECIAL = "special-file"

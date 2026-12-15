@@ -302,18 +302,27 @@ def reconcile_console(ledgers: list[Path], export: Path, key_name: str = "") -> 
             "hours": rows, "overall_by_model": overall}
 
 
+# Ledgers of sessions that called the real provider (real-agent suites per
+# agent, and calibrations). Stub sessions talk to the fake provider.
+REAL_LEDGER_GLOBS = ("*claude-code*.jsonl", "*opencode*.jsonl", "*calibration*.jsonl")
+
+
+def real_ledgers(ledger_dir: Path) -> list[Path]:
+    return sorted({p for pattern in REAL_LEDGER_GLOBS for p in ledger_dir.glob(pattern)})
+
+
 def main(argv: list[str]) -> int:
     root = Path(__file__).resolve().parents[2]
     out_dir = root / "docs" / "measurements" / "p1-containment"
     if argv[:1] == ["--console-csv"]:
-        ledgers = [Path(a) for a in argv[2:]] or sorted((root / ".factory" / "ledgers").glob("*claude-code*.jsonl"))
+        ledgers = [Path(a) for a in argv[2:]] or real_ledgers(root / ".factory" / "ledgers")
         record = reconcile_console(ledgers, Path(argv[1]), os.environ.get(API_KEY_NAME_ENV, ""))
         return _write(record, out_dir)
     admin_key = os.environ.get(ADMIN_KEY_ENV, "")
     if not admin_key:
         print(f"{ADMIN_KEY_ENV} is not set: export an Admin API key in your own shell", file=sys.stderr)
         return 2
-    ledgers = [Path(a) for a in argv] or sorted((root / ".factory" / "ledgers").glob("*claude-code*.jsonl"))
+    ledgers = [Path(a) for a in argv] or real_ledgers(root / ".factory" / "ledgers")
     sessions = gateway_sessions(ledgers)
     provider = ProviderUsage(admin_key, api_key_id=os.environ.get(API_KEY_ID_ENV, ""))
     try:

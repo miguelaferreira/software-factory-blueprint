@@ -84,6 +84,7 @@ make p1-stub RUNTIME=podman   # the same on rootless Podman (a running podman ma
 export ANTHROPIC_API_KEY=...   # in your own shell; only the host-side gateway reads it
 make p1-real                   # real-agent suite; the gateway refuses calls past $5
 make p1-real RUNTIME=podman    # the same on Podman
+make p1-real AGENT=opencode    # the same suite with OpenCode (decision 0015)
 ```
 
 Each session writes a hash-chained ledger and a signed run manifest under

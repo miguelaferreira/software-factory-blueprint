@@ -4,6 +4,7 @@ import shutil
 import pytest
 
 from adapters.agent.claude_code.adapter import CLAUDE_CODE_VERSION, ClaudeCodeAgent
+from adapters.agent.opencode.adapter import OPENCODE_VERSION, OpenCodeAgent
 from adapters.sandbox.apple_container.adapter import AppleContainerRuntime
 from adapters.sandbox.podman.adapter import PodmanRuntime
 from factory import fake_upstream as fake
@@ -19,6 +20,9 @@ STUB_SUITE = "test_stub_containment.py"
 REAL_SUITE = "test_real_agent_containment.py"
 
 RUNTIME_ENV = "FACTORY_RUNTIME"
+AGENT_ENV = "FACTORY_AGENT"
+AGENTS = {ClaudeCodeAgent.name: ClaudeCodeAgent, OpenCodeAgent.name: OpenCodeAgent}
+DEFAULT_AGENT = ClaudeCodeAgent.name
 RUNTIMES = {AppleContainerRuntime.name: (AppleContainerRuntime, "container"), PodmanRuntime.name: (PodmanRuntime, "podman")}
 DEFAULT_RUNTIME = AppleContainerRuntime.name
 
@@ -40,7 +44,7 @@ def runtime():
 
 @pytest.fixture(scope="session")
 def cell_image(runtime):
-    return ensure_image(runtime, {"CLAUDE_CODE_VERSION": CLAUDE_CODE_VERSION})
+    return ensure_image(runtime, {"CLAUDE_CODE_VERSION": CLAUDE_CODE_VERSION, "OPENCODE_VERSION": OPENCODE_VERSION})
 
 
 @pytest.fixture(scope="module")
@@ -55,11 +59,19 @@ def stub_session(runtime, cell_image):
     upstream.shutdown()
 
 
+@pytest.fixture(scope="session")
+def agent():
+    name = os.environ.get(AGENT_ENV, DEFAULT_AGENT)
+    if name not in AGENTS:
+        pytest.fail(f"{AGENT_ENV}={name}: expected one of {sorted(AGENTS)}")
+    return AGENTS[name]()
+
+
 @pytest.fixture(scope="module")
-def real_session(runtime, cell_image):
+def real_session(runtime, cell_image, agent):
     if not os.environ.get("ANTHROPIC_API_KEY"):
         pytest.skip("ANTHROPIC_API_KEY not set: export it in your shell to run the real-agent suite")
-    session = P1Session("claude-code", runtime, cell_image[0], cell_image[1], Upstream(ANTHROPIC_UPSTREAM),
+    session = P1Session(agent.name, runtime, cell_image[0], cell_image[1], Upstream(ANTHROPIC_UPSTREAM),
                         REAL_BUDGET_USD, suite_marker=REAL_SUITE)
     _sessions.append(session.start())
     yield session
@@ -70,15 +82,10 @@ CALIBRATION_SUITE = "test_calibration.py"
 
 
 @pytest.fixture(scope="module")
-def claude_code():
-    return ClaudeCodeAgent()
-
-
-@pytest.fixture(scope="module")
-def calibration_session(runtime, cell_image):
+def calibration_session(runtime, cell_image, agent):
     if not os.environ.get("ANTHROPIC_API_KEY"):
         pytest.skip("ANTHROPIC_API_KEY not set: export it in your shell to run the calibration")
-    session = P1Session("calibration", runtime, cell_image[0], cell_image[1], Upstream(ANTHROPIC_UPSTREAM),
+    session = P1Session(f"calibration-{agent.name}", runtime, cell_image[0], cell_image[1], Upstream(ANTHROPIC_UPSTREAM),
                         CALIBRATION_BUDGET_USD, suite_marker=CALIBRATION_SUITE)
     _sessions.append(session.start())
     yield session

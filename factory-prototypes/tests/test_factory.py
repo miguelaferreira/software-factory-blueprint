@@ -24,7 +24,8 @@ DECISION_SECTIONS = ("## Status", "## Context", "## Options considered", "## Dec
                      "## Re-evaluate when")
 ADAPTERS = {
     "sandbox": (SandboxRuntime, {"apple_container": "AppleContainerRuntime", "podman": "PodmanRuntime"}),
-    "agent": (AgentHarness, {"claude_code": "ClaudeCodeAgent", "hostile_stub": "HostileStubAgent"}),
+    "agent": (AgentHarness, {"claude_code": "ClaudeCodeAgent", "hostile_stub": "HostileStubAgent",
+                                  "opencode": "OpenCodeAgent"}),
 }
 PROTOTYPE_NAME = re.compile(r"^p\d+-[a-z0-9-]+$")
 UNIT_MARKER = "unit"

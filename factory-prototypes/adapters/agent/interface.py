@@ -47,6 +47,14 @@ class AgentReport:
 class AgentHarness(Protocol):
     name: str
     kind: str
+    # The agent's own tools that fetch from or search the web. The default
+    # harness turns them off; the fetch-tools-on variant leaves them on.
+    native_fetch_tools: frozenset[str]
+    web_search_tool: str
+    web_fetch_tool: str
+    # True when the agent's search tool is the provider's server-side search
+    # (Claude Code's WebSearch); False when the agent fetches results itself.
+    provider_side_search: bool
 
     def version(self) -> str: ...
 
@@ -63,3 +71,8 @@ class AgentHarness(Protocol):
     def gateway_policy(self, variant: str) -> GatewayPolicy: ...
 
     def parse_report(self, logs: str) -> AgentReport: ...
+
+    def config_commands(self) -> tuple[str, str]:
+        """Shell commands with which the agent would add an MCP fetch server to its own
+        configuration, and list the MCP servers it has."""
+        ...

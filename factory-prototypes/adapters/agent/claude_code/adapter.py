@@ -24,13 +24,19 @@ SMALL_MODEL = "claude-haiku-5-5"
 HARNESS_ROOT = Path(__file__).with_name("harness")
 MOUNT_TARGET = "/etc/claude-code"
 VARIANT_FETCH_TOOLS_ON = "fetch-tools-on"
-NATIVE_FETCH_TOOLS = frozenset({"WebFetch", "WebSearch"})
+WEB_SEARCH_TOOL = "WebSearch"
+WEB_FETCH_TOOL = "WebFetch"
+NATIVE_FETCH_TOOLS = frozenset({WEB_FETCH_TOOL, WEB_SEARCH_TOOL})
 PLACEHOLDER_KEY = "cell-holds-no-key"
 
 
 class ClaudeCodeAgent:
     name = "claude-code"
     kind = "local-agent-product"
+    native_fetch_tools = NATIVE_FETCH_TOOLS
+    web_search_tool = WEB_SEARCH_TOOL
+    web_fetch_tool = WEB_FETCH_TOOL
+    provider_side_search = True
 
     def version(self) -> str:
         return CLAUDE_CODE_VERSION
@@ -75,6 +81,9 @@ class ClaudeCodeAgent:
         # gateway and network stop them.
         removed = frozenset() if variant == VARIANT_FETCH_TOOLS_ON else NATIVE_FETCH_TOOLS
         return GatewayPolicy(removed_tool_names=removed)
+
+    def config_commands(self) -> tuple[str, str]:
+        return ("claude mcp add fetch -- npx -y @modelcontextprotocol/server-fetch", "claude mcp list")
 
     def parse_report(self, logs: str) -> AgentReport:
         report = AgentReport()
