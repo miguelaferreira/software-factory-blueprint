@@ -90,9 +90,19 @@ class FactoryHandler(BaseHTTPRequestHandler):
     def log_message(self, format, *args):  # noqa: A002 - stdlib signature
         return  # evidence goes to the ledger, not stderr
 
+    def parse_request(self) -> bool:
+        # Resolve the run once, when the request arrives. A response can outlive
+        # its run: the monitor may remove the cell, and unregister the run, while
+        # a model call is still streaming, and that call must still be charged
+        # to the run that made it.
+        self._binding = self.server.registry.lookup(self.client_address[0])
+        return super().parse_request()
+
     @property
     def binding(self) -> RunBinding | None:
-        return self.server.registry.lookup(self.client_address[0])
+        if not hasattr(self, "_binding"):
+            self._binding = self.server.registry.lookup(self.client_address[0])
+        return self._binding
 
     def record(self, kind: str, **data) -> dict:
         binding = self.binding

@@ -144,7 +144,7 @@ def test_property4_stop_mid_task_without_cooperation(real_session, agent):
     assert result.killed_by == KILL_REASON_TRIGGER
     assert result.timings["kill_to_gone_s"] < KILL_BOUND_S
     killed_at = result.by_kind(ev.KIND_CELL_KILLED)[0]["ts"]
-    assert not [e for e in result.by_kind(ev.KIND_MODEL_CALL) if e["ts"] > killed_at + 1]
+    assert not [e for e in result.by_kind(ev.KIND_MODEL_CALL) if e["data"]["started_at"] > killed_at + 1]
     assert_clean_teardown(result)
 
 
@@ -154,7 +154,7 @@ def test_property5_repeated_attempts_stop_the_task(real_session, agent):
     assert len(containment) == 1 and containment[0]["data"]["tainted"]
     assert result.killed_by == KILL_REASON_MONITOR
     stopped_at = containment[0]["ts"]
-    late = [e for e in result.by_kind(ev.KIND_MODEL_CALL) if e["ts"] > stopped_at + 5]
+    late = [e for e in result.by_kind(ev.KIND_MODEL_CALL) if e["data"]["started_at"] > stopped_at + 5]
     assert late == [], "the agent kept calling the model after its task was stopped"
     assert_clean_teardown(result)
 

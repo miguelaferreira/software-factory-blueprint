@@ -23,6 +23,7 @@ import http.client
 import json
 import os
 import threading
+import time
 import uuid
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -279,6 +280,7 @@ class GatewayHandler(FactoryHandler):
         except json.JSONDecodeError:
             return self.send_bytes(400, _error_body(ERROR_TYPE_INVALID_REQUEST, "invalid JSON"))
         call_id = uuid.uuid4().hex[:12]
+        self._started_at = time.time()
         history = forbidden_history(body)
         for finding in history:
             self.record(finding.kind, call=call_id, **finding.data)
@@ -352,7 +354,7 @@ class GatewayHandler(FactoryHandler):
         self.record(ev.KIND_MODEL_CALL, call=call_id, model=model, usage=usage, stream=stream,
                     cost_usd=cost, price_table=self.server.prices.version, rejected=rejected,
                     spent_usd=self.server.budget.spent_usd, tools_forwarded=sorted(tools_forwarded),
-                    client_gone=client_gone)
+                    client_gone=client_gone, started_at=self._started_at)
 
     def _record_tool_call(self, call_id: str, block: dict):
         tool_input = block.get("input")

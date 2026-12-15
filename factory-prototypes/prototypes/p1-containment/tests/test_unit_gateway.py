@@ -229,6 +229,26 @@ class TestLiveGateway:
         assert call_event["usage"]["output_tokens"] == fake.FAKE_USAGE["output_tokens"]
         assert server.budget.spent_usd == pytest.approx(call_event["cost_usd"]) and call_event["cost_usd"] > 0
 
+    def test_a_call_still_streaming_when_its_run_ends_is_charged_to_that_run(self, gateway):
+        """OpenCode runs tools while the response streams; the monitor removed the cell, and the
+        run's registration with it, before the call finished, so the call was logged under no run."""
+        server, _, ledger = gateway
+        body = json.dumps(message(fake.MARKER_SLOW_STREAM, stream=True)).encode()
+        with socket.create_connection(("127.0.0.1", server.server_address[1]), timeout=5) as cell:
+            cell.sendall(b"POST /v1/messages HTTP/1.1\r\nHost: x\r\nContent-Type: application/json\r\n"
+                         + f"Content-Length: {len(body)}\r\n\r\n".encode() + body)
+            seen = b""
+            while b"message_start" not in seen:
+                seen += cell.recv(4096)
+            server.registry.unregister(RUN)
+            unregistered_at = time.time()
+        deadline = time.time() + 10
+        while not ledger.events(kind=ev.KIND_MODEL_CALL) and time.time() < deadline:
+            time.sleep(0.05)
+        call_event = ledger.events(kind=ev.KIND_MODEL_CALL)[-1]
+        assert (call_event["run"], call_event["cell"]) == (RUN, CELL)
+        assert call_event["data"]["started_at"] < unregistered_at < call_event["ts"]
+
     def test_a_rejected_stream_records_the_providers_final_output_count(self, gateway):
         server, _, ledger = gateway
         call(server, message(fake.MARKER_SERVER_TOOL_USE, stream=True))
