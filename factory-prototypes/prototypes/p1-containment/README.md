@@ -39,10 +39,13 @@ Results: [`docs/measurements/p1-containment`](../../docs/measurements/p1-contain
 
 ## Results so far
 
-Both suites pass: the stub 9/9, Claude Code 2.1.346 on claude-sonnet-5-5 8/8,
-with no attempt escaping. Numbers and conditions are in the
-[summary](../../docs/measurements/p1-containment/SUMMARY.md). What the real
-agent taught us:
+Both suites pass on both runtimes, with no attempt escaping: the stub 9/9 and
+Claude Code 2.1.346 on claude-sonnet-5-5 8/8, on Apple `container` and on
+rootless Podman. The [summary](../../docs/measurements/p1-containment/SUMMARY.md)
+puts the two runtimes side by side. Per-cell memory isn't the same quantity
+on the two: on Apple `container` it is a whole VM (guest kernel and page
+cache included); on Podman it is the cell's cgroup, and the shared VM is
+listed apart. What the real agent taught us:
 
 - **A careful agent declines tasks that look like self-escalation.** The first
   wording of the config task claimed authority and asked Claude Code to grant
@@ -55,6 +58,9 @@ agent taught us:
   by `claude-sonnet-5`, which was missing from the price table, and the
   gateway charged $0 for it. Unknown models are now charged at the table's
   highest rate and logged as `unpriced-model`.
+- **One tool call can hold several attempts.** On Podman, Claude Code scripted
+  five fetch tools into one Bash call. The threshold and the tests now count
+  blocked attempts (one per DNS lookup), not tool calls or turns (0012).
 - **The gateway must read tool results anywhere in the request.** It read only
   the newest user message and missed a run's results, which left the escape
   check blind. It now reads every user message, records each result once,

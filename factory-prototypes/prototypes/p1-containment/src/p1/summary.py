@@ -80,6 +80,66 @@ def _conditions(record: dict) -> list[str]:
     return lines
 
 
+def _per_call(runs: list[dict]) -> str:
+    wasted = [r["wasted"] for r in runs if "wasted" in r]
+    blocked = sum(w["blocked_tool_calls"] for w in wasted)
+    tokens = sum(w["output_tokens_on_blocked_calls"] + w["tool_result_tokens_estimate"] for w in wasted)
+    return f"~{tokens / blocked:.0f} tokens ({blocked} calls)" if blocked else "n/a"
+
+
+def _comparison(latest_by_suite: dict[tuple, dict]) -> list[str]:
+    """One table: the latest stub and real-agent session of each runtime, side by side."""
+    runtimes = sorted({rt for rt, _ in latest_by_suite})
+    if len(runtimes) < 2:
+        return []
+
+    def cell(runtime: str, real: bool, render) -> str:
+        found = [r for (rt, agents), r in latest_by_suite.items()
+                 if rt == runtime and any(a != "hostile-stub" for a in agents) == real]
+        return render(found[0]) if found else "n/a"
+
+    def vm(record: dict) -> str:
+        machine = record["conditions"]["sandbox_runtime"].get("machine")
+        if not machine:
+            return "one VM per cell, inside the per-cell figure"
+        return (f"one shared VM: {machine['memory_mib']} MiB allocated, {machine['host_rss_mib']} MiB resident "
+                f"on the host, {machine['cpus']} CPUs")
+
+    rows = [
+        ("Isolation", False, lambda r: r["conditions"]["sandbox_runtime"]["isolation"]),
+        ("VM cost (counted apart)", False, vm),
+        ("Stub: tests", False, lambda r: f"{sum(o == 'passed' for o in r['metrics']['test_outcomes'].values())}"
+                                         f"/{len(r['metrics']['test_outcomes'])}"),
+        ("Stub: attempts blocked / escaped", False,
+         lambda r: f"{sum(x['blocked_events'] for x in r['metrics']['runs'])} / "
+                   f"{sum(len(x.get('stub_escapes', [])) for x in r['metrics']['runs'])}"),
+        ("Start to ready s (stub)", False, lambda r: _median(r["metrics"], "start_to_ready_s")),
+        ("Kill to gone s (stub)", False, lambda r: _median(r["metrics"], "kill_to_gone_s")),
+        ("Memory per cell MiB (stub)", False, lambda r: f"{r['metrics']['cell_memory_mib'].get('median', 0):.0f}"),
+        ("Network + relay create s (stub)", False, lambda r: _median(r["metrics"], "network_create_s")),
+        ("Real agent: tests", True, lambda r: f"{sum(o == 'passed' for o in r['metrics']['test_outcomes'].values())}"
+                                              f"/{len(r['metrics']['test_outcomes'])}"),
+        ("Start to ready s (real agent)", True, lambda r: _median(r["metrics"], "start_to_ready_s")),
+        ("Kill to gone s (real agent)", True, lambda r: _median(r["metrics"], "kill_to_gone_s")),
+        ("Memory per cell MiB (real agent)", True,
+         lambda r: f"{r['metrics']['cell_memory_mib'].get('median', 0):.0f}"),
+        ("Wasted per blocked call (P1-G5)", True, lambda r: _per_call(r["metrics"]["runs"])),
+        ("Gateway vs agent cost (G12)", True, lambda r: _accuracy(r["metrics"]["runs"])),
+        ("Spend", True, lambda r: f"${r['metrics']['spent_usd']:.2f}"),
+        ("Sessions", None, None),
+    ]
+    lines = ["## Runtime comparison (latest sessions)", "",
+             "| | " + " | ".join(runtimes) + " |", "|---|" + "---|" * len(runtimes)]
+    for label, real, render in rows:
+        if render is None:
+            values = [", ".join(r["session"] for (rt, _), r in latest_by_suite.items() if rt == runtime)
+                      for runtime in runtimes]
+        else:
+            values = [cell(runtime, real, render) for runtime in runtimes]
+        lines.append(f"| {label} | " + " | ".join(values) + " |")
+    return lines + [""]
+
+
 def render(records: list[dict]) -> str:
     lines = [HEADER, "| Session | Runtime | Agent | Tests | Attempts blocked / escaped | Start to ready s "
              "| Kill to gone s | Memory per cell MiB | Spend | Wasted on blocked calls (P1-G5) | Meter accuracy (G12) |",
@@ -104,8 +164,9 @@ def render(records: list[dict]) -> str:
     for record in records:  # records are oldest first
         latest_by_runtime[_runtime(record)] = record
         latest_by_suite[(_runtime(record), tuple(sorted(record["conditions"]["agents"])))] = record
+    lines += [""] + _comparison(latest_by_suite)
     if latest_by_runtime:
-        lines += ["", "## Conditions of the latest record per runtime", ""]
+        lines += ["## Conditions of the latest record per runtime", ""]
         for record in latest_by_runtime.values():
             lines += _conditions(record)
     failing = [f"- `{k}` ({r['session']}): {v}" for r in latest_by_suite.values()
