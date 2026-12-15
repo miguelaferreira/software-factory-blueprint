@@ -1,8 +1,9 @@
-# P1: agent containment and pipeline-only access (macOS)
+# P1: containment and metering (macOS)
 
 **Question.** Can an L1 operator machine give an untrusted coding agent no
 path out except the broker and the model gateway, stop it at any time, and
-log every attempt to get out?
+log every attempt to get out? And does the gateway meter what the agent
+spends as accurately as the provider does?
 
 Design sources: the architecture v0.1, "Keeping agents on the pipeline" in
 the remote resource deep dive, conformance kit E1 in the evaluation

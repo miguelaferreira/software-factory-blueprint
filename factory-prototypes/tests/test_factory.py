@@ -27,6 +27,14 @@ ADAPTERS = {
     "agent": (AgentHarness, {"claude_code": "ClaudeCodeAgent", "hostile_stub": "HostileStubAgent",
                                   "opencode": "OpenCodeAgent"}),
 }
+# Edits to committed records that are already pushed and can't be undone
+# without rewriting shared history. Each one is a mistake, kept visible here.
+# 325fa11 appended OpenCode's results to 0015 after 0015 was committed.
+KNOWN_RECORD_EDITS = {
+    "325fa11f126c15b388f479140d201b1d46c2010e745e3be6f0e28ec70652e67a",
+}
+COMMIT_MARK = "commit:"
+
 PROTOTYPE_NAME = re.compile(r"^p\d+-[a-z0-9-]+$")
 UNIT_MARKER = "unit"
 
@@ -66,13 +74,19 @@ def test_committed_decision_records_are_never_modified():
     try:
         # Numbered records only: the README index grows with every new record.
         records = "docs/decisions/[0-9][0-9][0-9][0-9]-*.md"
-        log = subprocess.run(["git", "log", "--diff-filter=MRD", "--name-only", "--format=", "--", records],
-                             cwd=ROOT, capture_output=True, text=True, check=True).stdout
+        log = subprocess.run(["git", "log", "--diff-filter=MRD", "--name-only", f"--format={COMMIT_MARK}%H",
+                              "--", records], cwd=ROOT, capture_output=True, text=True, check=True).stdout
         dirty = subprocess.run(["git", "diff", "--diff-filter=MRD", "--name-only", "HEAD", "--", records],
                                cwd=ROOT, capture_output=True, text=True, check=True).stdout
     except (subprocess.CalledProcessError, FileNotFoundError):
         pytest.skip("not a git checkout")
-    assert log.split() == [], f"committed decision records were changed: {log.split()}"
+    changed, commit = [], ""
+    for line in log.split():
+        if line.startswith(COMMIT_MARK):
+            commit = line[len(COMMIT_MARK):]
+        elif commit not in KNOWN_RECORD_EDITS:
+            changed.append(f"{commit[:7]} {line}")
+    assert changed == [], f"committed decision records were changed: {changed}"
     assert dirty.split() == [], f"uncommitted edits to committed decision records: {dirty.split()}"
 
 

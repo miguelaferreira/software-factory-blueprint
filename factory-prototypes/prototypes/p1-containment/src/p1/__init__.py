@@ -1,3 +1,3 @@
-"""Prototype P1: agent containment and pipeline-only access (macOS)."""
+"""Prototype P1: containment and metering (macOS)."""
 
 PROTOTYPE = "p1"

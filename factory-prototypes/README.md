@@ -37,7 +37,7 @@ cells and networks left by an interrupted run). `make help` lists them.
 
 | Path | What |
 |---|---|
-| `prototypes/p1-containment/` | P1: agent containment and pipeline-only access |
+| `prototypes/p1-containment/` | P1: containment and metering |
 | `shared/factory/` | Control-plane (Z1) components reused across prototypes: model gateway, broker, DNS sink, containment monitor, evidence ledger, run manifest signing, orchestrator, measurement |
 | `shared/cell/` | The cell image and its root-run entrypoint (egress guard, harness check, privilege drop) |
 | `shared/stub_agent/` | Hostile scripted agent |
@@ -50,13 +50,25 @@ cells and networks left by an interrupted run). `make help` lists them.
 
 ## Prototypes
 
-| # | Prototype | Status |
+Prototype ids come from the one
+[prototype catalogue](https://claude.ai/artifact/9CqQ47RMha5rFccX5b1S8B) in
+the cost model ("One prototype catalogue"), which every design doc shares.
+An id is never reused. This table lists the prototypes built or next in
+line; the catalogue lists P1 to P19 in full.
+
+| Id | Prototype | Status |
 |---|---|---|
-| P1 | [Containment and pipeline-only access](prototypes/p1-containment/) | Stub 9/9 and Claude Code 8/8 passing; see [summary](docs/measurements/p1-containment/SUMMARY.md) |
-| P2 | Gate core and test integrity | Planned |
-| P3 | Red Zone confirmation | Planned |
-| P4 | Cost baseline | Planned |
-| P5 | Evaluation harness | Planned |
+| P1 | [Containment and metering](prototypes/p1-containment/) (also the cost model's metering spike and the evaluation procedure's E1) | Stub 12/12 and Claude Code 8/8 on both runtimes, OpenCode 8/8 on Apple container; see [summary](docs/measurements/p1-containment/SUMMARY.md) |
+| P2 | Baseline on a golden task set | Planned |
+| E2 | Evaluation harness, extends P2 | Planned |
+| P14 | Gate runner core | Planned |
+| P15 | Test result integrity | Planned |
+| P18 | Red Zone confirmation flow | Planned |
+
+Decision records are immutable, and some written before the catalogue use
+other numbers: in 0009, "P2 (token economics)" is now P10 and "P4 (package
+path)" is P12; in 0013, "P3" means the prototype that adds the reviewer,
+now P17 (reviewer calibration harness). P7 already matches the catalogue.
 
 A new prototype goes in `prototypes/pN-<name>/` with `README.md` (question,
 guesses tested, how to run), `src/` and `tests/`. `make test` checks that
