@@ -63,7 +63,7 @@ def test_script_rules_follow_the_config():
     assert f"{{ {CONFIG.cell_subnets_v4}, {CONFIG.cell_subnets_v6} }}" in rules
     assert f"port {{ {CONFIG.gateway_port}, {CONFIG.broker_port} }}" in rules
     assert f"port {CONFIG.dns_sink_port} " in rules
-    assert "block return in log quick from <factory_cells> to any" in rules
+    assert "block return in log quick on ! lo0 from <factory_cells> to any" in rules
 
 
 def test_script_dry_run_changes_nothing_and_needs_no_root():
