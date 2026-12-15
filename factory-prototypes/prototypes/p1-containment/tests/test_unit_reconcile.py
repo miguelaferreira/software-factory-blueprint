@@ -111,3 +111,39 @@ def test_a_key_name_resolves_to_its_id():
     assert provider.key_id_for_name(KEY_NAME) == KEY_ID
     with pytest.raises(LookupError, match="other"):
         provider.key_id_for_name("missing")
+
+
+REFRESHED = "2026-12-15T08:00:00Z"
+
+
+class FakeAnalytics(FakeUsageReport):
+    def __init__(self, rows):
+        super().__init__([[]])
+        fake = self
+        handler = self.server.RequestHandlerClass
+
+        def do_GET(h):
+            fake.queries.append(urllib.parse.parse_qs(urllib.parse.urlsplit(h.path).query))
+            fake.keys.append(h.headers.get("anthropic-beta"))
+            h.reply({"data": rows, "has_more": False, "next_page": None, "data_refreshed_at": REFRESHED})
+        handler.do_GET = do_GET
+
+
+def analytics_row(**usage) -> dict:
+    base = provider_row()
+    return {"starting_at": "x", "ending_at": "y", "group": {"model": MODEL, "api_key_id": KEY_ID},
+            "usage": {k: base[k] for k in ("uncached_input_tokens", "output_tokens", "cache_read_input_tokens",
+                                           "cache_creation")} | usage}
+
+
+def test_analytics_rows_reconcile_and_windows_past_the_refresh_are_left_out(tmp_path):
+    refreshed = reconcile.datetime.fromisoformat(REFRESHED.replace("Z", "+00:00")).timestamp()
+    covered = write_ledger(tmp_path / "a.jsonl", [refreshed - 600])
+    too_new = write_ledger(tmp_path / "b.jsonl", [refreshed + 600])
+    fake = FakeAnalytics([analytics_row()])
+    provider = reconcile.ProviderUsage(ADMIN_KEY, fake.url, KEY_ID, source=reconcile.SOURCE_ANALYTICS)
+    record = reconcile.reconcile(reconcile.gateway_sessions([covered, too_new]), provider)
+    assert [s["session"] for s in record["sessions"]] == ["a"]
+    assert record["sessions_not_yet_covered"] == ["b"]
+    assert record["overall_by_model"][MODEL]["output_tokens"]["relative_diff"] == 0.0
+    assert fake.keys[0] == reconcile.ANALYTICS_BETA and fake.queries[0]["time_bucket_width"] == [reconcile.BUCKET]

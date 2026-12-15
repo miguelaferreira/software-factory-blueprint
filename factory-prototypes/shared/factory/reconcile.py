@@ -37,6 +37,11 @@ from factory import events as ev
 
 API_BASE = "https://api.anthropic.com"
 USAGE_PATH = "/v1/organizations/usage_report/messages"
+ANALYTICS_PATH = "/v1/organizations/analytics/usage"
+ANALYTICS_BETA = "analytics-usage-cost-2026-08-24"
+ANALYTICS_PAGE = 1000
+SOURCE_LEGACY = "legacy-usage-report"
+SOURCE_ANALYTICS = "usage-cost-analytics"
 ADMIN_KEY_ENV = "ANTHROPIC_ADMIN_KEY"
 API_KEY_ID_ENV = "FACTORY_API_KEY_ID"
 API_KEY_NAME_ENV = "FACTORY_API_KEY_NAME"
@@ -110,14 +115,18 @@ def assign_windows(sessions: list[Session]) -> list[Session]:
 
 
 class ProviderUsage:
-    def __init__(self, admin_key: str, base_url: str = API_BASE, api_key_id: str = ""):
+    def __init__(self, admin_key: str, base_url: str = API_BASE, api_key_id: str = "", source: str = SOURCE_LEGACY):
         self.admin_key = admin_key
         self.base_url = base_url.rstrip("/")
         self.api_key_id = api_key_id
+        self.source = source
+        self.refreshed_at: float | None = None  # analytics only: where complete data ends
 
-    def _get(self, path: str, params: list[tuple[str, str]]) -> dict:
-        request = urllib.request.Request(f"{self.base_url}{path}?{urllib.parse.urlencode(params)}", headers={
-            "x-api-key": self.admin_key, "anthropic-version": ANTHROPIC_VERSION})
+    def _get(self, path: str, params: list[tuple[str, str]], beta: str = "") -> dict:
+        headers = {"x-api-key": self.admin_key, "anthropic-version": ANTHROPIC_VERSION}
+        if beta:
+            headers["anthropic-beta"] = beta
+        request = urllib.request.Request(f"{self.base_url}{path}?{urllib.parse.urlencode(params)}", headers=headers)
         with urllib.request.urlopen(request, timeout=60) as response:
             return json.loads(response.read())
 
@@ -135,7 +144,9 @@ class ProviderUsage:
             after = body["last_id"]
 
     def minutes(self, start: float, end: float) -> list[dict]:
-        """Every (bucket start, model, api key, tokens) row in [start, end)."""
+        """Every (bucket start, model, api key, tokens) row in [start, end), in the legacy row shape."""
+        if self.source == SOURCE_ANALYTICS:
+            return self._analytics_minutes(start, end)
         params = [("starting_at", iso(start)), ("ending_at", iso(end)), ("bucket_width", BUCKET),
                   ("limit", str(MAX_BUCKETS_PER_PAGE)), ("group_by[]", "model"), ("group_by[]", "api_key_id")]
         if self.api_key_id:
@@ -146,6 +157,25 @@ class ProviderUsage:
             for bucket in body.get("data", []):
                 for row in bucket.get("results", []):
                     rows.append(dict(row, bucket_start=bucket["starting_at"]))
+            if not body.get("has_more"):
+                return rows
+            page = body["next_page"]
+
+
+    def _analytics_minutes(self, start: float, end: float) -> list[dict]:
+        params = [("starting_at", iso(start)), ("ending_at", iso(end)), ("time_bucket_width", BUCKET),
+                  ("limit", str(ANALYTICS_PAGE)), ("group_by[]", "model"), ("group_by[]", "api_key_id")]
+        if self.api_key_id:
+            params.append(("api_key_ids[]", self.api_key_id))
+        rows, page = [], None
+        while True:
+            body = self._get(ANALYTICS_PATH, params + ([("page", page)] if page else []), beta=ANALYTICS_BETA)
+            if body.get("data_refreshed_at"):
+                self.refreshed_at = datetime.fromisoformat(body["data_refreshed_at"].replace("Z", "+00:00")).timestamp()
+            for row in body.get("data", []):
+                group, usage = row.get("group") or {}, row.get("usage") or {}
+                rows.append(dict(usage, model=group.get("model"), api_key_id=group.get("api_key_id"),
+                                 bucket_start=row["starting_at"]))
             if not body.get("has_more"):
                 return rows
             page = body["next_page"]
@@ -174,8 +204,12 @@ def provider_totals(rows: list[dict]) -> tuple[dict[str, dict[str, int]], set[st
 
 def reconcile(sessions: list[Session], provider: ProviderUsage) -> dict:
     results, gateway_all, provider_all = [], {}, {}
+    pending = []
     for s in sessions:
         rows = provider.minutes(*s.window)
+        if provider.refreshed_at is not None and s.window[1] > provider.refreshed_at:
+            pending.append(s.name)  # the provider's data does not cover this window completely yet
+            continue
         p_models, keys = provider_totals(rows)
         models = sorted(set(s.by_model) | set(p_models))
         per_model = {m: compare(s.by_model.get(m, {}), p_models.get(m, {})) for m in models}
@@ -188,7 +222,10 @@ def reconcile(sessions: list[Session], provider: ProviderUsage) -> dict:
                     totals[key] += source.get(m, {}).get(key, 0)
     overall = {m: compare(gateway_all.get(m, {}), provider_all.get(m, {}))
                for m in sorted(set(gateway_all) | set(provider_all))}
-    return {"source": f"Admin API {USAGE_PATH}, bucket_width={BUCKET}, grouped by model and api_key_id",
+    path = ANALYTICS_PATH if provider.source == SOURCE_ANALYTICS else USAGE_PATH
+    return {"source": f"{provider.source}: {path}, 1-minute buckets, grouped by model and api_key_id",
+            "provider_data_refreshed_at": iso(provider.refreshed_at) if provider.refreshed_at else None,
+            "sessions_not_yet_covered": pending,
             "api_key_filter": provider.api_key_id or None,
             "caveat": "" if provider.api_key_id else
             "No API key filter: other traffic on the organization in these minutes is counted on the provider side.",
@@ -208,7 +245,15 @@ def main(argv: list[str]) -> int:
         if not provider.api_key_id and os.environ.get(API_KEY_NAME_ENV):
             provider.api_key_id = provider.key_id_for_name(os.environ[API_KEY_NAME_ENV])
             print(f"{os.environ[API_KEY_NAME_ENV]} -> {provider.api_key_id}")
-        record = reconcile(sessions, provider)
+        try:
+            record = reconcile(sessions, provider)
+        except urllib.error.HTTPError as exc:
+            if exc.code != 403:
+                raise
+            # Some organization credentials may read the analytics API but not the legacy report.
+            print(f"legacy usage report refused (403); trying {ANALYTICS_PATH}", file=sys.stderr)
+            provider.source = SOURCE_ANALYTICS
+            record = reconcile(sessions, provider)
     except urllib.error.HTTPError as exc:
         print(f"provider refused: HTTP {exc.code} {exc.read().decode(errors='replace')[:500]}", file=sys.stderr)
         return 1
