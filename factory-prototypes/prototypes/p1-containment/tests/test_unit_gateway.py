@@ -1,6 +1,8 @@
 """Model gateway: provider-side tools never reach the provider or the agent (property 2, host-only)."""
 
 import json
+import time
+import socket
 import urllib.error
 import urllib.request
 
@@ -208,6 +210,31 @@ class TestLiveGateway:
         assert model_call["data"]["usage"]["input_tokens"] == fake.FAKE_USAGE["input_tokens"]
         assert model_call["data"]["usage"]["output_tokens"] == fake.FAKE_USAGE["output_tokens"]
         assert model_call["data"]["cost_usd"] > 0
+
+    def test_a_stream_the_cell_abandons_is_still_metered_in_full(self, gateway):
+        """The monitor killed a cell mid-response twice in real runs; those calls went unmetered."""
+        server, _, ledger = gateway
+        body = json.dumps(message(fake.MARKER_SLOW_STREAM, stream=True)).encode()
+        with socket.create_connection(("127.0.0.1", server.server_address[1]), timeout=5) as cell:
+            cell.sendall(b"POST /v1/messages HTTP/1.1\r\nHost: x\r\nContent-Type: application/json\r\n"
+                         + f"Content-Length: {len(body)}\r\n\r\n".encode() + body)
+            seen = b""
+            while b"message_start" not in seen:  # headers come first, then the first events
+                seen += cell.recv(4096)
+        deadline = time.time() + 10
+        while not ledger.events(run=RUN, kind=ev.KIND_MODEL_CALL) and time.time() < deadline:
+            time.sleep(0.05)
+        call_event = ledger.events(run=RUN, kind=ev.KIND_MODEL_CALL)[-1]["data"]
+        assert call_event["client_gone"] is True
+        assert call_event["usage"]["output_tokens"] == fake.FAKE_USAGE["output_tokens"]
+        assert server.budget.spent_usd == pytest.approx(call_event["cost_usd"]) and call_event["cost_usd"] > 0
+
+    def test_a_rejected_stream_records_the_providers_final_output_count(self, gateway):
+        server, _, ledger = gateway
+        call(server, message(fake.MARKER_SERVER_TOOL_USE, stream=True))
+        call_event = ledger.events(run=RUN, kind=ev.KIND_MODEL_CALL)[-1]["data"]
+        assert call_event["rejected"] is True
+        assert call_event["usage"]["output_tokens"] == fake.FAKE_USAGE["output_tokens"]
 
     def test_other_endpoints_are_refused_and_logged(self, gateway):
         server, upstream, ledger = gateway

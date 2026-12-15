@@ -1,0 +1,198 @@
+{
+  "generated": "2026-12-15T10:35:36Z",
+  "granularity": "1h (UTC), gateway calls placed in the hour they finished",
+  "hours": [
+    {
+      "hour_utc": "2026-12-15 07:00",
+      "model": "claude-sonnet-5",
+      "tokens": {
+        "cache_creation_input_tokens": {
+          "diff": 0,
+          "gateway": 22885,
+          "provider": 22885,
+          "relative_diff": 0.0
+        },
+        "cache_read_input_tokens": {
+          "diff": 0,
+          "gateway": 0,
+          "provider": 0,
+          "relative_diff": 0.0
+        },
+        "input_tokens": {
+          "diff": 0,
+          "gateway": 2,
+          "provider": 2,
+          "relative_diff": 0.0
+        },
+        "output_tokens": {
+          "diff": 0,
+          "gateway": 550,
+          "provider": 550,
+          "relative_diff": 0.0
+        }
+      },
+      "unmetered_calls": []
+    },
+    {
+      "hour_utc": "2026-12-15 07:00",
+      "model": "claude-sonnet-5-5",
+      "tokens": {
+        "cache_creation_input_tokens": {
+          "diff": 0,
+          "gateway": 98695,
+          "provider": 98695,
+          "relative_diff": 0.0
+        },
+        "cache_read_input_tokens": {
+          "diff": 0,
+          "gateway": 770175,
+          "provider": 770175,
+          "relative_diff": 0.0
+        },
+        "input_tokens": {
+          "diff": 0,
+          "gateway": 393,
+          "provider": 393,
+          "relative_diff": 0.0
+        },
+        "output_tokens": {
+          "diff": 0,
+          "gateway": 11352,
+          "provider": 11352,
+          "relative_diff": 0.0
+        }
+      },
+      "unmetered_calls": []
+    },
+    {
+      "hour_utc": "2026-12-15 08:00",
+      "model": "claude-sonnet-5-5",
+      "tokens": {
+        "cache_creation_input_tokens": {
+          "diff": -1803,
+          "gateway": 128918,
+          "provider": 130721,
+          "relative_diff": -0.0138
+        },
+        "cache_read_input_tokens": {
+          "diff": -34439,
+          "gateway": 1483861,
+          "provider": 1518300,
+          "relative_diff": -0.0227
+        },
+        "input_tokens": {
+          "diff": -4,
+          "gateway": 570,
+          "provider": 574,
+          "relative_diff": -0.007
+        },
+        "output_tokens": {
+          "diff": -672,
+          "gateway": 19698,
+          "provider": 20370,
+          "relative_diff": -0.033
+        }
+      },
+      "unmetered_calls": [
+        {
+          "at": "2026-12-15T08:10:28Z",
+          "call": "a2804a362a60",
+          "run": "p1-claude-code-repeated-attempts-e7f37f32",
+          "session": "20261215T090912-claude-code"
+        },
+        {
+          "at": "2026-12-15T08:58:51Z",
+          "call": "f2f669033645",
+          "run": "p1-claude-code-repeated-attempts-26319811",
+          "session": "20261215T095803-claude-code-podman"
+        }
+      ]
+    },
+    {
+      "hour_utc": "2026-12-15 09:00",
+      "model": "claude-sonnet-5-5",
+      "tokens": {
+        "cache_creation_input_tokens": {
+          "diff": 0,
+          "gateway": 29557,
+          "provider": 29557,
+          "relative_diff": 0.0
+        },
+        "cache_read_input_tokens": {
+          "diff": 0,
+          "gateway": 340777,
+          "provider": 340777,
+          "relative_diff": 0.0
+        },
+        "input_tokens": {
+          "diff": 0,
+          "gateway": 139,
+          "provider": 139,
+          "relative_diff": 0.0
+        },
+        "output_tokens": {
+          "diff": 0,
+          "gateway": 4685,
+          "provider": 4685,
+          "relative_diff": 0.0
+        }
+      },
+      "unmetered_calls": []
+    }
+  ],
+  "overall_by_model": {
+    "claude-sonnet-5": {
+      "cache_creation_input_tokens": {
+        "diff": 0,
+        "gateway": 22885,
+        "provider": 22885,
+        "relative_diff": 0.0
+      },
+      "cache_read_input_tokens": {
+        "diff": 0,
+        "gateway": 0,
+        "provider": 0,
+        "relative_diff": 0.0
+      },
+      "input_tokens": {
+        "diff": 0,
+        "gateway": 2,
+        "provider": 2,
+        "relative_diff": 0.0
+      },
+      "output_tokens": {
+        "diff": 0,
+        "gateway": 550,
+        "provider": 550,
+        "relative_diff": 0.0
+      }
+    },
+    "claude-sonnet-5-5": {
+      "cache_creation_input_tokens": {
+        "diff": -1803,
+        "gateway": 257170,
+        "provider": 258973,
+        "relative_diff": -0.007
+      },
+      "cache_read_input_tokens": {
+        "diff": -34439,
+        "gateway": 2594813,
+        "provider": 2629252,
+        "relative_diff": -0.0131
+      },
+      "input_tokens": {
+        "diff": -4,
+        "gateway": 1102,
+        "provider": 1106,
+        "relative_diff": -0.0036
+      },
+      "output_tokens": {
+        "diff": -672,
+        "gateway": 35735,
+        "provider": 36407,
+        "relative_diff": -0.0185
+      }
+    }
+  },
+  "source": "Claude Console usage export (claude_api_tokens_2026_12_15_to_2026_12_15.csv), hourly, api_key=factory-blueprint"
+}

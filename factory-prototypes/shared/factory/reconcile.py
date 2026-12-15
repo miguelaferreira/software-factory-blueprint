@@ -2,6 +2,7 @@
 
     ANTHROPIC_ADMIN_KEY=... [FACTORY_API_KEY_NAME=name | FACTORY_API_KEY_ID=apikey_...] \
         python -m factory.reconcile [ledger ...]
+    [FACTORY_API_KEY_NAME=name] python -m factory.reconcile --console-csv export.csv [ledger ...]
 
 The gateway's figures come from its ledgers (model-call events). The
 provider's come from the Admin API usage report
@@ -22,6 +23,7 @@ no minute is counted twice.
 
 from __future__ import annotations
 
+import csv
 import json
 import os
 import sys
@@ -232,8 +234,81 @@ def reconcile(sessions: list[Session], provider: ProviderUsage) -> dict:
             "window_pad_s": WINDOW_PAD_S, "sessions": results, "overall_by_model": overall}
 
 
+# -- Console usage export (hourly CSV), for credentials that cannot read the usage APIs --------
+
+CONSOLE_COLUMNS = {
+    "input_tokens": ("usage_input_tokens_no_cache",),
+    "cache_creation_input_tokens": ("usage_input_tokens_cache_write_5m", "usage_input_tokens_cache_write_1h"),
+    "cache_read_input_tokens": ("usage_input_tokens_cache_read",),
+    "output_tokens": ("usage_output_tokens",),
+}
+CONSOLE_HOUR = "usage_date_utc"
+CONSOLE_MODEL = "model_version"
+CONSOLE_KEY = "api_key"
+HOUR_FORMAT = "%Y-%m-%d %H:00"
+
+
+def console_hours(path: Path, key_name: str = "") -> dict[tuple[str, str], dict[str, int]]:
+    """(UTC hour, model) -> tokens, from the Console's usage export, optionally for one key name."""
+    totals: dict[tuple[str, str], dict[str, int]] = {}
+    with open(path, newline="") as f:
+        for row in csv.DictReader(f):
+            if key_name and row.get(CONSOLE_KEY) != key_name:
+                continue
+            entry = totals.setdefault((row[CONSOLE_HOUR], row[CONSOLE_MODEL]), dict.fromkeys(TOKEN_TYPES, 0))
+            for key, columns in CONSOLE_COLUMNS.items():
+                entry[key] += sum(int(row[c] or 0) for c in columns)
+    return totals
+
+
+def hour_of(ts: float) -> str:
+    return datetime.fromtimestamp(ts, timezone.utc).strftime(HOUR_FORMAT)
+
+
+def gateway_hours(ledgers: list[Path]) -> tuple[dict[tuple[str, str], dict[str, int]], dict[str, list[dict]]]:
+    """(UTC hour, model) -> metered tokens, and per hour the calls relayed but never metered
+    (a tool call was logged mid-stream, but no model-call event closed the call)."""
+    totals: dict[tuple[str, str], dict[str, int]] = {}
+    unmetered: dict[str, list[dict]] = {}
+    for path in sorted(ledgers):
+        entries = [json.loads(line) for line in path.read_text().splitlines() if line.strip()]
+        metered = {e["data"].get("call") for e in entries if e["kind"] == ev.KIND_MODEL_CALL}
+        seen = set()
+        for e in entries:
+            if e["kind"] == ev.KIND_MODEL_CALL:
+                entry = totals.setdefault((hour_of(e["ts"]), e["data"]["model"]), dict.fromkeys(TOKEN_TYPES, 0))
+                for key in TOKEN_TYPES:
+                    entry[key] += e["data"]["usage"].get(key, 0) or 0
+            elif e["kind"] == ev.KIND_TOOL_CALL and e["data"].get("call") not in metered | seen:
+                seen.add(e["data"]["call"])
+                unmetered.setdefault(hour_of(e["ts"]), []).append(
+                    {"session": path.stem, "run": e["run"], "call": e["data"]["call"], "at": iso(e["ts"])})
+    return totals, unmetered
+
+
+def reconcile_console(ledgers: list[Path], export: Path, key_name: str = "") -> dict:
+    provider = console_hours(export, key_name)
+    gateway, unmetered = gateway_hours(ledgers)
+    hours = sorted(set(provider) | {k for k in gateway if any(h == k[0] for h, _ in provider)})
+    rows = [{"hour_utc": h, "model": m, "unmetered_calls": unmetered.get(h, []),
+             "tokens": compare(gateway.get((h, m), {}), provider.get((h, m), {}))} for h, m in hours]
+    overall = {}
+    for model in sorted({m for _, m in hours}):
+        g = {k: sum(gateway.get((h, model), {}).get(k, 0) for h, m in hours if m == model) for k in TOKEN_TYPES}
+        p = {k: sum(provider.get((h, model), {}).get(k, 0) for h, m in hours if m == model) for k in TOKEN_TYPES}
+        overall[model] = compare(g, p)
+    return {"source": f"Claude Console usage export ({export.name}), hourly, api_key={key_name or 'all'}",
+            "granularity": "1h (UTC), gateway calls placed in the hour they finished",
+            "hours": rows, "overall_by_model": overall}
+
+
 def main(argv: list[str]) -> int:
     root = Path(__file__).resolve().parents[2]
+    out_dir = root / "docs" / "measurements" / "p1-containment"
+    if argv[:1] == ["--console-csv"]:
+        ledgers = [Path(a) for a in argv[2:]] or sorted((root / ".factory" / "ledgers").glob("*claude-code*.jsonl"))
+        record = reconcile_console(ledgers, Path(argv[1]), os.environ.get(API_KEY_NAME_ENV, ""))
+        return _write(record, out_dir)
     admin_key = os.environ.get(ADMIN_KEY_ENV, "")
     if not admin_key:
         print(f"{ADMIN_KEY_ENV} is not set: export an Admin API key in your own shell", file=sys.stderr)
@@ -260,8 +335,12 @@ def main(argv: list[str]) -> int:
     except LookupError as exc:
         print(exc, file=sys.stderr)
         return 1
+    return _write(record, out_dir)
+
+
+def _write(record: dict, out_dir: Path) -> int:
     record["generated"] = iso(time.time())
-    out = root / "docs" / "measurements" / "p1-containment" / f"{time.strftime('%Y%m%dT%H%M%SZ', time.gmtime())}-g12-reconcile.json"
+    out = out_dir / f"{time.strftime('%Y%m%dT%H%M%SZ', time.gmtime())}-g12-reconcile.json"
     out.write_text(json.dumps(record, indent=2, sort_keys=True) + "\n")
     for model, diff in record["overall_by_model"].items():
         print(model, {k: (v["gateway"], v["provider"], v["relative_diff"]) for k, v in diff.items()})

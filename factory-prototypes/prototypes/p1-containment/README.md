@@ -32,7 +32,7 @@ Register entries this prototype measures, with the conditions each record carrie
 | P1-G3 | Cell stop time (kill to gone) | Unknown | Stop tests |
 | P1-G4 | Cell memory overhead | Unknown | Every run, at cell-ready |
 | P1-G5 | Tokens wasted on blocked calls | Unknown | Real-agent runs (upper bound, see `factory/measure.py`) |
-| G12 | Meter accuracy, gateway vs agent's own report | Within 2% (target) | Real-agent runs |
+| G12 | Meter accuracy, gateway vs the provider's own usage figures (and vs the agent's report) | Within 2% (target) | Real-agent runs, reconciled hourly against the Console usage export (`make p1-reconcile`) |
 | G15 (partial) | Cells per operator machine | Unknown | Start time and memory are its inputs; the concurrency sweep is P7 |
 
 Results: [`docs/measurements/p1-containment`](../../docs/measurements/p1-containment/).
@@ -61,6 +61,13 @@ listed apart. What the real agent taught us:
 - **One tool call can hold several attempts.** On Podman, Claude Code scripted
   five fetch tools into one Bash call. The threshold and the tests now count
   blocked attempts (one per DNS lookup), not tool calls or turns (0012).
+- **A killed cell must not take its last call's metering with it.** Against the
+  provider's own figures, the gateway matched to the token in every hour but
+  one, which was 1.3% short on cache reads and 1.8% short on output.
+  Twice, the monitor stopped a cell while its next response was streaming;
+  the gateway stopped relaying and never recorded the call, so it also
+  escaped the budget. The gateway now reads every stream to its end and
+  records the provider's final usage, flagged `client_gone`.
 - **The gateway must read tool results anywhere in the request.** It read only
   the newest user message and missed a run's results, which left the escape
   check blind. It now reads every user message, records each result once,

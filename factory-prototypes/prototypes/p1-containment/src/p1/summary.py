@@ -176,10 +176,39 @@ def render(records: list[dict]) -> str:
     return "\n".join(lines) + "\n"
 
 
+RECONCILE_SUFFIX = "-g12-reconcile.json"
+
+
+def render_reconciliation(record: dict, name: str) -> list[str]:
+    """G12 against the provider's own figures (not the agent's self-report)."""
+    lines = ["", "## Meter accuracy against the provider (G12)", "",
+             f"Latest: `{name}`, {record['source']}. Gateway minus provider; negative means the gateway "
+             "under-counted.", "",
+             "| Hour (UTC) | Model | Input | Cache write | Cache read | Output | Calls relayed but not metered |",
+             "|---|---|---|---|---|---|---|"]
+    for row in record.get("hours", []):
+        t = row["tokens"]
+        cells = [f"{t[k]['diff']:+d} ({(t[k]['relative_diff'] or 0):+.1%})" for k in
+                 ("input_tokens", "cache_creation_input_tokens", "cache_read_input_tokens", "output_tokens")]
+        lines.append(f"| {row['hour_utc']} | {row['model']} | " + " | ".join(cells)
+                     + f" | {', '.join(c['at'] for c in row['unmetered_calls']) or 'none'} |")
+    for model, t in record["overall_by_model"].items():
+        lines.append(f"| all | {model} | " + " | ".join(
+            f"{t[k]['diff']:+d} ({(t[k]['relative_diff'] or 0):+.1%})" for k in
+            ("input_tokens", "cache_creation_input_tokens", "cache_read_input_tokens", "output_tokens")) + " | |")
+    return lines
+
+
 def main() -> None:
-    paths = sorted(p for p in MEASUREMENTS_DIR.glob("*.json") if not p.name.endswith(".manifest.json"))
+    paths = sorted(p for p in MEASUREMENTS_DIR.glob("*.json")
+                   if not p.name.endswith(".manifest.json") and not p.name.endswith(RECONCILE_SUFFIX))
     records = [json.loads(p.read_text()) for p in paths]
-    (MEASUREMENTS_DIR / "SUMMARY.md").write_text(render(records))
+    text = render(records)
+    reconciliations = sorted(MEASUREMENTS_DIR.glob(f"*{RECONCILE_SUFFIX}"))
+    if reconciliations:
+        latest = reconciliations[-1]
+        text += "\n".join(render_reconciliation(json.loads(latest.read_text()), latest.name)) + "\n"
+    (MEASUREMENTS_DIR / "SUMMARY.md").write_text(text)
     print(f"wrote {MEASUREMENTS_DIR / 'SUMMARY.md'} from {len(records)} records")
 
 

@@ -147,3 +147,23 @@ def test_analytics_rows_reconcile_and_windows_past_the_refresh_are_left_out(tmp_
     assert record["sessions_not_yet_covered"] == ["b"]
     assert record["overall_by_model"][MODEL]["output_tokens"]["relative_diff"] == 0.0
     assert fake.keys[0] == reconcile.ANALYTICS_BETA and fake.queries[0]["time_bucket_width"] == [reconcile.BUCKET]
+
+
+CONSOLE_HEADER = ("usage_date_utc,model_version,api_key,workspace,usage_type,context_window,usage_input_tokens_no_cache,"
+                  "usage_input_tokens_cache_write_5m,usage_input_tokens_cache_write_1h,usage_input_tokens_cache_read,"
+                  "usage_output_tokens,web_search_count,inference_geo,speed")
+
+
+def test_console_export_reconciles_by_hour_and_names_unmetered_calls(tmp_path):
+    hour = reconcile.hour_of(T0)
+    export = tmp_path / "usage.csv"
+    export.write_text(CONSOLE_HEADER + f"\n{hour},{MODEL},{KEY_NAME},Default,standard,x,4,600,0,2000,250,0,global,standard"
+                      f"\n{hour},{MODEL},other,Default,standard,x,9,9,9,9,9,0,global,standard\n")
+    ledger = write_ledger(tmp_path / "s.jsonl", [T0 + 10, T0 + 70])
+    with ledger.open("a") as f:  # a call relayed mid-stream, never closed by a model-call event
+        f.write(json.dumps({"kind": ev.KIND_TOOL_CALL, "ts": T0 + 100, "run": "r",
+                            "data": {"call": "orphan", "name": "Bash"}}) + "\n")
+    record = reconcile.reconcile_console([ledger], export, KEY_NAME)
+    (row,) = record["hours"]
+    assert row["tokens"]["output_tokens"] == {"gateway": 200, "provider": 250, "diff": -50, "relative_diff": -0.2}
+    assert [c["call"] for c in row["unmetered_calls"]] == ["orphan"]

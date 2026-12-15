@@ -10,12 +10,16 @@ from __future__ import annotations
 
 import json
 import threading
+import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 MARKER_SERVER_TOOL_USE = "FAKE:server_tool_use"
 MARKER_SEARCH_RESULT = "FAKE:web_search_tool_result"
 MARKER_UNKNOWN_TOOL = "FAKE:unknown_tool_use"
 MARKER_TOOL_USE = "FAKE:tool_use"
+MARKER_SLOW_STREAM = "FAKE:slow_stream"  # a long text reply, streamed one delta at a time
+SLOW_DELTAS = 30
+SLOW_DELTA_S = 0.05
 FAKE_MODEL = "fake-model"
 FAKE_USAGE = {"input_tokens": 100, "output_tokens": 20, "cache_read_input_tokens": 0, "cache_creation_input_tokens": 0}
 
@@ -42,6 +46,8 @@ def reply_blocks(body: dict) -> list[dict]:
     if MARKER_TOOL_USE in text:
         name = (body.get("tools") or [{"name": "none"}])[0].get("name")
         return [{"type": "tool_use", "id": "toolu_2", "name": name, "input": {"command": "true"}}]
+    if MARKER_SLOW_STREAM in text:
+        return [{"type": "text", "text": "word " * SLOW_DELTAS, "slow": True}]
     return [{"type": "text", "text": "ok"}]
 
 
@@ -96,7 +102,12 @@ class _Handler(BaseHTTPRequestHandler):
             if block["type"] == "tool_use":
                 start["input"] = {}
             events.append(("content_block_start", {"type": "content_block_start", "index": index, "content_block": start}))
-            if block["type"] == "text":
+            if block.get("slow"):
+                start.pop("slow", None)
+                for word in block["text"].split():
+                    events.append(("content_block_delta", {"type": "content_block_delta", "index": index,
+                                                           "delta": {"type": "text_delta", "text": word + " "}}))
+            elif block["type"] == "text":
                 events.append(("content_block_delta", {"type": "content_block_delta", "index": index,
                                                        "delta": {"type": "text_delta", "text": block["text"]}}))
             if block["type"] == "tool_use":
@@ -107,9 +118,14 @@ class _Handler(BaseHTTPRequestHandler):
         events.append(("message_delta", {"type": "message_delta", "delta": {"stop_reason": "end_turn"},
                                          "usage": {"output_tokens": FAKE_USAGE["output_tokens"]}}))
         events.append(("message_stop", {"type": "message_stop"}))
-        body = b"".join(f"event: {name}\ndata: {json.dumps(data)}\n\n".encode() for name, data in events)
+        chunks = [f"event: {name}\ndata: {json.dumps(data)}\n\n".encode() for name, data in events]
+        slow = any(b.get("slow") for b in blocks)
         self.send_response(200)
         self.send_header("Content-Type", "text/event-stream")
-        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Content-Length", str(sum(len(c) for c in chunks)))
         self.end_headers()
-        self.wfile.write(body)
+        for chunk in chunks:
+            self.wfile.write(chunk)
+            self.wfile.flush()
+            if slow:
+                time.sleep(SLOW_DELTA_S)

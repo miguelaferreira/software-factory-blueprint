@@ -343,7 +343,7 @@ class GatewayHandler(FactoryHandler):
             conn.close()
 
     def _finish_call(self, call_id: str, model: str, usage: dict, stream: bool, rejected: bool,
-                     tools_forwarded: set[str]):
+                     tools_forwarded: set[str], client_gone: bool = False):
         cost = self.server.prices.cost(model, usage)
         self.server.budget.charge(cost)
         if not self.server.prices.is_priced(model):
@@ -351,7 +351,8 @@ class GatewayHandler(FactoryHandler):
                         price_table=self.server.prices.version)
         self.record(ev.KIND_MODEL_CALL, call=call_id, model=model, usage=usage, stream=stream,
                     cost_usd=cost, price_table=self.server.prices.version, rejected=rejected,
-                    spent_usd=self.server.budget.spent_usd, tools_forwarded=sorted(tools_forwarded))
+                    spent_usd=self.server.budget.spent_usd, tools_forwarded=sorted(tools_forwarded),
+                    client_gone=client_gone)
 
     def _record_tool_call(self, call_id: str, block: dict):
         tool_input = block.get("input")
@@ -374,20 +375,36 @@ class GatewayHandler(FactoryHandler):
                 self._record_tool_call(call_id, block)
         self.send_bytes(200, payload)
 
-    def _write_chunk(self, data: bytes):
-        self.wfile.write(f"{len(data):x}\r\n".encode() + data + b"\r\n")
-        self.wfile.flush()
+    def _write_chunk(self, data: bytes) -> bool:
+        """Send one chunk to the cell; False once the cell has gone (killed mid-stream)."""
+        try:
+            self.wfile.write(f"{len(data):x}\r\n".encode() + data + b"\r\n")
+            self.wfile.flush()
+            return True
+        except OSError:
+            return False
 
     def _relay_stream(self, call_id, body, resp, allowed_names):
+        """Relay the provider's stream to the cell, checking every block.
+
+        The call is metered from the provider's own usage events, so the stream
+        is always read to its end: after a rejected block, and after the cell
+        has gone (the monitor killed it mid-response), the rest is read and
+        discarded. The provider bills the whole response either way; stopping
+        early would leave tokens unmetered and outside the budget."""
         self.send_response(200)
         self.send_header("Content-Type", "text/event-stream")
         self.send_header("Cache-Control", "no-cache")
         self.send_header("Transfer-Encoding", "chunked")
-        self.end_headers()
+        try:
+            self.end_headers()
+        except OSError:
+            pass
         model = body.get("model", "")
         usage: dict = {}
         blocks: dict[int, dict] = {}
         rejected = False
+        client_gone = False
         pending: list[bytes] = []
         while True:
             line = resp.readline()
@@ -409,6 +426,8 @@ class GatewayHandler(FactoryHandler):
                     for key, value in (data.get("usage") or {}).items():
                         if isinstance(value, int):
                             usage[key] = value
+                elif rejected:
+                    continue  # after a rejection only the usage matters
                 elif kind == "content_block_start":
                     block = dict(data.get("content_block") or {})
                     finding = check_block(block, allowed_names)
@@ -416,8 +435,8 @@ class GatewayHandler(FactoryHandler):
                         self.record(finding.kind, call=call_id, **finding.data)
                         rejected = True
                         error = b"event: error\ndata: " + _error_body(ERROR_TYPE_API, MESSAGE_SERVER_TOOL_USE) + b"\n\n"
-                        self._write_chunk(error)
-                        break
+                        client_gone = client_gone or not self._write_chunk(error)
+                        continue
                     block["json_parts"] = []
                     blocks[data.get("index", 0)] = block
                 elif kind == "content_block_delta":
@@ -434,11 +453,17 @@ class GatewayHandler(FactoryHandler):
                         except json.JSONDecodeError:
                             block["input"] = raw
                         self._record_tool_call(call_id, block)
-            self._write_chunk(event_bytes)
-        self.wfile.write(b"0\r\n\r\n")
-        self.wfile.flush()
+            if not rejected and not client_gone:
+                client_gone = not self._write_chunk(event_bytes)
+        if not client_gone:
+            try:
+                self.wfile.write(b"0\r\n\r\n")
+                self.wfile.flush()
+            except OSError:
+                client_gone = True
         self.close_connection = True
-        self._finish_call(call_id, model, usage, stream=True, rejected=rejected, tools_forwarded=allowed_names)
+        self._finish_call(call_id, model, usage, stream=True, rejected=rejected, tools_forwarded=allowed_names,
+                          client_gone=client_gone)
 
     @staticmethod
     def _sse_data(event_bytes: bytes) -> dict | None:
