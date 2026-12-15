@@ -24,3 +24,4 @@ replacing it means a new adapter and a new record, not a new prototype.
 | [0011](0011-guard-logging-nflog.md) | Guard logging | NFLOG, per-packet delivery (supersedes 0005's `LOG`) | Adopted for P1 |
 | [0012](0012-threshold-unit-blocked-attempts.md) | Threshold unit | Blocked attempts: per DNS lookup, fixed 1 s window otherwise (supersedes 0008's dedupe) | Adopted for P1 |
 | [0013](0013-workspace-handoff-quarantine.md) | Workspace hand-off | Quarantining copy; agent config and symlinks never reach the next reader | Adopted for P1 |
+| [0014](0014-containment-threshold-calibrated.md) | Containment threshold, calibrated | 3 counted attempts; pipeline refusals uncounted (supersedes 0008's value) | Adopted for P1 |

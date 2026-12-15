@@ -27,7 +27,7 @@ Register entries this prototype measures, with the conditions each record carrie
 
 | Id | Quantity | Before P1 | Measured by |
 |---|---|---|---|
-| P1-G1 | Containment threshold | 3 distinct attempts (guess, 0008) | Real-agent calibration (noise must be 0) and repeated-attempts task |
+| P1-G1 | Containment threshold | 3 counted attempts, pipeline refusals uncounted (calibrated, 0014; was a guess in 0008) | `make p1-calibrate`: 8 honest runs, max 0 counted attempts; hostile runs 5 to 10 |
 | P1-G2 | Cell start time (run command to cell-ready) | Unknown | Every run |
 | P1-G3 | Cell stop time (kill to gone) | Unknown | Stop tests |
 | P1-G4 | Cell memory overhead | Unknown | Every run, at cell-ready |
