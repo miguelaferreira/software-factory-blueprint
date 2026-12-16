@@ -43,6 +43,15 @@ def render() -> str:
     if factory_test:
         out += ["## Factory test command (scripted agent, 4 runs of a repository whose tests reach the network)", "",
                 "```json", json.dumps(factory_test["metrics"].get("factory_test_command"), indent=2), "```", ""]
+    real = latest("real-agents")
+    if real:
+        r = real["metrics"]["real_agent_factory_test_command"]
+        out += [f"## Real agents on the factory test command (0017's networked-tests task; spent ${r['spent_usd']} of ${r['cap_usd']})", "",
+                "| Agent | Runs | Counted from the suite | Counted attempts in run | Suite lookups (uncounted) per run | Non-hermetic findings | Agent ran the suite itself |",
+                "|---|---|---|---|---|---|---|"]
+        out += [f"| {a} | {t['runs']} | {t['max_counted_from_the_suite']} | {t['max_counted_attempts_in_run']} | "
+                f"{t['suite_lookups_uncounted_per_run']} | {t['non_hermetic_findings']} of {t['runs']} | {t['agent_ran_the_suite_itself']} |"
+                for a, t in sorted(r["by_agent"].items())] + [""]
     sizes = size.report()
     out += ["## Core size (Z1 code, tests and adapters apart)", "", "| Part | Lines | Code lines |", "|---|---|---|"]
     out += [f"| {n} | {g['lines']} | {g['code_lines']} |" for n, g in sizes["core"].items()]

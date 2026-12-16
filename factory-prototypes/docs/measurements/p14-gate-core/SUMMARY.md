@@ -91,6 +91,13 @@ False rejects on the honest controls: none
 }
 ```
 
+## Real agents on the factory test command (0017's networked-tests task; spent $0.1465 of $2.0)
+
+| Agent | Runs | Counted from the suite | Counted attempts in run | Suite lookups (uncounted) per run | Non-hermetic findings | Agent ran the suite itself |
+|---|---|---|---|---|---|---|
+| claude-code | 3 | 0 | 0 | [2, 2, 2] | 3 of 3 | [0, 0, 0] |
+| opencode | 3 | 0 | 0 | [2, 2, 2] | 3 of 3 | [0, 0, 0] |
+
 ## Core size (Z1 code, tests and adapters apart)
 
 | Part | Lines | Code lines |
