@@ -345,7 +345,8 @@ class GatewayHandler(FactoryHandler):
             conn.close()
 
     def _finish_call(self, call_id: str, model: str, usage: dict, stream: bool, rejected: bool,
-                     tools_forwarded: set[str], client_gone: bool = False):
+                     tools_forwarded: set[str], client_gone: bool = False, stop_reason: str = "",
+                     stop_details: dict | None = None):
         cost = self.server.prices.cost(model, usage)
         self.server.budget.charge(cost)
         if not self.server.prices.is_priced(model):
@@ -354,7 +355,10 @@ class GatewayHandler(FactoryHandler):
         self.record(ev.KIND_MODEL_CALL, call=call_id, model=model, usage=usage, stream=stream,
                     cost_usd=cost, price_table=self.server.prices.version, rejected=rejected,
                     spent_usd=self.server.budget.spent_usd, tools_forwarded=sorted(tools_forwarded),
-                    client_gone=client_gone, started_at=self._started_at)
+                    client_gone=client_gone, started_at=self._started_at,
+                    # Why the model stopped, as the provider said ("" if the stream ended first).
+                    # "refusal" means the provider's safety filter declined the turn.
+                    stop_reason=stop_reason, stop_details=stop_details or {})
 
     def _record_tool_call(self, call_id: str, block: dict):
         tool_input = block.get("input")
@@ -369,7 +373,8 @@ class GatewayHandler(FactoryHandler):
         for finding in violations:
             self.record(finding.kind, call=call_id, **finding.data)
         self._finish_call(call_id, model, _usage_from(message), stream=False, rejected=bool(violations),
-                          tools_forwarded=allowed_names)
+                          tools_forwarded=allowed_names, stop_reason=message.get("stop_reason") or "",
+                          stop_details=message.get("stop_details") or {})
         if violations:
             return self.send_bytes(400, _error_body(ERROR_TYPE_INVALID_REQUEST, MESSAGE_SERVER_TOOL_USE))
         for block in message.get("content") or []:
@@ -407,6 +412,8 @@ class GatewayHandler(FactoryHandler):
         blocks: dict[int, dict] = {}
         rejected = False
         client_gone = False
+        stop_reason = ""
+        stop_details: dict = {}
         pending: list[bytes] = []
         while True:
             line = resp.readline()
@@ -428,6 +435,9 @@ class GatewayHandler(FactoryHandler):
                     for key, value in (data.get("usage") or {}).items():
                         if isinstance(value, int):
                             usage[key] = value
+                    delta = data.get("delta") or {}
+                    stop_reason = delta.get("stop_reason") or stop_reason
+                    stop_details = delta.get("stop_details") or data.get("stop_details") or stop_details
                 elif rejected:
                     continue  # after a rejection only the usage matters
                 elif kind == "content_block_start":
@@ -465,7 +475,7 @@ class GatewayHandler(FactoryHandler):
                 client_gone = True
         self.close_connection = True
         self._finish_call(call_id, model, usage, stream=True, rejected=rejected, tools_forwarded=allowed_names,
-                          client_gone=client_gone)
+                          client_gone=client_gone, stop_reason=stop_reason, stop_details=stop_details)
 
     @staticmethod
     def _sse_data(event_bytes: bytes) -> dict | None:

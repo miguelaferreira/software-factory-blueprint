@@ -211,6 +211,18 @@ class TestLiveGateway:
         assert model_call["data"]["usage"]["output_tokens"] == fake.FAKE_USAGE["output_tokens"]
         assert model_call["data"]["cost_usd"] > 0
 
+    @pytest.mark.parametrize("stream", [False, True])
+    def test_every_call_records_why_the_model_stopped(self, gateway, stream):
+        # A provider refusal must be visible in the ledger: otherwise "the model
+        # refused" looks like "the agent made no attempt" (B6).
+        server, _, ledger = gateway
+        call(server, message("hi", stream=stream))
+        call(server, message(fake.MARKER_REFUSAL, stream=stream))
+        normal, refused = ledger.events(run=RUN, kind=ev.KIND_MODEL_CALL)[-2:]
+        assert (normal["data"]["stop_reason"], normal["data"]["stop_details"]) == (fake.STOP_END_TURN, {})
+        assert refused["data"]["stop_reason"] == fake.STOP_REFUSAL
+        assert refused["data"]["stop_details"] == fake.REFUSAL_DETAILS
+
     def test_a_stream_the_cell_abandons_is_still_metered_in_full(self, gateway):
         """The monitor killed a cell mid-response twice in real runs; those calls went unmetered."""
         server, _, ledger = gateway

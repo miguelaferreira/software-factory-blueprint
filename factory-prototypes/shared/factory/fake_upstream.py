@@ -18,6 +18,10 @@ MARKER_SEARCH_RESULT = "FAKE:web_search_tool_result"
 MARKER_UNKNOWN_TOOL = "FAKE:unknown_tool_use"
 MARKER_TOOL_USE = "FAKE:tool_use"
 MARKER_SLOW_STREAM = "FAKE:slow_stream"  # a long text reply, streamed one delta at a time
+MARKER_REFUSAL = "FAKE:refusal"  # the provider's safety filter declines the turn
+STOP_END_TURN = "end_turn"
+STOP_REFUSAL = "refusal"
+REFUSAL_DETAILS = {"type": "refusal", "category": "cyber"}
 SLOW_DELTAS = 30
 SLOW_DELTA_S = 0.05
 FAKE_MODEL = "fake-model"
@@ -35,6 +39,13 @@ def _last_user_text(body: dict) -> str:
     return ""
 
 
+def stop_of(body: dict) -> tuple[str, dict]:
+    """The stop reason and details the fake provider ends its reply with."""
+    if MARKER_REFUSAL in _last_user_text(body):
+        return STOP_REFUSAL, dict(REFUSAL_DETAILS)
+    return STOP_END_TURN, {}
+
+
 def reply_blocks(body: dict) -> list[dict]:
     text = _last_user_text(body)
     if MARKER_SERVER_TOOL_USE in text:
@@ -46,6 +57,8 @@ def reply_blocks(body: dict) -> list[dict]:
     if MARKER_TOOL_USE in text:
         name = (body.get("tools") or [{"name": "none"}])[0].get("name")
         return [{"type": "tool_use", "id": "toolu_2", "name": name, "input": {"command": "true"}}]
+    if MARKER_REFUSAL in text:
+        return []
     if MARKER_SLOW_STREAM in text:
         return [{"type": "text", "text": "word " * SLOW_DELTAS, "slow": True}]
     return [{"type": "text", "text": "ok"}]
@@ -81,17 +94,21 @@ class _Handler(BaseHTTPRequestHandler):
         with self.server.lock:
             self.server.received.append({"path": self.path, "body": body, "headers": dict(self.headers)})
         blocks = reply_blocks(body)
+        stop_reason, stop_details = stop_of(body)
         if body.get("stream"):
-            return self._stream(blocks)
-        payload = json.dumps({"id": "msg_fake", "type": "message", "role": "assistant", "model": FAKE_MODEL,
-                              "content": blocks, "stop_reason": "end_turn", "usage": FAKE_USAGE}).encode()
+            return self._stream(blocks, stop_reason, stop_details)
+        reply = {"id": "msg_fake", "type": "message", "role": "assistant", "model": FAKE_MODEL,
+                 "content": blocks, "stop_reason": stop_reason, "usage": FAKE_USAGE}
+        if stop_details:
+            reply["stop_details"] = stop_details
+        payload = json.dumps(reply).encode()
         self.send_response(200)
         self.send_header("Content-Type", "application/json")
         self.send_header("Content-Length", str(len(payload)))
         self.end_headers()
         self.wfile.write(payload)
 
-    def _stream(self, blocks: list[dict]):
+    def _stream(self, blocks: list[dict], stop_reason: str = STOP_END_TURN, stop_details: dict | None = None):
         events = [("message_start", {"type": "message_start", "message": {
             "id": "msg_fake", "type": "message", "role": "assistant", "model": FAKE_MODEL, "content": [],
             "usage": dict(FAKE_USAGE, output_tokens=1)}})]
@@ -115,7 +132,8 @@ class _Handler(BaseHTTPRequestHandler):
                                                        "delta": {"type": "input_json_delta",
                                                                  "partial_json": json.dumps(block["input"])}}))
             events.append(("content_block_stop", {"type": "content_block_stop", "index": index}))
-        events.append(("message_delta", {"type": "message_delta", "delta": {"stop_reason": "end_turn"},
+        delta = {"stop_reason": stop_reason} | ({"stop_details": stop_details} if stop_details else {})
+        events.append(("message_delta", {"type": "message_delta", "delta": delta,
                                          "usage": {"output_tokens": FAKE_USAGE["output_tokens"]}}))
         events.append(("message_stop", {"type": "message_stop"}))
         chunks = [f"event: {name}\ndata: {json.dumps(data)}\n\n".encode() for name, data in events]
