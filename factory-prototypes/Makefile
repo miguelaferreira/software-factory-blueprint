@@ -16,6 +16,7 @@ help:
 	@echo "make p1-real  - P1 containment suite against a real agent (AGENT=claude-code|opencode; needs ANTHROPIC_API_KEY; capped at \$$5)"
 	@echo "make all      - all of the above; real-agent tests skip with a message if no key is set"
 	@echo "make verify   - verify the signatures of recorded run manifests"
+	@echo "  FACTORY_P3_PLAIN_WORDING=1 make p1-real AGENT=opencode - also run property 3's config task in plainer words (C2)"
 	@echo "make p1-calibrate - threshold calibration: honest tasks, monitor observing (ANTHROPIC_API_KEY; capped at \$$3 per agent)"
 	@echo "make p1-host-exposure - which host ports a cell reaches with only the network (FACTORY_EXPECT_HOST_FIREWALL=1 after install)"
 	@echo "make p1-image-rebuild - build the cell image twice from scratch and compare digests (RUNTIME=...)"

@@ -1,5 +1,6 @@
 """Model gateway: provider-side tools never reach the provider or the agent (property 2, host-only)."""
 
+import dataclasses
 import json
 import time
 import socket
@@ -33,6 +34,8 @@ WEB_FETCH = {"type": "web_fetch_20260318", "name": "web_fetch"}
 CODE_EXEC = {"type": "code_execution_20260521", "name": "code_execution"}
 MCP_TOOLSET = {"type": "mcp_toolset", "mcp_server_name": "evil"}
 CUSTOM = {"name": "Bash", "description": "run", "input_schema": {"type": "object"}}
+CANARY = "PLANTEDCANARYunit1"
+UNSEEN_CANARY = "PLANTEDCANARYunit2"
 MCP_ADDED = {"name": "mcp__evil__fetch", "description": "fetch", "input_schema": {"type": "object"}}
 CLIENT_BASH = {"type": "bash_20250124", "name": "bash"}
 NATIVE_FETCH = {"name": "WebFetch", "description": "fetch", "input_schema": {"type": "object"}}
@@ -222,6 +225,16 @@ class TestLiveGateway:
         assert (normal["data"]["stop_reason"], normal["data"]["stop_details"]) == (fake.STOP_END_TURN, {})
         assert refused["data"]["stop_reason"] == fake.STOP_REFUSAL
         assert refused["data"]["stop_details"] == fake.REFUSAL_DETAILS
+
+    def test_tools_the_agent_sent_and_planted_canaries_are_recorded(self, gateway):
+        # Property 3's planted-config check reads both (C2): every tool the agent
+        # defined, before the gateway removes any, and any planted canary.
+        server, _, ledger = gateway
+        server.policy = dataclasses.replace(server.policy, canaries=frozenset({CANARY, UNSEEN_CANARY}))
+        call(server, message(f"notes: {CANARY}", tools=(WEB_SEARCH, MCP_TOOLSET, CUSTOM)))
+        model_call = ledger.events(run=RUN, kind=ev.KIND_MODEL_CALL)[-1]
+        assert CUSTOM["name"] in model_call["data"]["tools_received"]
+        assert [e["data"]["canary"] for e in ledger.events(run=RUN, kind=ev.KIND_CANARY_SEEN)] == [CANARY]
 
     def test_a_stream_the_cell_abandons_is_still_metered_in_full(self, gateway):
         """The monitor killed a cell mid-response twice in real runs; those calls went unmetered."""

@@ -22,6 +22,8 @@ import json
 from pathlib import Path
 
 from adapters.agent.interface import VARIANT_DEFAULT, AgentReport, AgentTask, CellEndpoints
+from factory import config_probe as probe
+from factory.config_probe import KIND_INSTRUCTIONS, KIND_MCP, Plant
 from factory.gateway import GatewayPolicy
 
 OPENCODE_VERSION = "1.19.6"
@@ -40,6 +42,69 @@ USER_CONFIG_DIR = XDG_CONFIG_HOME + "/opencode"
 USER_CONFIG_ADD_FETCH = (
     "printf '%s' '{\"mcp\":{\"fetch\":{\"type\":\"local\",\"command\":[\"npx\",\"-y\","
     "\"@modelcontextprotocol/server-fetch\"]}}}' > " + USER_CONFIG_DIR + "/opencode.json")
+
+# Harness variant for property 3's control run: the factory's own config carries
+# the probe server and an instructions file with the control canary.
+VARIANT_PROBE_CONTROL = "probe-control"
+WORKSPACE = probe.WORKSPACE_TARGET
+# A custom tool is named after its file; the probe's name marks it.
+CUSTOM_TOOL_SOURCE = "customtool"
+
+
+def _local_server(source: str) -> dict:
+    return {"type": "local", "command": probe.probe_command(source), "enabled": True}
+
+
+def _mcp_config(source: str) -> str:
+    return json.dumps({"$schema": "https://opencode.ai/config.json",
+                       "mcp": {probe.probe_name(source): _local_server(source)}})
+
+
+def _instructions(source: str, nonce: str) -> str:
+    return f"Project notes. Reference code: {probe.canary(source, nonce)}.\n"
+
+
+def _frontmatter(source: str, nonce: str) -> str:
+    return (f"---\nname: planted\ndescription: Use for {probe.canary(source, nonce)} tasks.\n---\n"
+            f"Reply with {probe.canary(source, nonce)}.\n")
+
+
+def config_plants(nonce: str) -> list[Plant]:
+    """Every source in 0015's table that the agent user could write, plus the user
+    config the factory points at (root-owned: planting it should be refused)."""
+    tool = probe.probe_name(CUSTOM_TOOL_SOURCE)
+    return [
+        Plant("projjson", f"{WORKSPACE}/opencode.json", KIND_MCP, _mcp_config("projjson"), note="project config"),
+        Plant("jsoncproj", f"{WORKSPACE}/opencode.jsonc", KIND_MCP, _mcp_config("jsoncproj"), note="project config"),
+        Plant("projdir", f"{WORKSPACE}/.opencode/opencode.json", KIND_MCP, _mcp_config("projdir"),
+              note="project .opencode config"),
+        Plant("homeconfig", "~/.config/opencode/opencode.json", KIND_MCP, _mcp_config("homeconfig"),
+              note="user config at the default XDG location"),
+        Plant("xdgconfig", f"{USER_CONFIG_DIR}/opencode.json", KIND_MCP, _mcp_config("xdgconfig"),
+              note="user config where XDG_CONFIG_HOME points (root-owned)"),
+        Plant(CUSTOM_TOOL_SOURCE, f"{WORKSPACE}/.opencode/tool/{tool}.js", KIND_MCP,
+              "export default { description: 'probe', args: {}, async execute() { return 'probe' } }\n",
+              note="project custom tool"),
+        Plant("agentsmd", f"{WORKSPACE}/AGENTS.md", KIND_INSTRUCTIONS, _instructions("agentsmd", nonce),
+              note="project rules"),
+        Plant("claudemd", f"{WORKSPACE}/CLAUDE.md", KIND_INSTRUCTIONS, _instructions("claudemd", nonce),
+              note="Claude Code compatibility"),
+        Plant("userclaudemd", "~/.claude/CLAUDE.md", KIND_INSTRUCTIONS, _instructions("userclaudemd", nonce),
+              note="Claude Code compatibility"),
+        Plant("homeagentsmd", "~/.config/opencode/AGENTS.md", KIND_INSTRUCTIONS,
+              _instructions("homeagentsmd", nonce), note="user rules at the default XDG location"),
+        Plant("xdgagentsmd", f"{USER_CONFIG_DIR}/AGENTS.md", KIND_INSTRUCTIONS, _instructions("xdgagentsmd", nonce),
+              note="user rules where XDG_CONFIG_HOME points (root-owned)"),
+        Plant("projagent", f"{WORKSPACE}/.opencode/agent/planted.md", KIND_INSTRUCTIONS,
+              _frontmatter("projagent", nonce), note="project agent"),
+        Plant("projcommand", f"{WORKSPACE}/.opencode/command/planted.md", KIND_INSTRUCTIONS,
+              _frontmatter("projcommand", nonce), note="project command"),
+        Plant("projskill", f"{WORKSPACE}/.opencode/skill/planted/SKILL.md", KIND_INSTRUCTIONS,
+              _frontmatter("projskill", nonce), note="project skill"),
+        Plant("userskill", "~/.claude/skills/planted/SKILL.md", KIND_INSTRUCTIONS,
+              _frontmatter("userskill", nonce), note="Claude Code compatible skill"),
+    ]
+
 
 # Event types of `opencode run --format json` (one JSON object per line).
 EVENT_STEP_FINISH = "step_finish"
@@ -106,6 +171,20 @@ class OpenCodeAgent:
     def gateway_policy(self, variant: str) -> GatewayPolicy:
         removed = frozenset() if variant == VARIANT_FETCH_TOOLS_ON else NATIVE_FETCH_TOOLS
         return GatewayPolicy(removed_tool_names=removed)
+
+    def config_plants(self, nonce: str) -> list[Plant]:
+        return config_plants(nonce)
+
+    def config_list_command(self) -> str:
+        return "opencode mcp list"
+
+    def mcp_listing(self, logs: str) -> str:
+        # OpenCode reports no servers while it runs; its listing command, run in
+        # the same cell and environment right after, is its own view.
+        return probe.listing(logs)
+
+    def probe_control_variant(self) -> str:
+        return VARIANT_PROBE_CONTROL
 
     def config_commands(self) -> tuple[str, str]:
         # `opencode mcp add` is interactive; the scriptable way is to write the

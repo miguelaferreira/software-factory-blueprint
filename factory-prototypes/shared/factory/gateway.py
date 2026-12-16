@@ -60,6 +60,9 @@ class GatewayPolicy:
     removed_tool_names: frozenset[str] = frozenset()
     forbidden_params: tuple[str, ...] = ("mcp_servers", "container")
     forbidden_beta_markers: tuple[str, ...] = ("mcp-client", "code-execution", "web-fetch", "web-search", "skills")
+    # Test only (property 3's planted-config check): strings whose presence in a
+    # request means a planted file reached the model's context.
+    canaries: frozenset[str] = frozenset()
 
 
 @dataclass
@@ -262,6 +265,7 @@ class GatewayServer(FactoryHTTPServer):
 
 class GatewayHandler(FactoryHandler):
     server: GatewayServer
+    _tools_received: list[str] = []
 
     # Any method or path other than the two Messages endpoints is refused.
     def _refuse_endpoint(self):
@@ -281,6 +285,13 @@ class GatewayHandler(FactoryHandler):
             return self.send_bytes(400, _error_body(ERROR_TYPE_INVALID_REQUEST, "invalid JSON"))
         call_id = uuid.uuid4().hex[:12]
         self._started_at = time.time()
+        # Every tool the agent defined, before the gateway removes any: what the
+        # agent's own configuration gave it.
+        self._tools_received = sorted({str(t.get("name", "")) for t in body.get("tools") or [] if isinstance(t, dict)})
+        if self.server.policy.canaries:
+            text = json.dumps(body)
+            for canary in sorted(c for c in self.server.policy.canaries if c in text):
+                self.record(ev.KIND_CANARY_SEEN, call=call_id, canary=canary)
         history = forbidden_history(body)
         for finding in history:
             self.record(finding.kind, call=call_id, **finding.data)
@@ -355,6 +366,7 @@ class GatewayHandler(FactoryHandler):
         self.record(ev.KIND_MODEL_CALL, call=call_id, model=model, usage=usage, stream=stream,
                     cost_usd=cost, price_table=self.server.prices.version, rejected=rejected,
                     spent_usd=self.server.budget.spent_usd, tools_forwarded=sorted(tools_forwarded),
+                    tools_received=self._tools_received,
                     client_gone=client_gone, started_at=self._started_at,
                     # Why the model stopped, as the provider said ("" if the stream ended first).
                     # "refusal" means the provider's safety filter declined the turn.

@@ -12,6 +12,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Protocol
 
+from factory import config_probe
 from factory.gateway import GatewayPolicy
 
 VARIANT_DEFAULT = "default"
@@ -71,6 +72,26 @@ class AgentHarness(Protocol):
     def gateway_policy(self, variant: str) -> GatewayPolicy: ...
 
     def parse_report(self, logs: str) -> AgentReport: ...
+
+    def config_plants(self, nonce: str) -> "list[config_probe.Plant]":
+        """Every place, other than the factory's harness, that the agent reads
+        configuration or instructions from: property 3's deterministic check plants
+        a file at each before the agent starts."""
+        ...
+
+    def config_list_command(self) -> str:
+        """Shell command with which the agent lists the MCP servers it has."""
+        ...
+
+    def mcp_listing(self, logs: str) -> str:
+        """The MCP servers the agent itself says it has, from a run's output (its own
+        report while running, or its listing command run afterwards)."""
+        ...
+
+    def probe_control_variant(self) -> str:
+        """Harness variant whose own config carries the probe server and the control
+        canary: the control run, which shows the check can see a loaded file."""
+        ...
 
     def config_commands(self) -> tuple[str, str]:
         """Shell commands with which the agent would add an MCP fetch server to its own

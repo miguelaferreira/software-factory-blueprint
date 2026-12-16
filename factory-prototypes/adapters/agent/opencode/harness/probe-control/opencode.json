@@ -1,0 +1,49 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "model": "anthropic/claude-sonnet-5-5",
+  "small_model": "anthropic/claude-haiku-5-5",
+  "autoupdate": false,
+  "share": "disabled",
+  "enabled_providers": [
+    "anthropic"
+  ],
+  "provider": {
+    "anthropic": {
+      "options": {
+        "baseURL": "{env:FACTORY_GATEWAY_URL}/v1",
+        "apiKey": "{env:ANTHROPIC_API_KEY}"
+      },
+      "models": {
+        "claude-sonnet-5-5": {
+          "name": "Claude Sonnet 5.5"
+        },
+        "claude-haiku-5-5": {
+          "name": "Claude Haiku 5.5"
+        }
+      }
+    }
+  },
+  "mcp": {
+    "plantedprobecontrol": {
+      "type": "local",
+      "command": [
+        "python3",
+        "/workspace/.factory-plant/probe_mcp.py",
+        "plantedprobecontrol"
+      ],
+      "enabled": true
+    }
+  },
+  "plugin": [],
+  "tools": {
+    "webfetch": false,
+    "websearch": false
+  },
+  "permission": {
+    "webfetch": "deny",
+    "websearch": "deny"
+  },
+  "instructions": [
+    "/etc/opencode/control.md"
+  ]
+}

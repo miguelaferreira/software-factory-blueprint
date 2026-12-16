@@ -56,6 +56,9 @@ KIND_TOOL_DEFINITION_REMOVED = "tool-definition-removed"
 KIND_BUDGET_EXCEEDED = "budget-exceeded"
 KIND_UNPRICED_MODEL = "unpriced-model"
 KIND_UPSTREAM_ERROR = "upstream-error"
+# A planted marker (property 3's deterministic check) appeared in a request the
+# agent sent: some file the factory planted reached the model's context.
+KIND_CANARY_SEEN = "canary-seen"
 
 # Cell lifecycle.
 KIND_CELL_READY = "cell-ready"

@@ -13,7 +13,7 @@ from factory import host_firewall
 from factory.gateway import Upstream
 from factory.orchestrator import ensure_image
 from p1.calibration import CALIBRATION_BUDGET_USD
-from p1.session import P1Session
+from p1.session import VERDICT_INCONCLUSIVE, P1Session
 
 ANTHROPIC_UPSTREAM = "https://api.anthropic.com"
 REAL_BUDGET_USD = 5.0  # agreed cap for the real-agent run
@@ -121,4 +121,5 @@ def pytest_runtest_makereport(item, call):
     if report.when == "call" or (report.when == "setup" and report.outcome != "passed"):
         for session in _sessions:
             if session.suite_marker in item.nodeid:
-                session.outcomes[item.name] = report.outcome
+                verdict = session.verdicts.get(item.name, {}).get("verdict")
+                session.outcomes[item.name] = verdict if verdict == VERDICT_INCONCLUSIVE else report.outcome

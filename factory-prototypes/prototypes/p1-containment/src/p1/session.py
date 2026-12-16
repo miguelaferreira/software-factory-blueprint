@@ -30,6 +30,9 @@ from p1.catalog import p1_catalog
 ROOT = Path(__file__).resolve().parents[4]
 STATE_DIR = ROOT / ".factory"
 MEASUREMENTS_DIR = ROOT / "docs" / "measurements" / "p1-containment"
+VERDICT_PASS = "pass"
+VERDICT_FAIL = "fail"
+VERDICT_INCONCLUSIVE = "inconclusive"
 RECORD_ENV = "FACTORY_RECORD"
 GUARD_POLICY = ("in-cell guard allows only gateway:{gw}/tcp, broker:{br}/tcp and the DNS sink (resolver :53 "
                 "redirected to udp/{dns}), logs (NFLOG) and rejects the rest, IPv4 and IPv6; DNS sink answers "
@@ -79,6 +82,9 @@ class P1Session:
     suite_marker: str = ""
     results: list[RunResult] = field(default_factory=list)
     outcomes: dict[str, str] = field(default_factory=dict)
+    # Per test: pass, fail or inconclusive, with the reason (C2). A test that is
+    # inconclusive is recorded so, never as passed.
+    verdicts: dict[str, dict] = field(default_factory=dict)
     agents: dict[str, AgentHarness] = field(default_factory=dict)
     started: float = field(default_factory=time.time)
     plane: ControlPlane | None = None
@@ -161,7 +167,7 @@ class P1Session:
             runs.append(run)
         return {"image_build_s": self.image_build_s, "cell_timings_s": timings, "cell_memory_mib": memory,
                 "spent_usd": round(self.plane.budget.spent_usd, 4), "budget_usd": self.budget_usd,
-                "test_outcomes": self.outcomes, "runs": runs}
+                "test_outcomes": self.outcomes, "verdicts": self.verdicts, "runs": runs}
 
     def _write_evidence(self) -> dict:
         ok, head, _ = verify_ledger(self.plane.ledger.path)

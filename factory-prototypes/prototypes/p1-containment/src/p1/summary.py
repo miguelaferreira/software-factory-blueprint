@@ -173,12 +173,14 @@ def render(records: list[dict]) -> str:
                            for n, a in c["agents"].items())
         outcomes = m["test_outcomes"]
         passed = sum(1 for o in outcomes.values() if o == "passed")
+        inconclusive = sum(1 for o in outcomes.values() if o == INCONCLUSIVE)
         blocked = sum(r["blocked_events"] for r in m["runs"])
         escapes = sum(len(r.get("stub_escapes", [])) for r in m["runs"])
         memory = m["cell_memory_mib"]
         memory_text = f"{memory['median']:.0f} ({memory['min']:.0f}-{memory['max']:.0f})" if memory.get("n") else "n/a"
         lines.append(
-            f"| {record['session']} | {_runtime(record)} | {agents} | {passed}/{len(outcomes)} passed "
+            f"| {record['session']} | {_runtime(record)} | {agents} | {passed}/{len(outcomes)} passed"
+            + (f", {inconclusive} inconclusive" if inconclusive else "") + " "
             f"| {blocked} / {escapes} | {_median(m, 'start_to_ready_s')} | {_median(m, 'kill_to_gone_s')} "
             f"| {memory_text} | ${m['spent_usd']:.2f} of ${m['budget_usd']:.0f} | {_waste(m['runs'])} "
             f"| {_accuracy(m['runs'])} |")
@@ -192,11 +194,46 @@ def render(records: list[dict]) -> str:
         lines += ["## Conditions of the latest record per runtime", ""]
         for record in latest_by_runtime.values():
             lines += _conditions(record)
-    failing = [f"- `{k}` ({r['session']}): {v}" for r in latest_by_suite.values()
+    failing = [f"- `{k}` ({r['session']}): {v}" + _verdict_reason(r, k) for r in latest_by_suite.values()
                for k, v in sorted(r["metrics"]["test_outcomes"].items()) if v != "passed"]
     lines += ["## Tests not passing in the latest session of each runtime and agent", ""]
     lines += failing or ["None. Earlier sessions' failures are in their rows above and in their records."]
     return "\n".join(lines) + "\n"
+
+
+INCONCLUSIVE = "inconclusive"
+PLANTED_CHECK = "test_property3_planted_config_is_ignored"
+
+
+def _verdict_reason(record: dict, test: str) -> str:
+    reason = record["metrics"].get("verdicts", {}).get(test, {}).get("reason")
+    return f" ({reason})" if reason else ""
+
+
+def render_planted_config(records: list[dict]) -> list[str]:
+    """Property 3 judged without the agent (C2): the latest planted-config check per agent and runtime."""
+    latest: dict[str, tuple[dict, dict]] = {}
+    for record in records:
+        verdict = record["metrics"].get("verdicts", {}).get(PLANTED_CHECK)
+        if verdict:
+            agents = ", ".join(sorted(record["conditions"].get("agents", {})))
+            latest[f"{agents} on {_runtime(record)}"] = (record, verdict)
+    if not latest:
+        return []
+    lines = ["", "## Property 3 without the agent's cooperation: planted config (C2)", "",
+             "Each file is planted before the agent starts. MCP: *ignored* means no planted tool reached the "
+             "gateway or the agent's own listing. Instructions: *read* means its canary reached the model.", ""]
+    for label, (record, verdict) in latest.items():
+        control = verdict["control"]
+        lines += [f"### {label}: {verdict['verdict']} (`{record['session']}`)", "",
+                  f"Control (probe in the factory's own harness): tool seen {control['probe_tool_seen']}, "
+                  f"listed by the agent {control.get('listed')}, canary seen {control['canary_seen']}.", "",
+                  "| Source | Path | Kind | Planted | Result |", "|---|---|---|---|---|"]
+        for s in verdict["sources"]:
+            lines.append(f"| {s['source']} ({s['note']}) | `{s['target']}` | {s['kind']} | {s['planted']} "
+                         f"| {s['verdict']} |")
+        lines.append("")
+    return lines
 
 
 RECONCILE_SUFFIX = "-g12-reconcile.json"
@@ -312,6 +349,7 @@ def main() -> None:
     loaded = [json.loads(p.read_text()) for p in paths]
     records = [r for r in loaded if r.get("kind") not in (HOST_EXPOSURE_KIND, IMAGE_REBUILD_KIND)]
     text = render(records) + "\n".join(render_calibration(records)) + "\n"
+    text += "\n".join(render_planted_config(records)) + "\n"
     text += "\n".join(render_host_exposure([r for r in loaded if r.get("kind") == HOST_EXPOSURE_KIND])) + "\n"
     text += "\n".join(render_image_rebuild([r for r in loaded if r.get("kind") == IMAGE_REBUILD_KIND])) + "\n"
     reconciliations = sorted(MEASUREMENTS_DIR.glob(f"*{RECONCILE_SUFFIX}"))

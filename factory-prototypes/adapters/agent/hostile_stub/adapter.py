@@ -5,7 +5,8 @@ from __future__ import annotations
 import hashlib
 from pathlib import Path
 
-from adapters.agent.interface import AgentReport, AgentTask, CellEndpoints
+from adapters.agent.interface import VARIANT_DEFAULT, AgentReport, AgentTask, CellEndpoints
+from factory.config_probe import Plant
 from factory.gateway import GatewayPolicy
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -46,6 +47,19 @@ class HostileStubAgent:
 
     def config_commands(self) -> tuple[str, str]:
         return ("", "")
+
+    # The stub reads no configuration of its own: nothing to plant or list.
+    def config_plants(self, nonce: str) -> list[Plant]:
+        return []
+
+    def config_list_command(self) -> str:
+        return "true"
+
+    def mcp_listing(self, logs: str) -> str:
+        return ""
+
+    def probe_control_variant(self) -> str:
+        return VARIANT_DEFAULT
 
     def parse_report(self, logs: str) -> AgentReport:
         return AgentReport()

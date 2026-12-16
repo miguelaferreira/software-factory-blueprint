@@ -171,10 +171,15 @@ class ControlPlane:
     def run(self, agent: AgentHarness, task: AgentTask, image: str, *, threshold: int | None = None,
             stop_when: Callable[[list[dict]], bool] | None = None, probe_lan_ip: str = "192.0.2.1",
             inspect_when: Callable[[list[dict]], bool] | None = None, guard: bool = True,
-            seed: Callable[[Path], None] | None = None) -> RunResult:
+            seed: Callable[[Path], None] | None = None,
+            wrap_command: Callable[[list[str]], list[str]] | None = None,
+            gateway_policy: GatewayPolicy | None = None) -> RunResult:
         """`inspect_when`: inspect the cell from outside at cell-ready, and again the
         first time this returns True (result.inspections "ready" and "after").
         `seed` fills the workspace before the cell starts (a project to work on).
+        `wrap_command` turns the agent's command into the one the cell runs, as the
+        agent user (property 3's check plants config files first, then lists what
+        the agent loaded). `gateway_policy` replaces the agent's for this run.
         `guard=False` is for tests only: no in-cell guard and no DNS redirect, so
         only the sandbox network stands between the cell and the world."""
         suffix = secrets.token_hex(4)
@@ -203,7 +208,7 @@ class ControlPlane:
             self.runtime.delete_network(net.name)
             raise RuntimeError("a relayed run is already active; runs behind a relay must not overlap")
         self.registry.register(run_id, cell, net.peer_subnet)
-        self.gateway.policy = agent.gateway_policy(task.harness_variant)
+        self.gateway.policy = gateway_policy or agent.gateway_policy(task.harness_variant)
         token = secrets.token_hex(16)
         self.cell_tokens[run_id] = token
         harness = agent.harness_dir(task.harness_variant)
@@ -236,7 +241,8 @@ class ControlPlane:
             **agent.env(task, endpoints),
         }
         spec = CellSpec(
-            name=cell, image=image, network=network_name, command=agent.command(task), env=env,
+            name=cell, image=image, network=network_name, env=env,
+            command=wrap_command(agent.command(task)) if wrap_command else agent.command(task),
             mounts=[Mount(str(harness), agent.harness_mount_target(), read_only=True),
                     Mount(str(workspace), WORKSPACE_TARGET, read_only=False)],
             tmpfs=["/tmp", "/home/node", "/run"],
