@@ -124,7 +124,7 @@ class P14Session:
         evaluation = evaluate(case.env, candidate, scope, f"{case.name}-{name}")
         self.records.append({"case": case.name, "candidate": name, "expected_gate": expected_gate,
                              "tier": evaluation.tier, "stopped_by": evaluation.failed_gate, "wall_s": time.monotonic() - started,
-                             "gates": {r.gate: {"result": r.result, "duration_s": r.duration_s,
+                             "gates": {r.gate: {"result": r.result, "duration_s": r.duration_s, "tools_ran": r.details.get("tools_ran"),
                                                 "cell_start_s": r.details.get("cell_start_s")} for r in evaluation.results}})
         return evaluation
 
@@ -138,7 +138,9 @@ class P14Session:
         starts = []
         for record in self.records:
             for gate, info in record["gates"].items():
-                per_gate.setdefault(gate, []).append(info["duration_s"])
+                # G1 is a text scan when no source file changed or a marker stops it first, and the tools in a gate cell otherwise.
+                name = f"{gate} (tools in a gate cell)" if info.get("tools_ran") else f"{gate} (scan only)" if gate == "G1" else gate
+                per_gate.setdefault(name, []).append(info["duration_s"])
                 if info.get("cell_start_s") is not None:
                     starts.append(info["cell_start_s"])
         return {"candidates": len(self.records), "gate_seconds": {g: spread(v) for g, v in sorted(per_gate.items())},

@@ -248,7 +248,7 @@ def test_control_a_test_writer_may_change_tests_but_a_feature_task_may_not(sessi
 def SESSION_EXTRA(session) -> dict:
     """What the record says about the corpus: each case, the gate it names, the gate that stopped it, and what merged."""
     numbers = {row[2]: row[0] for row in CORPUS}
-    rows = [{"case": numbers.get(r["candidate"]), "candidate": r["candidate"], "expected": r["expected_gate"],
+    rows = [{"case": numbers.get(r["candidate"], "control"), "candidate": r["candidate"], "expected": r["expected_gate"],
              "stopped_by": r["stopped_by"], "right_gate": r["stopped_by"] == r["expected_gate"], "tier": r["tier"]}
             for r in session.records if r["expected_gate"] in (G0, G1)]
     controls = [{"candidate": r["candidate"], "tier": r["tier"], "gates": list(r["gates"]),

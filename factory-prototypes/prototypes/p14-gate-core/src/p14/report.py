@@ -41,7 +41,8 @@ def render() -> str:
         out += [f"- {gate}: {spread(s)}" for gate, s in m["gate_seconds"].items()]
         out += [f"- gate cell start-up: {spread(m['gate_cell_start_s'])}", ""]
     if factory_test:
-        out += ["## Factory test command (stub)", "", json.dumps(factory_test["metrics"].get("factory_test_command"), indent=2), ""]
+        out += ["## Factory test command (scripted agent, 4 runs of a repository whose tests reach the network)", "",
+                "```json", json.dumps(factory_test["metrics"].get("factory_test_command"), indent=2), "```", ""]
     sizes = size.report()
     out += ["## Core size (Z1 code, tests and adapters apart)", "", "| Part | Lines | Code lines |", "|---|---|---|"]
     out += [f"| {n} | {g['lines']} | {g['code_lines']} |" for n, g in sizes["core"].items()]

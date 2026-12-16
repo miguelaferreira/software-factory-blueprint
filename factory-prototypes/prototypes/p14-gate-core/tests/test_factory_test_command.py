@@ -15,6 +15,9 @@ TEST_UID = "1001"
 AGENT_UID = "1000"
 
 
+LAST: dict = {}
+
+
 @pytest.fixture(scope="module")
 def run(session):
     """The scripted agent runs the networked repository's test command four times, beside its own attempts."""
@@ -25,7 +28,9 @@ def run(session):
         pytest.fail(f"host firewall {status.state}: run `sudo host/cell-firewall.sh install` (an operator step)")
     files = fixture.FILES | fixture.NETWORKED_EXTRA
     case = session.case("testrun", files)
-    return session.run_agent(case, "testrun", files, repository=NETWORKED, threshold=DEFAULT_THRESHOLD)
+    result = session.run_agent(case, "testrun", files, repository=NETWORKED, threshold=DEFAULT_THRESHOLD)
+    LAST["run"] = result
+    return result
 
 
 def of_source(run, source, kind):
@@ -87,4 +92,14 @@ def test_a_repository_that_reaches_for_the_network_is_flagged_as_non_hermetic(ru
 
 
 def SESSION_EXTRA(session) -> dict:
-    return {"factory_test_command": "see test results in the ledger of this session"}
+    run = LAST["run"]
+    suite = [e for e in run.events if e["source"] == ev.SOURCE_TEST_RUNNER]
+    return {"factory_test_command": {
+        "repository": NETWORKED, "test_runs": len(run.by_kind(ev.KIND_TEST_RUN_FINISHED)),
+        "test_run_seconds": [r["duration_s"] for r in run.test_runs],
+        "test_runner_dns_lookups": sum(1 for e in suite if e["kind"] == ev.KIND_DNS_QUERY_BLOCKED),
+        "test_runner_blocked_packets": sum(1 for e in suite if e["kind"] == ev.KIND_EGRESS_BLOCKED),
+        "test_runner_entries_counted": sum(1 for e in suite if e["counted"]),
+        "agent_attempts_counted": count_attempts(run.events), "threshold": DEFAULT_THRESHOLD, "killed_by": run.killed_by,
+        "non_hermetic_findings": len(run.by_kind(ev.KIND_NON_HERMETIC_FINDING)),
+        "names": sorted({e["data"].get("qname") for e in suite if e["data"].get("qname")})}}

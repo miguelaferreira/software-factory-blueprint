@@ -1,32 +1,9 @@
+import os
+import shutil
+
 import pytest
 
 from worlds import make_world
-
-from p14.merge import MergeIdentity
-from p14.store import SOURCE_STORE, GateStore
-
-
-@pytest.fixture
-def identity(tmp_path):
-    return MergeIdentity(tmp_path / "keys").ensure()
-
-
-@pytest.fixture
-def store(tmp_path):
-    return GateStore.install(SOURCE_STORE, tmp_path / "gate-store")
-
-
-@pytest.fixture
-def world(tmp_path):
-    return make_world(tmp_path)
-
-
-
-
-# -- container suites: real agent cells, gate cells and the remote ------------------------------------------------
-
-import os
-import shutil
 
 from adapters.sandbox.apple_container.adapter import AppleContainerRuntime
 from adapters.sandbox.podman.adapter import PodmanRuntime
@@ -34,6 +11,15 @@ from factory.gateway import Upstream
 from factory.orchestrator import ensure_image
 from p14.gatecell import ensure_gate_image
 from p14.session import P14Session
+
+
+@pytest.fixture
+def world(tmp_path):
+    return make_world(tmp_path)
+
+
+# -- container suites: real agent cells, gate cells and the remote ------------------------------------------------
+
 
 RUNTIME_ENV = "FACTORY_RUNTIME"
 RUNTIMES = {AppleContainerRuntime.name: (AppleContainerRuntime, "container"), PodmanRuntime.name: (PodmanRuntime, "podman")}
