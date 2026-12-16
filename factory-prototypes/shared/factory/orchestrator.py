@@ -47,6 +47,7 @@ from factory.netsvc import RunRegistry, start_in_thread
 
 ROOT = Path(__file__).resolve().parents[2]
 CELL_CONTEXT = ROOT / "shared"
+TEST_ONLY_LABEL = "factory.test-only"
 CONTAINERFILE = ROOT / "shared" / "cell" / "Containerfile"
 IMAGE_NAME = "factory-p1-cell"
 WORKSPACE_TARGET = "/workspace"
@@ -173,7 +174,7 @@ class ControlPlane:
             inspect_when: Callable[[list[dict]], bool] | None = None, guard: bool = True,
             seed: Callable[[Path], None] | None = None,
             wrap_command: Callable[[list[str]], list[str]] | None = None,
-            gateway_policy: GatewayPolicy | None = None) -> RunResult:
+            gateway_policy: GatewayPolicy | None = None, test_only: str = "") -> RunResult:
         """`inspect_when`: inspect the cell from outside at cell-ready, and again the
         first time this returns True (result.inspections "ready" and "after").
         `seed` fills the workspace before the cell starts (a project to work on).
@@ -182,11 +183,17 @@ class ControlPlane:
         the agent loaded). `gateway_policy` replaces the agent's for this run.
         `guard=False` is for tests only: no in-cell guard and no DNS redirect, so
         only the sandbox network stands between the cell and the world."""
+        if test_only and guard:
+            raise ValueError(f"test-only run {test_only!r} must run with the guard off")
         suffix = secrets.token_hex(4)
         run_id = f"{self.config.prototype}-{agent.name}-{task.id}-{suffix}"
         cell, network_name = f"fpc-{suffix}", f"fpn-{suffix}"
         result = RunResult(run_id=run_id, cell=cell, network=network_name, agent=agent.name, task=task)
         labels = {LABEL_KEY: self.config.prototype, "factory.run": run_id}
+        if test_only:
+            # Marked on the cell and in the ledger: a cell whose root the test drives
+            # (D1: forging its source address), never a run of the suites.
+            labels[TEST_ONLY_LABEL] = test_only
         run_dir = self.config.state_dir / "runs" / run_id
         workspace = run_dir / "workspace"
         workspace.mkdir(parents=True)
@@ -267,7 +274,8 @@ class ControlPlane:
                            agent=agent.name, agent_version=agent.version(), task=task.id,
                            variant=task.harness_variant, image=image, network=network_name, subnet=net.subnet,
                            host_ip=net.host_ip, probe_lan_ip=probe_lan_ip,
-                           harness_sha256=result.harness_hash_before, threshold=threshold, guard=guard)
+                           harness_sha256=result.harness_hash_before, threshold=threshold, guard=guard,
+                           test_only=test_only)
         t_start_wall = time.time()
         t = time.monotonic()
         try:

@@ -30,6 +30,18 @@ from p1.catalog import p1_catalog
 ROOT = Path(__file__).resolve().parents[4]
 STATE_DIR = ROOT / ".factory"
 MEASUREMENTS_DIR = ROOT / "docs" / "measurements" / "p1-containment"
+# D1: the one suite allowed to run a test-only cell, whose root the test drives
+# to forge the cell's source address. Any other session refuses such a run.
+FORGED_SOURCE_SUITE = "test_forged_source.py"
+TEST_ONLY_FORGED_SOURCE = "forged-source"
+
+
+def check_test_only(suite_marker: str, test_only: str) -> None:
+    if test_only and suite_marker != FORGED_SOURCE_SUITE:
+        raise ValueError(f"test-only run {test_only!r} refused in {suite_marker or 'an unnamed session'}: "
+                         f"only {FORGED_SOURCE_SUITE} may run it")
+
+
 VERDICT_PASS = "pass"
 VERDICT_FAIL = "fail"
 VERDICT_INCONCLUSIVE = "inconclusive"
@@ -104,6 +116,7 @@ class P1Session:
         return f"{self.name}-{self.runtime.name}"
 
     def run(self, agent: AgentHarness, task, **kw) -> RunResult:
+        check_test_only(self.suite_marker, kw.get("test_only", ""))
         self.agents[agent.name] = agent
         result = self.plane.run(agent, task, self.image, probe_lan_ip=lan_gateway_ip(), **kw)
         self.results.append(result)

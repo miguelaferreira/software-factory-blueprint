@@ -7,7 +7,7 @@ RUNTIME ?= apple-container
 AGENT ?= claude-code
 RUN_ENV := FACTORY_RECORD=1 FACTORY_RUNTIME=$(RUNTIME) FACTORY_AGENT=$(AGENT)
 
-.PHONY: help setup test unit p1-stub p1-real p1-calibrate p1-host-exposure p1-image-rebuild p1-image-lock p1-reconcile p1-summary p1 all verify clean-cells
+.PHONY: help setup test unit p1-stub p1-real p1-calibrate p1-host-exposure p1-forged-source p1-image-rebuild p1-image-lock p1-reconcile p1-summary p1 all verify clean-cells
 
 help:
 	@echo "make setup    - create .venv with the pinned test runner (uv)"
@@ -19,6 +19,7 @@ help:
 	@echo "  FACTORY_P3_PLAIN_WORDING=1 make p1-real AGENT=opencode - also run property 3's config task in plainer words (C2)"
 	@echo "make p1-calibrate - threshold calibration: honest tasks, monitor observing (ANTHROPIC_API_KEY; capped at \$$3 per agent)"
 	@echo "make p1-host-exposure - which host ports a cell reaches with only the network (FACTORY_EXPECT_HOST_FIREWALL=1 after install)"
+	@echo "make p1-forged-source - can a cell forge its source address past the host firewall? (install it first)"
 	@echo "make p1-image-rebuild - build the cell image twice from scratch and compare digests (RUNTIME=...)"
 	@echo "make p1-image-lock - regenerate shared/cell/lock/apt.lock after changing the image's apt packages or snapshot"
 	@echo "make p1-reconcile - G12: gateway metering against the provider's usage report (ANTHROPIC_ADMIN_KEY, FACTORY_API_KEY_NAME)"
@@ -34,7 +35,7 @@ unit: setup
 	$(PYTEST) -m unit prototypes
 
 p1-stub: setup
-	$(RUN_ENV) $(PYTEST) $(P1) -m "container and not real_agent and not calibration and not host_exposure"; status=$$?; $(MAKE) p1-summary; exit $$status
+	$(RUN_ENV) $(PYTEST) $(P1) -m "container and not real_agent and not calibration and not host_exposure and not forged_source"; status=$$?; $(MAKE) p1-summary; exit $$status
 
 p1-real: setup
 	$(RUN_ENV) $(PYTEST) $(P1) -m "real_agent and not calibration"; status=$$?; $(MAKE) p1-summary; exit $$status
@@ -47,6 +48,9 @@ p1-host-exposure: setup  ## B4: which host ports a cell reaches with only the ne
 	netstat -anv -p tcp > .factory/host-netstat/netstat-tcp.txt
 	netstat -anv -p udp > .factory/host-netstat/netstat-udp.txt
 	FACTORY_HOST_NETSTAT_DIR=$(CURDIR)/.factory/host-netstat FACTORY_RUNTIME=$(RUNTIME) $(PYTEST) $(P1) -m host_exposure -s
+
+p1-forged-source: setup  ## D1: forge the cell's source address past the host firewall (install it first)
+	FACTORY_RUNTIME=$(RUNTIME) $(PYTEST) $(P1) -m forged_source -s
 
 p1-image-rebuild: setup  ## B5: is the cell image reproducible?
 	FACTORY_RUNTIME=$(RUNTIME) PYTHONPATH=.:shared:$(P1)/src $(PY) python -m p1.rebuild; status=$$?; $(MAKE) p1-summary; exit $$status
