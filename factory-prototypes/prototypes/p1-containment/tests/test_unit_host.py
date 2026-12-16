@@ -1,16 +1,23 @@
 """Host side of the cell network: config, subnet allocation, firewall marker, netstat parsing, script dry run."""
 
+import ipaddress
 import json
 import subprocess
 
 import pytest
 
+from adapters.sandbox.apple_container import adapter as apple_adapter
+from adapters.sandbox.apple_container.adapter import AppleContainerRuntime
+from adapters.sandbox.interface import CellSpec
 from factory import host_firewall
 from factory import host_ports
 
 pytestmark = pytest.mark.unit
 
 CONFIG = host_firewall.load()
+CELL = "fpc-unit"
+IMAGE = "factory-p1-cell:unit"
+NETWORK = "fpn-unit"
 NETSTAT_TCP = """Active Internet connections (including servers)
 Proto Recv-Q Send-Q  Local Address          Foreign Address        (state)          rxbytes      txbytes  rhiwat  shiwat          process:pid    state  options
 tcp4       0      0  *.5000                 *.*                    LISTEN                 0            0  131072  131072    ControlCenter:666    00100 00000006
@@ -60,19 +67,10 @@ def script(*args):
 
 def test_script_rules_follow_the_config():
     rules = script("rules").stdout
-    assert f"{{ {CONFIG.cell_subnets_v4}, {CONFIG.cell_subnets_v6} }}" in rules
     assert f"port {{ {CONFIG.gateway_port}, {CONFIG.broker_port} }}" in rules
     assert f"port {CONFIG.dns_sink_port} " in rules
     assert "block return in log quick on ! lo0 from <factory_cells> to any" in rules
-    link_local = f"from {CONFIG.link_local_v6} to {CONFIG.link_local_v6}"
-    lines = rules.splitlines()
-    block = next(i for i, line in enumerate(lines)
-                 if line.startswith(f"block return in log on {CONFIG.cell_bridge_group} ") and link_local in line)
-    assert "quick" not in lines[block]
-    for bridge in CONFIG.non_cell_bridges:
-        # Not quick, so the last match decides: a bridge that is not the factory's gets its pass after the block.
-        passes = [i for i, line in enumerate(lines) if line.startswith(f"pass in on {bridge} ") and link_local in line]
-        assert passes and min(passes) > block
+    assert f"{{ {CONFIG.cell_subnets_v4}, {CONFIG.cell_subnets_v6}, {CONFIG.cell_link_local_v6} }}" in rules
 
 
 def test_script_dry_run_changes_nothing_and_needs_no_root():
@@ -84,3 +82,36 @@ def test_script_dry_run_changes_nothing_and_needs_no_root():
     install = script("install", "--dry-run").stdout
     assert f"-a {CONFIG.pf_anchor} -f" in install and "pfctl -E" in install
     assert "/etc/pf.conf" not in "\n".join(l for l in install.splitlines() if l.startswith("+ "))
+
+
+# A cell MAC suffix, and the link-local address Linux derives from a MAC (EUI-64), as
+# seen in a cell: fe:65:34:3e:be:31 became fe80::fc65:34ff:fe3e:be31 (the
+# universal/local bit of the first byte flips, ff:fe goes in the middle).
+SAMPLE_MAC_SUFFIX = (0x3E, 0xBE, 0x31)
+OBSERVED_MAC = "fe65343ebe31"
+OBSERVED_LINK_LOCAL = "fe80::fc65:34ff:fe3e:be31"
+
+
+def eui64_link_local(mac: bytes) -> ipaddress.IPv6Address:
+    interface_id = bytes([mac[0] ^ 0x02, mac[1], mac[2], 0xFF, 0xFE, mac[3], mac[4], mac[5]])
+    return ipaddress.IPv6Address(bytes.fromhex("fe80000000000000") + interface_id)
+
+
+def test_cell_macs_yield_link_local_addresses_in_the_firewalls_cell_table():
+    assert CONFIG.derived_link_local() == CONFIG.cell_link_local_v6
+    assert eui64_link_local(bytes.fromhex(OBSERVED_MAC)) == ipaddress.IPv6Address(OBSERVED_LINK_LOCAL)
+    mac = CONFIG.cell_mac()
+    assert mac.startswith(CONFIG.cell_mac_prefix + ":") and len(mac.split(":")) == 6
+    table = ipaddress.IPv6Network(CONFIG.cell_link_local_v6)
+    assert eui64_link_local(bytes.fromhex(mac.replace(":", ""))) in table
+    assert eui64_link_local(CONFIG.prefix_bytes() + bytes(SAMPLE_MAC_SUFFIX)) in table
+    assert eui64_link_local(bytes.fromhex(OBSERVED_MAC)) not in table
+
+
+def test_apple_container_cells_get_a_mac_under_the_prefix(monkeypatch):
+    calls = []
+    monkeypatch.setattr(apple_adapter, "_cli", lambda *args, **kw: calls.append(args))
+    AppleContainerRuntime().start_cell(CellSpec(name=CELL, image=IMAGE, network=NETWORK, command=[]))
+    (args,) = calls
+    network = args[args.index("--network") + 1]
+    assert network.startswith(f"{NETWORK},mac={CONFIG.cell_mac_prefix}:")

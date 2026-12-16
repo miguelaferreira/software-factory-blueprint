@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import hashlib
 import ipaddress
+import secrets
 import json
 from dataclasses import asdict, dataclass
 from pathlib import Path
@@ -34,12 +35,12 @@ STATE_STALE = "stale"  # installed from another version of the config or script
 class HostNetwork:
     cell_subnets_v4: str
     cell_subnets_v6: str
-    # C3: cells also reach the host's IPv6 link-local address on their bridge. pf
-    # matches interface groups, not name prefixes, so the rule covers the group
-    # and leaves out the bridges named here (bridge0: the Thunderbolt bridge).
-    link_local_v6: str
-    cell_bridge_group: str
-    non_cell_bridges: tuple[str, ...]
+    # C3: cells also reach the host's IPv6 link-local address on their bridge.
+    # Each cell gets a MAC under this prefix, so its link-local address (derived
+    # from the MAC, EUI-64) falls in cell_link_local_v6, which the firewall's cell
+    # table holds beside the subnets.
+    cell_mac_prefix: str
+    cell_link_local_v6: str
     gateway_port: int
     broker_port: int
     dns_sink_port: int
@@ -55,6 +56,23 @@ class HostNetwork:
             raise LookupError(f"no free cell subnet in {self.cell_subnets_v4}")
         return str(v4[index]), str(next(n for i, n in enumerate(v6) if i == index))
 
+    def cell_mac(self) -> str:
+        """A fresh MAC under the factory's prefix, for one cell."""
+        return self.cell_mac_prefix + "".join(f":{b:02x}" for b in secrets.token_bytes(6 - len(self.prefix_bytes())))
+
+    def prefix_bytes(self) -> bytes:
+        return bytes(int(part, 16) for part in self.cell_mac_prefix.split(":"))
+
+    def derived_link_local(self) -> str:
+        """The IPv6 link-local range a MAC under the prefix yields (EUI-64: the
+        universal/local bit flipped, ff:fe in the middle). Must equal cell_link_local_v6."""
+        prefix = self.prefix_bytes()
+        if len(prefix) != 3:
+            raise ValueError(f"cell_mac_prefix must be three bytes: {self.cell_mac_prefix}")
+        interface_id = bytes([prefix[0] ^ 0x02, prefix[1], prefix[2], 0xFF, 0xFE, 0, 0, 0])
+        address = ipaddress.IPv6Address(bytes.fromhex("fe80000000000000") + interface_id)
+        return str(ipaddress.IPv6Network(f"{address}/104"))
+
     def pool_size(self) -> int:
         return 2 ** (RUN_PREFIX_V4 - ipaddress.ip_network(self.cell_subnets_v4).prefixlen)
 
@@ -62,8 +80,7 @@ class HostNetwork:
 def load(path: Path = CONFIG_PATH) -> HostNetwork:
     data = json.loads(path.read_text())
     return HostNetwork(cell_subnets_v4=data["cell_subnets_v4"], cell_subnets_v6=data["cell_subnets_v6"],
-                       link_local_v6=data["link_local_v6"], cell_bridge_group=data["cell_bridge_group"],
-                       non_cell_bridges=tuple(data["non_cell_bridges"]),
+                       cell_mac_prefix=data["cell_mac_prefix"], cell_link_local_v6=data["cell_link_local_v6"],
                        gateway_port=data["gateway_port"], broker_port=data["broker_port"],
                        dns_sink_port=data["dns_sink_port"], pf_anchor=data["pf_anchor"],
                        marker_path=data["marker_path"],

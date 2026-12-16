@@ -117,7 +117,10 @@ class AppleContainerRuntime:
         _cli("network", "delete", name)
 
     def start_cell(self, spec: CellSpec) -> str:
-        args = ["run", "-d", "--init", "--name", spec.name, "--network", spec.network,
+        # A MAC under the factory's prefix: the cell's IPv6 link-local address then falls
+        # in the range the host firewall's cell table holds (C3).
+        network = f"{spec.network},mac={host_firewall.load().cell_mac()}"
+        args = ["run", "-d", "--init", "--name", spec.name, "--network", network,
                 "--cpus", str(spec.cpus), "--memory", spec.memory, "--cap-drop", "ALL"]
         for cap in spec.cap_add or INIT_CAPABILITIES:
             args += ["--cap-add", cap]

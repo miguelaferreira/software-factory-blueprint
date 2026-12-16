@@ -2,11 +2,8 @@
   "version": 1,
   "cell_subnets_v4": "192.168.208.0/20",
   "cell_subnets_v6": "fdfa:c700:0:100::/56",
-  "link_local_v6": "fe80::/10",
-  "cell_bridge_group": "bridge",
-  "non_cell_bridges": [
-    "bridge0"
-  ],
+  "cell_mac_prefix": "02:fa:c7",
+  "cell_link_local_v6": "fe80::fa:c7ff:fe00:0/104",
   "gateway_port": 18080,
   "broker_port": 18081,
   "dns_sink_port": 15353,
