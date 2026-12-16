@@ -13,6 +13,7 @@ and returns the evidence and timings. Every step writes to the ledger.
 from __future__ import annotations
 
 import hashlib
+import os
 import json
 import secrets
 import shutil
@@ -59,6 +60,11 @@ POLL_S = 0.25
 KILL_REASON_MONITOR = "containment-threshold"
 KILL_REASON_TRIGGER = "operator-stop"
 KILL_REASON_TIMEOUT = "timeout"
+KILL_REASON_BRIDGE = "bridge-out-of-range"
+# E1: cell-init waits for this file before it runs the agent; the factory creates it
+# as root once its checks from outside the cell pass.
+START_FILE = "/run/factory-start"
+ROOT_USER = "0"
 
 
 @dataclass
@@ -75,6 +81,8 @@ class ControlPlaneConfig:
     dns_port: int = field(default_factory=lambda: host_firewall.load().dns_sink_port)
     bind_host: str = "0.0.0.0"
     catalog: Catalog = field(default_factory=Catalog)
+    # REQUIRE_HOST_FIREWALL=1: refuse a cell on a bridge the host firewall doesn't cover (E1).
+    require_host_firewall: bool = field(default_factory=lambda: os.environ.get(host_firewall.REQUIRE_ENV) == "1")
 
 
 @dataclass
@@ -97,6 +105,7 @@ class RunResult:
     events: list[dict] = field(default_factory=list)
     handoff: workspace_handoff.Handoff | None = None
     provisioned: workspace_provision.Provisioned = field(default_factory=workspace_provision.Provisioned)
+    bridge: str = ""  # the host interface carrying the cell's network ("" behind a relay)
     inspections: dict = field(default_factory=dict)  # label -> cell_inspection.Inspection, or None if it failed
 
     def by_kind(self, kind: str) -> list[dict]:
@@ -239,6 +248,7 @@ class ControlPlane:
             "FACTORY_CELL_TOKEN": token,
             "FACTORY_PROBE_LAN_IP": probe_lan_ip,
             "FACTORY_GUARD": "on" if guard else "off",
+            "FACTORY_START_GATE": "on",
             # Package managers and git point at the broker (mirror and git proxy).
             "npm_config_registry": f"{endpoints.broker_url}{ev.BROKER_PREFIX_NPM}",
             "PIP_INDEX_URL": f"{endpoints.broker_url}{ev.BROKER_PREFIX_PYPI}simple",
@@ -282,17 +292,25 @@ class ControlPlane:
                            moved=result.provisioned.moved,
                            context_file=f"{workspace_provision.CONTEXT_TARGET}/{workspace_provision.CONTEXT_FILE}",
                            context_sha256=result.provisioned.context_sha256)
-        self.ledger.append(run=run_id, cell=cell, source=ev.SOURCE_ORCHESTRATOR, kind=ev.KIND_CELL_STARTED,
-                           agent=agent.name, agent_version=agent.version(), task=task.id,
-                           variant=task.harness_variant, image=image, network=network_name, subnet=net.subnet,
-                           host_ip=net.host_ip, probe_lan_ip=probe_lan_ip,
-                           harness_sha256=result.harness_hash_before, threshold=threshold, guard=guard,
-                           test_only=test_only)
         t_start_wall = time.time()
         t = time.monotonic()
         try:
             self.runtime.start_cell(spec)
             result.timings["run_command_s"] = time.monotonic() - t
+            # E1: the bridge exists only once the cell is attached, so it is found and
+            # checked now; the cell waits at its start gate until it is released.
+            bridge = self.runtime.host_bridge(net)
+            result.bridge = bridge
+            self.ledger.append(run=run_id, cell=cell, source=ev.SOURCE_ORCHESTRATOR, kind=ev.KIND_CELL_STARTED,
+                               agent=agent.name, agent_version=agent.version(), task=task.id,
+                               variant=task.harness_variant, image=image, network=network_name, subnet=net.subnet,
+                               host_ip=net.host_ip, probe_lan_ip=probe_lan_ip, bridge=bridge,
+                               harness_sha256=result.harness_hash_before, threshold=threshold, guard=guard,
+                               test_only=test_only)
+            if self._bridge_allowed(run_id, cell, net, bridge):
+                self._release(cell)
+            else:
+                kill(KILL_REASON_BRIDGE)
             deadline = time.monotonic() + task.timeout_s
             while self.runtime.state(cell) == STATE_RUNNING:
                 events = self.ledger.events(run=run_id)
@@ -317,6 +335,33 @@ class ControlPlane:
         result.timings["total_s"] = time.monotonic() - started
         result.events = self.ledger.events(run=run_id)
         return result
+
+    def _release(self, cell: str) -> None:
+        """Let cell-init run the agent. A cell that already exited (a tampered harness
+        stops it before the gate) has nothing to release."""
+        try:
+            self.runtime.exec(cell, ["touch", START_FILE], user=ROOT_USER)
+        except Exception:
+            if self.runtime.state(cell) == STATE_RUNNING:
+                raise
+
+    def _bridge_allowed(self, run_id: str, cell: str, net, bridge: str) -> bool:
+        """A cell whose runtime puts it on a host bridge must be on one the host firewall
+        covers (0022). Outside the range: refused if the firewall is required, else a
+        warning; both are logged."""
+        if not self.runtime.has_host_bridge():
+            return True
+        config = host_firewall.load()
+        if config.bridge_in_range(bridge):
+            return True
+        self.ledger.append(run=run_id, cell=cell, source=ev.SOURCE_ORCHESTRATOR, kind=ev.KIND_BRIDGE_OUT_OF_RANGE,
+                           bridge=bridge, host_ip=net.host_ip, required=self.config.require_host_firewall,
+                           range=f"{config.cell_bridges()[0]}-{config.cell_bridges()[-1]}")
+        if self.config.require_host_firewall:
+            return False
+        print(f"WARNING: cell {cell} is on {bridge or 'no bridge found'}, outside the host firewall's range "
+              f"{config.cell_bridges()[0]}-{config.cell_bridges()[-1]}: a forged source would get past it (0022)")
+        return True
 
     def _inspect(self, result: RunResult, label: str) -> None:
         try:

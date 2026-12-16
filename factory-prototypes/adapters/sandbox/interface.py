@@ -98,6 +98,15 @@ class SandboxRuntime(Protocol):
 
     def logs(self, cell: str) -> str: ...
 
+    def has_host_bridge(self) -> bool:
+        """Whether cells sit on a host bridge the host firewall must cover (E1)."""
+        ...
+
+    def host_bridge(self, net: NetworkInfo) -> str:
+        """The host interface that carries the run's network, once a cell is attached
+        to it; "" when the runtime has none (a relay stands between, as on Podman)."""
+        ...
+
     def exec(self, cell: str, argv: list[str], user: str = "0") -> str:
         """Run a command in a running cell from outside it (Z1). Returns stdout; raises on failure."""
         ...

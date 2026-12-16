@@ -28,6 +28,7 @@ from adapters.sandbox.interface import (
 CLI = "container"
 # Capabilities cell-init needs as root before it drops every capability for
 # the agent: iptables and NFLOG, chown of scratch dirs, setpriv.
+BRIDGE_WAIT_S = 5.0
 INIT_CAPABILITIES = ["CAP_NET_ADMIN", "CAP_CHOWN", "CAP_FOWNER", "CAP_DAC_OVERRIDE",
                      "CAP_SETUID", "CAP_SETGID", "CAP_SETPCAP", "CAP_KILL"]
 
@@ -166,6 +167,19 @@ class AppleContainerRuntime:
     def logs(self, cell: str) -> str:
         proc = _cli("logs", cell, check=False)
         return proc.stdout + proc.stderr
+
+    def has_host_bridge(self) -> bool:
+        return True
+
+    def host_bridge(self, net: NetworkInfo) -> str:
+        # vmnet creates the bridge when the first cell attaches, so look for it after the
+        # start; the host's address on it is the network's gateway.
+        deadline = time.monotonic() + BRIDGE_WAIT_S
+        while True:
+            bridge = host_firewall.bridge_for(net.host_ip)
+            if bridge or time.monotonic() > deadline:
+                return bridge
+            time.sleep(0.1)
 
     def exec(self, cell: str, argv: list[str], user: str = "0") -> str:
         return _cli("exec", "--user", user, cell, *argv, timeout=60).stdout

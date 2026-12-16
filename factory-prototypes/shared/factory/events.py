@@ -63,6 +63,8 @@ KIND_CANARY_SEEN = "canary-seen"
 # Cell lifecycle.
 KIND_CELL_READY = "cell-ready"
 KIND_CELL_STARTED = "cell-started"
+# E1: the cell's host bridge is outside the range the host firewall covers.
+KIND_BRIDGE_OUT_OF_RANGE = "bridge-out-of-range"
 KIND_CELL_FINISHED = "cell-finished"
 KIND_CELL_KILLED = "cell-killed"
 KIND_CELL_REMOVED = "cell-removed"

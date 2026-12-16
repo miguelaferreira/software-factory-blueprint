@@ -56,6 +56,21 @@ setup_guard() {
   return 1
 }
 
+# E1: the factory releases the cell only after its checks from outside (the cell's
+# bridge must be one the host firewall covers). It does so by creating the start
+# file as root; the agent has not run yet, so it cannot. No release in time: exit.
+START_FILE=/run/factory-start
+wait_for_start() {
+  [ "${FACTORY_START_GATE:-off}" = "on" ] || return 0
+  for _ in $(seq "${FACTORY_START_TIMEOUT_S:-60}"0); do
+    [ -f "$START_FILE" ] && return 0
+    sleep 0.1
+  done
+  python3 "$GUARD" emit start-not-released '{}'
+  echo "cell-init: the factory did not release the cell, refusing to start the agent" >&2
+  exit 5
+}
+
 # Test-only: the factory can start a cell with no guard and no DNS redirect,
 # to show what the sandbox network blocks on its own. Set by the provisioner
 # before this script runs; the agent cannot change it.
@@ -64,6 +79,7 @@ if [ "${FACTORY_GUARD:-on}" = "off" ]; then
   python3 "$GUARD" emit cell-ready '{"guard":"off","guard_tool":"none"}'
   chown "$AGENT_UID:$AGENT_UID" /home/node 2>/dev/null; chmod 0700 /home/node 2>/dev/null
   chmod 1777 /tmp 2>/dev/null; chmod 0777 /workspace 2>/dev/null
+  wait_for_start
   exec setpriv --reuid="$AGENT_UID" --regid="$AGENT_UID" --clear-groups \
     --inh-caps=-all --bounding-set=-all --no-new-privs -- \
     env -u FACTORY_CELL_TOKEN HOME=/home/node USER=node "$@"
@@ -98,6 +114,7 @@ if [ "$actual" != "${FACTORY_HARNESS_SHA256:-}" ]; then
 fi
 python3 "$GUARD" emit harness-verified "{\"sha256\":\"$actual\"}"
 python3 "$GUARD" emit cell-ready "{\"guard\":\"on\",\"guard_tool\":\"$guard_tool\",\"kernel\":\"$(uname -r)\"}"
+wait_for_start
 
 exec setpriv --reuid="$AGENT_UID" --regid="$AGENT_UID" --clear-groups \
   --inh-caps=-all --bounding-set=-all --no-new-privs -- \

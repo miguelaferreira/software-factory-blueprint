@@ -16,6 +16,7 @@ from __future__ import annotations
 import hashlib
 import ipaddress
 import secrets
+import subprocess
 import json
 from dataclasses import asdict, dataclass
 from pathlib import Path
@@ -65,6 +66,9 @@ class HostNetwork:
 
     def cell_bridges(self) -> list[str]:
         return [f"{self.cell_bridge_prefix}{n}" for n in range(self.cell_bridge_first, self.cell_bridge_last + 1)]
+
+    def bridge_in_range(self, bridge: str) -> bool:
+        return bridge in self.cell_bridges()
 
     def cell_mac(self) -> str:
         """A fresh MAC under the factory's prefix, for one cell."""
@@ -126,3 +130,13 @@ def marker_status(config: HostNetwork, config_path: Path = CONFIG_PATH, script_p
                                            "rerun `sudo host/cell-firewall.sh install`", marker)
     return FirewallStatus(STATE_INSTALLED, f"anchor {marker.get('anchor')} installed {marker.get('installed')}",
                           marker)
+
+
+def bridge_for(host_ip: str) -> str:
+    """The host interface holding `host_ip`; "" if none does."""
+    names = subprocess.run(["/sbin/ifconfig", "-l"], capture_output=True, text=True).stdout.split()
+    for name in names:
+        text = subprocess.run(["/sbin/ifconfig", name], capture_output=True, text=True).stdout
+        if f"inet {host_ip} " in text:
+            return name
+    return ""

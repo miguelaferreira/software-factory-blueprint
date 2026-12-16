@@ -210,6 +210,12 @@ class PodmanRuntime:
         self._cli(*args, spec.image, *spec.command)
         return spec.name
 
+    def has_host_bridge(self) -> bool:
+        return False
+
+    def host_bridge(self, net: NetworkInfo) -> str:
+        return ""  # cells reach the host through the per-run relay (0010), not a host bridge
+
     def state(self, cell: str) -> str:
         proc = self._cli("inspect", "--type", "container", cell, check=False)
         if proc.returncode != 0:

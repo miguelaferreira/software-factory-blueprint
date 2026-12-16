@@ -3,13 +3,17 @@
 import ipaddress
 import json
 import subprocess
+from types import SimpleNamespace
 
 import pytest
 
 from adapters.sandbox.apple_container import adapter as apple_adapter
 from adapters.sandbox.apple_container.adapter import AppleContainerRuntime
 from adapters.sandbox.interface import CellSpec
+from factory import events as ev
 from factory import host_firewall
+from factory.ledger import Ledger
+from factory.orchestrator import ControlPlane
 from factory import host_ports
 
 pytestmark = pytest.mark.unit
@@ -127,3 +131,51 @@ def test_apple_container_cells_get_a_mac_under_the_prefix(monkeypatch):
     (args,) = calls
     network = args[args.index("--network") + 1]
     assert network.startswith(f"{NETWORK},mac={CONFIG.cell_mac_prefix}:")
+
+
+# E1: a cell on a bridge outside the firewall's range is refused when the firewall is required.
+IN_RANGE = f"{CONFIG.cell_bridge_prefix}{CONFIG.cell_bridge_first}"
+BELOW_RANGE = f"{CONFIG.cell_bridge_prefix}{CONFIG.cell_bridge_first - 1}"
+ABOVE_RANGE = f"{CONFIG.cell_bridge_prefix}{CONFIG.cell_bridge_last + 1}"
+RUN, HOST_IP = "p1-unit", "192.168.208.1"
+
+
+def test_bridge_range_is_inclusive_and_nothing_else_is_in_it():
+    assert CONFIG.bridge_in_range(IN_RANGE)
+    assert CONFIG.bridge_in_range(f"{CONFIG.cell_bridge_prefix}{CONFIG.cell_bridge_last}")
+    assert not CONFIG.bridge_in_range(BELOW_RANGE)
+    assert not CONFIG.bridge_in_range(ABOVE_RANGE)
+    assert not CONFIG.bridge_in_range("")
+
+
+class _Runtime:
+    def __init__(self, has_bridge: bool):
+        self._has = has_bridge
+
+    def has_host_bridge(self) -> bool:
+        return self._has
+
+
+def _plane(tmp_path, required: bool, has_bridge: bool = True):
+    plane = ControlPlane.__new__(ControlPlane)
+    plane.config = SimpleNamespace(require_host_firewall=required)
+    plane.runtime = _Runtime(has_bridge)
+    plane.ledger = Ledger(tmp_path / "ledger.jsonl")
+    return plane
+
+
+@pytest.mark.parametrize("required, allowed", [(True, False), (False, True)])
+def test_a_bridge_outside_the_range_is_refused_when_required_and_logged_either_way(tmp_path, required, allowed):
+    plane = _plane(tmp_path, required)
+    net = SimpleNamespace(host_ip=HOST_IP)
+    assert plane._bridge_allowed(RUN, CELL, net, ABOVE_RANGE) is allowed
+    (event,) = plane.ledger.events(run=RUN, kind=ev.KIND_BRIDGE_OUT_OF_RANGE)
+    assert (event["data"]["bridge"], event["data"]["required"]) == (ABOVE_RANGE, required)
+    assert plane._bridge_allowed(RUN, CELL, net, IN_RANGE)
+    assert len(plane.ledger.events(run=RUN, kind=ev.KIND_BRIDGE_OUT_OF_RANGE)) == 1
+
+
+def test_a_runtime_without_host_bridges_is_never_refused(tmp_path):
+    plane = _plane(tmp_path, required=True, has_bridge=False)
+    assert plane._bridge_allowed(RUN, CELL, SimpleNamespace(host_ip=HOST_IP), "")
+    assert plane.ledger.events(run=RUN, kind=ev.KIND_BRIDGE_OUT_OF_RANGE) == []

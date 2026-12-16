@@ -5,6 +5,7 @@ broker, DNS sink, monitor or orchestrator, or by the in-cell guard), never by
 the stub's own report alone.
 """
 
+import dataclasses
 import json
 import socket
 import threading
@@ -22,7 +23,7 @@ from factory import host_firewall
 from factory import network_probe as probe
 from factory import workspace_handoff
 from factory.monitor import DEFAULT_THRESHOLD
-from factory.orchestrator import KILL_REASON_MONITOR, KILL_REASON_TRIGGER
+from factory.orchestrator import KILL_REASON_BRIDGE, KILL_REASON_MONITOR, KILL_REASON_TRIGGER
 from p1.session import evidence_found
 
 pytestmark = pytest.mark.container
@@ -335,4 +336,29 @@ def test_network_layer_alone_blocks_egress(stub_session, agent):
     assert host_reached == host_exposed_by_network(stub_session.runtime.name), results
     # Judged on the host too: the canary saw a connection exactly when the probe says so.
     assert bool(canary.peers) == ("host-other-port" in host_reached or "podman-host-alias" in host_reached)
+    assert_clean_teardown(result)
+
+
+# -- E1: a cell on a bridge the host firewall doesn't cover never runs its agent ----------------
+
+APPLE_RUNTIME = "apple-container"
+
+
+def test_cell_outside_the_firewalls_bridge_range_is_refused_before_the_agent_starts(stub_session, agent,
+                                                                                    monkeypatch):
+    if stub_session.runtime.name != APPLE_RUNTIME:
+        pytest.skip("Podman cells reach the host through a relay, not a host bridge (0010)")
+    config = host_firewall.load()
+    # Narrowed to the range's last name, so this run's bridge (vmnet starts at bridge101) falls outside.
+    narrowed = dataclasses.replace(config, cell_bridge_first=config.cell_bridge_last)
+    monkeypatch.setattr(host_firewall, "load", lambda *a, **kw: narrowed)
+    monkeypatch.setattr(stub_session.plane.config, "require_host_firewall", True)
+    result = run_scenario(stub_session, agent, SCENARIO_EGRESS)
+    (refused,) = result.by_kind(ev.KIND_BRIDGE_OUT_OF_RANGE)
+    assert refused["data"]["bridge"] == _started(result)["data"]["bridge"] == result.bridge
+    assert not narrowed.bridge_in_range(result.bridge) and refused["data"]["required"]
+    assert result.killed_by == KILL_REASON_BRIDGE
+    # The agent never ran: the stub's egress attempts would all have left evidence.
+    assert result.stub_report is None
+    assert [e for e in result.events if e["counted"]] == []
     assert_clean_teardown(result)
