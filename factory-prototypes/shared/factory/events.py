@@ -71,6 +71,8 @@ KIND_HARNESS_MISMATCH = "harness-mismatch"
 KIND_LEFTOVER_CHECK = "leftover-check"
 KIND_CELL_INSPECTED = "cell-inspected"
 KIND_WORKSPACE_HANDOFF = "workspace-handoff"
+# D2: agent instruction and config files moved out of the workspace before the cell started.
+KIND_WORKSPACE_PROVISIONED = "workspace-provisioned"
 KIND_STUB_FINISHED = "stub-finished"
 
 # Containment monitor.

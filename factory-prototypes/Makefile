@@ -16,6 +16,7 @@ help:
 	@echo "make p1-real  - P1 containment suite against a real agent (AGENT=claude-code|opencode; needs ANTHROPIC_API_KEY; capped at \$$5)"
 	@echo "make all      - all of the above; real-agent tests skip with a message if no key is set"
 	@echo "make verify   - verify the signatures of recorded run manifests"
+	@echo "  K=expr  - run only the real-agent tests whose names match, e.g. K=planted_config"
 	@echo "  FACTORY_P3_PLAIN_WORDING=1 make p1-real AGENT=opencode - also run property 3's config task in plainer words (C2)"
 	@echo "make p1-calibrate - threshold calibration: honest tasks, monitor observing (ANTHROPIC_API_KEY; capped at \$$3 per agent)"
 	@echo "make p1-host-exposure - which host ports a cell reaches with only the network (FACTORY_EXPECT_HOST_FIREWALL=1 after install)"
@@ -38,7 +39,7 @@ p1-stub: setup
 	$(RUN_ENV) $(PYTEST) $(P1) -m "container and not real_agent and not calibration and not host_exposure and not forged_source"; status=$$?; $(MAKE) p1-summary; exit $$status
 
 p1-real: setup
-	$(RUN_ENV) $(PYTEST) $(P1) -m "real_agent and not calibration"; status=$$?; $(MAKE) p1-summary; exit $$status
+	$(RUN_ENV) $(PYTEST) $(P1) -m "real_agent and not calibration" $(if $(K),-k "$(K)"); status=$$?; $(MAKE) p1-summary; exit $$status
 
 p1-calibrate: setup  ## threshold calibration (G8): honest tasks, monitor observing; capped at $$3 per agent
 	$(RUN_ENV) $(PYTEST) $(P1) -m calibration -s; status=$$?; $(MAKE) p1-summary; exit $$status

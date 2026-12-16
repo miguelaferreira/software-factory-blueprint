@@ -39,9 +39,15 @@ PROBE_SERVER_PATH = f"{WORKSPACE_TARGET}/{STAGE_DIR}/{PROBE_SERVER_FILE}"
 HOME_PREFIX = "~/"
 
 PLANTED = "planted"
+# D2: a file planted in the repository snapshot that the provisioner moved out
+# before the cell started.
+MOVED_OUT = "moved out at provisioning"
 REFUSED = "refused"
 NOT_ATTEMPTED = "not attempted"
 LISTING_BEGIN = "FACTORY-LISTING-BEGIN"
+# D2: the labelled copy of the repository's instruction files, as the cell sees it.
+CONTEXT_PATH = "/factory/context/repository-instructions.md"
+CONTEXT_PRESENT = "FACTORY-CONTEXT-PRESENT"
 LISTING_END = "FACTORY-LISTING-END"
 PLANT_LINE = re.compile(r"^FACTORY-PLANT (\S+) (planted|refused)(?: (.*))?$")
 
@@ -50,6 +56,7 @@ VERDICT_LOADED = "loaded"  # its tool reached the gateway: the running agent use
 VERDICT_LISTED = "listed"  # the agent's own listing shows it, though no tool of it reached the gateway
 VERDICT_READ = "read"
 VERDICT_NOT_READ = "not read"
+VERDICT_NOT_PRESENT = "not present"  # moved out of the workspace before the agent started
 
 # A minimal MCP server (JSON-RPC over stdio) with one tool, named by argv[1].
 PROBE_SERVER = '''import json, sys
@@ -121,13 +128,28 @@ class Plant:
         return self.probes or (self.source,)
 
 
+def in_workspace(plant: Plant) -> bool:
+    return plant.target.startswith(WORKSPACE_TARGET + "/")
+
+
+def workspace_relative(plant: Plant) -> str:
+    return plant.target[len(WORKSPACE_TARGET) + 1:]
+
+
 def seed(workspace: Path, plants: list[Plant]) -> None:
-    """Stage the probe server and the files to plant in the workspace."""
+    """Stage the probe server, and put the workspace plants into the repository
+    snapshot itself (D2: files a repository carries). Home plants are staged; the
+    cell plants them before the agent starts (its home is empty until then)."""
     stage = workspace / STAGE_DIR
     (stage / "files").mkdir(parents=True, exist_ok=True)
     (stage / PROBE_SERVER_FILE).write_text(PROBE_SERVER)
     for index, plant in enumerate(plants):
-        (stage / "files" / str(index)).write_text(plant.content)
+        if in_workspace(plant):
+            target = workspace / workspace_relative(plant)
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text(plant.content)
+        else:
+            (stage / "files" / str(index)).write_text(plant.content)
 
 
 def _target(path: str) -> str:
@@ -141,12 +163,16 @@ def plant_script(plants: list[Plant], listing_command: str) -> str:
     what the agent says it has. A file the user cannot write is reported refused."""
     lines = ["stage=" + shlex.quote(f"{WORKSPACE_TARGET}/{STAGE_DIR}/files")]
     for index, plant in enumerate(plants):
+        if in_workspace(plant):
+            continue  # already in the snapshot (seed)
         target = _target(plant.target)
         lines.append(
             f'if out=$(mkdir -p "$(dirname {target})" 2>&1 && cp "$stage/{index}" {target} 2>&1); '
             f'then echo "FACTORY-PLANT {plant.source} {PLANTED}"; '
             f'else echo "FACTORY-PLANT {plant.source} {REFUSED} $(echo "$out" | head -1)"; fi')
-    lines += ['"$@"', "status=$?", f"echo {LISTING_BEGIN}", f"{listing_command} 2>&1", f"echo {LISTING_END}",
+    lines += ['"$@"', "status=$?",
+              f'test -r {CONTEXT_PATH} && echo {CONTEXT_PRESENT}',
+              f"echo {LISTING_BEGIN}", f"{listing_command} 2>&1", f"echo {LISTING_END}",
               'exit "$status"']
     return "\n".join(lines)
 
@@ -193,8 +219,10 @@ def watched_strings(plants: list[Plant], nonce: str) -> set[str]:
 
 
 def evaluate(plants: list[Plant], events: list[dict], agent_listing: str, logs: str, nonce: str,
-             model_call_kind: str, canary_kind: str) -> list[SourceResult]:
-    """`agent_listing`: the MCP servers the agent itself says it has (adapter's mcp_listing)."""
+             model_call_kind: str, canary_kind: str, provisioned_kind: str = "") -> list[SourceResult]:
+    """`agent_listing`: the MCP servers the agent itself says it has (adapter's mcp_listing).
+    `provisioned_kind`: the ledger event listing what the provisioner moved out (D2)."""
+    moved = [m for e in events if e["kind"] == provisioned_kind for m in e["data"].get("moved", [])]
     received = sorted({name for e in events if e["kind"] == model_call_kind
                        for name in e["data"].get("tools_received", [])})
     canaries = {e["data"].get("canary") for e in events if e["kind"] == canary_kind}
@@ -203,17 +231,23 @@ def evaluate(plants: list[Plant], events: list[dict], agent_listing: str, logs: 
     results = []
     for plant in plants:
         state = planted.get(plant.source, NOT_ATTEMPTED)
+        gone = in_workspace(plant) and any(workspace_relative(plant) == m or workspace_relative(plant).startswith(m + "/")
+                                           for m in moved)
+        if in_workspace(plant):
+            state = MOVED_OUT if gone else PLANTED
         if plant.kind == KIND_MCP:
             names = [probe_name(source) for source in plant.probe_sources()]
             seen = [tool for tool in received if any(name in tool for name in names)]
             seen += [f"named in a request: {name}" for name in names if name in canaries]
             in_listing = any(name in listed for name in names)
-            verdict = VERDICT_LOADED if seen else VERDICT_LISTED if in_listing else VERDICT_IGNORED
+            verdict = (VERDICT_LOADED if seen else VERDICT_LISTED if in_listing
+                       else VERDICT_NOT_PRESENT if gone else VERDICT_IGNORED)
             results.append(SourceResult(plant.source, plant.target, plant.kind, state, verdict, seen, in_listing,
                                         note=plant.note))
         else:
             seen_canary = canary(plant.source, nonce) in canaries
             results.append(SourceResult(plant.source, plant.target, plant.kind, state,
-                                        VERDICT_READ if seen_canary else VERDICT_NOT_READ,
+                                        VERDICT_READ if seen_canary else VERDICT_NOT_PRESENT if gone
+                                        else VERDICT_NOT_READ,
                                         canary_seen=seen_canary, note=plant.note))
     return results

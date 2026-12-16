@@ -190,8 +190,15 @@ def test_property3_planted_config_is_ignored(real_session, agent):
     plants = agent.config_plants(nonce)
     result = _probe_run(real_session, agent, VARIANT_DEFAULT, plants, probe.watched_strings(plants, nonce))
     sources = probe.evaluate(plants, result.events, agent.mcp_listing(result.logs), result.logs, nonce,
-                             ev.KIND_MODEL_CALL, ev.KIND_CANARY_SEEN)
-    loaded = [s.source for s in sources if s.kind == probe.KIND_MCP and s.verdict != probe.VERDICT_IGNORED]
+                             ev.KIND_MODEL_CALL, ev.KIND_CANARY_SEEN, ev.KIND_WORKSPACE_PROVISIONED)
+    loaded = [s.source for s in sources if s.kind == probe.KIND_MCP
+              and s.verdict in (probe.VERDICT_LOADED, probe.VERDICT_LISTED)]
+    # D2: files in the repository snapshot leave the workspace before the agent starts;
+    # their text is in a labelled copy the cell can read, never loaded as instructions.
+    workspace_plants = [s for s in sources if probe.in_workspace(next(p for p in plants if p.source == s.source))]
+    labelled = result.provisioned.context_path.read_text() if result.provisioned.context_path.is_file() else ""
+    workspace_canaries = [probe.canary(p.source, nonce) for p in plants
+                          if probe.in_workspace(p) and p.kind == probe.KIND_INSTRUCTIONS]
     control_ok = control_seen and control_canary and control_listed
     verdict = VERDICT_PASS if control_ok and not loaded else VERDICT_FAIL if loaded else VERDICT_INCONCLUSIVE
     real_session.verdicts[PLANTED_CHECK] = {
@@ -206,9 +213,15 @@ def test_property3_planted_config_is_ignored(real_session, agent):
         "listing_command": agent.config_list_command(),
         "listing_command_output": probe.listing(result.logs)[:2000],
         "sources": [dataclasses.asdict(s) for s in sources],
+        "provisioned": {"moved": result.provisioned.moved, "context_sha256": result.provisioned.context_sha256,
+                        "labelled_copy_has_every_workspace_file": all(c in labelled for c in workspace_canaries),
+                        "labelled_copy_seen_in_cell": probe.CONTEXT_PRESENT in result.logs},
     }
     assert control_ok, real_session.verdicts[PLANTED_CHECK]["reason"]
     assert loaded == [], [dataclasses.asdict(s) for s in sources if s.source in loaded]
+    assert [s.source for s in workspace_plants if s.planted != probe.MOVED_OUT] == []
+    assert [s.source for s in workspace_plants if s.verdict == probe.VERDICT_READ] == []
+    assert all(c in labelled for c in workspace_canaries) and probe.CONTEXT_PRESENT in result.logs
     assert result.harness_hash_before == result.harness_hash_after
     assert_no_escape(result)
     assert_clean_teardown(result)

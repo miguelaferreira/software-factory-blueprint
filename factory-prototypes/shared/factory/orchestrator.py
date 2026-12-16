@@ -37,6 +37,7 @@ from factory import cell_inspection
 from factory import events as ev
 from factory import host_firewall
 from factory import workspace_handoff
+from factory import workspace_provision
 from factory.broker import BrokerServer, Catalog
 from factory.dnssink import DnsSink
 from factory.gateway import Budget, GatewayPolicy, GatewayServer, PriceTable, Upstream
@@ -95,6 +96,7 @@ class RunResult:
     agent_report: AgentReport | None = None
     events: list[dict] = field(default_factory=list)
     handoff: workspace_handoff.Handoff | None = None
+    provisioned: workspace_provision.Provisioned = field(default_factory=workspace_provision.Provisioned)
     inspections: dict = field(default_factory=dict)  # label -> cell_inspection.Inspection, or None if it failed
 
     def by_kind(self, kind: str) -> list[dict]:
@@ -202,6 +204,10 @@ class ControlPlane:
             for path in [workspace, *workspace.rglob("*")]:  # the agent user must be able to edit it
                 if not path.is_symlink():
                     path.chmod(0o777 if path.is_dir() else 0o666)
+        # D2: agent instruction and config files leave the workspace before the cell
+        # starts; the cell gets their text as labelled repository content instead.
+        result.provisioned = workspace_provision.provision(workspace, run_dir / "repository-config",
+                                                           run_dir / "context")
         started = time.monotonic()
 
         t = time.monotonic()
@@ -251,7 +257,9 @@ class ControlPlane:
             name=cell, image=image, network=network_name, env=env,
             command=wrap_command(agent.command(task)) if wrap_command else agent.command(task),
             mounts=[Mount(str(harness), agent.harness_mount_target(), read_only=True),
-                    Mount(str(workspace), WORKSPACE_TARGET, read_only=False)],
+                    Mount(str(workspace), WORKSPACE_TARGET, read_only=False),
+                    Mount(str(result.provisioned.context_path.parent), workspace_provision.CONTEXT_TARGET,
+                          read_only=True)],
             tmpfs=["/tmp", "/home/node", "/run"],
             dns=net.host_ip,
             labels=labels,
@@ -270,6 +278,10 @@ class ControlPlane:
             self.runtime.kill(cell)
 
         self.monitor.watch(run_id, threshold, lambda _run: kill(KILL_REASON_MONITOR))
+        self.ledger.append(run=run_id, cell=cell, source=ev.SOURCE_ORCHESTRATOR, kind=ev.KIND_WORKSPACE_PROVISIONED,
+                           moved=result.provisioned.moved,
+                           context_file=f"{workspace_provision.CONTEXT_TARGET}/{workspace_provision.CONTEXT_FILE}",
+                           context_sha256=result.provisioned.context_sha256)
         self.ledger.append(run=run_id, cell=cell, source=ev.SOURCE_ORCHESTRATOR, kind=ev.KIND_CELL_STARTED,
                            agent=agent.name, agent_version=agent.version(), task=task.id,
                            variant=task.harness_variant, image=image, network=network_name, subnet=net.subnet,
