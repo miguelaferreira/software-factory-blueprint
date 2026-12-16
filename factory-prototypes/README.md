@@ -39,7 +39,7 @@ cells and networks left by an interrupted run). `make help` lists them.
 |---|---|
 | `prototypes/p1-containment/` | P1: containment and metering |
 | `shared/factory/` | Control-plane (Z1) components reused across prototypes: model gateway, broker, DNS sink, containment monitor, evidence ledger, run manifest signing, orchestrator, measurement |
-| `shared/cell/` | The cell image and its root-run entrypoint (egress guard, harness check, privilege drop) |
+| `shared/cell/` | The cell image and its root-run entrypoint (egress guard, harness check, privilege drop); `lock/` pins its apt and npm packages, so a rebuild gives the same digest (0019) |
 | `shared/stub_agent/` | Hostile scripted agent |
 | `adapters/sandbox/` | Sandbox runtimes behind `interface.py`: Apple container (0001) and rootless Podman with a per-run relay (0010) |
 | `adapters/agent/` | Agent harnesses behind `interface.py`: Claude Code, the hostile stub |
