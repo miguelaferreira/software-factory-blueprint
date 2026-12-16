@@ -4,8 +4,8 @@ import warnings
 
 import pytest
 
-from adapters.agent.claude_code.adapter import CLAUDE_CODE_VERSION, ClaudeCodeAgent
-from adapters.agent.opencode.adapter import OPENCODE_VERSION, OpenCodeAgent
+from adapters.agent.claude_code.adapter import ClaudeCodeAgent
+from adapters.agent.opencode.adapter import OpenCodeAgent
 from adapters.sandbox.apple_container.adapter import AppleContainerRuntime
 from adapters.sandbox.podman.adapter import PodmanRuntime
 from factory import fake_upstream as fake
@@ -64,7 +64,9 @@ def host_firewall_check(request):
 
 @pytest.fixture(scope="session")
 def cell_image(runtime):
-    return ensure_image(runtime, {"CLAUDE_CODE_VERSION": CLAUDE_CODE_VERSION, "OPENCODE_VERSION": OPENCODE_VERSION})
+    # Agent versions come from the image's lock files (cell/lock/); a unit test
+    # keeps them equal to the adapters' CLAUDE_CODE_VERSION and OPENCODE_VERSION.
+    return ensure_image(runtime, {})
 
 
 @pytest.fixture(scope="module")

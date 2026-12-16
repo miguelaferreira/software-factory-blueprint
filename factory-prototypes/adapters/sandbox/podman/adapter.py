@@ -25,6 +25,7 @@ import subprocess
 import time
 
 from adapters.sandbox.interface import (
+    SOURCE_DATE_EPOCH,
     LABEL_KEY,
     STATE_ABSENT,
     STATE_RUNNING,
@@ -136,10 +137,14 @@ class PodmanRuntime:
     def ensure_ready(self) -> None:
         self._cli("info")
 
-    def build_image(self, context, containerfile, tag, build_args):
+    def build_image(self, context, containerfile, tag, build_args, no_cache=False):
         args = ["build", "-f", containerfile, "-t", tag]
         for key, value in build_args.items():
             args += ["--build-arg", f"{key}={value}"]
+        if SOURCE_DATE_EPOCH in build_args:
+            args += ["--source-date-epoch", build_args[SOURCE_DATE_EPOCH], "--rewrite-timestamp"]
+        if no_cache:
+            args.append("--no-cache")
         self._cli(*args, context, timeout=1800)
 
     def image_digest(self, ref: str) -> str:

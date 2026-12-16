@@ -41,7 +41,7 @@ def load_cell_guard():
 
 
 PYCACHE = "__pycache__"
-BUILD_ARGS = {"CLAUDE_CODE_VERSION": "unit"}
+BUILD_ARGS = {"UNIT_ARG": "unit"}
 
 
 RELAY_TARGET = "127.0.0.1"

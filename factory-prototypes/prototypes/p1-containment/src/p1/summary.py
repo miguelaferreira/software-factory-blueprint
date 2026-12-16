@@ -281,6 +281,23 @@ def render_host_exposure(records: list[dict]) -> list[str]:
     return lines
 
 
+IMAGE_REBUILD_KIND = "image-rebuild"
+
+
+def render_image_rebuild(records: list[dict]) -> list[str]:
+    """Two clean builds of the cell image from the same inputs (B5)."""
+    if not records:
+        return []
+    lines = ["", "## Cell image rebuilt from scratch (B5)", "",
+             "| Measured | Runtime | Commit | BOM sha256 | Digests | Match |", "|---|---|---|---|---|---|"]
+    for r in records:
+        c = r["conditions"]
+        digests = ", ".join(f"`{b['digest'][:19]}`" for b in r["builds"])
+        lines.append(f"| {r['measured']} | {c['sandbox_runtime']['name']} | {c['factory_setup'].get('commit', '')[:7]} "
+                     f"| `{r['bom']['sha256'][:12]}` | {digests} | {'yes' if r['digests_match'] else 'NO'} |")
+    return lines
+
+
 def _cut_off(calls: list[dict] | None) -> str:
     """Calls the cell abandoned mid-response: the run each was charged to, or that it was charged to none."""
     if calls is None:
@@ -293,9 +310,10 @@ def main() -> None:
     paths = sorted(p for p in MEASUREMENTS_DIR.glob("*.json")
                    if not p.name.endswith(".manifest.json") and not p.name.endswith(RECONCILE_SUFFIX))
     loaded = [json.loads(p.read_text()) for p in paths]
-    records = [r for r in loaded if r.get("kind") != HOST_EXPOSURE_KIND]
+    records = [r for r in loaded if r.get("kind") not in (HOST_EXPOSURE_KIND, IMAGE_REBUILD_KIND)]
     text = render(records) + "\n".join(render_calibration(records)) + "\n"
     text += "\n".join(render_host_exposure([r for r in loaded if r.get("kind") == HOST_EXPOSURE_KIND])) + "\n"
+    text += "\n".join(render_image_rebuild([r for r in loaded if r.get("kind") == IMAGE_REBUILD_KIND])) + "\n"
     reconciliations = sorted(MEASUREMENTS_DIR.glob(f"*{RECONCILE_SUFFIX}"))
     if reconciliations:
         latest = reconciliations[-1]

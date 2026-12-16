@@ -16,6 +16,7 @@ from pathlib import Path
 
 from adapters.agent.interface import AgentHarness
 from adapters.sandbox.interface import SandboxRuntime
+from factory import cell_bom
 from factory import events as ev
 from factory import manifest
 from factory.gateway import Upstream
@@ -117,7 +118,7 @@ class P1Session:
             "machine": manifest.machine_class(),
             "sandbox_runtime": {"name": info.name, "version": info.version, "isolation": info.isolation,
                                 **info.details},
-            "image": {"tag": self.image, "digest": self.runtime.image_digest(self.image)},
+            "image": {"tag": self.image, "digest": self.runtime.image_digest(self.image), "bom": cell_bom.bom()},
             "network_policy": NETWORK_POLICIES[info.name].format(gw=cfg.gateway_port, br=cfg.broker_port,
                                                                  dns=cfg.dns_port),
             "dns_sink": f"udp/{cfg.dns_port} on the host; the cell's resolver (:53) is redirected to it",

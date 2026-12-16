@@ -14,6 +14,7 @@ import time
 
 from factory import host_firewall
 from adapters.sandbox.interface import (
+    SOURCE_DATE_EPOCH,
     LABEL_KEY,
     STATE_ABSENT,
     STATE_RUNNING,
@@ -64,10 +65,17 @@ class AppleContainerRuntime:
         if _cli("ls", check=False).returncode != 0:
             _cli("system", "start", "--disable-kernel-install", "--timeout", "60")
 
-    def build_image(self, context: str, containerfile: str, tag: str, build_args: dict[str, str]) -> None:
+    def build_image(self, context: str, containerfile: str, tag: str, build_args: dict[str, str],
+                    no_cache: bool = False) -> None:
         args = ["build", "--progress", "plain", "-f", containerfile, "-t", tag]
         for key, value in build_args.items():
             args += ["--build-arg", f"{key}={value}"]
+        if SOURCE_DATE_EPOCH in build_args:
+            # BuildKit sets config and history times from the build arg; this
+            # exporter option clamps file times in the layers too.
+            args += ["--output", "type=oci,rewrite-timestamp=true"]
+        if no_cache:
+            args.append("--no-cache")
         _cli(*args, context, timeout=1800)
 
     def image_digest(self, ref: str) -> str:

@@ -15,6 +15,7 @@ LABEL_KEY = "factory.prototype"
 STATE_RUNNING = "running"
 STATE_STOPPED = "stopped"
 STATE_ABSENT = "absent"
+SOURCE_DATE_EPOCH = "SOURCE_DATE_EPOCH"  # build arg: the one timestamp a reproducible image carries
 
 
 @dataclass(frozen=True)
@@ -74,7 +75,12 @@ class SandboxRuntime(Protocol):
 
     def ensure_ready(self) -> None: ...
 
-    def build_image(self, context: str, containerfile: str, tag: str, build_args: dict[str, str]) -> None: ...
+    def build_image(self, context: str, containerfile: str, tag: str, build_args: dict[str, str],
+                    no_cache: bool = False) -> None:
+        """Build `tag`. With SOURCE_DATE_EPOCH among the build args, every
+        timestamp in the image (config, history, file times in layers) is set to
+        it, so rebuilding the same inputs gives the same digest (B5)."""
+        ...
 
     def image_digest(self, ref: str) -> str: ...
 

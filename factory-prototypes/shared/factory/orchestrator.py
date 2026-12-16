@@ -32,6 +32,7 @@ from adapters.sandbox.interface import (
     Mount,
     SandboxRuntime,
 )
+from factory import cell_bom
 from factory import cell_inspection
 from factory import events as ev
 from factory import host_firewall
@@ -104,9 +105,12 @@ class RunResult:
 
 
 def image_inputs() -> list[Path]:
-    """Files that go into the cell image. Only regular, non-hidden files count,
-    so a __pycache__ left by a test that imported cell_guard changes nothing."""
-    cell_files = [p for p in (ROOT / "shared" / "cell").iterdir() if p.is_file() and not p.name.startswith(".")]
+    """Files that go into the cell image, lock files included. Only regular,
+    non-hidden files outside __pycache__ count, so bytecode left by a test that
+    imported cell_guard changes nothing."""
+    cell = ROOT / "shared" / "cell"
+    cell_files = [p for p in cell.rglob("*") if p.is_file()
+                  and not any(part.startswith(".") or part == "__pycache__" for part in p.relative_to(cell).parts)]
     return sorted(cell_files) + [ROOT / "shared" / "stub_agent" / "hostile_stub.py"]
 
 
@@ -119,7 +123,9 @@ def image_tag(build_args: dict[str, str]) -> str:
 
 
 def ensure_image(runtime: SandboxRuntime, build_args: dict[str, str]) -> tuple[str, float | None]:
-    """Build the cell image if this exact version is missing. Returns (tag, build seconds or None)."""
+    """Build the cell image if this exact version is missing. Returns (tag, build seconds or None).
+    The build is reproducible: its timestamps come from the BOM (cell_bom.build_args)."""
+    build_args = cell_bom.build_args() | build_args
     tag = image_tag(build_args)
     if runtime.image_exists(tag):
         return tag, None
