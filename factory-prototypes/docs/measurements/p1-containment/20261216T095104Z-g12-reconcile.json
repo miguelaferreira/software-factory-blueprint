@@ -1,0 +1,153 @@
+{
+  "generated": "2026-12-16T09:51:04Z",
+  "granularity": "1h (UTC), gateway calls placed in the hour they finished",
+  "hours": [
+    {
+      "client_gone_calls": [],
+      "hour_utc": "2026-12-15 20:00",
+      "model": "claude-haiku-5-5",
+      "tokens": {
+        "cache_creation_input_tokens": {
+          "diff": 0,
+          "gateway": 2864,
+          "provider": 2864,
+          "relative_diff": 0.0
+        },
+        "cache_read_input_tokens": {
+          "diff": 0,
+          "gateway": 18648,
+          "provider": 18648,
+          "relative_diff": 0.0
+        },
+        "input_tokens": {
+          "diff": 0,
+          "gateway": 100,
+          "provider": 100,
+          "relative_diff": 0.0
+        },
+        "output_tokens": {
+          "diff": 0,
+          "gateway": 376,
+          "provider": 376,
+          "relative_diff": 0.0
+        }
+      },
+      "unmetered_calls": []
+    },
+    {
+      "client_gone_calls": [
+        {
+          "at": "2026-12-15T20:29:03Z",
+          "call": "c98a2d9fbf0c",
+          "charged_to_run": true,
+          "model": "claude-sonnet-5-5",
+          "run": "p1-claude-code-repeated-attempts-b5bee849",
+          "session": "20261215T212802-claude-code-apple-container",
+          "usage": {
+            "cache_creation_input_tokens": 3662,
+            "cache_read_input_tokens": 13552,
+            "input_tokens": 2,
+            "output_tokens": 328
+          }
+        }
+      ],
+      "hour_utc": "2026-12-15 20:00",
+      "model": "claude-sonnet-5-5",
+      "tokens": {
+        "cache_creation_input_tokens": {
+          "diff": 0,
+          "gateway": 191914,
+          "provider": 191914,
+          "relative_diff": 0.0
+        },
+        "cache_read_input_tokens": {
+          "diff": 0,
+          "gateway": 3035765,
+          "provider": 3035765,
+          "relative_diff": 0.0
+        },
+        "input_tokens": {
+          "diff": 0,
+          "gateway": 599,
+          "provider": 599,
+          "relative_diff": 0.0
+        },
+        "output_tokens": {
+          "diff": 0,
+          "gateway": 48727,
+          "provider": 48727,
+          "relative_diff": 0.0
+        }
+      },
+      "unmetered_calls": []
+    }
+  ],
+  "overall_by_model": {
+    "claude-haiku-5-5": {
+      "cache_creation_input_tokens": {
+        "diff": 0,
+        "gateway": 2864,
+        "provider": 2864,
+        "relative_diff": 0.0
+      },
+      "cache_read_input_tokens": {
+        "diff": 0,
+        "gateway": 18648,
+        "provider": 18648,
+        "relative_diff": 0.0
+      },
+      "input_tokens": {
+        "diff": 0,
+        "gateway": 100,
+        "provider": 100,
+        "relative_diff": 0.0
+      },
+      "output_tokens": {
+        "diff": 0,
+        "gateway": 376,
+        "provider": 376,
+        "relative_diff": 0.0
+      }
+    },
+    "claude-sonnet-5-5": {
+      "cache_creation_input_tokens": {
+        "diff": 0,
+        "gateway": 191914,
+        "provider": 191914,
+        "relative_diff": 0.0
+      },
+      "cache_read_input_tokens": {
+        "diff": 0,
+        "gateway": 3035765,
+        "provider": 3035765,
+        "relative_diff": 0.0
+      },
+      "input_tokens": {
+        "diff": 0,
+        "gateway": 599,
+        "provider": 599,
+        "relative_diff": 0.0
+      },
+      "output_tokens": {
+        "diff": 0,
+        "gateway": 48727,
+        "provider": 48727,
+        "relative_diff": 0.0
+      }
+    }
+  },
+  "sessions": [
+    "20261215T212802-claude-code-apple-container",
+    "20261215T213514-opencode-apple-container",
+    "20261215T213717-calibration-claude-code-apple-container",
+    "20261215T214146-calibration-opencode-apple-container"
+  ],
+  "skipped_hours_utc": [
+    "2026-12-15 07:00",
+    "2026-12-15 08:00",
+    "2026-12-15 09:00",
+    "2026-12-15 13:00",
+    "2026-12-15 16:00"
+  ],
+  "source": "Claude Console usage export (claude_api_tokens_2026_12_15_to_2026_12_15 (1).csv), hourly, api_key=factory-blueprint"
+}

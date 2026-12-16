@@ -189,3 +189,18 @@ def test_console_export_lists_calls_the_cell_abandoned_and_whether_each_was_char
     assert [(c["call"], c["charged_to_run"]) for c in row["client_gone_calls"]] == [("charged", True), ("lost", False)]
     assert row["client_gone_calls"][0]["usage"] == CALL
     assert record["sessions"] == [ledger.stem]
+
+
+def test_named_ledgers_leave_out_hours_they_made_no_call_in(tmp_path):
+    hour, other_hour = reconcile.hour_of(T0), reconcile.hour_of(T0 - 3600)
+    export = tmp_path / "usage.csv"
+    export.write_text(CONSOLE_HEADER
+                      + f"\n{other_hour},{MODEL},{KEY_NAME},Default,standard,x,4,600,0,2000,250,0,global,standard"
+                      + f"\n{hour},{MODEL},{KEY_NAME},Default,standard,x,4,600,0,2000,200,0,global,standard\n")
+    ledger = write_ledger(tmp_path / "s.jsonl", [T0 + 10])
+    everything = reconcile.reconcile_console([ledger], export, KEY_NAME)
+    named = reconcile.reconcile_console([ledger], export, KEY_NAME, only_ledger_hours=True)
+    assert [row["hour_utc"] for row in everything["hours"]] == [other_hour, hour]
+    assert everything["skipped_hours_utc"] == []
+    assert [row["hour_utc"] for row in named["hours"]] == [hour]
+    assert named["skipped_hours_utc"] == [other_hour]

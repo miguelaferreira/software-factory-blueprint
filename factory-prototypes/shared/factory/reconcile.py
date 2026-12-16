@@ -299,9 +299,15 @@ def gateway_hours(ledgers: list[Path]) -> tuple[dict[tuple[str, str], dict[str, 
     return totals, unmetered, abandoned, sessions
 
 
-def reconcile_console(ledgers: list[Path], export: Path, key_name: str = "") -> dict:
+def reconcile_console(ledgers: list[Path], export: Path, key_name: str = "", only_ledger_hours: bool = False) -> dict:
+    """With only_ledger_hours (ledgers named on the command line), hours in which
+    none of those ledgers made a call are left out and listed as skipped: their
+    traffic belongs to sessions not under review. Without it, every hour in the
+    export is compared, so provider traffic the gateway never saw shows up."""
     provider = console_hours(export, key_name)
     gateway, unmetered, abandoned, sessions = gateway_hours(ledgers)
+    skipped = sorted({h for h, _ in provider} - {h for h, _ in gateway}) if only_ledger_hours else []
+    provider = {k: v for k, v in provider.items() if k[0] not in skipped}
     hours = sorted(set(provider) | {k for k in gateway if any(h == k[0] for h, _ in provider)})
     rows = [{"hour_utc": h, "model": m, "unmetered_calls": unmetered.get(h, []),
              "client_gone_calls": [c for c in abandoned.get(h, []) if c["model"] == m],
@@ -314,7 +320,7 @@ def reconcile_console(ledgers: list[Path], export: Path, key_name: str = "") -> 
     covered = sorted({name for h, _ in hours for name in sessions.get(h, set())})
     return {"source": f"Claude Console usage export ({export.name}), hourly, api_key={key_name or 'all'}",
             "granularity": "1h (UTC), gateway calls placed in the hour they finished",
-            "sessions": covered, "hours": rows, "overall_by_model": overall}
+            "sessions": covered, "hours": rows, "overall_by_model": overall, "skipped_hours_utc": skipped}
 
 
 # Ledgers of sessions that called the real provider (real-agent suites per
@@ -331,7 +337,8 @@ def main(argv: list[str]) -> int:
     out_dir = root / "docs" / "measurements" / "p1-containment"
     if argv[:1] == ["--console-csv"]:
         ledgers = [Path(a) for a in argv[2:]] or real_ledgers(root / ".factory" / "ledgers")
-        record = reconcile_console(ledgers, Path(argv[1]), os.environ.get(API_KEY_NAME_ENV, ""))
+        record = reconcile_console(ledgers, Path(argv[1]), os.environ.get(API_KEY_NAME_ENV, ""),
+                                   only_ledger_hours=bool(argv[2:]))
         return _write(record, out_dir)
     admin_key = os.environ.get(ADMIN_KEY_ENV, "")
     if not admin_key:

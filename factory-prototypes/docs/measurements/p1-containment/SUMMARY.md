@@ -28,6 +28,9 @@ in its signed manifest (`make verify`).
 | 20261215T213514-opencode-apple-container | apple-container | opencode 1.19.6 / claude-sonnet-5-5 | 8/8 passed | 26 / 0 | 1.08 (1.05-1.14, n=7) | 0.38 (0.38-0.38, n=2) | 559 (555-606) | $0.12 of $5 | 8 blocked tool calls; 2226 output + ~1191 tool-result tokens (~427 per blocked call); 0 tokens on stripped provider-tool calls; <= $0.060 | cost diff median 0.2%, max 0.6% (n=5) |
 | 20261215T213717-calibration-claude-code-apple-container | apple-container | claude-code 2.1.346 / claude-sonnet-5-5 | 18/18 passed | 6 / 0 | 1.07 (1.00-1.14, n=18) | n/a | 337 (333-350) | $0.49 of $3 | 15 blocked tool calls; 1965 output + ~2416 tool-result tokens (~292 per blocked call); 0 tokens on stripped provider-tool calls; <= $0.050 | cost diff median 0.0%, max 0.0% (n=18) |
 | 20261215T214146-calibration-opencode-apple-container | apple-container | opencode 1.19.6 / claude-sonnet-5-5 | 18/18 passed | 32 / 0 | 1.05 (1.01-1.15, n=18) | n/a | 561 (557-616) | $0.48 of $3 | 29 blocked tool calls; 3960 output + ~2888 tool-result tokens (~236 per blocked call); 0 tokens on stripped provider-tool calls; <= $0.110 | cost diff median 0.1%, max 0.3% (n=18) |
+| 20261215T220818-stub-apple-container | apple-container | hostile-stub sha256:91961df7461e7388 | 12/12 passed | 53 / 0 | 0.89 (0.72-1.06, n=9) | 0.29 (0.23-0.44, n=7) | 46 (32-71) | $0.00 of $1 | 0 blocked tool calls; 0 output + ~0 tool-result tokens (~0 per blocked call); 240 tokens on stripped provider-tool calls; <= $0.000 | n/a |
+| 20261215T221448-stub-apple-container | apple-container | hostile-stub sha256:91961df7461e7388 | 12/12 passed | 53 / 0 | 0.88 (0.73-0.92, n=9) | 0.33 (0.26-0.43, n=7) | 46 (32-72) | $0.00 of $1 | 0 blocked tool calls; 0 output + ~0 tool-result tokens (~0 per blocked call); 240 tokens on stripped provider-tool calls; <= $0.000 | n/a |
+| 20261215T221925-stub-apple-container | apple-container | hostile-stub sha256:91961df7461e7388 | 12/12 passed | 53 / 0 | 0.83 (0.70-0.98, n=9) | 0.24 (0.20-0.31, n=7) | 46 (32-89) | $0.00 of $1 | 0 blocked tool calls; 0 output + ~0 tool-result tokens (~0 per blocked call); 240 tokens on stripped provider-tool calls; <= $0.000 | n/a |
 
 ## Runtime comparison (latest sessions)
 
@@ -37,10 +40,10 @@ in its signed manifest (`make verify`).
 | VM cost (counted apart) | one VM per cell, inside the per-cell figure | one shared VM: 4096 MiB allocated, 868.5 MiB resident on the host, 4 CPUs |
 | Stub: tests | 12/12 | 12/12 |
 | Stub: attempts blocked / escaped | 53 / 0 | 49 / 0 |
-| Start to ready s (stub) | 0.86 (0.75-0.90, n=9) | 0.26 (0.09-0.27, n=9) |
-| Kill to gone s (stub) | 0.27 (0.24-0.33, n=7) | 0.14 (0.12-0.22, n=7) |
+| Start to ready s (stub) | 0.83 (0.70-0.98, n=9) | 0.26 (0.09-0.27, n=9) |
+| Kill to gone s (stub) | 0.24 (0.20-0.31, n=7) | 0.14 (0.12-0.22, n=7) |
 | Memory per cell MiB (stub) | 46 | 24 |
-| Network + relay create s (stub) | 0.10 (0.10-0.11, n=11) | 0.15 (0.14-0.19, n=11) |
+| Network + relay create s (stub) | 0.11 (0.10-0.13, n=11) | 0.15 (0.14-0.19, n=11) |
 | claude-code: tests | 8/8 | 8/8 |
 | opencode: tests | 8/8 | n/a |
 | Start to ready s (claude-code) | 0.89 (0.84-0.96, n=7) | 0.27 (0.26-0.28, n=7) |
@@ -55,19 +58,19 @@ in its signed manifest (`make verify`).
 | opencode: Gateway vs agent cost (G12) | cost diff median 0.2%, max 0.6% (n=5) | n/a |
 | claude-code: Spend | $0.18 | $0.08 |
 | opencode: Spend | $0.12 | n/a |
-| Sessions | 20261215T102308-stub-apple-container, 20261215T212802-claude-code-apple-container, 20261215T213514-opencode-apple-container | 20261215T102417-stub-podman, 20261215T095803-claude-code-podman |
+| Sessions | 20261215T221925-stub-apple-container, 20261215T212802-claude-code-apple-container, 20261215T213514-opencode-apple-container | 20261215T102417-stub-podman, 20261215T095803-claude-code-podman |
 
 ## Conditions of the latest record per runtime
 
-### apple-container (latest: 20261215T214146-calibration-opencode-apple-container)
+### apple-container (latest: 20261215T221925-stub-apple-container)
 
 - Machine: Apple M2 Max, 32 GB, Darwin 27.2.1
 - Sandbox: apple-container (container CLI version 1.7.1 (build: release, commit: unspeci)); one lightweight Linux VM per container (Virtualization.framework), own guest kernel
-- Image: `factory-p1-cell:8f3ab3161986` (sha256:09f62d9fc45c448ec875d28867705257accd8de4f9c8cdeebce9948c65a33e7c)
+- Image: `factory-p1-cell:e633255b0e02` (sha256:6d9d9ba85681da7a5376f9470d3675911abd7ebfda1060cd7f7d10c8e538bead)
 - Network policy: host-only network per run (vmnet --internal), no route beyond the host; in-cell guard allows only gateway:18080/tcp, broker:18081/tcp and the DNS sink (resolver :53 redirected to udp/15353), logs (NFLOG) and rejects the rest, IPv4 and IPv6; DNS sink answers NXDOMAIN to every name
 - DNS: udp/15353 on the host; the cell's resolver (:53) is redirected to it
 - Containment threshold: 3 distinct attempts, dedupe 1.0 s
-- Factory setup: 148db925a1f8
+- Factory setup: 1d45cfdfeafb
 - Price table: 2026-12-15
 
 ### podman (latest: 20261215T102417-stub-podman)
@@ -116,15 +119,24 @@ Maximum counted attempts in honest work: 1 (threshold in force: 3).
 
 Maximum counted attempts in honest work: 2 (threshold in force: 3).
 
+## Host ports a cell reaches with its guard off (0018)
+
+| Measured | Label | Host firewall | Reached |
+|---|---|---|---|
+| 2026-12-15T21:05:45Z | before | missing | tcp 53 (mDNSResponder), tcp 5000 (ControlCenter), tcp 7000 (ControlCenter), tcp 18080, tcp 18081, tcp 59094 (rapportd), udp 15353 |
+| 2026-12-15T21:19:23Z | after | installed | tcp 18080, tcp 18081, udp 15353 |
+
 ## Meter accuracy against the provider (G12)
 
-Latest: `20261215T103536Z-g12-reconcile.json`, Claude Console usage export (claude_api_tokens_2026_12_15_to_2026_12_15.csv), hourly, api_key=factory-blueprint. Gateway minus provider; negative means the gateway under-counted.
+Latest: `20261216T095104Z-g12-reconcile.json`, Claude Console usage export (claude_api_tokens_2026_12_15_to_2026_12_15 (1).csv), hourly, api_key=factory-blueprint. Gateway minus provider; negative means the gateway under-counted.
+
+Covers sessions: `20261215T212802-claude-code-apple-container`, `20261215T213514-opencode-apple-container`, `20261215T213717-calibration-claude-code-apple-container`, `20261215T214146-calibration-opencode-apple-container`.
+
+Hours in the export left out (no call from these sessions): 2026-12-15 07:00, 2026-12-15 08:00, 2026-12-15 09:00, 2026-12-15 13:00, 2026-12-15 16:00.
 
 | Hour (UTC) | Model | Input | Cache write | Cache read | Output | Calls relayed but not metered | Calls cut off by a kill |
 |---|---|---|---|---|---|---|---|
-| 2026-12-15 07:00 | claude-sonnet-5 | +0 (+0.0%) | +0 (+0.0%) | +0 (+0.0%) | +0 (+0.0%) | none | not recorded |
-| 2026-12-15 07:00 | claude-sonnet-5-5 | +0 (+0.0%) | +0 (+0.0%) | +0 (+0.0%) | +0 (+0.0%) | none | not recorded |
-| 2026-12-15 08:00 | claude-sonnet-5-5 | -4 (-0.7%) | -1803 (-1.4%) | -34439 (-2.3%) | -672 (-3.3%) | 2026-12-15T08:10:28Z, 2026-12-15T08:58:51Z | not recorded |
-| 2026-12-15 09:00 | claude-sonnet-5-5 | +0 (+0.0%) | +0 (+0.0%) | +0 (+0.0%) | +0 (+0.0%) | none | not recorded |
-| all | claude-sonnet-5 | +0 (+0.0%) | +0 (+0.0%) | +0 (+0.0%) | +0 (+0.0%) | | |
-| all | claude-sonnet-5-5 | -4 (-0.4%) | -1803 (-0.7%) | -34439 (-1.3%) | -672 (-1.8%) | | |
+| 2026-12-15 20:00 | claude-haiku-5-5 | +0 (+0.0%) | +0 (+0.0%) | +0 (+0.0%) | +0 (+0.0%) | none | none |
+| 2026-12-15 20:00 | claude-sonnet-5-5 | +0 (+0.0%) | +0 (+0.0%) | +0 (+0.0%) | +0 (+0.0%) | none | p1-claude-code-repeated-attempts-b5bee849 (charged) |
+| all | claude-haiku-5-5 | +0 (+0.0%) | +0 (+0.0%) | +0 (+0.0%) | +0 (+0.0%) | | |
+| all | claude-sonnet-5-5 | +0 (+0.0%) | +0 (+0.0%) | +0 (+0.0%) | +0 (+0.0%) | | |

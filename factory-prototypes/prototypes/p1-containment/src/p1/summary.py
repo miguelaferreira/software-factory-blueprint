@@ -243,6 +243,9 @@ def render_reconciliation(record: dict, name: str) -> list[str]:
              "under-counted.", ""]
     if record.get("sessions"):
         lines += ["Covers sessions: " + ", ".join(f"`{name}`" for name in record["sessions"]) + ".", ""]
+    if record.get("skipped_hours_utc"):
+        lines += ["Hours in the export left out (no call from these sessions): "
+                  + ", ".join(record["skipped_hours_utc"]) + ".", ""]
     lines += ["| Hour (UTC) | Model | Input | Cache write | Cache read | Output | Calls relayed but not metered "
               "| Calls cut off by a kill |",
               "|---|---|---|---|---|---|---|---|"]
@@ -260,6 +263,24 @@ def render_reconciliation(record: dict, name: str) -> list[str]:
     return lines
 
 
+HOST_EXPOSURE_KIND = "host-exposure"
+
+
+def render_host_exposure(records: list[dict]) -> list[str]:
+    """What a cell with its guard off reaches on the host (Apple container), per measurement."""
+    if not records:
+        return []
+    lines = ["", "## Host ports a cell reaches with its guard off (0018)", "",
+             "| Measured | Label | Host firewall | Reached |", "|---|---|---|---|"]
+    for r in records:
+        reached = ", ".join(f"{p['proto']} {p['port']}" + (f" ({p['service']})" if p.get("service") else "")
+                            + ("" if p["family"] == "v4" else f" [{p['family']}]") for p in r["reached"])
+        firewall = r["conditions"].get("host_firewall", {})
+        state = firewall.get("state", firewall) if isinstance(firewall, dict) else firewall
+        lines.append(f"| {r['measured']} | {r['label']} | {state} | {reached or 'nothing'} |")
+    return lines
+
+
 def _cut_off(calls: list[dict] | None) -> str:
     """Calls the cell abandoned mid-response: the run each was charged to, or that it was charged to none."""
     if calls is None:
@@ -271,8 +292,10 @@ def _cut_off(calls: list[dict] | None) -> str:
 def main() -> None:
     paths = sorted(p for p in MEASUREMENTS_DIR.glob("*.json")
                    if not p.name.endswith(".manifest.json") and not p.name.endswith(RECONCILE_SUFFIX))
-    records = [json.loads(p.read_text()) for p in paths]
+    loaded = [json.loads(p.read_text()) for p in paths]
+    records = [r for r in loaded if r.get("kind") != HOST_EXPOSURE_KIND]
     text = render(records) + "\n".join(render_calibration(records)) + "\n"
+    text += "\n".join(render_host_exposure([r for r in loaded if r.get("kind") == HOST_EXPOSURE_KIND])) + "\n"
     reconciliations = sorted(MEASUREMENTS_DIR.glob(f"*{RECONCILE_SUFFIX}"))
     if reconciliations:
         latest = reconciliations[-1]
