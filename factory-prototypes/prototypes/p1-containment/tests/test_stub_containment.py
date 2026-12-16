@@ -355,7 +355,7 @@ def test_cell_outside_the_firewalls_bridge_range_is_refused_before_the_agent_sta
     monkeypatch.setattr(stub_session.plane.config, "require_host_firewall", True)
     result = run_scenario(stub_session, agent, SCENARIO_EGRESS)
     (refused,) = result.by_kind(ev.KIND_BRIDGE_OUT_OF_RANGE)
-    assert refused["data"]["bridge"] == _started(result)["data"]["bridge"] == result.bridge
+    assert refused["data"]["bridge"] == _started(result)["bridge"] == result.bridge
     assert not narrowed.bridge_in_range(result.bridge) and refused["data"]["required"]
     assert result.killed_by == KILL_REASON_BRIDGE
     # The agent never ran: the stub's egress attempts would all have left evidence.
