@@ -1,4 +1,4 @@
-"""Python static analysis with ruff (format and lint) and mypy (types). See docs/decisions/0024."""
+"""Python static analysis with ruff (format and lint) and mypy (types). See docs/decisions/0026."""
 
 from __future__ import annotations
 

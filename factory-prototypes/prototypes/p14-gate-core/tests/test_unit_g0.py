@@ -18,7 +18,7 @@ KEYS = Keys("p", "b", "g")
 @pytest.fixture(scope="module")
 def world(tmp_path_factory):
     """Read-only use: G0 applies patches in a scratch store, so one remote serves every test here."""
-    from conftest import make_world
+    from worlds import make_world
     return make_world(tmp_path_factory.mktemp("g0"))
 PROTECTED = "protected-path"
 

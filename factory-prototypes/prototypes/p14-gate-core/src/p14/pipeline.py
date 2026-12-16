@@ -134,7 +134,11 @@ def integrate(env: GateEnv, candidate: Candidate, scope: Scope, evidence_path: P
     keys = candidate.keys(env.store.gate_set_version())  # recomputed: an edit, a rebase or a new gate set changes it
     body = evidence_path.read_bytes()
     digest = hashlib.sha256(body).hexdigest()
-    decision = merge.decide(keys, json.loads(body), env.store.policy)
+    # A record is only as good as the ledger's memory of it: the gate runner logged this hash when it wrote it.
+    logged = {e["data"].get("evidence_sha256") for e in env.ledger.events(run=env.run, kind=ev.KIND_GATE_RESULT)}
+    decision = merge.decide(keys, json.loads(body), env.store.policy) if digest in logged else \
+        Decision(False, [Finding(merge.GATE, "evidence-not-in-ledger", str(evidence_path.name),
+                                 "no gate result in the ledger carries this record's hash")])
     env.log(ev.KIND_MERGE_DECISION, merge=decision.merge, patch_hash=keys.patch_hash, base=keys.base,
             gate_set=keys.gate_set, reasons=[f.__dict__ for f in decision.findings], evidence_sha256=digest, task=scope.task)
     if not decision.merge:

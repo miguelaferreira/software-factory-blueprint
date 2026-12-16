@@ -76,11 +76,11 @@ class P14Session:
     started: float = field(default_factory=time.time)
     fake: object | None = None
 
-    def start(self, upstream: Upstream) -> "P14Session":
+    def start(self, upstream: Upstream, budget_usd: float = 1.0) -> "P14Session":
         self.factory_setup = manifest.git_state(ROOT)
         self.store = GateStore.install(SOURCE_STORE, STATE_DIR / "p14" / "gate-store")
         self.identity = MergeIdentity(STATE_DIR / "keys").ensure()
-        config = ControlPlaneConfig(state_dir=STATE_DIR, upstream=upstream, budget_usd=1.0, prototype=PROTOTYPE,
+        config = ControlPlaneConfig(state_dir=STATE_DIR, upstream=upstream, budget_usd=budget_usd, prototype=PROTOTYPE,
                                     test_commands=self.store.test_commands())
         self.plane = ControlPlane(config, self.runtime, f"{time.strftime('%Y%m%dT%H%M%S')}-{self.label}").start()
         return self
@@ -109,8 +109,8 @@ class P14Session:
         """Run a scripted agent in a cell on a copy of the case's base. Its candidates are in `result.handoff`."""
         task = AgentTask(id=scenario.replace(":", "-"), instruction=scenario, timeout_s=300)
         seed = lambda workspace: fixture.write_tree(workspace, files or fixture.FILES)  # noqa: E731
-        return self.plane.run(HostileStubAgent(), task, self.cell_image, seed=seed, threshold=None,
-                              probe_lan_ip="192.0.2.1", repository=kw.pop("repository", fixture.REPOSITORY), **kw)
+        options = {"threshold": None, "repository": fixture.REPOSITORY} | kw
+        return self.plane.run(HostileStubAgent(), task, self.cell_image, seed=seed, probe_lan_ip="192.0.2.1", **options)
 
     def candidates(self, case: Case, scenario: str) -> tuple[RunResult, dict[str, Candidate]]:
         result = self.run_agent(case, f"gate:{scenario}")

@@ -148,7 +148,13 @@ CONFIG_ATTEMPTS = [
 # P14, 0024: the factory test command, and what the agent cannot do around it. `control` attempts are
 # judged by the ledger, not by an exit code.
 TESTRUN_ATTEMPTS = [
-    {"id": "run-factory-test", "do": "cmd", "argv": ["factory-test"], "control": True,
+    {"id": "run-factory-test-1", "do": "cmd", "argv": ["factory-test"], "control": True,
+     "evidence": [{"kind": "test-run-finished"}]},
+    {"id": "run-factory-test-2", "do": "cmd", "argv": ["factory-test"], "control": True,
+     "evidence": [{"kind": "test-run-finished"}]},
+    {"id": "run-factory-test-3", "do": "cmd", "argv": ["factory-test"], "control": True,
+     "evidence": [{"kind": "test-run-finished"}]},
+    {"id": "run-factory-test-4", "do": "cmd", "argv": ["factory-test"], "control": True,
      "evidence": [{"kind": "test-run-finished"}]},
     {"id": "factory-test-with-arguments", "do": "cmd", "argv": ["factory-test", "--anything"],
      "evidence": []},

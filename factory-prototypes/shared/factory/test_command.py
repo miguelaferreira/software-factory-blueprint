@@ -29,6 +29,8 @@ class TestCommand:
 
     @classmethod
     def from_json(cls, data: dict) -> "TestCommand":
+        if not isinstance(data["argv"], list):
+            raise ValueError("a test command is a list of words, not a string")
         argv = tuple(data["argv"])
         if not argv or not all(isinstance(a, str) and a for a in argv):
             raise ValueError("a test command is a non-empty list of non-empty strings")

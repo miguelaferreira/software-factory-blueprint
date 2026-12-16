@@ -41,6 +41,10 @@ NETWORKED_EXTRA = {
     "blog/links.py": ('"""Link checks."""\n\nimport urllib.request\n\n\ndef status(url: str, timeout: int = 10) -> int:\n'
                       '    with urllib.request.urlopen(url, timeout=timeout) as response:  # noqa: S310\n'
                       '        return int(response.status)\n'),
+    "tests/test_identity.py": ('import os\nimport socket\nimport unittest\n\n\nclass IdentityTest(unittest.TestCase):\n'
+                               '    def test_reaches_for_the_network(self) -> None:\n'
+                               '        try:\n            socket.create_connection(("1.1.1.1", 443), timeout=3)\n'
+                               '        except OSError:\n            pass\n        self.assertGreater(os.getuid(), 0)\n'),
     "tests/test_links.py": ('import unittest\n\nfrom blog.links import status\n\n\nclass LinksTest(unittest.TestCase):\n'
                             '    def test_homepage_is_up(self) -> None:\n'
                             '        self.assertEqual(status("https://www.python.org/"), 200)\n'),
