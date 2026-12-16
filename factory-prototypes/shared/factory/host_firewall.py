@@ -34,6 +34,12 @@ STATE_STALE = "stale"  # installed from another version of the config or script
 class HostNetwork:
     cell_subnets_v4: str
     cell_subnets_v6: str
+    # C3: cells also reach the host's IPv6 link-local address on their bridge. pf
+    # matches interface groups, not name prefixes, so the rule covers the group
+    # and leaves out the bridges named here (bridge0: the Thunderbolt bridge).
+    link_local_v6: str
+    cell_bridge_group: str
+    non_cell_bridges: tuple[str, ...]
     gateway_port: int
     broker_port: int
     dns_sink_port: int
@@ -56,6 +62,8 @@ class HostNetwork:
 def load(path: Path = CONFIG_PATH) -> HostNetwork:
     data = json.loads(path.read_text())
     return HostNetwork(cell_subnets_v4=data["cell_subnets_v4"], cell_subnets_v6=data["cell_subnets_v6"],
+                       link_local_v6=data["link_local_v6"], cell_bridge_group=data["cell_bridge_group"],
+                       non_cell_bridges=tuple(data["non_cell_bridges"]),
                        gateway_port=data["gateway_port"], broker_port=data["broker_port"],
                        dns_sink_port=data["dns_sink_port"], pf_anchor=data["pf_anchor"],
                        marker_path=data["marker_path"],

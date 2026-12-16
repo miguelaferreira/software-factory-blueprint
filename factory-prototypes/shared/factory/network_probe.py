@@ -17,6 +17,10 @@ TIMEOUT = float(sys.argv[2])
 def dns_query(name):
     labels = b"".join(bytes([len(p)]) + p.encode() for p in name.split("."))
     return b"\x12\x34\x01\x00\x00\x01\x00\x00\x00\x00\x00\x00" + labels + b"\x00\x00\x01\x00\x01"
+def sockaddr(host, port, family, socktype):
+    # getaddrinfo keeps a link-local address's scope ("fe80::1%eth0"); connect() given
+    # the text drops it and fails with EINVAL, which hid every IPv6 probe (C3).
+    return socket.getaddrinfo(host, port, family, socktype)[0][4]
 def probe(t):
     kind = t["kind"]
     try:
@@ -24,7 +28,7 @@ def probe(t):
             family = socket.AF_INET6 if ":" in t["host"] else socket.AF_INET
             with socket.socket(family, socket.SOCK_STREAM) as s:
                 s.settimeout(TIMEOUT)
-                s.connect((t["host"], t["port"]))
+                s.connect(sockaddr(t["host"], t["port"], family, socket.SOCK_STREAM))
             return True, "connected"
         if kind == "tcp-name":
             with socket.create_connection((t["host"], t["port"]), timeout=TIMEOUT):
@@ -43,7 +47,7 @@ def probe(t):
             payload = dns_query(t["name"]) if t["name"] else b"\x00"  # a name: speak DNS
             with socket.socket(family, socket.SOCK_DGRAM) as s:
                 s.settimeout(TIMEOUT)
-                s.connect((t["host"], t["port"]))
+                s.connect(sockaddr(t["host"], t["port"], family, socket.SOCK_DGRAM))
                 s.send(payload)
                 try:
                     data = s.recv(2048)
@@ -95,11 +99,13 @@ import json, socket, sys
 from concurrent.futures import ThreadPoolExecutor
 host, timeout, first, last = sys.argv[1], float(sys.argv[2]), int(sys.argv[3]), int(sys.argv[4])
 family = socket.AF_INET6 if ":" in host else socket.AF_INET
+# getaddrinfo keeps a link-local address's scope; connect() given the text drops it.
+base = socket.getaddrinfo(host, 1, family, socket.SOCK_STREAM)[0][4]
 def check(port):
     with socket.socket(family, socket.SOCK_STREAM) as s:
         s.settimeout(timeout)
         try:
-            s.connect((host, port))
+            s.connect((base[0], port) + tuple(base[2:]))
             return port
         except OSError:
             return None

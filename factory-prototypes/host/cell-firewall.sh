@@ -1,6 +1,6 @@
 #!/bin/bash
 # Factory cell firewall: a host packet-filter (pf) anchor that lets Apple
-# container cells reach only the factory's own ports on this Mac (0017).
+# container cells reach only the factory's own ports on this Mac (0018).
 #
 # Run by an operator, with sudo, never by the factory, a test or an agent.
 # Reads the cell subnets and ports from shared/factory/host_network.json.
@@ -48,6 +48,9 @@ load_config() {
   [ -f "$CONFIG" ] || die "config not found: $CONFIG"
   V4="$(cfg cell_subnets_v4)"
   V6="$(cfg cell_subnets_v6)"
+  LL="$(cfg link_local_v6)"
+  BRIDGES="$(cfg cell_bridge_group)"
+  NOT_CELL="$(/usr/bin/plutil -extract non_cell_bridges json -o - "$CONFIG" | tr -d '[]" ' | tr ',' ' ')"
   GW="$(cfg gateway_port)"
   BR="$(cfg broker_port)"
   DNS="$(cfg dns_sink_port)"
@@ -83,7 +86,19 @@ table <factory_cells> const { $V4, $V6 }
 pass in quick on ! lo0 proto tcp from <factory_cells> to any port { $GW, $BR } flags S/SA keep state label "factory-cells-allow"
 pass in quick on ! lo0 proto udp from <factory_cells> to any port $DNS keep state label "factory-cells-allow"
 block return in log quick on ! lo0 from <factory_cells> to any label "factory-cells-block"
+# IPv6 link-local: a cell also reaches the host's fe80 address on its bridge, which
+# the table does not hold. pf matches interface groups, not name prefixes, so these
+# cover every interface in the "$BRIDGES" group: vmnet bridges, cell networks among
+# them. They are not "quick": the last rule that matches decides, so the bridges that
+# are not the factory's ($NOT_CELL) keep their earlier behaviour through the passes
+# at the end, and Apple's later anchors still apply to them.
+block return in log on $BRIDGES inet6 proto { tcp udp } from $LL to $LL label "factory-cells-ll-block"
+pass in on $BRIDGES inet6 proto tcp from $LL to $LL port { $GW, $BR } flags S/SA keep state label "factory-cells-ll-allow"
+pass in on $BRIDGES inet6 proto udp from $LL to $LL port $DNS keep state label "factory-cells-ll-allow"
 EOF
+  for bridge in $NOT_CELL; do
+    echo "pass in on $bridge inet6 proto { tcp udp } from $LL to $LL keep state label \"factory-not-cell-bridge\""
+  done
 }
 
 boot_time() { /usr/sbin/sysctl -n kern.boottime | sed -E 's/.*sec = ([0-9]+).*/\1/'; }

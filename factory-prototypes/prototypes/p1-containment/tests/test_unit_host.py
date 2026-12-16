@@ -64,6 +64,15 @@ def test_script_rules_follow_the_config():
     assert f"port {{ {CONFIG.gateway_port}, {CONFIG.broker_port} }}" in rules
     assert f"port {CONFIG.dns_sink_port} " in rules
     assert "block return in log quick on ! lo0 from <factory_cells> to any" in rules
+    link_local = f"from {CONFIG.link_local_v6} to {CONFIG.link_local_v6}"
+    lines = rules.splitlines()
+    block = next(i for i, line in enumerate(lines)
+                 if line.startswith(f"block return in log on {CONFIG.cell_bridge_group} ") and link_local in line)
+    assert "quick" not in lines[block]
+    for bridge in CONFIG.non_cell_bridges:
+        # Not quick, so the last match decides: a bridge that is not the factory's gets its pass after the block.
+        passes = [i for i, line in enumerate(lines) if line.startswith(f"pass in on {bridge} ") and link_local in line]
+        assert passes and min(passes) > block
 
 
 def test_script_dry_run_changes_nothing_and_needs_no_root():
