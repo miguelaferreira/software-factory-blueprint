@@ -106,9 +106,9 @@ record and the manifest to `docs/measurements/p1-containment/`.
 - Network blocking holds outside the cell: tested with the guard and DNS
   redirect off, nothing beyond the host is reachable on either runtime. On
   Apple container the network alone reaches every port the Mac listens on
-  (measured: DNS, AirPlay, rapportd) unless the host firewall layer is
-  installed (`sudo host/cell-firewall.sh install`, 0018); with it, only the
-  factory's three ports answer. On Podman the relay forwards three ports and
+  (measured: DNS, AirPlay, rapportd, over IPv4 and IPv6 link-local) unless
+  the host firewall layer is installed (`sudo host/cell-firewall.sh install`,
+  0018, 0020); with it, only the factory's three ports answer. On Podman the relay forwards three ports and
   nothing else.
 - Network blocking holds outside the cell (host-only network). Per-attempt
   logging relies on the in-cell guard, so on the guest kernel (0005). The

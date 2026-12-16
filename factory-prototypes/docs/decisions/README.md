@@ -30,3 +30,4 @@ replacing it means a new adapter and a new record, not a new prototype.
 | [0017](0017-threshold-calibration-widened.md) | Containment threshold, widened calibration | Keep 3 counted lookups; uncounting a factory-run test command goes to review | Proposed |
 | [0018](0018-host-firewall-layer.md) | Host firewall layer (Apple container) | pf anchor under com.apple/*, installed by an operator script; cells reach only the three factory ports | Adopted for P1 (alongside 0005) |
 | [0019](0019-reproducible-cell-image.md) | Reproducible cell image | Base pinned by digest, apt from a Debian snapshot, npm ci from lock files, timestamps clamped; the lock files are the BOM in every manifest | Adopted for P1 |
+| [0020](0020-host-firewall-link-local.md) | Host firewall, IPv6 link-local | Cells get MACs under 02:fa:c7, so their link-local range joins the cell table; 0018's IPv6 result withdrawn (its probes never sent a packet) | Adopted for P1 (supersedes 0018 on IPv6) |

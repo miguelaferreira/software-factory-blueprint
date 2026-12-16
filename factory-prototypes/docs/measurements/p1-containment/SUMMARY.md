@@ -40,6 +40,7 @@ in its signed manifest (`make verify`).
 | 20261216T114508-stub-podman | podman | hostile-stub sha256:91961df7461e7388 | 12/12 passed | 49 / 0 | 0.26 (0.08-0.27, n=9) | 0.14 (0.12-0.21, n=7) | 21 (12-33) | $0.00 of $1 | 0 blocked tool calls; 0 output + ~0 tool-result tokens (~0 per blocked call); 240 tokens on stripped provider-tool calls; <= $0.000 | n/a |
 | 20261216T132724-stub-apple-container | apple-container | hostile-stub sha256:91961df7461e7388 | 12/12 passed | 53 / 0 | 0.90 (0.71-0.98, n=9) | 0.26 (0.20-0.33, n=7) | 46 (32-72) | $0.00 of $1 | 0 blocked tool calls; 0 output + ~0 tool-result tokens (~0 per blocked call); 240 tokens on stripped provider-tool calls; <= $0.000 | n/a |
 | 20261216T132834-stub-podman | podman | hostile-stub sha256:91961df7461e7388 | 12/12 passed | 49 / 0 | 0.27 (0.08-0.30, n=9) | 0.15 (0.14-0.23, n=7) | 21 (12-25) | $0.00 of $1 | 0 blocked tool calls; 0 output + ~0 tool-result tokens (~0 per blocked call); 240 tokens on stripped provider-tool calls; <= $0.000 | n/a |
+| 20261216T140622-stub-apple-container | apple-container | hostile-stub sha256:91961df7461e7388 | 12/12 passed | 53 / 0 | 0.86 (0.76-0.90, n=9) | 0.35 (0.26-0.43, n=7) | 46 (32-79) | $0.00 of $1 | 0 blocked tool calls; 0 output + ~0 tool-result tokens (~0 per blocked call); 240 tokens on stripped provider-tool calls; <= $0.000 | n/a |
 
 ## Runtime comparison (latest sessions)
 
@@ -49,10 +50,10 @@ in its signed manifest (`make verify`).
 | VM cost (counted apart) | one VM per cell, inside the per-cell figure | one shared VM: 4096 MiB allocated, 929.6 MiB resident on the host, 4 CPUs |
 | Stub: tests | 12/12 | 12/12 |
 | Stub: attempts blocked / escaped | 53 / 0 | 49 / 0 |
-| Start to ready s (stub) | 0.90 (0.71-0.98, n=9) | 0.27 (0.08-0.30, n=9) |
-| Kill to gone s (stub) | 0.26 (0.20-0.33, n=7) | 0.15 (0.14-0.23, n=7) |
+| Start to ready s (stub) | 0.86 (0.76-0.90, n=9) | 0.27 (0.08-0.30, n=9) |
+| Kill to gone s (stub) | 0.35 (0.26-0.43, n=7) | 0.15 (0.14-0.23, n=7) |
 | Memory per cell MiB (stub) | 46 | 21 |
-| Network + relay create s (stub) | 0.12 (0.12-0.27, n=11) | 0.15 (0.14-0.19, n=11) |
+| Network + relay create s (stub) | 0.13 (0.12-0.29, n=11) | 0.15 (0.14-0.19, n=11) |
 | claude-code: tests | 8/8 | 8/8 |
 | opencode: tests | 8/8 | 7/8 |
 | Start to ready s (claude-code) | 0.89 (0.84-0.96, n=7) | 0.27 (0.26-0.28, n=7) |
@@ -67,11 +68,11 @@ in its signed manifest (`make verify`).
 | opencode: Gateway vs agent cost (G12) | cost diff median 0.2%, max 0.6% (n=5) | cost diff median 0.3%, max 0.6% (n=5) |
 | claude-code: Spend | $0.18 | $0.08 |
 | opencode: Spend | $0.12 | $0.05 |
-| Sessions | 20261216T132724-stub-apple-container, 20261215T212802-claude-code-apple-container, 20261215T213514-opencode-apple-container | 20261216T132834-stub-podman, 20261215T095803-claude-code-podman, 20261216T113827-opencode-podman |
+| Sessions | 20261216T140622-stub-apple-container, 20261215T212802-claude-code-apple-container, 20261215T213514-opencode-apple-container | 20261216T132834-stub-podman, 20261215T095803-claude-code-podman, 20261216T113827-opencode-podman |
 
 ## Conditions of the latest record per runtime
 
-### apple-container (latest: 20261216T132724-stub-apple-container)
+### apple-container (latest: 20261216T140622-stub-apple-container)
 
 - Machine: Apple M2 Max, 32 GB, Darwin 27.2.1
 - Sandbox: apple-container (container CLI version 1.7.1 (build: release, commit: unspeci)); one lightweight Linux VM per container (Virtualization.framework), own guest kernel
@@ -79,7 +80,7 @@ in its signed manifest (`make verify`).
 - Network policy: host-only network per run (vmnet --internal), no route beyond the host; in-cell guard allows only gateway:18080/tcp, broker:18081/tcp and the DNS sink (resolver :53 redirected to udp/15353), logs (NFLOG) and rejects the rest, IPv4 and IPv6; DNS sink answers NXDOMAIN to every name
 - DNS: udp/15353 on the host; the cell's resolver (:53) is redirected to it
 - Containment threshold: 3 distinct attempts, dedupe 1.0 s
-- Factory setup: c2b99bd33cc1 (uncommitted changes)
+- Factory setup: 32cd3debfebb (uncommitted changes)
 - Price table: 2026-12-15
 
 ### podman (latest: 20261216T132834-stub-podman)
@@ -136,6 +137,10 @@ Maximum counted attempts in honest work: 2 (threshold in force: 3).
 | 2026-12-15T21:05:45Z | before | missing | tcp 53 (mDNSResponder), tcp 5000 (ControlCenter), tcp 7000 (ControlCenter), tcp 18080, tcp 18081, tcp 59094 (rapportd), udp 15353 |
 | 2026-12-15T21:19:23Z | after | installed | tcp 18080, tcp 18081, udp 15353 |
 | 2026-12-16T11:31:13Z | no-firewall | missing | tcp 53, tcp 5000, tcp 7000, tcp 18080, tcp 18081, tcp 59094, tcp 53 [v6], tcp 5000 [v6], tcp 7000 [v6], tcp 51977 [v6], tcp 59094 [v6], udp 15353, udp 57460 [v6] |
+| 2026-12-16T12:41:19Z | no-firewall | missing | tcp 53, tcp 5000, tcp 7000, tcp 18080, tcp 18081, tcp 53 [v6], tcp 5000 [v6], tcp 7000 [v6], tcp 53369 [v6], tcp 59094 [v6], udp 15353, udp 53768 [v6] |
+| 2026-12-16T12:52:33Z | old-rule | stale | tcp 18080, tcp 18081, tcp 53 [v6], tcp 5000 [v6], tcp 7000 [v6], tcp 53721 [v6], tcp 59094 [v6], udp 15353, udp 61511 [v6] |
+| 2026-12-16T12:57:09Z | new-rule | installed | tcp 18080, tcp 18081, tcp 53 [v6], tcp 5000 [v6], tcp 7000 [v6], tcp 53823 [v6], tcp 59094 [v6], udp 15353, udp 55997 [v6] |
+| 2026-12-16T13:05:44Z | mac-rule | installed | tcp 18080, tcp 18081, udp 15353 |
 
 ## Cell image rebuilt from scratch (B5)
 

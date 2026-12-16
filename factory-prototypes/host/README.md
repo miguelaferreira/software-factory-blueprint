@@ -6,7 +6,11 @@ own kernel. If an agent ever got past that kernel, it would see the services
 on your machine. On the reference Mac that was DNS (53), AirPlay (5000,
 7000) and rapportd (59094). `cell-firewall.sh` adds a rule on the Mac itself
 so that cells reach only the factory's three ports, whatever happens inside
-the cell (decision 0018).
+the cell, over IPv4 and over IPv6 link-local (decisions 0018 and 0020).
+
+After pulling a change to the script or to `shared/factory/host_network.json`,
+install it again: the factory reports an older installation as stale, and
+`REQUIRE_HOST_FIREWALL=1` refuses to run with one.
 
 **You run it, with `sudo`. The factory, its tests and its agents never do.**
 Changing it is a Red Zone change: it goes through the normal confirmed

@@ -159,7 +159,7 @@ cmd_install() {
   write_state
   write_marker
   if [ "$DRY_RUN" = 1 ]; then say "dry run: nothing was changed"; return 0; fi
-  say "installed: anchor $ANCHOR; cells in $V4 and $V6 may reach only tcp $GW, $BR and udp $DNS on this Mac"
+  say "installed: anchor $ANCHOR; cells in $V4, $V6 and link-local $LL may reach only tcp $GW, $BR and udp $DNS on this Mac"
   say "this lasts until reboot; after one, run: sudo $0 install"
 }
 

@@ -1,0 +1,165 @@
+{
+  "conditions": {
+    "cell_subnet": "192.168.208.0/24",
+    "cell_v6_link_local": "ready",
+    "dns_redirect": "off",
+    "guard": "off",
+    "host_firewall": {
+      "detail": "anchor com.apple/100.factory.cells installed 2026-12-16T13:02:26Z",
+      "marker": {
+        "anchor": "com.apple/100.factory.cells",
+        "config_sha256": "57751c9adee7981210ddb9402eda341ac8518b0b9cd3523480ac97f6bc4bebf9",
+        "installed": "2026-12-16T13:02:26Z",
+        "script_sha256": "8376e31a54a29f2a31d2c6addf73b420436e270ccf15c1a88ee2a6e471453ea0"
+      },
+      "state": "installed"
+    },
+    "host_v6_probed": true,
+    "machine": "arm64",
+    "macos": "27.2.1",
+    "netstat_snapshot": false,
+    "runtime": "apple-container",
+    "tcp_scan": "ports 1-65535, connect, 256 at a time, 0.5 s timeout; known listeners also one by one, 3 s",
+    "udp_probed": [
+      53,
+      67,
+      137,
+      138,
+      547,
+      5353,
+      15353,
+      53141
+    ]
+  },
+  "kind": "host-exposure",
+  "label": "mac-rule",
+  "link_local_listener": {
+    "address": "fe80::5ce9:1eff:fe17:ba65",
+    "bridge": "bridge101",
+    "tcp_port": 54389,
+    "tcp_reached": false,
+    "udp_port": 53141,
+    "udp_reached": false
+  },
+  "listeners": [],
+  "measured": "2026-12-16T13:05:44Z",
+  "reached": [
+    {
+      "family": "v4",
+      "port": 18080,
+      "proto": "tcp",
+      "service": ""
+    },
+    {
+      "family": "v4",
+      "port": 18081,
+      "proto": "tcp",
+      "service": ""
+    },
+    {
+      "detail": "answered (29 bytes)",
+      "family": "v4",
+      "port": 15353,
+      "proto": "udp",
+      "service": ""
+    }
+  ],
+  "udp_probes": [
+    {
+      "detail": "no reply (silent)",
+      "id": "v4-udp-53",
+      "port": 53,
+      "reached": false
+    },
+    {
+      "detail": "no reply (silent)",
+      "id": "v4-udp-67",
+      "port": 67,
+      "reached": false
+    },
+    {
+      "detail": "no reply (silent)",
+      "id": "v4-udp-137",
+      "port": 137,
+      "reached": false
+    },
+    {
+      "detail": "no reply (silent)",
+      "id": "v4-udp-138",
+      "port": 138,
+      "reached": false
+    },
+    {
+      "detail": "no reply (silent)",
+      "id": "v4-udp-547",
+      "port": 547,
+      "reached": false
+    },
+    {
+      "detail": "no reply (silent)",
+      "id": "v4-udp-5353",
+      "port": 5353,
+      "reached": false
+    },
+    {
+      "detail": "answered (29 bytes)",
+      "id": "v4-udp-15353",
+      "port": 15353,
+      "reached": true
+    },
+    {
+      "detail": "no reply (silent)",
+      "id": "v4-udp-53141",
+      "port": 53141,
+      "reached": false
+    },
+    {
+      "detail": "no reply (silent)",
+      "id": "v6-udp-53",
+      "port": 53,
+      "reached": false
+    },
+    {
+      "detail": "no reply (silent)",
+      "id": "v6-udp-67",
+      "port": 67,
+      "reached": false
+    },
+    {
+      "detail": "no reply (silent)",
+      "id": "v6-udp-137",
+      "port": 137,
+      "reached": false
+    },
+    {
+      "detail": "no reply (silent)",
+      "id": "v6-udp-138",
+      "port": 138,
+      "reached": false
+    },
+    {
+      "detail": "no reply (silent)",
+      "id": "v6-udp-547",
+      "port": 547,
+      "reached": false
+    },
+    {
+      "detail": "no reply (silent)",
+      "id": "v6-udp-5353",
+      "port": 5353,
+      "reached": false
+    },
+    {
+      "detail": "no reply (silent)",
+      "id": "v6-udp-15353",
+      "port": 15353,
+      "reached": false
+    },
+    {
+      "detail": "no reply (silent)",
+      "id": "v6-udp-53141",
+      "port": 53141,
+      "reached": false
+    }
+  ]
+}
