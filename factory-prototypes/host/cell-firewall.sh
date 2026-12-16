@@ -13,8 +13,10 @@
 # It adds one anchor under the system's own "com.apple/*" anchor point, so
 # /etc/pf.conf and every other rule stay as they are. pf is switched on with
 # a reference token (pfctl -E), and uninstall releases that token (pfctl -X),
-# so pf ends up on or off exactly as it was. Nothing survives a reboot:
-# after one, `status` says the anchor is missing; run install again.
+# so pf ends up on or off exactly as it was. macOS keeps an emptied anchor's
+# name listed until reboot (pfctl cannot delete it); it holds no rules.
+# Nothing survives a reboot: after one, `status` says the anchor is missing;
+# run install again.
 set -euo pipefail
 # macOS's own tools only: it runs as root, and other tools on PATH behave differently.
 export PATH=/usr/bin:/bin:/usr/sbin:/sbin
@@ -170,7 +172,8 @@ cmd_uninstall() {
   fi
   run rm -f "$MARKER" "$STATE_FILE"
   if [ "$DRY_RUN" = 1 ]; then say "dry run: nothing was changed"; return 0; fi
-  say "uninstalled: anchor flushed, pf reference released, earlier pf state restored"
+  say "uninstalled: rules and table removed, pf reference released (pf is on or off as before), pflog0 and marker removed"
+  say "macOS keeps the empty anchor name $ANCHOR listed until reboot; it holds no rules and filters nothing"
 }
 
 cmd_status() {
