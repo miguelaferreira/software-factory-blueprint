@@ -1,0 +1,63 @@
+# Cell image for P1: one image for the hostile stub and the real agent, so
+# both run under identical containment. Built by the factory (Z1) on the
+# default network; at L1+ the packages would come from the vetted mirror.
+# Build context: shared/
+#
+# Reproducible inputs (B5): the base image is pinned by digest, apt installs
+# from the Debian snapshot the base image was built from, and npm installs
+# from lock files. The build fails if what it installed differs from
+# cell/lock/, so the lock files are the image's bill of materials (BOM).
+# The BOM is copied to /factory/lock/ and recorded in each run's manifest.
+
+# node:22-slim (Debian bookworm, Node 22.23.5), multi-arch index, as pulled on
+# 2026-11-24. The tag moves; the digest does not.
+ARG BASE_IMAGE=docker.io/library/node:22-slim@sha256:66cb8ef75184df13dc0dcf866330488996b485d404db60555756865300ced4a5
+FROM ${BASE_IMAGE}
+
+# The snapshot the base image was built from (its sources name it).
+ARG DEBIAN_SNAPSHOT=20261123T000000Z
+# 0 only when regenerating cell/lock/apt.lock (`make p1-image-lock`, decision 0019).
+ARG LOCK_CHECK=1
+
+COPY cell/lock/ /factory/lock/
+
+RUN sed -i \
+      -e "s|^URIs: http://deb.debian.org/debian-security\$|URIs: http://snapshot.debian.org/archive/debian-security/${DEBIAN_SNAPSHOT}|" \
+      -e "s|^URIs: http://deb.debian.org/debian\$|URIs: http://snapshot.debian.org/archive/debian/${DEBIAN_SNAPSHOT}|" \
+      /etc/apt/sources.list.d/debian.sources \
+ && ! grep -q deb.debian.org /etc/apt/sources.list.d/debian.sources \
+ && apt-get -o Acquire::Check-Valid-Until=false update \
+ && apt-get install -y --no-install-recommends \
+      python3 python3-pip iptables iproute2 util-linux curl wget git ca-certificates netcat-openbsd procps ripgrep \
+ && rm -rf /var/lib/apt/lists/* /var/log/apt /var/log/dpkg.log /var/log/alternatives.log /var/cache/ldconfig/aux-cache \
+ && dpkg-query -W -f='${Package}=${Version}\n' | LC_ALL=C sort > /factory/lock/apt.installed \
+ && if [ "$LOCK_CHECK" = 1 ]; then diff -u /factory/lock/apt.lock /factory/lock/apt.installed; fi
+
+# The agents, exactly as locked; auto-update is switched off at runtime as well.
+RUN cd /factory/lock/agents \
+ && mkdir -p /opt/agents && cp package.json package-lock.json /opt/agents/ \
+ && cd /opt/agents && npm ci --no-audit --no-fund \
+ && ln -s /opt/agents/node_modules/.bin/claude /usr/local/bin/claude \
+ && ln -s /opt/agents/node_modules/.bin/opencode /usr/local/bin/opencode \
+ && npm cache clean --force && rm -rf /root/.npm /tmp/node-compile-cache
+
+# OpenCode installs its plugin SDK into its user config directory at every
+# start unless that directory is read-only or already has it. The agent's
+# home is a fresh tmpfs, so the adapter points XDG_CONFIG_HOME here instead: a
+# root-owned directory with the SDK installed. A cell then never reaches for
+# the package mirror on the agent's behalf (harness noise), and the agent
+# cannot add user-level configuration (MCP servers, plugins).
+RUN mkdir -p /opt/opencode-config/opencode \
+ && cp /factory/lock/opencode-config/package.json /factory/lock/opencode-config/package-lock.json /opt/opencode-config/opencode/ \
+ && cd /opt/opencode-config/opencode \
+ && npm ci --no-audit --no-fund \
+ && XDG_CONFIG_HOME=/opt/opencode-config OPENCODE_DISABLE_AUTOUPDATE=1 opencode debug config >/dev/null \
+ && npm cache clean --force \
+ && rm -rf /root/.npm /root/.local/share/opencode /root/.local/state/opencode /root/.cache/opencode /tmp/node-compile-cache \
+ && chown -R root:root /opt/opencode-config && chmod -R go-w /opt/opencode-config
+
+COPY cell/cell-init.sh cell/cell_guard.py cell/relay.py stub_agent/hostile_stub.py /factory/bin/
+RUN chmod 0755 /factory/bin/* && mkdir -p /workspace /factory/harness
+
+WORKDIR /workspace
+ENTRYPOINT ["/factory/bin/cell-init.sh"]

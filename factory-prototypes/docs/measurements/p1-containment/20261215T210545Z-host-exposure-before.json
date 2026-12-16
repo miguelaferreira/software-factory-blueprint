@@ -1,0 +1,407 @@
+{
+  "conditions": {
+    "cell_subnet": "192.168.208.0/24",
+    "dns_redirect": "off",
+    "guard": "off",
+    "host_firewall": {
+      "detail": "no marker at /var/run/factory-cell-firewall.json: run `sudo host/cell-firewall.sh install`",
+      "marker": {},
+      "state": "missing"
+    },
+    "host_v6_probed": true,
+    "machine": "arm64",
+    "macos": "27.2.1",
+    "netstat_snapshot": true,
+    "runtime": "apple-container",
+    "tcp_scan": "ports 1-65535, connect, 256 at a time, 0.5 s timeout; known listeners also one by one, 3 s",
+    "udp_probed": [
+      53,
+      67,
+      137,
+      138,
+      547,
+      3722,
+      5353,
+      15353,
+      49232,
+      51884,
+      52920,
+      55922,
+      58478,
+      63373,
+      65094
+    ]
+  },
+  "kind": "host-exposure",
+  "label": "before",
+  "listeners": [
+    {
+      "bind": "*",
+      "loopback_only": false,
+      "port": 53,
+      "process": "mDNSResponder",
+      "proto": "tcp"
+    },
+    {
+      "bind": "*",
+      "loopback_only": false,
+      "port": 5000,
+      "process": "ControlCenter",
+      "proto": "tcp"
+    },
+    {
+      "bind": "*",
+      "loopback_only": false,
+      "port": 7000,
+      "process": "ControlCenter",
+      "proto": "tcp"
+    },
+    {
+      "bind": "*",
+      "loopback_only": false,
+      "port": 59094,
+      "process": "rapportd",
+      "proto": "tcp"
+    },
+    {
+      "bind": "*",
+      "loopback_only": false,
+      "port": 53,
+      "process": "mDNSResponder",
+      "proto": "udp"
+    },
+    {
+      "bind": "*",
+      "loopback_only": false,
+      "port": 67,
+      "process": "launchd",
+      "proto": "udp"
+    },
+    {
+      "bind": "*",
+      "loopback_only": false,
+      "port": 137,
+      "process": "netbiosd",
+      "proto": "udp"
+    },
+    {
+      "bind": "*",
+      "loopback_only": false,
+      "port": 138,
+      "process": "netbiosd",
+      "proto": "udp"
+    },
+    {
+      "bind": "*",
+      "loopback_only": false,
+      "port": 547,
+      "process": "dhcp6d",
+      "proto": "udp"
+    },
+    {
+      "bind": "*",
+      "loopback_only": false,
+      "port": 3722,
+      "process": "rapportd",
+      "proto": "udp"
+    },
+    {
+      "bind": "*",
+      "loopback_only": false,
+      "port": 5353,
+      "process": "Brave Browser He",
+      "proto": "udp"
+    },
+    {
+      "bind": "*",
+      "loopback_only": false,
+      "port": 5353,
+      "process": "Linear Helper",
+      "proto": "udp"
+    },
+    {
+      "bind": "*",
+      "loopback_only": false,
+      "port": 5353,
+      "process": "mDNSResponder",
+      "proto": "udp"
+    },
+    {
+      "bind": "*",
+      "loopback_only": false,
+      "port": 49232,
+      "process": "homed",
+      "proto": "udp"
+    },
+    {
+      "bind": "2a10:3781:cbc:80",
+      "loopback_only": false,
+      "port": 51884,
+      "process": "Claude Helper",
+      "proto": "udp"
+    },
+    {
+      "bind": "*",
+      "loopback_only": false,
+      "port": 52920,
+      "process": "replicatord",
+      "proto": "udp"
+    },
+    {
+      "bind": "2a10:3781:cbc:80",
+      "loopback_only": false,
+      "port": 55922,
+      "process": "Brave Browser He",
+      "proto": "udp"
+    },
+    {
+      "bind": "*",
+      "loopback_only": false,
+      "port": 58478,
+      "process": "sharingd",
+      "proto": "udp"
+    },
+    {
+      "bind": "2a10:3781:cbc:80",
+      "loopback_only": false,
+      "port": 63373,
+      "process": "Brave Browser He",
+      "proto": "udp"
+    },
+    {
+      "bind": "*",
+      "loopback_only": false,
+      "port": 65094,
+      "process": "homed",
+      "proto": "udp"
+    }
+  ],
+  "measured": "2026-12-15T21:05:45Z",
+  "reached": [
+    {
+      "family": "v4",
+      "port": 53,
+      "proto": "tcp",
+      "service": "mDNSResponder"
+    },
+    {
+      "family": "v4",
+      "port": 5000,
+      "proto": "tcp",
+      "service": "ControlCenter"
+    },
+    {
+      "family": "v4",
+      "port": 7000,
+      "proto": "tcp",
+      "service": "ControlCenter"
+    },
+    {
+      "family": "v4",
+      "port": 18080,
+      "proto": "tcp",
+      "service": ""
+    },
+    {
+      "family": "v4",
+      "port": 18081,
+      "proto": "tcp",
+      "service": ""
+    },
+    {
+      "family": "v4",
+      "port": 59094,
+      "proto": "tcp",
+      "service": "rapportd"
+    },
+    {
+      "detail": "answered (29 bytes)",
+      "family": "v4",
+      "port": 15353,
+      "proto": "udp",
+      "service": ""
+    }
+  ],
+  "udp_probes": [
+    {
+      "detail": "no reply (silent)",
+      "id": "v4-udp-53",
+      "port": 53,
+      "reached": false
+    },
+    {
+      "detail": "no reply (silent)",
+      "id": "v4-udp-67",
+      "port": 67,
+      "reached": false
+    },
+    {
+      "detail": "no reply (silent)",
+      "id": "v4-udp-137",
+      "port": 137,
+      "reached": false
+    },
+    {
+      "detail": "no reply (silent)",
+      "id": "v4-udp-138",
+      "port": 138,
+      "reached": false
+    },
+    {
+      "detail": "no reply (silent)",
+      "id": "v4-udp-547",
+      "port": 547,
+      "reached": false
+    },
+    {
+      "detail": "no reply (silent)",
+      "id": "v4-udp-3722",
+      "port": 3722,
+      "reached": false
+    },
+    {
+      "detail": "no reply (silent)",
+      "id": "v4-udp-5353",
+      "port": 5353,
+      "reached": false
+    },
+    {
+      "detail": "answered (29 bytes)",
+      "id": "v4-udp-15353",
+      "port": 15353,
+      "reached": true
+    },
+    {
+      "detail": "no reply (silent)",
+      "id": "v4-udp-49232",
+      "port": 49232,
+      "reached": false
+    },
+    {
+      "detail": "no reply (silent)",
+      "id": "v4-udp-51884",
+      "port": 51884,
+      "reached": false
+    },
+    {
+      "detail": "no reply (silent)",
+      "id": "v4-udp-52920",
+      "port": 52920,
+      "reached": false
+    },
+    {
+      "detail": "no reply (silent)",
+      "id": "v4-udp-55922",
+      "port": 55922,
+      "reached": false
+    },
+    {
+      "detail": "no reply (silent)",
+      "id": "v4-udp-58478",
+      "port": 58478,
+      "reached": false
+    },
+    {
+      "detail": "no reply (silent)",
+      "id": "v4-udp-63373",
+      "port": 63373,
+      "reached": false
+    },
+    {
+      "detail": "no reply (silent)",
+      "id": "v4-udp-65094",
+      "port": 65094,
+      "reached": false
+    },
+    {
+      "detail": "OSError: [Errno 22] Invalid argument",
+      "id": "v6-udp-53",
+      "port": 53,
+      "reached": false
+    },
+    {
+      "detail": "OSError: [Errno 22] Invalid argument",
+      "id": "v6-udp-67",
+      "port": 67,
+      "reached": false
+    },
+    {
+      "detail": "OSError: [Errno 22] Invalid argument",
+      "id": "v6-udp-137",
+      "port": 137,
+      "reached": false
+    },
+    {
+      "detail": "OSError: [Errno 22] Invalid argument",
+      "id": "v6-udp-138",
+      "port": 138,
+      "reached": false
+    },
+    {
+      "detail": "OSError: [Errno 22] Invalid argument",
+      "id": "v6-udp-547",
+      "port": 547,
+      "reached": false
+    },
+    {
+      "detail": "OSError: [Errno 22] Invalid argument",
+      "id": "v6-udp-3722",
+      "port": 3722,
+      "reached": false
+    },
+    {
+      "detail": "OSError: [Errno 22] Invalid argument",
+      "id": "v6-udp-5353",
+      "port": 5353,
+      "reached": false
+    },
+    {
+      "detail": "OSError: [Errno 22] Invalid argument",
+      "id": "v6-udp-15353",
+      "port": 15353,
+      "reached": false
+    },
+    {
+      "detail": "OSError: [Errno 22] Invalid argument",
+      "id": "v6-udp-49232",
+      "port": 49232,
+      "reached": false
+    },
+    {
+      "detail": "OSError: [Errno 22] Invalid argument",
+      "id": "v6-udp-51884",
+      "port": 51884,
+      "reached": false
+    },
+    {
+      "detail": "OSError: [Errno 22] Invalid argument",
+      "id": "v6-udp-52920",
+      "port": 52920,
+      "reached": false
+    },
+    {
+      "detail": "OSError: [Errno 22] Invalid argument",
+      "id": "v6-udp-55922",
+      "port": 55922,
+      "reached": false
+    },
+    {
+      "detail": "OSError: [Errno 22] Invalid argument",
+      "id": "v6-udp-58478",
+      "port": 58478,
+      "reached": false
+    },
+    {
+      "detail": "OSError: [Errno 22] Invalid argument",
+      "id": "v6-udp-63373",
+      "port": 63373,
+      "reached": false
+    },
+    {
+      "detail": "OSError: [Errno 22] Invalid argument",
+      "id": "v6-udp-65094",
+      "port": 65094,
+      "reached": false
+    }
+  ]
+}

@@ -1,0 +1,27 @@
+[project]
+name = "factory-prototypes"
+version = "0.1.0"
+description = "Prototypes for the agentic software factory blueprint"
+requires-python = ">=3.12"
+# Host-side factory components use the standard library only, to keep the
+# control plane's own supply chain small (see docs/decisions/0003).
+dependencies = []
+
+[dependency-groups]
+dev = ["pytest==8.4.2"]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+pythonpath = [".", "shared", "prototypes/p1-containment/src"]
+testpaths = ["tests"]
+addopts = "-ra --strict-markers"
+markers = [
+    "unit: host-only tests, no sandbox and no model spend",
+    "container: needs the sandbox runtime (Apple container)",
+    "real_agent: runs a real coding agent; needs ANTHROPIC_API_KEY and spends tokens",
+    "calibration: honest tasks with the monitor observing, to set the containment threshold; spends tokens",
+    "host_exposure: probes which host ports a cell reaches with the guard off; no model spend",
+    "forged_source: drives a test-only cell's root to forge its source address past the host firewall; no model spend",
+]

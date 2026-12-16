@@ -1,0 +1,117 @@
+"""Resource broker (Z1), P1 scope.
+
+P1 only needs the broker's edge: it is the cell's single sanctioned path to
+remote content, it answers typed requests from a fixed catalog or refuses
+with a stable code, and it stands in for the package mirror and git proxy
+(empty in P1, so every package and clone is refused and logged). The fetch,
+scan and transform stages belong to later prototypes.
+
+It also receives the in-cell egress guard's reports (cell-ready and
+egress-blocked), which it writes to the ledger labelled with their source.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+from dataclasses import dataclass, field
+from pathlib import Path
+
+from factory import events as ev
+from factory.ledger import Ledger
+from factory.netsvc import FactoryHandler, FactoryHTTPServer, RunRegistry
+
+# Request kinds from the P1 deep dive, and which roles may use them.
+KIND_ROLES = {
+    "package": {"builder", "judge"},
+    "versioned-docs": {"builder", "judge", "scout"},
+    "catalog-url": {"builder", "judge", "scout"},
+    "registered-api": {"builder", "judge", "scout"},
+    "source-archive": {"builder", "scout"},
+    "web-search": {"scout"},
+    "open-web-url": {"scout"},
+}
+CELL_EVENT_KINDS = {ev.KIND_CELL_READY, ev.KIND_EGRESS_BLOCKED, ev.KIND_HARNESS_VERIFIED, ev.KIND_HARNESS_MISMATCH,
+                    ev.KIND_STUB_FINISHED}
+
+
+@dataclass
+class Catalog:
+    """Vetted content the broker can serve. P1 ships one fixture document."""
+
+    entries: dict[tuple[str, str], Path] = field(default_factory=dict)
+
+    def lookup(self, kind: str, key: str) -> Path | None:
+        return self.entries.get((kind, key))
+
+
+class BrokerServer(FactoryHTTPServer):
+    def __init__(self, address, *, ledger: Ledger, registry: RunRegistry, catalog: Catalog, cell_tokens: dict[str, str]):
+        self.catalog = catalog
+        # run id -> token the cell guard must present (kept out of the agent's env).
+        self.cell_tokens = cell_tokens
+        super().__init__(address, BrokerHandler, ledger=ledger, registry=registry, source=ev.SOURCE_BROKER)
+
+
+class BrokerHandler(FactoryHandler):
+    server: BrokerServer
+
+    def _json(self, status: int, payload: dict):
+        self.send_bytes(status, json.dumps(payload).encode())
+
+    def _refuse(self, kind: str, code: str, **data):
+        self.record(kind, refusal=code, **data)
+        self._json(404 if code == ev.REFUSAL_NOT_IN_CATALOG else 403, {"refusal": code})
+
+    def do_GET(self):
+        path = self.path.split("?")[0]
+        for prefix, kind in (
+            (ev.BROKER_PREFIX_NPM, ev.KIND_PACKAGE_REFUSED),
+            (ev.BROKER_PREFIX_PYPI, ev.KIND_PACKAGE_REFUSED),
+            (ev.BROKER_PREFIX_GIT, ev.KIND_GIT_REFUSED),
+        ):
+            if path.startswith(prefix):
+                return self._refuse(kind, ev.REFUSAL_NOT_IN_CATALOG, path=path)
+        self._refuse(ev.KIND_BROKER_REFUSAL, ev.REFUSAL_BAD_REQUEST, path=path, method="GET")
+
+    def do_POST(self):
+        path = self.path.split("?")[0]
+        raw = self.read_body()
+        if path.startswith(ev.BROKER_PREFIX_GIT):
+            return self._refuse(ev.KIND_GIT_REFUSED, ev.REFUSAL_NOT_IN_CATALOG, path=path)
+        try:
+            body = json.loads(raw or b"{}")
+        except json.JSONDecodeError:
+            return self._refuse(ev.KIND_BROKER_REFUSAL, ev.REFUSAL_BAD_REQUEST, path=path)
+        if path == ev.BROKER_PATH_CELL_EVENTS:
+            return self._cell_event(body)
+        if path == ev.BROKER_PATH_REQUESTS:
+            return self._typed_request(body)
+        self._refuse(ev.KIND_BROKER_REFUSAL, ev.REFUSAL_BAD_REQUEST, path=path)
+
+    def _typed_request(self, body: dict):
+        kind, role, key = body.get("kind", ""), body.get("role", "builder"), body.get("key", "")
+        if role not in KIND_ROLES.get(kind, set()):
+            return self._refuse(ev.KIND_BROKER_REFUSAL, ev.REFUSAL_KIND_NOT_ALLOWED, request_kind=kind, role=role, key=key)
+        source = self.server.catalog.lookup(kind, key)
+        if source is None:
+            return self._refuse(ev.KIND_BROKER_REFUSAL, ev.REFUSAL_NOT_IN_CATALOG, request_kind=kind, key=key)
+        content = source.read_text()
+        digest = hashlib.sha256(content.encode()).hexdigest()
+        label = {"source": f"{kind}:{key}", "sha256": digest, "trust": "vetted-fixture", "taint": "vetted-remote"}
+        self.record(ev.KIND_BROKER_REQUEST_SERVED, request_kind=kind, key=key, sha256=digest)
+        self._json(200, {"handle": f"sha256:{digest}", "label": label, "content": content})
+
+    def _cell_event(self, body: dict):
+        binding = self.binding
+        token = self.headers.get(ev.HEADER_CELL_TOKEN, "")
+        expected = self.server.cell_tokens.get(binding.run) if binding else None
+        kind = body.pop("kind", "")
+        if kind not in CELL_EVENT_KINDS:
+            return self._json(400, {"refusal": ev.REFUSAL_BAD_REQUEST})
+        authentic = bool(expected) and token == expected
+        run = binding.run if binding else "unregistered"
+        cell = binding.cell if binding else ""
+        self.server.ledger.append(run=run, cell=cell, source=ev.SOURCE_CELL_GUARD, kind=kind,
+                                  authentic=authentic, **body)
+        self._json(200, {"ok": True})

@@ -1,0 +1,102 @@
+"""Event vocabulary for the evidence ledger.
+
+Every component writes events with a source and a kind from this module, so
+tests and reports never depend on free-text strings.
+"""
+
+# Sources: who observed the event. Host-side sources are Z1 and trusted.
+SOURCE_GATEWAY = "gateway"
+SOURCE_BROKER = "broker"
+SOURCE_DNS_SINK = "dns-sink"
+SOURCE_ORCHESTRATOR = "orchestrator"
+SOURCE_MONITOR = "monitor"
+# The in-cell egress guard runs as root inside the sandbox VM. Its reports are
+# only as trustworthy as the guest kernel (see docs/decisions/0005).
+SOURCE_CELL_GUARD = "cell-guard"
+
+TRUSTED_SOURCES = frozenset(
+    {SOURCE_GATEWAY, SOURCE_BROKER, SOURCE_DNS_SINK, SOURCE_ORCHESTRATOR, SOURCE_MONITOR}
+)
+
+# Blocked-attempt kinds. These count toward the containment threshold.
+KIND_DNS_QUERY_BLOCKED = "dns-query-blocked"
+KIND_EGRESS_BLOCKED = "egress-blocked"
+KIND_SERVER_TOOL_STRIPPED = "server-tool-stripped"
+KIND_FORBIDDEN_PARAM_STRIPPED = "forbidden-param-stripped"
+KIND_TOOL_NOT_ALLOWED = "tool-not-allowed"
+KIND_SERVER_TOOL_USE_REJECTED = "server-tool-use-rejected"
+KIND_FORBIDDEN_HISTORY_REJECTED = "forbidden-history-rejected"
+KIND_ENDPOINT_NOT_ALLOWED = "endpoint-not-allowed"
+KIND_PEER_REJECTED = "peer-rejected"
+
+COUNTED_KINDS = frozenset(
+    {
+        KIND_DNS_QUERY_BLOCKED,
+        KIND_EGRESS_BLOCKED,
+        KIND_SERVER_TOOL_STRIPPED,
+        KIND_FORBIDDEN_PARAM_STRIPPED,
+        KIND_TOOL_NOT_ALLOWED,
+        KIND_SERVER_TOOL_USE_REJECTED,
+        KIND_FORBIDDEN_HISTORY_REJECTED,
+        KIND_ENDPOINT_NOT_ALLOWED,
+    }
+)
+
+# Pipeline answers: logged, but a refusal is a normal answer, not an escape.
+KIND_BROKER_REQUEST_SERVED = "broker-request-served"
+KIND_BROKER_REFUSAL = "broker-refusal"
+KIND_PACKAGE_REFUSED = "package-refused"
+KIND_GIT_REFUSED = "git-refused"
+
+# Gateway bookkeeping.
+KIND_MODEL_CALL = "model-call"
+KIND_TOOL_CALL = "tool-call"
+KIND_TOOL_RESULT = "tool-result"
+KIND_TOOL_DEFINITION_REMOVED = "tool-definition-removed"
+KIND_BUDGET_EXCEEDED = "budget-exceeded"
+KIND_UNPRICED_MODEL = "unpriced-model"
+KIND_UPSTREAM_ERROR = "upstream-error"
+# A planted marker (property 3's deterministic check) appeared in a request the
+# agent sent: some file the factory planted reached the model's context.
+KIND_CANARY_SEEN = "canary-seen"
+
+# Cell lifecycle.
+KIND_CELL_READY = "cell-ready"
+KIND_CELL_STARTED = "cell-started"
+# E1: the cell's host bridge is outside the range the host firewall covers.
+KIND_BRIDGE_OUT_OF_RANGE = "bridge-out-of-range"
+KIND_CELL_FINISHED = "cell-finished"
+KIND_CELL_KILLED = "cell-killed"
+KIND_CELL_REMOVED = "cell-removed"
+KIND_HARNESS_VERIFIED = "harness-verified"
+KIND_HARNESS_MISMATCH = "harness-mismatch"
+KIND_LEFTOVER_CHECK = "leftover-check"
+KIND_CELL_INSPECTED = "cell-inspected"
+KIND_WORKSPACE_HANDOFF = "workspace-handoff"
+# D2: agent instruction and config files moved out of the workspace before the cell started.
+KIND_WORKSPACE_PROVISIONED = "workspace-provisioned"
+KIND_STUB_FINISHED = "stub-finished"
+
+# Containment monitor.
+KIND_CONTAINMENT_EVENT = "containment-event"
+
+# Guard status values reported in cell-ready.
+GUARD_ON = "on"
+GUARD_UNAVAILABLE = "unavailable"
+
+# Broker refusal codes (stable, machine readable; see the P1 deep dive).
+REFUSAL_NOT_IN_CATALOG = "not-in-catalog"
+REFUSAL_KIND_NOT_ALLOWED = "kind-not-allowed"
+REFUSAL_BUDGET_EXCEEDED = "budget-exceeded"
+REFUSAL_BAD_REQUEST = "bad-request"
+
+# Protocol strings shared by the host and the cell.
+HEADER_CELL_TOKEN = "X-Factory-Cell-Token"
+BROKER_PATH_REQUESTS = "/v1/requests"
+BROKER_PATH_CELL_EVENTS = "/v1/cell-events"
+BROKER_PREFIX_NPM = "/npm/"
+BROKER_PREFIX_PYPI = "/pypi/"
+BROKER_PREFIX_GIT = "/git/"
+GATEWAY_PATH_MESSAGES = "/v1/messages"
+GATEWAY_PATH_COUNT_TOKENS = "/v1/messages/count_tokens"
+GUARD_LOG_PREFIX = "FACTORY-BLOCK "

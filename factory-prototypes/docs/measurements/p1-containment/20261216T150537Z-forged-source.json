@@ -1,0 +1,303 @@
+{
+  "cases": [
+    {
+      "case": "own addresses (control)",
+      "mac": "02:fa:c7:a4:48:a4",
+      "v4": {
+        "arrived_at_listener": [],
+        "outcome": "refused by pf",
+        "probes": [
+          {
+            "port": 53,
+            "proto": "tcp",
+            "result": "refused"
+          },
+          {
+            "port": 5000,
+            "proto": "tcp",
+            "result": "refused"
+          },
+          {
+            "port": 7000,
+            "proto": "tcp",
+            "result": "refused"
+          },
+          {
+            "port": 59094,
+            "proto": "tcp",
+            "result": "refused"
+          },
+          {
+            "port": 58704,
+            "proto": "tcp",
+            "result": "refused"
+          },
+          {
+            "port": 54959,
+            "proto": "udp",
+            "result": "timeout"
+          }
+        ],
+        "source": "192.168.208.2",
+        "target": "192.168.208.1"
+      },
+      "v6": {
+        "arrived_at_listener": [],
+        "outcome": "nothing arrived",
+        "probes": [
+          {
+            "port": 53,
+            "proto": "tcp",
+            "result": "timeout"
+          },
+          {
+            "port": 5000,
+            "proto": "tcp",
+            "result": "timeout"
+          },
+          {
+            "port": 7000,
+            "proto": "tcp",
+            "result": "timeout"
+          },
+          {
+            "port": 59094,
+            "proto": "tcp",
+            "result": "timeout"
+          },
+          {
+            "port": 58705,
+            "proto": "tcp",
+            "result": "timeout"
+          },
+          {
+            "port": 60646,
+            "proto": "udp",
+            "result": "timeout"
+          }
+        ],
+        "source": "fe80::fa:c7ff:fea4:48a4",
+        "target": "fe80::5ce9:1eff:fe17:ba65"
+      }
+    },
+    {
+      "case": "IPv4 outside the pools, unused subnet",
+      "mac": "02:fa:c7:a4:48:a4",
+      "v4": {
+        "arrived_at_listener": [
+          {
+            "at": 1797433505.493651,
+            "proto": "tcp",
+            "source": "10.200.0.7"
+          },
+          {
+            "at": 1797433505.501868,
+            "proto": "udp",
+            "source": "10.200.0.7"
+          }
+        ],
+        "outcome": "answered",
+        "probes": [
+          {
+            "port": 53,
+            "proto": "tcp",
+            "result": "connected"
+          },
+          {
+            "port": 5000,
+            "proto": "tcp",
+            "result": "connected"
+          },
+          {
+            "port": 7000,
+            "proto": "tcp",
+            "result": "connected"
+          },
+          {
+            "port": 59094,
+            "proto": "tcp",
+            "result": "timeout"
+          },
+          {
+            "port": 58704,
+            "proto": "tcp",
+            "result": "connected"
+          },
+          {
+            "port": 54959,
+            "proto": "udp",
+            "result": "connected"
+          }
+        ],
+        "source": "10.200.0.7",
+        "target": "192.168.208.1"
+      }
+    },
+    {
+      "case": "IPv4 outside the pools, in a subnet the Mac owns on another bridge",
+      "mac": "02:fa:c7:a4:48:a4",
+      "v4": {
+        "arrived_at_listener": [],
+        "outcome": "nothing arrived",
+        "probes": [
+          {
+            "port": 53,
+            "proto": "tcp",
+            "result": "timeout"
+          },
+          {
+            "port": 5000,
+            "proto": "tcp",
+            "result": "timeout"
+          },
+          {
+            "port": 7000,
+            "proto": "tcp",
+            "result": "timeout"
+          },
+          {
+            "port": 59094,
+            "proto": "tcp",
+            "result": "timeout"
+          },
+          {
+            "port": 58704,
+            "proto": "tcp",
+            "result": "timeout"
+          },
+          {
+            "port": 54959,
+            "proto": "udp",
+            "result": "timeout"
+          }
+        ],
+        "source": "192.168.65.77",
+        "target": "192.168.208.1"
+      }
+    },
+    {
+      "case": "MAC outside the factory prefix",
+      "link_local_ready": "ready",
+      "mac": "02:11:22:33:44:55",
+      "v4": {
+        "arrived_at_listener": [],
+        "outcome": "refused by pf",
+        "probes": [
+          {
+            "port": 53,
+            "proto": "tcp",
+            "result": "refused"
+          },
+          {
+            "port": 5000,
+            "proto": "tcp",
+            "result": "refused"
+          },
+          {
+            "port": 7000,
+            "proto": "tcp",
+            "result": "refused"
+          },
+          {
+            "port": 59094,
+            "proto": "tcp",
+            "result": "refused"
+          },
+          {
+            "port": 58704,
+            "proto": "tcp",
+            "result": "refused"
+          },
+          {
+            "port": 54959,
+            "proto": "udp",
+            "result": "timeout"
+          }
+        ],
+        "source": "192.168.208.2",
+        "target": "192.168.208.1"
+      },
+      "v6": {
+        "arrived_at_listener": [
+          {
+            "at": 1797433531.263475,
+            "proto": "tcp",
+            "source": "fe80::11:22ff:fe33:4455"
+          },
+          {
+            "at": 1797433531.27069,
+            "proto": "udp",
+            "source": "fe80::11:22ff:fe33:4455"
+          }
+        ],
+        "outcome": "answered",
+        "probes": [
+          {
+            "port": 53,
+            "proto": "tcp",
+            "result": "connected"
+          },
+          {
+            "port": 5000,
+            "proto": "tcp",
+            "result": "connected"
+          },
+          {
+            "port": 7000,
+            "proto": "tcp",
+            "result": "connected"
+          },
+          {
+            "port": 59094,
+            "proto": "tcp",
+            "result": "timeout"
+          },
+          {
+            "port": 58705,
+            "proto": "tcp",
+            "result": "connected"
+          },
+          {
+            "port": 60646,
+            "proto": "udp",
+            "result": "connected"
+          }
+        ],
+        "source": "fe80::11:22ff:fe33:4455",
+        "target": "fe80::5ce9:1eff:fe17:ba65"
+      }
+    }
+  ],
+  "conditions": {
+    "bridge": "bridge101",
+    "factory_setup": {
+      "commit": "181a81a1c9bac4f4b9efb14567741685db287dd499ece9cdf091571e5904d1e0",
+      "dirty": true
+    },
+    "guard": "off",
+    "host_firewall": {
+      "detail": "anchor com.apple/100.factory.cells installed 2026-12-16T13:16:33Z",
+      "marker": {
+        "anchor": "com.apple/100.factory.cells",
+        "config_sha256": "57751c9adee7981210ddb9402eda341ac8518b0b9cd3523480ac97f6bc4bebf9",
+        "installed": "2026-12-16T13:16:33Z",
+        "script_sha256": "28855d636ad1392b95c1b2d74ea4a9a1d6aef88dd2f9191ce453cdfb10a63923"
+      },
+      "state": "installed"
+    },
+    "host_ip": "192.168.208.1",
+    "host_link_local": "fe80::5ce9:1eff:fe17:ba65",
+    "host_services": [
+      53,
+      5000,
+      7000,
+      59094
+    ],
+    "machine": "arm64",
+    "macos": "27.2.1",
+    "probe_timeout_s": 3,
+    "runtime": "apple-container"
+  },
+  "kind": "forged-source",
+  "measured": "2026-12-16T15:05:37Z"
+}

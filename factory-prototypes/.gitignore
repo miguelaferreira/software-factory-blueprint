@@ -1,0 +1,5 @@
+.venv/
+__pycache__/
+.pytest_cache/
+# Operator-local state: keys, ledgers, run workspaces. Never committed.
+.factory/

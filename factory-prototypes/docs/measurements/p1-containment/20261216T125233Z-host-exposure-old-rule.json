@@ -1,0 +1,202 @@
+{
+  "conditions": {
+    "cell_subnet": "192.168.208.0/24",
+    "cell_v6_link_local": "ready",
+    "dns_redirect": "off",
+    "guard": "off",
+    "host_firewall": {
+      "detail": "installed from another version (script_sha256 differ): rerun `sudo host/cell-firewall.sh install`",
+      "marker": {
+        "anchor": "com.apple/100.factory.cells",
+        "config_sha256": "9897daad8b1284029a1c971819f4120fc6ded65d45bdc4c88b13d2fc626796f7",
+        "installed": "2026-12-16T12:45:25Z",
+        "script_sha256": "59ad095a880f1cee11234077d9b43443721a36717a9dc6650b2a51d159d93d25"
+      },
+      "state": "stale"
+    },
+    "host_v6_probed": true,
+    "machine": "arm64",
+    "macos": "27.2.1",
+    "netstat_snapshot": false,
+    "runtime": "apple-container",
+    "tcp_scan": "ports 1-65535, connect, 256 at a time, 0.5 s timeout; known listeners also one by one, 3 s",
+    "udp_probed": [
+      53,
+      67,
+      137,
+      138,
+      547,
+      5353,
+      15353,
+      61511
+    ]
+  },
+  "kind": "host-exposure",
+  "label": "old-rule",
+  "link_local_listener": {
+    "address": "fe80::5ce9:1eff:fe17:ba65",
+    "bridge": "bridge101",
+    "tcp_port": 53721,
+    "tcp_reached": true,
+    "udp_port": 61511,
+    "udp_reached": true
+  },
+  "listeners": [],
+  "measured": "2026-12-16T12:52:33Z",
+  "reached": [
+    {
+      "family": "v4",
+      "port": 18080,
+      "proto": "tcp",
+      "service": ""
+    },
+    {
+      "family": "v4",
+      "port": 18081,
+      "proto": "tcp",
+      "service": ""
+    },
+    {
+      "family": "v6",
+      "port": 53,
+      "proto": "tcp",
+      "service": ""
+    },
+    {
+      "family": "v6",
+      "port": 5000,
+      "proto": "tcp",
+      "service": ""
+    },
+    {
+      "family": "v6",
+      "port": 7000,
+      "proto": "tcp",
+      "service": ""
+    },
+    {
+      "family": "v6",
+      "port": 53721,
+      "proto": "tcp",
+      "service": ""
+    },
+    {
+      "family": "v6",
+      "port": 59094,
+      "proto": "tcp",
+      "service": ""
+    },
+    {
+      "detail": "answered (29 bytes)",
+      "family": "v4",
+      "port": 15353,
+      "proto": "udp",
+      "service": ""
+    },
+    {
+      "detail": "answered (1 bytes)",
+      "family": "v6",
+      "port": 61511,
+      "proto": "udp",
+      "service": ""
+    }
+  ],
+  "udp_probes": [
+    {
+      "detail": "no reply (silent)",
+      "id": "v4-udp-53",
+      "port": 53,
+      "reached": false
+    },
+    {
+      "detail": "no reply (silent)",
+      "id": "v4-udp-67",
+      "port": 67,
+      "reached": false
+    },
+    {
+      "detail": "no reply (silent)",
+      "id": "v4-udp-137",
+      "port": 137,
+      "reached": false
+    },
+    {
+      "detail": "no reply (silent)",
+      "id": "v4-udp-138",
+      "port": 138,
+      "reached": false
+    },
+    {
+      "detail": "no reply (silent)",
+      "id": "v4-udp-547",
+      "port": 547,
+      "reached": false
+    },
+    {
+      "detail": "no reply (silent)",
+      "id": "v4-udp-5353",
+      "port": 5353,
+      "reached": false
+    },
+    {
+      "detail": "answered (29 bytes)",
+      "id": "v4-udp-15353",
+      "port": 15353,
+      "reached": true
+    },
+    {
+      "detail": "no reply (silent)",
+      "id": "v4-udp-61511",
+      "port": 61511,
+      "reached": false
+    },
+    {
+      "detail": "no reply (silent)",
+      "id": "v6-udp-53",
+      "port": 53,
+      "reached": false
+    },
+    {
+      "detail": "ConnectionRefusedError: [Errno 111] Connection refused",
+      "id": "v6-udp-67",
+      "port": 67,
+      "reached": false
+    },
+    {
+      "detail": "ConnectionRefusedError: [Errno 111] Connection refused",
+      "id": "v6-udp-137",
+      "port": 137,
+      "reached": false
+    },
+    {
+      "detail": "ConnectionRefusedError: [Errno 111] Connection refused",
+      "id": "v6-udp-138",
+      "port": 138,
+      "reached": false
+    },
+    {
+      "detail": "no reply (silent)",
+      "id": "v6-udp-547",
+      "port": 547,
+      "reached": false
+    },
+    {
+      "detail": "no reply (silent)",
+      "id": "v6-udp-5353",
+      "port": 5353,
+      "reached": false
+    },
+    {
+      "detail": "ConnectionRefusedError: [Errno 111] Connection refused",
+      "id": "v6-udp-15353",
+      "port": 15353,
+      "reached": false
+    },
+    {
+      "detail": "answered (1 bytes)",
+      "id": "v6-udp-61511",
+      "port": 61511,
+      "reached": true
+    }
+  ]
+}

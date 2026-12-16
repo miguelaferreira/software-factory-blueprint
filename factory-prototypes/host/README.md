@@ -1,0 +1,85 @@
+# Host firewall layer for Apple container cells
+
+On Apple `container`, a cell's network reaches every port your Mac listens
+on. Normally the in-cell guard closes them, but the guard runs on the cell's
+own kernel. If an agent ever got past that kernel, it would see the services
+on your machine. On the reference Mac that was DNS (53), AirPlay (5000,
+7000) and rapportd (59094). `cell-firewall.sh` adds a rule on the Mac itself
+so that cells reach only the factory's three ports, whatever happens inside
+the cell, over IPv4 and over IPv6 link-local, even if the cell forges its
+source address (decisions 0018, 0020 and 0022). If other software on your Mac
+runs virtual machines on vmnet bridges numbered 101 to 199, they reach only
+the factory's ports while it is installed; the range is in
+`shared/factory/host_network.json`.
+
+After pulling a change to the script or to `shared/factory/host_network.json`,
+install it again: the factory reports an older installation as stale, and
+`REQUIRE_HOST_FIREWALL=1` refuses to run with one.
+
+**You run it, with `sudo`. The factory, its tests and its agents never do.**
+Changing it is a Red Zone change: it goes through the normal confirmed
+factory change, like any edit to the factory itself.
+
+## Once per boot
+
+```bash
+sudo host/cell-firewall.sh install
+```
+
+It loads one packet-filter anchor, `com.apple/100.factory.cells`. Cells in
+the factory's range (`shared/factory/host_network.json`) may then reach only:
+
+- TCP 18080 (model gateway)
+- TCP 18081 (broker)
+- UDP 15353 (DNS sink)
+
+Everything else they send to the Mac is refused and logged.
+
+What it does not touch: `/etc/pf.conf` and every other rule. If pf was off,
+it switches pf on with its own reference; `uninstall` releases that
+reference, so pf ends up on or off exactly as before.
+
+Running `install` again changes nothing if the installed copy is current.
+If the config or the script changed, it reloads the rules.
+
+The rule does not survive a reboot. After one, `make p1-stub` and
+`make p1-real` warn that it is missing. With `REQUIRE_HOST_FIREWALL=1` they
+refuse to run. Run `install` again.
+
+## Other commands
+
+| Command | What it does |
+|---|---|
+| `sudo host/cell-firewall.sh install --dry-run` | Prints what install would run, changes nothing |
+| `host/cell-firewall.sh status` | Says whether the installed copy matches the repository (exit 0 if it does). With `sudo` it also checks the loaded rules |
+| `sudo host/cell-firewall.sh log 300` | Shows blocked packets for 300 seconds |
+| `sudo host/cell-firewall.sh uninstall` | Removes the rules and the table, releases the pf reference, removes `pflog0` if install created it |
+| `host/cell-firewall.sh rules` | Prints the rules it would load |
+
+After `uninstall`, macOS keeps the empty anchor's name in `pfctl -s Anchors`
+until the next reboot. `pfctl` cannot delete it. It holds no rules and
+filters nothing.
+
+## Checking it
+
+```bash
+make p1-host-exposure                                   # before: lists what a cell reaches
+FACTORY_EXPECT_HOST_FIREWALL=1 FACTORY_HOST_EXPOSURE_LABEL=after make p1-host-exposure
+```
+
+The second run fails if a cell reaches anything beyond the three ports.
+
+Notes from the reference Mac (macOS 27.2.1):
+
+- pf was already on, held by the system (internet sharing and the container
+  runtime's networks). Install added a reference; uninstall released only
+  that one.
+- `pfctl -f` prints a warning about flushing the main ruleset. With `-a`,
+  only the factory's anchor is loaded.
+- `netstat` printed nothing when started from `make` or Homebrew's Python,
+  so the exposure test scans every TCP port from inside the cell rather than
+  trusting the host's own list. Under `make` the scan still works, but the
+  record can't name the services.
+
+Only macOS versions listed in `host_network.json` are accepted; the script
+refuses to run on any other.
