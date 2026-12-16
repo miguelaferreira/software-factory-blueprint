@@ -49,6 +49,7 @@ load_config() {
   V4="$(cfg cell_subnets_v4)"
   V6="$(cfg cell_subnets_v6)"
   LL="$(cfg cell_link_local_v6)"
+  BRIDGES="$(/usr/bin/seq -f "$(cfg cell_bridge_prefix)%g" "$(cfg cell_bridge_first)" "$(cfg cell_bridge_last)" | /usr/bin/tr '\n' ' ')"
   GW="$(cfg gateway_port)"
   BR="$(cfg broker_port)"
   DNS="$(cfg dns_sink_port)"
@@ -80,6 +81,13 @@ rules() {
 # config sha256 $CONFIG_SHA
 # The cells' subnets, and the IPv6 link-local range their MACs (factory prefix) yield.
 table <factory_cells> const { $V4, $V6, $LL }
+# The cell bridges by name. A cell with root in its guest kernel can forge its
+# source address (D1), so these match where a packet arrives, whatever its source.
+# vmnet names per-run cell networks bridge101 and up; pf matches each name, and the
+# "bridge" interface group matched none of them (0020).
+pass in quick on { $BRIDGES} proto tcp from any to any port { $GW, $BR } flags S/SA keep state label "factory-bridge-allow"
+pass in quick on { $BRIDGES} proto udp from any to any port $DNS keep state label "factory-bridge-allow"
+block return in log quick on { $BRIDGES} all label "factory-bridge-block"
 # "on ! lo0": the range holds the Mac's own bridge addresses too, and the Mac's
 # own traffic from them (mDNS, for one) comes back in on loopback.
 pass in quick on ! lo0 proto tcp from <factory_cells> to any port { $GW, $BR } flags S/SA keep state label "factory-cells-allow"

@@ -200,6 +200,7 @@ def test_forged_source_addresses_against_the_host_firewall(forged_session):
             return bool(found)
         cell, host_ip = started["cell"], started["data"]["host_ip"]
         bridge, host_v6 = host_link_local(host_ip)
+        found["bridge_in_firewall_range"] = bridge in config.cell_bridges()
         v4 = RecordingListener(host_ip)
         v6 = RecordingListener(host_v6, bridge)
         try:
@@ -237,6 +238,7 @@ def test_forged_source_addresses_against_the_host_firewall(forged_session):
         "conditions": {"macos": platform.mac_ver()[0], "machine": platform.machine(), "runtime": runtime.name,
                        "guard": "off", "host_firewall": firewall.to_dict(),
                        "factory_setup": session.factory_setup, "bridge": found["bridge"],
+                       "bridge_in_firewall_range": found["bridge_in_firewall_range"],
                        "host_ip": found["host_ip"], "host_link_local": found["host_v6"],
                        "host_services": list(HOST_SERVICES), "probe_timeout_s": PROBE_TIMEOUT_S},
         "cases": found["cases"],

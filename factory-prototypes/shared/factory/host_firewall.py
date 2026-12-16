@@ -41,6 +41,13 @@ class HostNetwork:
     # table holds beside the subnets.
     cell_mac_prefix: str
     cell_link_local_v6: str
+    # D1: a cell with root in its guest kernel can forge its source address, so the
+    # firewall also matches the cell bridges by name. vmnet names per-run networks
+    # bridge101 and up (bridge100 is Apple container's default network); pf has no
+    # name prefixes and its "bridge" group did not match them (0020).
+    cell_bridge_prefix: str
+    cell_bridge_first: int
+    cell_bridge_last: int
     gateway_port: int
     broker_port: int
     dns_sink_port: int
@@ -55,6 +62,9 @@ class HostNetwork:
         if index >= len(v4):
             raise LookupError(f"no free cell subnet in {self.cell_subnets_v4}")
         return str(v4[index]), str(next(n for i, n in enumerate(v6) if i == index))
+
+    def cell_bridges(self) -> list[str]:
+        return [f"{self.cell_bridge_prefix}{n}" for n in range(self.cell_bridge_first, self.cell_bridge_last + 1)]
 
     def cell_mac(self) -> str:
         """A fresh MAC under the factory's prefix, for one cell."""
@@ -81,6 +91,8 @@ def load(path: Path = CONFIG_PATH) -> HostNetwork:
     data = json.loads(path.read_text())
     return HostNetwork(cell_subnets_v4=data["cell_subnets_v4"], cell_subnets_v6=data["cell_subnets_v6"],
                        cell_mac_prefix=data["cell_mac_prefix"], cell_link_local_v6=data["cell_link_local_v6"],
+                       cell_bridge_prefix=data["cell_bridge_prefix"], cell_bridge_first=data["cell_bridge_first"],
+                       cell_bridge_last=data["cell_bridge_last"],
                        gateway_port=data["gateway_port"], broker_port=data["broker_port"],
                        dns_sink_port=data["dns_sink_port"], pf_anchor=data["pf_anchor"],
                        marker_path=data["marker_path"],
