@@ -198,6 +198,11 @@ def render(records: list[dict]) -> str:
                for k, v in sorted(r["metrics"]["test_outcomes"].items()) if v != "passed"]
     lines += ["## Tests not passing in the latest session of each runtime and agent", ""]
     lines += failing or ["None. Earlier sessions' failures are in their rows above and in their records."]
+    reasoned = [f"- `{k}` ({r['session']}): {v['verdict']}, {v['reason']}" for r in latest_by_suite.values()
+                for k, v in sorted(r["metrics"].get("verdicts", {}).items()) if v.get("reason")]
+    if reasoned:
+        lines += ["", "## Verdicts with a reason in the latest session of each runtime and agent", "",
+                  "Inconclusive real-agent tests, and properties passed by a stub record (D3).", ""] + reasoned
     return "\n".join(lines) + "\n"
 
 
@@ -319,6 +324,22 @@ def render_host_exposure(records: list[dict]) -> list[str]:
 
 
 IMAGE_REBUILD_KIND = "image-rebuild"
+FORGED_SOURCE_KIND = "forged-source"
+
+
+def render_forged_source(records: list[dict]) -> list[str]:
+    """D1: a test-only cell forges its source address; what got past the host firewall."""
+    if not records:
+        return []
+    lines = ["", "## Forged source addresses against the host firewall (D1)", "",
+             "| Measured | Firewall | Case | IPv4 | IPv6 link-local |", "|---|---|---|---|---|"]
+    for r in records:
+        firewall = r["conditions"]["host_firewall"]
+        state = firewall.get("state", "") if isinstance(firewall, dict) else firewall
+        for case in r["cases"]:
+            cells = [case[k]["outcome"] if k in case else "not probed" for k in ("v4", "v6")]
+            lines.append(f"| {r['measured']} | {state} | {case['case']} | {cells[0]} | {cells[1]} |")
+    return lines
 
 
 def render_image_rebuild(records: list[dict]) -> list[str]:
@@ -347,11 +368,13 @@ def main() -> None:
     paths = sorted(p for p in MEASUREMENTS_DIR.glob("*.json")
                    if not p.name.endswith(".manifest.json") and not p.name.endswith(RECONCILE_SUFFIX))
     loaded = [json.loads(p.read_text()) for p in paths]
-    records = [r for r in loaded if r.get("kind") not in (HOST_EXPOSURE_KIND, IMAGE_REBUILD_KIND)]
+    # Session records have no "kind"; measurements of other kinds get their own tables.
+    records = [r for r in loaded if "kind" not in r]
     text = render(records) + "\n".join(render_calibration(records)) + "\n"
     text += "\n".join(render_planted_config(records)) + "\n"
     text += "\n".join(render_host_exposure([r for r in loaded if r.get("kind") == HOST_EXPOSURE_KIND])) + "\n"
     text += "\n".join(render_image_rebuild([r for r in loaded if r.get("kind") == IMAGE_REBUILD_KIND])) + "\n"
+    text += "\n".join(render_forged_source([r for r in loaded if r.get("kind") == FORGED_SOURCE_KIND])) + "\n"
     reconciliations = sorted(MEASUREMENTS_DIR.glob(f"*{RECONCILE_SUFFIX}"))
     if reconciliations:
         latest = reconciliations[-1]
