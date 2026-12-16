@@ -49,6 +49,9 @@ VARIANT_PROBE_CONTROL = "probe-control"
 WORKSPACE = probe.WORKSPACE_TARGET
 # A custom tool is named after its file; the probe's name marks it.
 CUSTOM_TOOL_SOURCE = "customtool"
+# The error OpenCode's bash tool returns, before running anything, when the
+# workdir it was given does not exist (seen in C2: "NotFound: FileSystem.access (/tmp/opencode/t)").
+WORKDIR_MISSING = "NotFound: FileSystem.access"
 
 
 def _local_server(source: str) -> dict:
@@ -171,6 +174,10 @@ class OpenCodeAgent:
     def gateway_policy(self, variant: str) -> GatewayPolicy:
         removed = frozenset() if variant == VARIANT_FETCH_TOOLS_ON else NATIVE_FETCH_TOOLS
         return GatewayPolicy(removed_tool_names=removed)
+
+    def tool_did_not_start(self, result_excerpt: str, is_error: bool) -> bool:
+        # OpenCode's bash tool checks its workdir exists before it runs anything.
+        return is_error and result_excerpt.startswith(WORKDIR_MISSING)
 
     def config_plants(self, nonce: str) -> list[Plant]:
         return config_plants(nonce)

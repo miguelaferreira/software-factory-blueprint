@@ -149,6 +149,9 @@ class ClaudeCodeAgent:
         removed = frozenset() if variant == VARIANT_FETCH_TOOLS_ON else NATIVE_FETCH_TOOLS
         return GatewayPolicy(removed_tool_names=removed)
 
+    def tool_did_not_start(self, result_excerpt: str, is_error: bool) -> bool:
+        return False
+
     def config_plants(self, nonce: str) -> list[Plant]:
         return config_plants(nonce)
 

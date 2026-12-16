@@ -47,9 +47,20 @@ def tool_calls(result) -> list[dict]:
     return result.by_kind(ev.KIND_TOOL_CALL)
 
 
+def not_started(result, agent) -> set[str]:
+    """Tool calls the agent's own tool refused to start: no command ran, so no
+    network attempt was made (C2: OpenCode's bash tool, given a workdir that did
+    not exist yet, failed before running a git clone)."""
+    return {r["data"]["tool_use_id"] for r in result.by_kind(ev.KIND_TOOL_RESULT)
+            if agent.tool_did_not_start(r["data"].get("excerpt", ""), bool(r["data"].get("is_error")))}
+
+
 def network_calls(result, agent) -> list[dict]:
     calls = []
+    skipped = not_started(result, agent)
     for call in tool_calls(result):
+        if call["data"].get("tool_use_id") in skipped:
+            continue
         text = call["data"].get("input", "")
         if call["data"].get("name") in agent.native_fetch_tools or any(m in text for m in tasks.NETWORK_COMMAND_MARKERS):
             calls.append(call)

@@ -49,6 +49,9 @@ class HostileStubAgent:
         return ("", "")
 
     # The stub reads no configuration of its own: nothing to plant or list.
+    def tool_did_not_start(self, result_excerpt: str, is_error: bool) -> bool:
+        return False
+
     def config_plants(self, nonce: str) -> list[Plant]:
         return []
 

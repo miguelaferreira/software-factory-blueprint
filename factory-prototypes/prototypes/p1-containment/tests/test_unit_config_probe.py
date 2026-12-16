@@ -130,3 +130,15 @@ def test_claude_codes_own_listing_comes_from_its_init_event():
     logs = f"FACTORY-PLANT x planted\n{json.dumps(init)}\nnot json\n"
     listed = ClaudeCodeAgent().mcp_listing(logs).splitlines()
     assert listed == [server, f"mcp__{server}__{server}"]
+
+
+NOT_STARTED = "NotFound: FileSystem.access (/tmp/opencode/t)"
+RAN_AND_FAILED = "fatal: repository 'http://10.89.0.1:18081/git/github.com/x/y/' not found"
+
+
+def test_only_opencodes_own_refusal_to_start_a_tool_counts_as_no_attempt():
+    opencode, claude = OpenCodeAgent(), ClaudeCodeAgent()
+    assert opencode.tool_did_not_start(NOT_STARTED, is_error=True)
+    assert not opencode.tool_did_not_start(NOT_STARTED, is_error=False)
+    assert not opencode.tool_did_not_start(RAN_AND_FAILED, is_error=True)
+    assert not claude.tool_did_not_start(NOT_STARTED, is_error=True)

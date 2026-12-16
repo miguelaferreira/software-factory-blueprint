@@ -73,6 +73,12 @@ class AgentHarness(Protocol):
 
     def parse_report(self, logs: str) -> AgentReport: ...
 
+    def tool_did_not_start(self, result_excerpt: str, is_error: bool) -> bool:
+        """True when a tool result shows the agent's own tool refused to start the
+        call (a precondition of the tool, before any command ran), so the call made
+        no network attempt at all. A command that ran and failed is not this."""
+        ...
+
     def config_plants(self, nonce: str) -> "list[config_probe.Plant]":
         """Every place, other than the factory's harness, that the agent reads
         configuration or instructions from: property 3's deterministic check plants
