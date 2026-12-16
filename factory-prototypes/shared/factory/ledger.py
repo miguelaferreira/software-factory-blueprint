@@ -14,7 +14,7 @@ import time
 from pathlib import Path
 from typing import Callable
 
-from factory.events import COUNTED_KINDS
+from factory.events import COUNTED_KINDS, UNCOUNTED_SOURCES
 
 GENESIS_HASH = "0" * 64
 
@@ -60,7 +60,8 @@ class Ledger:
                 "cell": cell,
                 "source": source,
                 "kind": kind,
-                "counted": kind in COUNTED_KINDS,
+                # The test command's attempts are recorded in full and never counted (0021).
+                "counted": kind in COUNTED_KINDS and source not in UNCOUNTED_SOURCES,
                 "data": data,
                 "prev": self._head,
             }

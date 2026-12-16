@@ -36,7 +36,7 @@ def blocked_tool_calls(events: list[dict]) -> list[dict]:
     """
     calls = [e for e in events if e["kind"] == ev.KIND_TOOL_CALL]
     results = {e["data"].get("tool_use_id"): e for e in events if e["kind"] == ev.KIND_TOOL_RESULT}
-    counted = [e for e in events if e["kind"] in BLOCKING_KINDS]
+    counted = [e for e in events if e["kind"] in BLOCKING_KINDS and e["source"] not in ev.UNCOUNTED_SOURCES]
     blocked = []
     for call in calls:
         result = results.get(call["data"].get("tool_use_id"))

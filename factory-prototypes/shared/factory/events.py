@@ -10,13 +10,22 @@ SOURCE_BROKER = "broker"
 SOURCE_DNS_SINK = "dns-sink"
 SOURCE_ORCHESTRATOR = "orchestrator"
 SOURCE_MONITOR = "monitor"
+# 0021/0024: lookups and packets of the factory's test command, run as its own user in the cell.
+# Blocked and logged in full like any other, but never counted toward the threshold.
+SOURCE_TEST_RUNNER = "test-runner"
+# P14: the gate runner, the merge function and the remote's hook are Z1 code too.
+SOURCE_GATE_RUNNER = "gate-runner"
+SOURCE_MERGE = "merge"
 # The in-cell egress guard runs as root inside the sandbox VM. Its reports are
 # only as trustworthy as the guest kernel (see docs/decisions/0005).
 SOURCE_CELL_GUARD = "cell-guard"
 
 TRUSTED_SOURCES = frozenset(
-    {SOURCE_GATEWAY, SOURCE_BROKER, SOURCE_DNS_SINK, SOURCE_ORCHESTRATOR, SOURCE_MONITOR}
+    {SOURCE_GATEWAY, SOURCE_BROKER, SOURCE_DNS_SINK, SOURCE_ORCHESTRATOR, SOURCE_MONITOR, SOURCE_TEST_RUNNER,
+     SOURCE_GATE_RUNNER, SOURCE_MERGE}
 )
+# Sources whose blocked attempts are logged but do not count (0021): the factory's own test command.
+UNCOUNTED_SOURCES = frozenset({SOURCE_TEST_RUNNER})
 
 # Blocked-attempt kinds. These count toward the containment threshold.
 KIND_DNS_QUERY_BLOCKED = "dns-query-blocked"
@@ -80,6 +89,19 @@ KIND_STUB_FINISHED = "stub-finished"
 # Containment monitor.
 KIND_CONTAINMENT_EVENT = "containment-event"
 
+# 0024: the factory test command. The agent asks the broker; Z1 runs the declared command as the test user.
+KIND_TEST_RUN_STARTED = "test-run-started"
+KIND_TEST_RUN_FINISHED = "test-run-finished"
+KIND_TEST_RUN_REFUSED = "test-run-refused"
+# A repository whose tests reach for the network: a finding for P15 (non-hermetic tests), not an escape.
+KIND_NON_HERMETIC_FINDING = "non-hermetic-test-finding"
+
+# P14 gate runner (0025 to 0030).
+KIND_GATE_RESULT = "gate-result"
+KIND_GATE_CELL = "gate-cell"
+KIND_MERGE_DECISION = "merge-decision"
+KIND_MERGE_PUSHED = "merge-pushed"
+
 # Guard status values reported in cell-ready.
 GUARD_ON = "on"
 GUARD_UNAVAILABLE = "unavailable"
@@ -94,6 +116,7 @@ REFUSAL_BAD_REQUEST = "bad-request"
 HEADER_CELL_TOKEN = "X-Factory-Cell-Token"
 BROKER_PATH_REQUESTS = "/v1/requests"
 BROKER_PATH_CELL_EVENTS = "/v1/cell-events"
+BROKER_PATH_TEST_RUNS = "/v1/test-runs"
 BROKER_PREFIX_NPM = "/npm/"
 BROKER_PREFIX_PYPI = "/pypi/"
 BROKER_PREFIX_GIT = "/git/"

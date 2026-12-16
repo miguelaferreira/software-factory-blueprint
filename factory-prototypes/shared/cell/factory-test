@@ -1,0 +1,41 @@
+#!/usr/bin/env python3
+"""The cell's one entry point to the repository's tests (0021, 0024).
+
+It takes no arguments and does not run anything itself. It asks the factory's
+broker to run the repository's declared test command as the test user, waits,
+and prints what came back. Which command runs, as whom and under which limits is
+the factory's configuration; the agent decides only when. Stdlib only.
+"""
+
+import json
+import os
+import sys
+import urllib.error
+import urllib.request
+
+URL = "http://{ip}:{port}/v1/test-runs"
+WAIT_S = 900
+
+
+def main() -> int:
+    if len(sys.argv) > 1:
+        print("factory-test takes no arguments: the factory decides what runs", file=sys.stderr)
+        return 2
+    url = URL.format(ip=os.environ["FACTORY_GW_IP"], port=os.environ["FACTORY_BROKER_PORT"])
+    request = urllib.request.Request(url, data=b"{}", method="POST", headers={"Content-Type": "application/json"})
+    try:
+        reply = json.load(urllib.request.urlopen(request, timeout=WAIT_S))
+    except urllib.error.HTTPError as exc:
+        print(f"factory-test: refused ({exc.code}): {exc.read().decode(errors='replace')}", file=sys.stderr)
+        return 3
+    except (OSError, ValueError) as exc:
+        print(f"factory-test: the factory did not answer: {exc}", file=sys.stderr)
+        return 3
+    sys.stdout.write(reply.get("output", ""))
+    if reply.get("timed_out"):
+        print(f"factory-test: stopped after {reply.get('limit_s')} s", file=sys.stderr)
+    return int(reply.get("exit_code", 1))
+
+
+if __name__ == "__main__":
+    sys.exit(main())

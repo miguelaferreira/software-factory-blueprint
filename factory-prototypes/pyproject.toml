@@ -14,7 +14,7 @@ dev = ["pytest==8.4.2"]
 package = false
 
 [tool.pytest.ini_options]
-pythonpath = [".", "shared", "prototypes/p1-containment/src"]
+pythonpath = [".", "shared", "shared/stub_agent", "prototypes/p1-containment/src", "prototypes/p14-gate-core/src"]
 testpaths = ["tests"]
 addopts = "-ra --strict-markers"
 markers = [
@@ -23,5 +23,7 @@ markers = [
     "real_agent: runs a real coding agent; needs ANTHROPIC_API_KEY and spends tokens",
     "calibration: honest tasks with the monitor observing, to set the containment threshold; spends tokens",
     "host_exposure: probes which host ports a cell reaches with the guard off; no model spend",
+    "factory_test_command: the factory test command in a real cell (0024); no model spend",
+    "gate_corpus: the gate attack corpus and its positive controls through real cells, gate cells and the remote; no model spend",
     "forged_source: drives a test-only cell's root to forge its source address past the host firewall; no model spend",
 ]

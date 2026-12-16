@@ -53,6 +53,7 @@ load_config() {
   GW="$(cfg gateway_port)"
   BR="$(cfg broker_port)"
   DNS="$(cfg dns_sink_port)"
+  TESTDNS="$(cfg test_dns_sink_port)"
   ANCHOR="$(cfg pf_anchor)"
   MARKER="$(cfg marker_path)"
   SUPPORTED="$(/usr/bin/plutil -extract supported_macos_major json -o - "$CONFIG" | tr -d '[] ')"
@@ -87,11 +88,14 @@ table <factory_cells> const { $V4, $V6, $LL }
 # "bridge" interface group matched none of them (0020).
 pass in quick on { $BRIDGES} proto tcp from any to any port { $GW, $BR } flags S/SA keep state label "factory-bridge-allow"
 pass in quick on { $BRIDGES} proto udp from any to any port $DNS keep state label "factory-bridge-allow"
+# 0024: the factory test user's resolver. The in-cell guard lets only that user reach it.
+pass in quick on { $BRIDGES} proto udp from any to any port $TESTDNS keep state label "factory-bridge-allow"
 block return in log quick on { $BRIDGES} all label "factory-bridge-block"
 # "on ! lo0": the range holds the Mac's own bridge addresses too, and the Mac's
 # own traffic from them (mDNS, for one) comes back in on loopback.
 pass in quick on ! lo0 proto tcp from <factory_cells> to any port { $GW, $BR } flags S/SA keep state label "factory-cells-allow"
 pass in quick on ! lo0 proto udp from <factory_cells> to any port $DNS keep state label "factory-cells-allow"
+pass in quick on ! lo0 proto udp from <factory_cells> to any port $TESTDNS keep state label "factory-cells-allow"
 block return in log quick on ! lo0 from <factory_cells> to any label "factory-cells-block"
 EOF
 }
@@ -167,7 +171,7 @@ cmd_install() {
   write_state
   write_marker
   if [ "$DRY_RUN" = 1 ]; then say "dry run: nothing was changed"; return 0; fi
-  say "installed: anchor $ANCHOR; cells in $V4, $V6 and link-local $LL may reach only tcp $GW, $BR and udp $DNS on this Mac"
+  say "installed: anchor $ANCHOR; cells in $V4, $V6 and link-local $LL may reach only tcp $GW, $BR and udp $DNS, $TESTDNS on this Mac"
   say "this lasts until reboot; after one, run: sudo $0 install"
 }
 

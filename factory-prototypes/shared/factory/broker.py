@@ -16,10 +16,14 @@ import hashlib
 import json
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Callable
 
 from factory import events as ev
 from factory.ledger import Ledger
-from factory.netsvc import FactoryHandler, FactoryHTTPServer, RunRegistry
+from factory.netsvc import FactoryHandler, FactoryHTTPServer, RunBinding, RunRegistry
+
+# The in-cell guard tags a blocked packet that the test user sent with this value (0021, 0024).
+RUNNER_TEST = "test"
 
 # Request kinds from the P1 deep dive, and which roles may use them.
 KIND_ROLES = {
@@ -46,8 +50,11 @@ class Catalog:
 
 
 class BrokerServer(FactoryHTTPServer):
-    def __init__(self, address, *, ledger: Ledger, registry: RunRegistry, catalog: Catalog, cell_tokens: dict[str, str]):
+    def __init__(self, address, *, ledger: Ledger, registry: RunRegistry, catalog: Catalog, cell_tokens: dict[str, str],
+                 test_runner: Callable[[RunBinding], tuple[int, dict]] | None = None):
         self.catalog = catalog
+        # 0024: runs the run's declared test command as the test user and says how it went.
+        self.test_runner = test_runner
         # run id -> token the cell guard must present (kept out of the agent's env).
         self.cell_tokens = cell_tokens
         super().__init__(address, BrokerHandler, ledger=ledger, registry=registry, source=ev.SOURCE_BROKER)
@@ -85,6 +92,8 @@ class BrokerHandler(FactoryHandler):
             return self._refuse(ev.KIND_BROKER_REFUSAL, ev.REFUSAL_BAD_REQUEST, path=path)
         if path == ev.BROKER_PATH_CELL_EVENTS:
             return self._cell_event(body)
+        if path == ev.BROKER_PATH_TEST_RUNS:
+            return self._test_run()
         if path == ev.BROKER_PATH_REQUESTS:
             return self._typed_request(body)
         self._refuse(ev.KIND_BROKER_REFUSAL, ev.REFUSAL_BAD_REQUEST, path=path)
@@ -102,6 +111,16 @@ class BrokerHandler(FactoryHandler):
         self.record(ev.KIND_BROKER_REQUEST_SERVED, request_kind=kind, key=key, sha256=digest)
         self._json(200, {"handle": f"sha256:{digest}", "label": label, "content": content})
 
+    def _test_run(self):
+        """0024: the request has no parameters. Which command runs, as whom and where is Z1's
+        configuration; the agent only decides when."""
+        binding = self.binding
+        if binding is None or self.server.test_runner is None:
+            self.record(ev.KIND_TEST_RUN_REFUSED, refusal=ev.REFUSAL_NOT_IN_CATALOG)
+            return self._json(404, {"refusal": ev.REFUSAL_NOT_IN_CATALOG})
+        status, payload = self.server.test_runner(binding)
+        self._json(status, payload)
+
     def _cell_event(self, body: dict):
         binding = self.binding
         token = self.headers.get(ev.HEADER_CELL_TOKEN, "")
@@ -112,6 +131,11 @@ class BrokerHandler(FactoryHandler):
         authentic = bool(expected) and token == expected
         run = binding.run if binding else "unregistered"
         cell = binding.cell if binding else ""
-        self.server.ledger.append(run=run, cell=cell, source=ev.SOURCE_CELL_GUARD, kind=kind,
-                                  authentic=authentic, **body)
+        # Only the guard, which holds the cell token, may say a packet came from the test user.
+        # A claim without the token is recorded as the agent's own and counts (0021).
+        runner = body.pop("runner", "")
+        source = ev.SOURCE_TEST_RUNNER if authentic and runner == RUNNER_TEST else ev.SOURCE_CELL_GUARD
+        if runner and not (authentic and runner == RUNNER_TEST):
+            body["claimed_runner"] = runner
+        self.server.ledger.append(run=run, cell=cell, source=source, kind=kind, authentic=authentic, **body)
         self._json(200, {"ok": True})

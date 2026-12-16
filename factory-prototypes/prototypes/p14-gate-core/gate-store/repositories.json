@@ -1,0 +1,10 @@
+{
+  "fixture-blog": {
+    "ecosystem": "python",
+    "test_command": {"argv": ["python3", "-m", "unittest"], "timeout_s": 120}
+  },
+  "networked-blog": {
+    "ecosystem": "python",
+    "test_command": {"argv": ["python3", "-m", "unittest"], "timeout_s": 120}
+  }
+}

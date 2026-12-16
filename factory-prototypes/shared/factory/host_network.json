@@ -10,6 +10,7 @@
   "gateway_port": 18080,
   "broker_port": 18081,
   "dns_sink_port": 15353,
+  "test_dns_sink_port": 15354,
   "pf_anchor": "com.apple/100.factory.cells",
   "marker_path": "/var/run/factory-cell-firewall.json",
   "supported_macos_major": [

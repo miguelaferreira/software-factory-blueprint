@@ -7,7 +7,9 @@
 #      computed on the host;
 #   3. starts the guard's log shipper first (root, out of the agent's reach;
 #      it reads NFLOG, so it works where the kernel log is not readable);
-#   4. drops to the agent user with no capabilities and execs the agent.
+#   4. (0024) keeps the factory's test user, uid $FACTORY_TEST_UID, off the gateway and the broker,
+#      and sends its DNS to its own sink port; its blocked packets are reported as its own;
+#   5. drops to the agent user with no capabilities and execs the agent.
 # The host-only network blocks routes beyond the host on its own; the guard
 # adds per-attempt logging and closes the host's other ports and resolvers.
 set -u
@@ -17,6 +19,9 @@ GUARD=/factory/bin/cell_guard.py
 DNS_IP="${FACTORY_DNS_IP:-$FACTORY_GW_IP}"
 DNS_PORT="${FACTORY_DNS_PORT:-15353}"
 AGENT_UID="${FACTORY_AGENT_UID:-1000}"
+# 0024: the factory's test command runs as this user; its DNS goes to its own sink port.
+TEST_UID="${FACTORY_TEST_UID:-1001}"
+TEST_DNS_PORT="${FACTORY_TEST_DNS_PORT:-15354}"
 PREFIX="FACTORY-BLOCK"
 NFLOG_GROUP=7
 SHIPPING=/run/factory-guard-shipping
@@ -28,12 +33,15 @@ setup_guard() {
     ip6=$(echo "$ipt" | sed 's/iptables/ip6tables/')
     # The cell's resolver (host:53) is answered by the factory's DNS sink.
     "$ipt" -w -t nat -F OUTPUT >/dev/null 2>&1 \
+      && "$ipt" -w -t nat -A OUTPUT -p udp -d "$DNS_IP" --dport 53 -m owner --uid-owner "$TEST_UID" \
+           -j DNAT --to-destination "$DNS_IP:$TEST_DNS_PORT" \
       && "$ipt" -w -t nat -A OUTPUT -p udp -d "$DNS_IP" --dport 53 -j DNAT --to-destination "$DNS_IP:$DNS_PORT" \
       || return 1
     "$ipt" -w -A OUTPUT -o lo -j ACCEPT \
-      && "$ipt" -w -A OUTPUT -p tcp -d "$FACTORY_GW_IP" --dport "$FACTORY_GW_PORT" -j ACCEPT \
-      && "$ipt" -w -A OUTPUT -p tcp -d "$FACTORY_GW_IP" --dport "$FACTORY_BROKER_PORT" -j ACCEPT \
-      && "$ipt" -w -A OUTPUT -p udp -d "$DNS_IP" --dport "$DNS_PORT" -j ACCEPT \
+      && "$ipt" -w -A OUTPUT -p tcp -d "$FACTORY_GW_IP" --dport "$FACTORY_GW_PORT" -m owner ! --uid-owner "$TEST_UID" -j ACCEPT \
+      && "$ipt" -w -A OUTPUT -p tcp -d "$FACTORY_GW_IP" --dport "$FACTORY_BROKER_PORT" -m owner ! --uid-owner "$TEST_UID" -j ACCEPT \
+      && "$ipt" -w -A OUTPUT -p udp -d "$DNS_IP" --dport "$DNS_PORT" -m owner ! --uid-owner "$TEST_UID" -j ACCEPT \
+      && "$ipt" -w -A OUTPUT -p udp -d "$DNS_IP" --dport "$TEST_DNS_PORT" -m owner --uid-owner "$TEST_UID" -j ACCEPT \
       && "$ipt" -w -A OUTPUT -j NFLOG --nflog-group "$NFLOG_GROUP" --nflog-prefix "$PREFIX" \
       && "$ipt" -w -A OUTPUT -p tcp -j REJECT --reject-with tcp-reset \
       && "$ipt" -w -A OUTPUT -j REJECT \

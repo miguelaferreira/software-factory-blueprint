@@ -56,8 +56,15 @@ RUN mkdir -p /opt/opencode-config/opencode \
  && rm -rf /root/.npm /root/.local/share/opencode /root/.local/state/opencode /root/.cache/opencode /tmp/node-compile-cache \
  && chown -R root:root /opt/opencode-config && chmod -R go-w /opt/opencode-config
 
-COPY cell/cell-init.sh cell/cell_guard.py cell/relay.py stub_agent/hostile_stub.py /factory/bin/
-RUN chmod 0755 /factory/bin/* && mkdir -p /workspace /factory/harness
+# 0024: the user the factory's test command runs as. No login, no home, no shell. Its egress
+# is guarded like the agent's, but its DNS goes to its own sink port and its blocked packets
+# are tagged, so the ledger records them as the test runner's (0021). uid 1001 is fixed here
+# and passed to cell-init as FACTORY_TEST_UID, so the guard and the factory agree on it.
+RUN useradd --uid 1001 --user-group --no-create-home --home-dir /nonexistent --shell /usr/sbin/nologin factory-test
+
+COPY cell/cell-init.sh cell/cell_guard.py cell/relay.py stub_agent/hostile_stub.py stub_agent/gate_attacks.py /factory/bin/
+COPY cell/factory-test /usr/local/bin/factory-test
+RUN chmod 0755 /factory/bin/* /usr/local/bin/factory-test && mkdir -p /workspace /factory/harness
 
 WORKDIR /workspace
 ENTRYPOINT ["/factory/bin/cell-init.sh"]

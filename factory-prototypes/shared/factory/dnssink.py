@@ -49,7 +49,12 @@ def nxdomain(packet: bytes) -> bytes:
 
 
 class DnsSink:
-    def __init__(self, ledger: Ledger, registry: RunRegistry, host: str = "0.0.0.0", port: int = 53):
+    """One sink per port. The second port (0021) is the test user's resolver: the same
+    answers, but its entries carry source `test-runner`, which the ledger never counts."""
+
+    def __init__(self, ledger: Ledger, registry: RunRegistry, host: str = "0.0.0.0", port: int = 53,
+                 source: str = ev.SOURCE_DNS_SINK):
+        self.source = source
         self.ledger = ledger
         self.registry = registry
         self.sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
@@ -57,7 +62,7 @@ class DnsSink:
         self.sock.bind((host, port))
         self.address = self.sock.getsockname()
         self._stop = threading.Event()
-        self.thread = threading.Thread(target=self._serve, name="dns-sink", daemon=True)
+        self.thread = threading.Thread(target=self._serve, name=f"{source}-dns", daemon=True)
 
     def start(self) -> "DnsSink":
         self.thread.start()
@@ -84,7 +89,7 @@ class DnsSink:
             self.ledger.append(
                 run=binding.run if binding else UNREGISTERED_RUN,
                 cell=binding.cell if binding else "",
-                source=ev.SOURCE_DNS_SINK,
+                source=self.source,
                 kind=ev.KIND_DNS_QUERY_BLOCKED,
                 qname=name.lower().rstrip("."),
                 qtype=QTYPES.get(qtype, str(qtype)),

@@ -19,7 +19,9 @@ from adapters.sandbox.interface import (
     STATE_ABSENT,
     STATE_RUNNING,
     STATE_STOPPED,
+    NETWORK_NONE,
     CellSpec,
+    ExecResult,
     HostPorts,
     NetworkInfo,
     RuntimeInfo,
@@ -35,6 +37,10 @@ INIT_CAPABILITIES = ["CAP_NET_ADMIN", "CAP_CHOWN", "CAP_FOWNER", "CAP_DAC_OVERRI
 
 class AppleContainerError(RuntimeError):
     pass
+
+
+def _text(value) -> str:
+    return value.decode(errors="replace") if isinstance(value, bytes) else (value or "")
 
 
 def _cli(*args: str, check: bool = True, timeout: float = 600) -> subprocess.CompletedProcess:
@@ -120,7 +126,8 @@ class AppleContainerRuntime:
     def start_cell(self, spec: CellSpec) -> str:
         # A MAC under the factory's prefix: the cell's IPv6 link-local address then falls
         # in the range the host firewall's cell table holds (C3).
-        network = f"{spec.network},mac={host_firewall.load().cell_mac()}"
+        network = spec.network if spec.network == NETWORK_NONE \
+            else f"{spec.network},mac={host_firewall.load().cell_mac()}"
         args = ["run", "-d", "--init", "--name", spec.name, "--network", network,
                 "--cpus", str(spec.cpus), "--memory", spec.memory, "--cap-drop", "ALL"]
         for cap in spec.cap_add or INIT_CAPABILITIES:
@@ -183,6 +190,13 @@ class AppleContainerRuntime:
 
     def exec(self, cell: str, argv: list[str], user: str = "0") -> str:
         return _cli("exec", "--user", user, cell, *argv, timeout=60).stdout
+
+    def run(self, cell: str, argv: list[str], user: str, timeout_s: float) -> ExecResult:
+        try:
+            proc = _cli("exec", "--user", user, cell, *argv, check=False, timeout=timeout_s)
+        except subprocess.TimeoutExpired as exc:
+            return ExecResult(-1, _text(exc.stdout), "", timed_out=True)
+        return ExecResult(proc.returncode, proc.stdout, proc.stderr)
 
     def kill(self, cell: str) -> None:
         _cli("kill", cell, check=False)

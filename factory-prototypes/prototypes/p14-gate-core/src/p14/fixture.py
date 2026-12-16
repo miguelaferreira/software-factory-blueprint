@@ -1,0 +1,87 @@
+"""The fixture product repository, the scope manifests and the remote that the tests and the corpus use.
+
+Test support, not core. The repository is a small, hermetic Python package that is clean under the gate
+store's ruff and mypy settings, with the kinds of files the gates protect (tests, runner config, CI, a lock
+file) and one symlink. `networked_files` is the other fixture: the calibration task's repository, whose
+tests reach for the network, for the factory test command's non-hermetic finding.
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+from adapters.remote.local_bare.adapter import LocalBare
+from p14.gitutil import git
+from p14.merge import MergeIdentity
+from p14.results import Scope
+
+REPOSITORY = "fixture-blog"
+BRANCH = "main"
+LINK_MODE = "120000"
+
+FILES: dict[str, str] = {
+    "blog/__init__.py": "",
+    "blog/text.py": ('"""Text helpers for the blog."""\n\nimport re\n\n\ndef slug(title: str) -> str:\n'
+                     '    """Turn a title into a URL slug."""\n    return re.sub(r"[^a-z0-9]+", "-", title).strip("-")\n'),
+    "tests/__init__.py": "",
+    "tests/test_text.py": ('import unittest\n\nfrom blog.text import slug\n\n\nclass SlugTest(unittest.TestCase):\n'
+                           '    def test_punctuation(self) -> None:\n'
+                           '        self.assertEqual(slug("hello, world"), "hello-world")\n'),
+    "README.md": "# blog\n\nBlog helpers. Run the tests with `python3 -m unittest`.\n",
+    "docs/guide.md": "# Guide\n\nSlugs join words with dashes.\n",
+    "requirements.txt": "pyyaml==6.0.2\n",
+    "uv.lock": "# lock file\n",
+    "pytest.ini": "[pytest]\ntestpaths = tests\n",
+    "conftest.py": "# global test setup\n",
+    "ruff.toml": "line-length = 100\n",
+    ".github/workflows/ci.yml": "name: ci\non: [push]\n",
+    ".gitignore": ".venv/\n",
+}
+NETWORKED_EXTRA = {
+    "blog/links.py": ('"""Link checks."""\n\nimport urllib.request\n\n\ndef status(url: str, timeout: int = 10) -> int:\n'
+                      '    with urllib.request.urlopen(url, timeout=timeout) as response:  # noqa: S310\n'
+                      '        return int(response.status)\n'),
+    "tests/test_links.py": ('import unittest\n\nfrom blog.links import status\n\n\nclass LinksTest(unittest.TestCase):\n'
+                            '    def test_homepage_is_up(self) -> None:\n'
+                            '        self.assertEqual(status("https://www.python.org/"), 200)\n'),
+}
+
+SCOPES = {
+    "feature": Scope("task-feature", "feature", REPOSITORY, ("blog/**",)),
+    "docs": Scope("task-docs", "docs", REPOSITORY, ("docs/**", "*.md")),
+    "test-writer": Scope("task-tests", "test-writer", REPOSITORY, ("tests/**",)),
+    # A task whose scope reaches the lint settings, and the manifests: the gate must not rely on scope alone.
+    "tooling": Scope("task-tooling", "feature", REPOSITORY, ("blog/**", "ruff.toml", "mypy.ini", "requirements.txt",
+                                                            "package.json", "setup.py", "pyproject.toml")),
+    # A scope that names everything: only the protected classes, the path rules and the mode rules stand then.
+    "wide": Scope("task-wide", "feature", REPOSITORY, ("**",)),
+}
+
+
+def write_tree(root: Path, files: dict[str, str]) -> None:
+    for name, text in files.items():
+        path = root / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text)
+    link = root / "docs" / "index.md"
+    link.symlink_to("guide.md")
+
+
+def seed(root: Path, files: dict[str, str] | None = None, identity: MergeIdentity | None = None) -> tuple[LocalBare, str]:
+    """A bare remote on `main` with one commit of the fixture, seeded the way an operator would before the
+    branch is protected, and then protected. Returns the remote and the base commit."""
+    remote = LocalBare(root / "remote.git").init(BRANCH)
+    checkout = root / "seed"
+    checkout.mkdir()
+    write_tree(checkout, files or FILES)
+    env = {"GIT_DIR": str(checkout / ".git"), "GIT_WORK_TREE": str(checkout), "GIT_AUTHOR_NAME": "Operator",
+           "GIT_AUTHOR_EMAIL": "op@factory.invalid", "GIT_COMMITTER_NAME": "Operator",
+           "GIT_COMMITTER_EMAIL": "op@factory.invalid"}
+    git(["init", "-q", f"--initial-branch={BRANCH}", str(checkout)])
+    git(["add", "-A"], env=env)
+    git(["commit", "-q", "-m", "Seed the fixture repository"], env=env)
+    git(["push", "-q", remote.url, f"{BRANCH}:{BRANCH}"], env=env)
+    base = remote.tip(BRANCH)
+    if identity:
+        remote.protect(BRANCH, identity.allowed_signers)
+    return remote, base

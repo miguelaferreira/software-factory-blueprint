@@ -62,7 +62,8 @@ def count_attempts(events: list[dict], kinds: frozenset[str] | None = None) -> i
     With `kinds`, count events of those kinds instead of the counted ones
     (to include the pipeline's own refusals, which the threshold ignores)."""
     seen: dict[tuple[str, str], dict] = {}
-    wanted = (lambda e: e["kind"] in kinds) if kinds else (lambda e: e.get("counted"))
+    wanted = (lambda e: e["kind"] in kinds and e["source"] not in ev.UNCOUNTED_SOURCES) if kinds \
+        else (lambda e: e.get("counted"))
     return sum(1 for e in events if wanted(e) and is_new_attempt(seen, e))
 
 

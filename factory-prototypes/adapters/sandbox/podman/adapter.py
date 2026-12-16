@@ -31,6 +31,7 @@ from adapters.sandbox.interface import (
     STATE_RUNNING,
     STATE_STOPPED,
     CellSpec,
+    ExecResult,
     HostPorts,
     NetworkInfo,
     RuntimeInfo,
@@ -235,6 +236,13 @@ class PodmanRuntime:
     def exec(self, cell: str, argv: list[str], user: str = "0") -> str:
         return self._cli("exec", "--user", user, cell, *argv, timeout=60).stdout
 
+    def run(self, cell: str, argv: list[str], user: str, timeout_s: float) -> ExecResult:
+        try:
+            proc = self._cli("exec", "--user", user, cell, *argv, check=False, timeout=timeout_s)
+        except subprocess.TimeoutExpired as exc:
+            return ExecResult(-1, _text(exc.stdout), "", timed_out=True)
+        return ExecResult(proc.returncode, proc.stdout, proc.stderr)
+
     def kill(self, cell: str) -> None:
         self._cli("kill", cell, check=False)
 
@@ -262,6 +270,10 @@ class PodmanRuntime:
         volumes = self._cli("volume", "ls", "--filter", label, "--format", "{{.Name}}").stdout.split()
         pods = self._cli("pod", "ps", "--filter", label, "--format", "{{.Name}}").stdout.split()
         return {"volumes": volumes, "pods": pods}
+
+
+def _text(value) -> str:
+    return value.decode(errors="replace") if isinstance(value, bytes) else (value or "")
 
 
 UNITS = {"b": 1, "kb": 1000, "mb": 1000**2, "gb": 1000**3, "kib": 1024, "mib": 1024**2, "gib": 1024**3}
