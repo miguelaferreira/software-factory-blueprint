@@ -1,11 +1,12 @@
-"""The cell image's bill of materials (B5): pinned base, locked apt and npm versions."""
+"""The cell image (B5): pinned base, locked apt and npm versions, reproducible builds, and what a cell sees of it."""
 import pytest
 
 from adapters.agent.claude_code.adapter import CLAUDE_CODE_VERSION
 from adapters.agent.opencode.adapter import OPENCODE_VERSION
 from adapters.sandbox.apple_container import adapter as apple_adapter
 from adapters.sandbox.apple_container.adapter import AppleContainerRuntime
-from adapters.sandbox.interface import SOURCE_DATE_EPOCH
+from adapters.sandbox.interface import SOURCE_DATE_EPOCH, CellSpec
+from adapters.sandbox.podman import adapter as podman_adapter
 from adapters.sandbox.podman.adapter import PodmanRuntime
 from factory import cell_bom
 from factory.orchestrator import image_inputs
@@ -86,3 +87,19 @@ class TestReproducibleBuild:
         monkeypatch.setattr(apple_adapter, "_cli", lambda *args, **kw: calls.append(args))
         AppleContainerRuntime().build_image(CONTEXT, CONTAINERFILE, TAG, {})
         assert APPLE_REWRITE not in calls[0]
+
+
+SCRATCH = "/tmp"
+CELL = "fpc-unit"
+NETWORK = "fpn-unit"
+
+
+def test_podman_scratch_mounts_start_empty_as_on_apple_container(monkeypatch):
+    # Podman copies the image's files into a tmpfs unless told not to; the
+    # image's root-owned /tmp/opencode then blocked OpenCode on Podman only.
+    calls = []
+    runtime = PodmanRuntime()
+    monkeypatch.setattr(runtime, "_cli", lambda *args, **kw: calls.append(args))
+    runtime.start_cell(CellSpec(name=CELL, image=TAG, network=NETWORK, command=[], tmpfs=[SCRATCH]))
+    (args,) = calls
+    assert args[args.index("--tmpfs") + 1] == f"{SCRATCH}:{podman_adapter.TMPFS_EMPTY}"

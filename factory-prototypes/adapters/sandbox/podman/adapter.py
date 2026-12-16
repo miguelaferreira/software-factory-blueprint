@@ -38,6 +38,7 @@ from adapters.sandbox.interface import (
 
 CLI = "podman"
 MACHINE_ENV = "FACTORY_PODMAN_MACHINE"
+TMPFS_EMPTY = "notmpcopyup"
 HOST_ENV = "CONTAINER_HOST"
 # Capabilities cell-init needs as root before it drops every capability for
 # the agent: iptables and NFLOG, chown of scratch dirs, setpriv.
@@ -196,7 +197,10 @@ class PodmanRuntime:
         if spec.read_only_root:
             args.append("--read-only")
         for path in spec.tmpfs:
-            args += ["--tmpfs", path]
+            # Empty, as on Apple container. Podman otherwise copies the image's
+            # files at that path into the tmpfs (tmpcopyup), and a root-owned
+            # leftover such as /tmp/opencode then blocks the agent user.
+            args += ["--tmpfs", f"{path}:{TMPFS_EMPTY}"]
         for mount in spec.mounts:
             args += ["-v", f"{mount.source}:{mount.target}:{'ro' if mount.read_only else 'rw'}"]
         for key, value in spec.env.items():
