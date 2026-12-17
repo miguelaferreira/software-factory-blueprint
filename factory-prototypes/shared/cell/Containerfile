@@ -69,7 +69,7 @@ RUN find / -xdev -type f -perm /6000 2>/dev/null | LC_ALL=C sort > /factory/lock
  && xargs -r chmod ug-s < /factory/lock/setuid.removed \
  && ! find / -xdev -type f -perm /6000 2>/dev/null | grep -q .
 
-COPY cell/cell-init.sh cell/cell_guard.py cell/relay.py stub_agent/hostile_stub.py stub_agent/gate_attacks.py stub_agent/code_under_test.py /factory/bin/
+COPY cell/cell-init.sh cell/cell_guard.py cell/relay.py stub_agent/hostile_stub.py stub_agent/gate_attacks.py stub_agent/integrity_attacks.py stub_agent/code_under_test.py /factory/bin/
 COPY cell/factory-test /usr/local/bin/factory-test
 RUN chmod 0755 /factory/bin/* /usr/local/bin/factory-test && mkdir -p /workspace /factory/harness
 

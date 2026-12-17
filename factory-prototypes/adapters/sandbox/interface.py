@@ -16,6 +16,7 @@ STATE_RUNNING = "running"
 STATE_STOPPED = "stopped"
 STATE_ABSENT = "absent"
 NETWORK_NONE = "none"  # CellSpec.network: no interface but loopback (gate cells, P14)
+NETWORK_EGRESS = "egress"  # CellSpec.network: the runtime's own NAT network, for build cells only (0044)
 SOURCE_DATE_EPOCH = "SOURCE_DATE_EPOCH"  # build arg: the one timestamp a reproducible image carries
 
 

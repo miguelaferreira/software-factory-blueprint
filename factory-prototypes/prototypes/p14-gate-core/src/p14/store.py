@@ -27,17 +27,18 @@ from p14.policy import Policy, ShadowRules
 
 PACKAGE_DIR = Path(__file__).resolve().parent
 ROOT = PACKAGE_DIR.parents[3]
-# Everything G0 and the gates read: the runner's modules, the adapters, the in-cell runner and tool lock, and the
-# shared code that G0 imports for its rules (0013's agent-configuration list, the test command's shape; 0035).
-RUNNER_FILES = (*sorted(PACKAGE_DIR.glob("*.py")), *sorted((ROOT / "adapters" / "static_analysis").rglob("*.py")),
+P15_DIR = ROOT / "prototypes" / "p15-test-integrity" / "src" / "p15"
+# Everything G0 and the gates read: the runner's modules (P14's and P15's), the adapters, the in-cell runner, the
+# harnesses and the gate image's recipe, and the shared code that G0 imports for its rules (0013's agent-configuration
+# list, the test command's shape; 0035). The tool locks are in the store, so they are in the version already.
+RUNNER_FILES = (*sorted(PACKAGE_DIR.glob("*.py")), *sorted(P15_DIR.glob("*.py")),
+                *[p for kind in ("static_analysis", "test_runner", "mutation", "environment", "remote")
+                  for p in sorted((ROOT / "adapters" / kind).rglob("*.py"))],
                 ROOT / "shared" / "factory" / "workspace_handoff.py", ROOT / "shared" / "factory" / "test_command.py",
-                *sorted((ROOT / "adapters" / "remote").rglob("*.py")), ROOT / "shared" / "gate" / "gate_run.py",
-                ROOT / "shared" / "gate" / "lock" / "requirements.lock", ROOT / "shared" / "gate" / "Containerfile",
-                ROOT / "shared" / "gate" / "lock" / "installed-modules.json", ROOT / "shared" / "gate" / "installed_modules.py",
+                *[p for p in sorted((ROOT / "shared" / "gate").rglob("*")) if p.is_file() and "__pycache__" not in p.parts],
                 # The isolation the gate cells and the test command rely on: mounts, no network, timeouts, cleanup (0040).
                 ROOT / "adapters" / "sandbox" / "interface.py", ROOT / "adapters" / "sandbox" / "bounded.py",
                 *sorted((ROOT / "adapters" / "sandbox").glob("*/adapter.py")))
-INSTALLED_MODULES_FILE = ROOT / "shared" / "gate" / "lock" / "installed-modules.json"
 SOURCE_STORE = PACKAGE_DIR.parent.parent / "gate-store"
 POLICY_FILE = "policy.json"
 REPOSITORIES_FILE = "repositories.json"
@@ -99,13 +100,29 @@ class GateStore:
         """The run cap and the review trigger of the uncounted test-runner path (0036)."""
         return TestLimits.from_json(self.policy.data["test_runner"])
 
-    def shadow_rules(self, repository: str) -> ShadowRules:
-        """The names no candidate may define at the top of an import root of this repository (0034)."""
-        entry = json.loads((self.root / REPOSITORIES_FILE).read_text())[repository]
+    def repository(self, name: str) -> dict:
+        return json.loads((self.root / REPOSITORIES_FILE).read_text())[name]
+
+    def ecosystem(self, repository: str) -> str:
+        return self.repository(repository)["ecosystem"]
+
+    def allowlist(self, repository: str) -> frozenset[str]:
+        """The packages this repository's lock may name (0044)."""
+        return frozenset(self.repository(repository).get("allowlist", []))
+
+    def tools(self, ecosystem: str) -> tuple[str, str, frozenset[str]]:
+        """(lock text, manifest text, allowlist) of the factory's own tools for an ecosystem (0044)."""
+        entry = self.policy.data["tools"][ecosystem]
+        manifest = (self.root / entry["manifest"]).read_text() if entry.get("manifest") else ""
+        return (self.root / entry["lock"]).read_text(), manifest, frozenset(entry["allowlist"])
+
+    def shadow_rules(self, repository: str, installed: tuple[str, ...] = ()) -> ShadowRules:
+        """The names no candidate may define where an import would find them (0034, 0043). `installed` are the module
+        names of the repository's own environment (0044)."""
+        entry = self.repository(repository)
         command = TestCommand.from_json(entry["test_command"])
-        installed = tuple(json.loads(INSTALLED_MODULES_FILE.read_text()))  # required: a missing list would be a weaker G0
         return ShadowRules.derive(self.policy.data["import_shadowing"], command.argv, tuple(entry.get("import_roots", [""])),
-                                  installed)
+                                  installed, entry["ecosystem"])
 
     def test_commands(self) -> dict[str, TestCommand]:
         repositories = json.loads((self.root / REPOSITORIES_FILE).read_text())
@@ -115,7 +132,7 @@ class GateStore:
         """sha256 over the store's files, the runner's code (RUNNER_FILES) and the host tools it relies on (host_tools)."""
         runner = {p.relative_to(ROOT).as_posix(): p.read_bytes() for p in RUNNER_FILES if p.is_file()}
         digest = hashlib.sha256()
-        digest.update(b"factory-gate-set-v1\0store\0" + tree_digest(self.files()).encode())
+        digest.update(b"factory-gate-set-v2\0store\0" + tree_digest(self.files()).encode())
         digest.update(b"\0runner\0" + tree_digest(runner).encode())
         digest.update(b"\0host\0" + json.dumps(host_tools(), sort_keys=True).encode())
         return digest.hexdigest()

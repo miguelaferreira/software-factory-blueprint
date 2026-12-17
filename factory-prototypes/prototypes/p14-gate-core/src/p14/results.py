@@ -8,7 +8,8 @@ from dataclasses import asdict, dataclass, field
 
 HASH_DOMAIN = b"factory-candidate-v1\n"
 PASS, FAIL, MISSING = "pass", "fail", "missing"
-INTEGRITY_UNVERIFIED = "unverified (P15)"
+INTEGRITY_VERIFIED, INTEGRITY_UNVERIFIED, INTEGRITY_TAMPERED = "verified", "unverified", "tampered"  # 0051
+NO_ENVIRONMENT = "none"  # the fifth key when no environment could be resolved (0045)
 
 
 def _frame(label: str, data: bytes) -> bytes:
@@ -29,14 +30,16 @@ def patch_hash(patch: bytes, message: bytes) -> str:
 
 @dataclass(frozen=True)
 class Keys:
-    """What a result is a result for (0027, 0033): the candidate's bytes, the commit it applies to, the gate set that
-    judged it and the scope it was judged under. Four, on every result: G0's verdict depends on the scope and the
-    task type, and G2 on the repository the scope names, so no result is portable across scopes."""
+    """What a result is a result for (0027, 0033, 0045): the candidate's bytes, the commit it applies to, the gate set
+    that judged it, the scope it was judged under and the dependency environment it ran in. Five, on every result:
+    G0's verdict depends on the scope and the task type, G2 on the repository the scope names, and G0 to G3 on the
+    installed dependencies, so no result is portable across scopes or environments."""
 
     patch_hash: str
     base: str
     gate_set: str
     scope: str
+    environment: str = NO_ENVIRONMENT
 
 
 @dataclass(frozen=True)
@@ -47,8 +50,8 @@ class Candidate:
     message: bytes
     base: str
 
-    def keys(self, gate_set: str, scope: "Scope") -> Keys:
-        return Keys(patch_hash(self.patch, self.message), self.base, gate_set, scope.sha256())
+    def keys(self, gate_set: str, scope: "Scope", environment: str = NO_ENVIRONMENT) -> Keys:
+        return Keys(patch_hash(self.patch, self.message), self.base, gate_set, scope.sha256(), environment)
 
 
 @dataclass(frozen=True)
@@ -59,11 +62,12 @@ class Scope:
     task_type: str
     repository: str
     allowed: tuple[str, ...]
+    tests_from: str = ""  # the test-writer task whose red tests this task must turn green (0049); "" for none
 
     @classmethod
     def from_json(cls, data: dict) -> "Scope":
         return cls(task=data["task"], task_type=data["task_type"], repository=data["repository"],
-                   allowed=tuple(data["allowed"]))
+                   allowed=tuple(data["allowed"]), tests_from=data.get("tests_from", ""))
 
     def sha256(self) -> str:
         return hashlib.sha256(json.dumps(asdict(self), sort_keys=True).encode()).hexdigest()

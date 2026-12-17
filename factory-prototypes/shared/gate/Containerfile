@@ -1,15 +1,14 @@
-# Gate cell image (P14): the tools the gate runner runs in a cell with no network and no agent.
-# Same base image and Debian snapshot as the agent cell (shared/cell/Containerfile). ruff and mypy
-# come from a hash-pinned lock file (gate/lock/requirements.lock); the lock file and this file are
-# part of the gate-set version, so changing a tool invalidates earlier gate results.
+# Gate cell image: what the gate runner needs in a cell, and nothing a repository depends on (0044).
+# Same base image and Debian snapshot as the agent cell (shared/cell/Containerfile). It holds Python, the in-cell
+# runner, the test harnesses and, for build cells, pip in a virtual environment of its own. ruff, mypy, tsc, Biome and
+# every repository's dependencies live in environments Z1 builds and mounts read-only. This file and everything under
+# gate/ are part of the gate-set version, and the image's digest is part of every environment's key.
 # Build context: shared/
 ARG BASE_IMAGE=docker.io/library/node:22-slim@sha256:66cb8ef75184df13dc0dcf866330488996b485d404db60555756865300ced4a5
 FROM ${BASE_IMAGE}
 ARG DEBIAN_SNAPSHOT=20261123T000000Z
 
-COPY gate/lock/ /factory/lock/
-
-RUN sed -i \
+RUN mkdir -p /factory/lock && sed -i \
       -e "s|^URIs: http://deb.debian.org/debian-security\$|URIs: http://snapshot.debian.org/archive/debian-security/${DEBIAN_SNAPSHOT}|" \
       -e "s|^URIs: http://deb.debian.org/debian\$|URIs: http://snapshot.debian.org/archive/debian/${DEBIAN_SNAPSHOT}|" \
       /etc/apt/sources.list.d/debian.sources \
@@ -19,11 +18,11 @@ RUN sed -i \
  && rm -rf /var/lib/apt/lists/* /var/log/apt /var/log/dpkg.log /var/log/alternatives.log /var/cache/ldconfig/aux-cache \
  && dpkg-query -W -f='${Package}=${Version}\n' | LC_ALL=C sort > /factory/lock/apt.installed
 
-RUN python3 -m venv /opt/gate-tools \
- && /opt/gate-tools/bin/pip install --no-cache-dir --no-deps --require-hashes -r /factory/lock/requirements.lock \
- && /opt/gate-tools/bin/ruff --version && /opt/gate-tools/bin/mypy --version
+# pip for build cells only, from the wheels Debian ships with python3-venv: no network in this step.
+RUN python3 -m venv /opt/build-tools && /opt/build-tools/bin/python -m pip --version
 
-COPY gate/gate_run.py gate/installed_modules.py /factory/bin/
-RUN chmod 0755 /factory/bin/gate_run.py /factory/bin/installed_modules.py && mkdir -p /work /store
+COPY gate/gate_run.py gate/env_build.py /factory/bin/
+COPY gate/harness/ /factory/harness/
+RUN chmod 0755 /factory/bin/*.py && chmod -R a+rX /factory/harness && mkdir -p /work /workspace /store /env /tools /job /build/in /build/out
 WORKDIR /work
 ENTRYPOINT ["python3", "/factory/bin/gate_run.py"]

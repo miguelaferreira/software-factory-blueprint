@@ -33,6 +33,7 @@ from adapters.sandbox.interface import (
     STATE_RUNNING,
     STATE_STOPPED,
     DEFAULT_MAX_OUTPUT,
+    NETWORK_EGRESS,
     NETWORK_NONE,
     CellSpec,
     ExecResult,
@@ -206,11 +207,11 @@ class PodmanRuntime:
         self._cli("network", "rm", "-f", name)
 
     def start_cell(self, spec: CellSpec) -> str:
-        args = ["run", "-d", "--pull", "never", "--init", "--name", spec.name, "--network", spec.network,
+        args = ["run", "-d", "--pull", "never", "--init", "--name", spec.name, "--network", "podman" if spec.network == NETWORK_EGRESS else spec.network,
                 "--cpus", str(spec.cpus), "--memory", spec.memory, "--cap-drop", "ALL"]
         for cap in spec.cap_add or INIT_CAPABILITIES:
             args += ["--cap-add", cap]
-        if spec.network != NETWORK_NONE:
+        if spec.network not in (NETWORK_NONE, NETWORK_EGRESS):  # a build cell (0044) keeps the runtime's resolver
             # Podman refuses both flags together with --network none (0042); a cell with no network has no resolver anyway.
             args += ["--dns", spec.dns] if spec.dns else ["--dns", "none"]
             # No search domains: the VM's would turn every lookup into two (name and name.local).

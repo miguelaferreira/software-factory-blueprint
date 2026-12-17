@@ -432,6 +432,9 @@ def main(argv: list[str]) -> int:
     if args.scenario.startswith("gate:"):  # P14: the gate attack corpus
         import gate_attacks
         gate_attacks.run(args.scenario.removeprefix("gate:"))
+    elif args.scenario.startswith("integrity:"):  # P15: gate attack corpus, cases 13 to 21
+        import integrity_attacks
+        integrity_attacks.run(args.scenario.removeprefix("integrity:"))
     elif args.scenario.startswith("testcode:"):  # P14: hostile code under test, run as the test user (0031, 0032)
         import code_under_test
         code_under_test.run(args.scenario.removeprefix("testcode:"), sys.modules[__name__])

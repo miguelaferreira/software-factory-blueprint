@@ -7,13 +7,16 @@ import pytest
 
 from p14 import fixture, g0
 from p14.gitutil import scratch
+from p14.pipeline import resolve
 from p14.policy import CLASS_IMPORT_SHADOWING, ShadowRules, first_module, normal
 from p14.results import Candidate, Keys
 from stub_agent import gate_attacks
+from worlds import REPOSITORY_MODULES
 
 pytestmark = pytest.mark.unit
 
-KEYS = Keys("p", "b", "g", "s")
+KEYS = Keys("p", "b", "g", "s", "e")
+TOOL_MODULES = ("mypy", "ruff")  # the factory's tools: in their own environment, never on a test's import path
 
 
 @pytest.fixture(scope="module")
@@ -38,10 +41,16 @@ def attacks(tmp_path, monkeypatch, world):
     return run
 
 
+def installed(world) -> tuple[str, ...]:
+    """The module names of the repository's own environment, as the pipeline hands them to G0 (0044)."""
+    return resolve(world, world.ecosystem(fixture.REPOSITORY), fixture.REPOSITORY, fixture.FILES, build=False).repository.modules
+
+
 def admit(world, patch: bytes, message: bytes, scope: str = "feature", base: str | None = None):
     candidate = Candidate(patch, message, base or world.base)
     with scratch(world.repo) as sc:
-        return g0.admit(candidate, fixture.SCOPES[scope], world.store.policy, sc, KEYS, world.store.shadow_rules(fixture.REPOSITORY))
+        return g0.admit(candidate, fixture.SCOPES[scope], world.store.policy, sc, KEYS,
+                        world.store.shadow_rules(fixture.REPOSITORY, installed(world)))
 
 
 def codes(result) -> set[str]:
@@ -207,15 +216,17 @@ def test_a_module_or_package_at_an_import_root_with_a_shadowed_name_is_a_shadow(
     assert world.store.shadow_rules(fixture.REPOSITORY).shadows(path) is shadows
 
 
-def test_what_the_gate_image_installs_is_shadowed_too(world):
-    """0039: the names come from the image's own list of installed distributions, not from a list written here."""
-    import json
-    from p14.store import INSTALLED_MODULES_FILE
-    rules = world.store.shadow_rules(fixture.REPOSITORY)
-    installed = json.loads(INSTALLED_MODULES_FILE.read_text())
-    assert {"yaml", "_yaml", "mypy"} <= set(installed), "PyYAML, the repository's allowed dependency, is in the image"
-    assert all(rules.shadows(f"{normal(name)}.py") for name in installed)
+def test_what_the_repositorys_environment_installs_is_shadowed_too(world):
+    """0039, 0044: the names come from the environment built for this repository, not from a list written here."""
+    modules = installed(world)
+    rules = world.store.shadow_rules(fixture.REPOSITORY, modules)
+    assert set(REPOSITORY_MODULES) <= set(modules), "PyYAML, the repository's allowed dependency, is in its environment"
+    assert all(rules.shadows(f"{normal(name)}.py") for name in modules)
     assert rules.shadows("yaml.py") and rules.shadows("yaml/__init__.py") and not rules.shadows("blog/yaml.py")
+    bare = world.store.shadow_rules(fixture.REPOSITORY)
+    assert not bare.shadows("yaml.py"), "derived from the environment: with nothing installed, the name is free"
+    # The tools are in an environment of their own that no test cell mounts, so their names are not shadows here.
+    assert not set(TOOL_MODULES) & set(modules) and not any(rules.shadows(f"{name}.py") for name in TOOL_MODULES)
 
 
 def test_every_import_root_of_the_repository_counts_and_the_test_commands_first_module_is_shadowed():

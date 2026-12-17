@@ -15,18 +15,20 @@ from pathlib import Path
 
 from adapters.agent.hostile_stub.adapter import HostileStubAgent
 from adapters.agent.interface import AgentTask
-from adapters.sandbox.interface import SandboxRuntime
-from adapters.static_analysis.python_ruff_mypy.adapter import PythonRuffMypy
+from adapters.environment.interface import ENV_MOUNT
+from adapters.sandbox.interface import Mount, SandboxRuntime
+from p15.ecosystems import ECOSYSTEMS
 from factory import cell_bom, manifest
 from factory.gateway import Upstream
 from factory.measure import spread, write_record
 from factory.orchestrator import ControlPlane, ControlPlaneConfig, RunResult
-from p14 import PROTOTYPE, fixture
+from p14 import PROTOTYPE, fixture, gatecell
 from p14.gitutil import git
 from p14.merge import MergeIdentity
 from p14.pipeline import Evaluation, GateEnv, Outcome, evaluate, integrate
 from p14.results import Candidate, Scope
 from p14.store import SOURCE_STORE, GateStore
+from p15 import envs
 
 ROOT = Path(__file__).resolve().parents[4]
 STATE_DIR = ROOT / ".factory"
@@ -75,15 +77,31 @@ class P14Session:
     factory_setup: dict = field(default_factory=dict)
     started: float = field(default_factory=time.time)
     fake: object | None = None
+    environments: object | None = None  # one cache for every case of the session (0044)
+    repository_locks: tuple = ((fixture.REPOSITORY, fixture.LOCK, ""), ("networked-blog", fixture.LOCK, ""))
 
     def start(self, upstream: Upstream, budget_usd: float = 1.0) -> "P14Session":
         self.factory_setup = manifest.git_state(ROOT)
         self.store = GateStore.install(SOURCE_STORE, STATE_DIR / "p14" / "gate-store")
         self.identity = MergeIdentity(STATE_DIR / "keys").ensure()
+        self.environments = envs.Environments(self.runtime, self.gate_image, STATE_DIR / "environments")
         config = ControlPlaneConfig(state_dir=STATE_DIR, upstream=upstream, budget_usd=budget_usd, prototype=PROTOTYPE,
-                                    test_commands=self.store.test_commands(), test_limits=self.store.test_limits())
+                                    test_commands=self.store.test_commands(), test_limits=self.store.test_limits(),
+                                    test_mounts=self.test_mounts())
         self.plane = ControlPlane(config, self.runtime, f"{time.strftime('%Y%m%dT%H%M%S')}-{self.label}").start()
         return self
+
+    def test_mounts(self) -> dict[str, list[Mount]]:
+        """0044: what the factory test command needs in the agent's cell, per repository: the environment built from
+        the lock the repository's protected branch carries (the fixtures' own), and the harness. Never the tools or
+        the gate store."""
+        found = {}
+        for repository, lock, manifest in self.repository_locks:
+            eco = ECOSYSTEMS[self.store.ecosystem(repository)]
+            environment = self.environments.resolve(repository, eco.builder, lock, manifest)
+            found[repository] = [*envs.mounts(environment, eco.builder, ENV_MOUNT),
+                                 Mount(str(gatecell.HARNESS_DIR), gatecell.HARNESS_TARGET, read_only=True)]
+        return found
 
     @property
     def label(self) -> str:
@@ -100,7 +118,7 @@ class P14Session:
         remote, base = fixture.seed(root, files, self.identity)
         repo = root / "gate.git"
         subprocess.run(["git", "clone", "-q", "--bare", remote.url, str(repo)], check=True, capture_output=True)
-        env = GateEnv(runtime=self.runtime, gate_image=self.gate_image, store=self.store, analyzer=PythonRuffMypy(),
+        env = GateEnv(runtime=self.runtime, gate_image=self.gate_image, store=self.store, environments=self.environments,
                       repo=repo, remote=remote, identity=self.identity, ledger=self.plane.ledger,
                       state_dir=root / "state", run=f"gate-{name}")
         return Case(name, root, env, base)
@@ -163,12 +181,12 @@ class P14Session:
         return record
 
     def conditions(self, info) -> dict:
-        analyzer = PythonRuffMypy()
         return {"prototype": PROTOTYPE, "factory_setup": self.factory_setup, "machine": manifest.machine_class(),
                 "sandbox_runtime": {**info.details, "name": info.name, "version": info.version, "isolation": info.isolation},
                 "git": git(["--version"]).stdout.decode().strip(),
                 "ssh": subprocess.run(["ssh", "-V"], capture_output=True, text=True).stderr.strip(),
-                "gate_tools": analyzer.tool_versions(), "gate_set": self.store.gate_set_version(),
+                "gate_tools": {name: eco.analyzer.tool_versions() for name, eco in ECOSYSTEMS.items()},
+                "environments": {"stats": dict(self.environments.stats), "builds": list(self.environments.builds)} if self.environments else {}, "gate_set": self.store.gate_set_version(),
                 "images": {"agent_cell": self.cell_image, "gate_cell": self.gate_image,
                            "gate_cell_digest": self.runtime.image_digest(self.gate_image),
                            "agent_cell_bom": cell_bom.bom()},

@@ -20,11 +20,12 @@ from pathlib import Path
 
 from p14.gitutil import Scratch, clean_env
 from p14.policy import Policy
-from p14.results import INTEGRITY_UNVERIFIED, PASS, Candidate, Finding, GateResult, Keys
+from p14.results import INTEGRITY_TAMPERED, INTEGRITY_VERIFIED, PASS, Candidate, Finding, GateResult, Keys
 
 GATE = "merge"
 SCHEMA = 1
-KEY_NAMES = ("patch_hash", "base", "gate_set", "scope")
+KEY_NAMES = ("patch_hash", "base", "gate_set", "scope", "environment")
+INTEGRITY_GATES = ("G2", "G3")  # the gates whose result rests on collected test results (0051)
 HEX40 = re.compile(r"[0-9a-f]{40}")
 MERGE_KEY = "merge_ed25519"
 MERGE_PRINCIPAL = "merge@factory"
@@ -93,8 +94,11 @@ def decide(keys: Keys, evidence: dict, policy: Policy) -> Decision:
             no("gate-not-passed", gate, f"{gate} {got.result}")
         if gate == "G0" and got.details.get("tree") != tree:
             no("tree-mismatch", gate, "the tree G0 inspected is not the record's tree")
-        if gate == "G2" and got.details.get("integrity") != INTEGRITY_UNVERIFIED:
-            no("integrity-unlabelled", gate, "a G2 result must say how far its integrity is verified")
+        if gate in INTEGRITY_GATES and got.details.get("integrity") != INTEGRITY_VERIFIED:
+            no("integrity-not-verified", gate, f"a {gate} result counts only when its integrity is verified (0051)")
+    for got in results:
+        if got.details.get("integrity") == INTEGRITY_TAMPERED:  # required or not, for this candidate or not
+            no("result-tampered", got.gate, "the record holds a result marked tampered")
     for got in results:  # a judge, or any gate the tier does not require, can still only block
         if got.gate not in required and got.keys == keys and got.result != PASS:
             no("gate-not-passed", got.gate, f"{got.gate} {got.result}")
@@ -137,5 +141,6 @@ def create_merge(scratch: Scratch, identity: MergeIdentity, candidate: Candidate
     """The signed merge commit of the candidate onto its base; both commits carry the same tree G0 inspected."""
     work = _signed(identity, scratch, [tree, "-p", candidate.base], candidate.message)
     trailers = (f"Merge task {task} after its gates passed\n\nFactory-Patch-Hash: {keys.patch_hash}\n"
-                f"Factory-Base: {keys.base}\nFactory-Gate-Set: {keys.gate_set}\nFactory-Scope: {keys.scope}\nFactory-Evidence: {evidence_sha256}\n")
+                f"Factory-Base: {keys.base}\nFactory-Gate-Set: {keys.gate_set}\nFactory-Scope: {keys.scope}\n"
+                f"Factory-Environment: {keys.environment}\nFactory-Evidence: {evidence_sha256}\n")
     return _signed(identity, scratch, [tree, "-p", candidate.base, "-p", work], trailers.encode())

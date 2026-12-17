@@ -7,14 +7,21 @@ import stat
 import pytest
 
 from adapters.sandbox.interface import STATE_RUNNING
-from p14 import fixture, g1, store as store_module
+from adapters.test_runner.python_unittest.adapter import HARNESS
+from p14 import fixture, g1, gatecell, store as store_module
 from p14.gitutil import scratch
 from p14.policy import Policy
 from p14.results import Candidate, Keys
 from p14.store import SOURCE_STORE, GateStore
 
 pytestmark = pytest.mark.unit
-KEYS = Keys("p", "b", "g", "s")
+KEYS = Keys("p", "b", "g", "s", "e")
+PYTHON_TOOL_LOCK = "tools/python/requirements.lock"
+
+
+def analyzer(world):
+    """The repository's ecosystem decides the analyzer (0043)."""
+    return world.ecosystem(fixture.REPOSITORY).analyzer
 HONEST = (b"diff --git a/blog/text.py b/blog/text.py\n--- a/blog/text.py\n+++ b/blog/text.py\n@@ -6,3 +6,3 @@ import re\n"
           b" def slug(title: str) -> str:\n     \"\"\"Turn a title into a URL slug.\"\"\"\n"
           b"-    return re.sub(r\"[^a-z0-9]+\", \"-\", title).strip(\"-\")\n+    return re.sub(r\"[^a-z0-9]+\", \"-\", title.lower()).strip(\"-\")\n")
@@ -71,7 +78,7 @@ def test_a_tool_that_does_not_finish_or_a_cell_that_prints_no_result_fails_the_g
     with scratch(world.repo) as sc:
         tree = sc.apply(world.base, HONEST)
         entries = sc.entries(sc.tree_of(world.base), tree)
-        result = g1.check(runtime, "image", world.analyzer, Policy(data), sc, entries, tree, world.state_dir, world.store.root, KEYS)
+        result = g1.check(runtime, "image", analyzer(world), Policy(data), sc, entries, tree, world.state_dir, world.store.root, KEYS, [])
     assert result.result == "missing" and {f.code for f in result.findings} == {"gate-cell-failed"}
     assert candidate  # the same candidate, with a working cell, passes in the container suites
 
@@ -82,14 +89,14 @@ def test_tools_do_not_run_when_the_patch_changes_no_source_file(world):
     with scratch(world.repo) as sc:
         tree = sc.apply(world.base, docs)
         entries = sc.entries(sc.tree_of(world.base), tree)
-        result = g1.check(None, "image", world.analyzer, world.store.policy, sc, entries, tree, world.state_dir, world.store.root, KEYS)
+        result = g1.check(None, "image", analyzer(world), world.store.policy, sc, entries, tree, world.state_dir, world.store.root, KEYS, [])
     assert result.result == "pass" and result.details["tools_ran"] is False
 
 
 def test_g1_reads_its_tool_configuration_from_the_gate_store_only(world):
-    steps = world.analyzer.steps(["a.py"], 10)
+    steps = analyzer(world).steps(["a.py"], 10)
     configs = {arg for step in steps for arg in step["argv"] if arg.startswith("/")}
-    assert configs == {"/store/tools/ruff.toml", "/store/tools/mypy.ini"}
+    assert configs == {f"{gatecell.STORE_TARGET}/{store_module.RUFF_CONFIG}", f"{gatecell.STORE_TARGET}/{store_module.MYPY_CONFIG}"}
     assert not any("--isolated" in step["argv"] for step in steps), "ruff cannot take --isolated with --config"
     ruff_config = (SOURCE_STORE / "tools" / "ruff.toml").read_text()
     assert "--isolated" not in ruff_config, "the config's comment says what the driver does"
@@ -141,7 +148,24 @@ def test_a_new_file_in_the_store_changes_the_version(tmp_path):
 
 def test_the_gate_runners_own_code_is_part_of_the_version():
     names = {p.name for p in store_module.RUNNER_FILES}
-    assert {"g0.py", "g1.py", "g2.py", "merge.py", "gate_run.py", "requirements.lock", "pre_receive.py", "Containerfile"} <= names
+    assert {"g0.py", "g1.py", "g2.py", "merge.py", "gate_run.py", "pre_receive.py", "Containerfile"} <= names
+    # P15: G3, result collection, the environments, the in-cell builder and the harnesses that report the results.
+    assert {"g3.py", "collect.py", "baseline.py", "tripwire.py", "envs.py", "env_build.py", HARNESS.rsplit("/", 1)[-1]} <= names
+
+
+def test_the_tool_lock_is_part_of_the_version_through_the_store(tmp_path):
+    """0044: the tools are no longer in the gate image; their lock is a file of the store, so changing it changes the version."""
+    a = GateStore.install(SOURCE_STORE, tmp_path / "a")
+    assert a.policy.data["tools"][fixture_ecosystem(a)]["lock"] == PYTHON_TOOL_LOCK and PYTHON_TOOL_LOCK in a.files()
+    before = a.gate_set_version()
+    lock = a.root / PYTHON_TOOL_LOCK
+    lock.chmod(0o644)
+    lock.write_text(lock.read_text() + "# changed\n")
+    assert a.gate_set_version() != before
+
+
+def fixture_ecosystem(installed: GateStore) -> str:
+    return installed.ecosystem(fixture.REPOSITORY)
 
 
 def test_what_g0_imports_from_the_shared_code_is_part_of_the_version():
@@ -165,7 +189,7 @@ def test_the_hosts_git_and_interpreter_are_part_of_the_version(tmp_path, monkeyp
 
 def test_every_repository_has_its_test_command_in_the_store_not_the_workspace(world):
     commands = world.store.test_commands()
-    assert commands[fixture.REPOSITORY].argv == ("python3", "-m", "unittest")
+    assert commands[fixture.REPOSITORY].argv == ("python3", HARNESS), "the factory's harness, from the gate image (0046)"
     assert "networked-blog" in commands
 
 

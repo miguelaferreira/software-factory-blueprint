@@ -20,6 +20,7 @@ from adapters.sandbox.interface import (
     STATE_ABSENT,
     STATE_RUNNING,
     STATE_STOPPED,
+    NETWORK_EGRESS,
     NETWORK_NONE,
     DEFAULT_MAX_OUTPUT,
     CellSpec,
@@ -128,7 +129,8 @@ class AppleContainerRuntime:
     def start_cell(self, spec: CellSpec) -> str:
         # A MAC under the factory's prefix: the cell's IPv6 link-local address then falls
         # in the range the host firewall's cell table holds (C3).
-        network = spec.network if spec.network == NETWORK_NONE \
+        egress = spec.network == NETWORK_EGRESS  # a build cell (0044): the runtime's default network, outside the cell range
+        network = spec.network if spec.network == NETWORK_NONE else "default" if egress \
             else f"{spec.network},mac={host_firewall.load().cell_mac()}"
         args = ["run", "-d", "--init", "--name", spec.name, "--network", network,
                 "--cpus", str(spec.cpus), "--memory", spec.memory, "--cap-drop", "ALL"]
@@ -136,7 +138,7 @@ class AppleContainerRuntime:
             args += ["--cap-add", cap]
         if spec.dns:
             args += ["--dns", spec.dns]
-        else:
+        elif not egress:
             args += ["--no-dns"]
         if spec.read_only_root:
             args.append("--read-only")

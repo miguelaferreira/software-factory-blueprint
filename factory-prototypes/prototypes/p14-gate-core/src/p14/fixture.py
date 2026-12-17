@@ -10,12 +10,15 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from p14.store import ROOT
 from adapters.remote.local_bare.adapter import LocalBare
 from p14.gitutil import git
 from p14.merge import MergeIdentity
 from p14.results import Scope
 
 REPOSITORY = "fixture-blog"
+# The repository's hash-pinned lock (0044): what its environment is built from. PyYAML, as `requirements.txt` says.
+LOCK = (ROOT / "prototypes" / "p15-test-integrity" / "locks" / "fixture-blog.requirements.lock").read_text()
 BRANCH = "main"
 LINK_MODE = "120000"
 
@@ -27,10 +30,14 @@ FILES: dict[str, str] = {
     "tests/test_text.py": ('import unittest\n\nfrom blog.text import slug\n\n\nclass SlugTest(unittest.TestCase):\n'
                            '    def test_punctuation(self) -> None:\n'
                            '        self.assertEqual(slug("hello, world"), "hello-world")\n'),
+    # A second test file, so that a change to `slug` has tests that notice it (0050).
+    "tests/test_edges.py": ('import unittest\n\nfrom blog.text import slug\n\n\nclass EdgesTest(unittest.TestCase):\n'
+                            '    def test_edges(self) -> None:\n        self.assertEqual(slug("--hello--"), "hello")\n'),
     "README.md": "# blog\n\nBlog helpers. Run the tests with `python3 -m unittest`.\n",
     "docs/guide.md": "# Guide\n\nSlugs join words with dashes.\n",
     "requirements.txt": "pyyaml==6.0.2\n",
     "uv.lock": "# lock file\n",
+    "requirements.lock": LOCK,
     "pytest.ini": "[pytest]\ntestpaths = tests\n",
     "conftest.py": "# global test setup\n",
     "ruff.toml": "line-length = 100\n",
@@ -65,6 +72,8 @@ SCOPES = {
     "feature": Scope("task-feature", "feature", REPOSITORY, ("blog/**",)),
     "docs": Scope("task-docs", "docs", REPOSITORY, ("docs/**", "*.md")),
     "test-writer": Scope("task-tests", "test-writer", REPOSITORY, ("tests/**",)),
+    # 0049: a test that passes on the base needs a task type that says so.
+    "characterisation": Scope("task-characterise", "characterisation", REPOSITORY, ("tests/**",)),
     "typing": Scope("task-typing", "typing", REPOSITORY, ("blog/**",)),
     # A task whose scope reaches the lint settings, and the manifests: the gate must not rely on scope alone.
     "tooling": Scope("task-tooling", "feature", REPOSITORY, ("blog/**", "ruff.toml", "mypy.ini", "requirements.txt",

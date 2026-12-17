@@ -17,7 +17,7 @@ import re
 import time
 from pathlib import Path
 
-from adapters.sandbox.interface import SandboxRuntime
+from adapters.sandbox.interface import Mount, SandboxRuntime
 from adapters.static_analysis.interface import StaticAnalyzer
 from p14 import gatecell
 from p14.gitutil import Entry, Scratch
@@ -51,7 +51,8 @@ def count_suppressions(entries: list[Entry], scratch: Scratch, analyzer: StaticA
 
 
 def check(runtime: SandboxRuntime, image: str, analyzer: StaticAnalyzer, policy: Policy, scratch: Scratch,
-          entries: list[Entry], tree: str, work: Path, store: Path, keys: Keys) -> GateResult:
+          entries: list[Entry], tree: str, work: Path, store: Path, keys: Keys, mounts: list[Mount] | None = None) -> GateResult:
+    """`mounts` are the tool environment and the repository's own (0044), read-only."""
     started = time.monotonic()
     budget = policy.data["suppressions"]["budget"]
     markers = count_suppressions(entries, scratch, analyzer, policy)
@@ -63,8 +64,10 @@ def check(runtime: SandboxRuntime, image: str, analyzer: StaticAnalyzer, policy:
     if changed_source and not found:
         files = sorted(p.decode() for p in scratch.paths(tree) if analyzer.is_source(p.decode("utf-8", "replace")))
         cell_policy = policy.data["gate_cell"]
-        run = gatecell.run_job(runtime, image, analyzer.steps(files, cell_policy["g1_timeout_s"]), work, store=store,
-                               timeout_s=cell_policy["g1_timeout_s"] * 3 + cell_policy["start_timeout_s"], gate=GATE,
+        steps = [step | {"env": analyzer.env()} for step in analyzer.steps(files, cell_policy["g1_timeout_s"])]
+        run = gatecell.run_job(runtime, image, {"steps": steps}, gate=GATE,
+                               mounts=[gatecell.work_mount(work), Mount(str(store), gatecell.STORE_TARGET), *(mounts or [])],
+                               timeout_s=cell_policy["g1_timeout_s"] * 3 + cell_policy["start_timeout_s"],
                                cpus=cell_policy["cpus"], memory=cell_policy["memory"])
         details |= {"cell_start_s": round(run.started_s, 3), "cell_wall_s": round(run.wall_s, 3), "files": len(files)}
         if run.error:

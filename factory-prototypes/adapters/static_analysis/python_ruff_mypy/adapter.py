@@ -5,10 +5,10 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-from adapters.static_analysis.interface import STORE_MOUNT
+from adapters.static_analysis.interface import BASE_PATH, STORE_MOUNT, TOOLS_MOUNT
 
 ROOT = Path(__file__).resolve().parents[3]
-LOCK = ROOT / "shared" / "gate" / "lock" / "requirements.lock"
+LOCK = ROOT / "prototypes" / "p14-gate-core" / "gate-store" / "tools" / "python" / "requirements.lock"  # the tool environment's lock (0044)
 RUFF_CONFIG = f"{STORE_MOUNT}/tools/ruff.toml"
 MYPY_CONFIG = f"{STORE_MOUNT}/tools/mypy.ini"
 SOURCE_SUFFIXES = (".py", ".pyi")
@@ -34,9 +34,12 @@ class PythonRuffMypy:
              "argv": [*ruff, "check", "--config", RUFF_CONFIG, "--no-cache", "--output-format", "concise",
                       *files]},
             {"name": "mypy", "timeout_s": timeout_s,
-             "argv": ["mypy", "--config-file", MYPY_CONFIG, "--no-incremental", "--show-error-codes", "--no-pretty",
+             "argv": ["python3", "-m", "mypy", "--config-file", MYPY_CONFIG, "--no-incremental", "--show-error-codes", "--no-pretty",
                       "--no-color-output", "--no-error-summary", *files]},
         ]
+
+    def env(self) -> dict[str, str]:
+        return {"PATH": f"{TOOLS_MOUNT}/python/bin:{BASE_PATH}", "PYTHONPATH": f"{TOOLS_MOUNT}/python"}
 
     def findings(self, step: dict) -> list[tuple[str, str, str]]:
         if step["timed_out"]:
