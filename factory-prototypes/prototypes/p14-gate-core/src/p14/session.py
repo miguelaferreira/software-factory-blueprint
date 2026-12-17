@@ -165,7 +165,7 @@ class P14Session:
     def conditions(self, info) -> dict:
         analyzer = PythonRuffMypy()
         return {"prototype": PROTOTYPE, "factory_setup": self.factory_setup, "machine": manifest.machine_class(),
-                "sandbox_runtime": {"name": info.name, "version": info.version, "isolation": info.isolation},
+                "sandbox_runtime": {"name": info.name, "version": info.version, "isolation": info.isolation, **info.details},
                 "git": git(["--version"]).stdout.decode().strip(),
                 "ssh": subprocess.run(["ssh", "-V"], capture_output=True, text=True).stderr.strip(),
                 "gate_tools": analyzer.tool_versions(), "gate_set": self.store.gate_set_version(),

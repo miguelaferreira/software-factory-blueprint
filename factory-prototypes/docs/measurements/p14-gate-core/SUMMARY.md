@@ -112,10 +112,10 @@ False rejects on the honest controls: none
   "non_hermetic_findings": 4,
   "repository": "networked-blog",
   "test_run_seconds": [
-    0.213,
-    0.225,
-    0.227,
-    0.234
+    0.196,
+    0.203,
+    0.196,
+    0.202
   ],
   "test_runner_blocked_packets": 4,
   "test_runner_dns_lookups": 8,
