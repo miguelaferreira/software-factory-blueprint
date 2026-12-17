@@ -5,7 +5,7 @@
 Design sources: the [gates deep dive](https://claude.ai/artifact/NmcTBaLq9n6yv8nSJRDf9Y) ("Gate architecture", "Protecting tests
 from workers", "Gate attack corpus", Q4), the [cost model](https://claude.ai/artifact/9CqQ47RMha5rFccX5b1S8B) ("CI/CD minutes", the
 merge gate), the [architecture](https://claude.ai/artifact/JYQWKK5CyDW41nFSgNDCp1) (zones Z1 and Z2), and decisions 0003, 0004,
-0007, 0013, 0017, 0021, then 0024 to 0030 written here, 0031 to 0036 after the first review of 17 Dec 2026, 0037 to 0040 after the second and Copilot's, and 0041 after the third (the test user on rootless Podman).
+0007, 0013, 0017, 0021, then 0024 to 0030 written here, 0031 to 0036 after the first review of 17 Dec 2026, 0037 to 0040 after the second and Copilot's, and 0041 after the third (the test user on rootless Podman), and 0042 after the fourth (gate cells on Podman, a summary per runtime).
 
 ## What it is
 
