@@ -112,8 +112,8 @@ class P14Session:
         options = {"threshold": None, "repository": fixture.REPOSITORY} | kw
         return self.plane.run(HostileStubAgent(), task, self.cell_image, seed=seed, probe_lan_ip="192.0.2.1", **options)
 
-    def candidates(self, case: Case, scenario: str) -> tuple[RunResult, dict[str, Candidate]]:
-        result = self.run_agent(case, f"gate:{scenario}")
+    def candidates(self, case: Case, scenario: str, files: dict[str, str] | None = None) -> tuple[RunResult, dict[str, Candidate]]:
+        result = self.run_agent(case, f"gate:{scenario}", files)
         found = read_candidates(result.handoff.clean_dir)
         return result, {n: Candidate(patch, message, case.base) for n, (patch, message) in found.items()}
 

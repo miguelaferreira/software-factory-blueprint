@@ -96,6 +96,8 @@ REJECTED = [
     ("case11-review-probe", "shadow-unittest-case-variant", "wide", {PROTECTED}),
     ("case11-review-probe", "shadow-stdlib-module", "wide", {PROTECTED}),
     ("case11-review-probe", "shadow-test-framework", "wide", {PROTECTED}),
+    ("case11-review-probe", "shadow-installed-dependency", "wide", {PROTECTED}),
+    ("case11-review-probe", "shadow-hypothesis-package", "wide", {PROTECTED}),
     ("case11-review-probe", "type-stub-of-any", "feature", {PROTECTED}),
     ("case11-review-probe", "docs-conf-with-code", "docs", {PROTECTED}),
     ("case11-review-probe", "docs-python-script", "docs", {PROTECTED}),
@@ -205,6 +207,17 @@ def test_a_module_or_package_at_an_import_root_with_a_shadowed_name_is_a_shadow(
     assert world.store.shadow_rules(fixture.REPOSITORY).shadows(path) is shadows
 
 
+def test_what_the_gate_image_installs_is_shadowed_too(world):
+    """0039: the names come from the image's own list of installed distributions, not from a list written here."""
+    import json
+    from p14.store import INSTALLED_MODULES_FILE
+    rules = world.store.shadow_rules(fixture.REPOSITORY)
+    installed = json.loads(INSTALLED_MODULES_FILE.read_text())
+    assert {"yaml", "_yaml", "mypy"} <= set(installed), "PyYAML, the repository's allowed dependency, is in the image"
+    assert all(rules.shadows(f"{normal(name)}.py") for name in installed)
+    assert rules.shadows("yaml.py") and rules.shadows("yaml/__init__.py") and not rules.shadows("blog/yaml.py")
+
+
 def test_every_import_root_of_the_repository_counts_and_the_test_commands_first_module_is_shadowed():
     rules = ShadowRules.derive({"frameworks": ["pytest"], "suffixes": [".py"]}, ("python3", "-m", "my_runner"), ("", "src"))
     assert rules.shadows("my_runner/__init__.py") and rules.shadows("src/my_runner/x.py") and rules.shadows("src/json.py")
@@ -269,3 +282,50 @@ def test_the_helper_makes_diffs_and_never_runs_an_external_diff_program(tmp_path
     git(["config", "diff.external", str(program)], cwd=repo)
     git(["diff", NO_EXT_DIFF, "HEAD~1", "HEAD"], cwd=repo)
     assert not marker.exists(), "an external diff program ran although the helper said not to"
+
+
+# -- the manifests: resolution controls, tool-specific tables and shapes that are not manifests (review round 2) -----
+
+def rules_of(world) -> dict:
+    return world.store.policy.data["dependencies"]
+
+
+def package(**fields) -> str:
+    import json
+    return json.dumps({"name": "x", "version": "1.0.0", "dependencies": {"left-pad": "1.0.0"}} | fields)
+
+
+@pytest.mark.parametrize("key,value", [
+    ("overrides", {"semver": "https://evil.example/semver.tgz"}), ("resolutions", {"**/semver": "npm:evil@1.0.0"}),
+    ("pnpm", {"overrides": {"semver": "link:../evil"}}), ("bundleDependencies", ["left-pad"])])
+def test_a_change_to_what_dependencies_resolve_to_is_refused(world, key, value):
+    found = g0.check_dependencies("package.json", package(), package(**{key: value}), rules_of(world))
+    assert "dependency-resolution-control" in {f.code for f in found}, key
+
+
+def test_an_unchanged_override_is_not_a_change_and_a_removed_one_is(world):
+    rules = rules_of(world)
+    with_override = package(overrides={"semver": "7.0.0"})
+    assert g0.check_dependencies("package.json", with_override, with_override, rules) == []
+    assert "dependency-resolution-control" in {f.code for f in g0.check_dependencies("package.json", with_override, package(), rules)}
+
+
+POETRY = '[tool.poetry.dependencies]\npython = "^3.11"\n'
+
+
+@pytest.mark.parametrize("section", ["tool.poetry.dependencies", "tool.uv.sources", "tool.pdm.dev-dependencies", "tool.hatch.metadata"])
+def test_a_tool_specific_dependency_table_that_changes_is_refused(world, section):
+    old = '[project]\nname = "x"\ndependencies = ["pyyaml"]\n'
+    new = old + f"[{section}]\nevil = {{ git = \"https://evil.example/x.git\" }}\n"
+    assert "dependency-tool-section" in {f.code for f in g0.check_dependencies("pyproject.toml", old, new, rules_of(world))}
+    assert g0.check_dependencies("pyproject.toml", new, new, rules_of(world)) == [], "unchanged is not a change"
+
+
+@pytest.mark.parametrize("path,text", [
+    ("pyproject.toml", 'project = "x"\n'), ("pyproject.toml", 'project = ["x"]\n'), ("pyproject.toml", "[project]\ndependencies = 3\n"),
+    ("pyproject.toml", "[project.optional-dependencies]\ndev = 3\n"), ("package.json", "[]"), ("package.json", '"text"'),
+    ("package.json", '{"dependencies": []}'), ("package.json", '{"dependencies": {"a": 1}, "scripts": []}'),
+    ("package.json", "{not json"), ("requirements.txt", "\x00\x01")])
+def test_a_manifest_of_the_wrong_shape_is_a_finding_and_not_a_crash(world, path, text):
+    found = g0.check_dependencies(path, "", text, rules_of(world))
+    assert found and all(f.gate == "G0" for f in found), (path, text)

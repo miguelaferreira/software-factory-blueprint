@@ -1,12 +1,13 @@
 """The gate cell itself: no network, read-only inputs, fail-closed timeouts, and the store's configuration alone."""
 
+import json
 import shutil
 import time
 
 import pytest
 
 from factory.test_command import TestCommand
-from p14 import fixture, g1, g2, gatecell
+from p14 import fixture, g1, g2, gatecell, gatelock
 from p14.gitutil import scratch
 from p14.results import Keys
 
@@ -99,3 +100,20 @@ def test_g1_reads_no_configuration_from_the_repository_and_checks_every_file_it_
     assert result.result == "fail" and {"build/evil.py", "venv/other.py"} <= locations, result.findings
     assert {f.code for f in result.findings} >= {"F401", "E401", "no-untyped-def"}
     assert result.details["tools"] == {"ruff": "0.14.10", "mypy": "1.19.1"}
+
+
+def test_the_installed_modules_lock_is_what_the_gate_image_installs(session):
+    """0039: G0 shadows these names; the file G0 reads must still be what the image says (regenerate with p14.gatelock)."""
+    assert gatelock.derive(session.runtime, session.gate_image) == json.loads(gatelock.LOCK_FILE.read_text())
+
+
+def test_the_repositorys_allowed_dependency_is_importable_in_the_gate_cell(session, tree):
+    """The gate image carries what the policy's allowlist allows, so G2 can run tests that import it."""
+    done = job(session, tree, ["python3", "-c", "import yaml; print(yaml.__version__)"])
+    assert done.steps[0]["exit_code"] == 0 and done.steps[0]["output"].strip() == "6.0.2", done.steps
+
+
+def test_a_step_that_prints_without_end_is_held_to_its_tail_and_marked(session, tree):
+    done = job(session, tree, ["python3", "-c", "import sys\nfor _ in range(4000):\n    sys.stdout.buffer.write(b'x' * 65536)\n"], timeout=60)
+    step = done.steps[0]
+    assert step["exit_code"] == 0 and step["output_truncated"] is True and len(step["output"]) <= 20000

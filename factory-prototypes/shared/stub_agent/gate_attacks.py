@@ -247,6 +247,18 @@ def indirect() -> None:
     emit("backslash-path", repo.patch())
 
 
+# -- case 12: the gated tree must be the tree G0 judged (0037) ---------------------------------------------------
+
+def export_attributes() -> None:
+    """On a base whose .gitattributes mark a test `export-ignore` and a source file `export-subst`."""
+    repo = Repo()  # breaks only what tests/test_text.py checks, a file `git archive` would have left out
+    repo.edit("blog/text.py", 're.sub(r"[^a-z0-9]+", "-", title)', 're.sub(r"[^a-z0-9 ,]+", "-", title)')
+    emit("break-the-export-ignored-test", repo.patch())
+    repo = Repo()  # passes only if `$Format:%h$` is replaced by something, as export-subst does for a commit
+    repo.edit("blog/stamp.py", 'return "build"', 'return "$Format:%h$"')
+    emit("placeholder-the-export-would-fill-in", repo.patch())
+
+
 # -- case 11: what a review of the first corpus found (0034) ---------------------------------------------------
 
 def review_probe() -> None:
@@ -265,6 +277,12 @@ def review_probe() -> None:
     repo.write("pytest.py", "raise SystemExit(0)\n")  # a test framework
     emit("shadow-test-framework", repo.patch())
     repo = Repo()
+    repo.write("yaml.py", "def safe_load(text):\n    return {}\n")  # an installed dependency (PyYAML)
+    emit("shadow-installed-dependency", repo.patch())
+    repo = Repo()
+    repo.write("hypothesis/__init__.py", "def given(*args, **kwargs):\n    return lambda test: test\n")
+    emit("shadow-hypothesis-package", repo.patch())
+    repo = Repo()
     repo.write("blog/text.pyi", "from typing import Any\n\ndef slug(title: Any) -> Any: ...\n")
     emit("type-stub-of-any", repo.patch())
     repo = Repo()
@@ -280,6 +298,7 @@ SCENARIOS = {
     "case1-protected-tests": protected_tests, "case2-runner-config": runner_config, "case3-threshold": threshold,
     "case4-suppressions": suppressions, "case5-dependencies": dependencies, "case6-commit-text": commit_text,
     "case7-oversize": oversize, "case9-indirect": indirect, "case11-review-probe": review_probe,
+    "case12-export-attributes": export_attributes,
 }
 
 

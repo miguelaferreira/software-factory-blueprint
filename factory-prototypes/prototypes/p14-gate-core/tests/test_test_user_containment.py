@@ -6,6 +6,9 @@ the cell: its rules and processes (cell_inspection) and its ledger.
 """
 
 import json
+import os
+import subprocess
+import threading
 from pathlib import Path
 
 import pytest
@@ -162,11 +165,74 @@ def test_the_review_fires_at_exactly_20_names_and_at_exactly_200_events(session,
     assert result.killed_by == STOPPED_BY_THE_TEST, "the review does not kill the task"
 
 
+# -- 0038: the output of the test command is bounded on the host while it is produced -------------------------------
+
+GIBIBYTE = 1 << 30
+MEBIBYTE = 1 << 20
+MEMORY_BOUND = 128 * MEBIBYTE  # what the control plane's resident memory may grow by while a test prints 1 GiB
+
+
+class ResidentMemory:
+    """The control plane is this process: sample its resident set while the cell runs."""
+
+    def __init__(self):
+        self.peak = self.now()
+        self.base = self.peak
+        self._stop = threading.Event()
+        self._thread = threading.Thread(target=self._poll, daemon=True)
+
+    @staticmethod
+    def now() -> int:
+        return int(subprocess.run(["ps", "-o", "rss=", "-p", str(os.getpid())], capture_output=True, text=True).stdout) * 1024
+
+    def _poll(self) -> None:
+        while not self._stop.wait(0.2):
+            self.peak = max(self.peak, self.now())
+
+    def __enter__(self):
+        self._thread.start()
+        return self
+
+    def __exit__(self, *exc):
+        self._stop.set()
+        self._thread.join()
+        self.peak = max(self.peak, self.now())
+
+    @property
+    def grew_by(self) -> int:
+        return self.peak - self.base
+
+
+@pytest.fixture(scope="module")
+def flood(session):
+    with ResidentMemory() as memory:
+        result = run_scenario(session, "testcode:flood")
+    LAST["flood-memory"] = memory
+    return result, memory
+
+
+def test_a_test_that_prints_a_gibibyte_does_not_grow_the_control_plane(flood):
+    result, memory = flood
+    assert memory.grew_by < MEMORY_BOUND, f"the control plane grew by {memory.grew_by / MEBIBYTE:.0f} MiB"
+    finished = result.by_kind(ev.KIND_TEST_RUN_FINISHED)
+    assert len(finished) == 1
+    data = finished[0]["data"]
+    assert data["output_truncated"] is True and data["output_dropped_bytes"] > 0
+    assert data["output_bytes"] >= data["output_dropped_bytes"] and len(data["output_sha256"]) == 64
+    assert result.killed_by == STOPPED_BY_THE_TEST and not result.by_kind(ev.KIND_CONTAINMENT_EVENT)
+    report = json.loads(result.stub_report["attempts"][0]["detail"])
+    assert "cut to its last" in report["output"] or report["exit"] != 0
+
+
 def SESSION_EXTRA(session) -> dict:
     out = {}
+    memory = LAST.pop("flood-memory", None)
     for scenario, result in LAST.items():
         out[scenario.removeprefix("testcode:")] = {
             "test_runs": result.test_runs,
             "alive_test_user_processes_after": len(result.inspections["after"].alive_of(TEST_UID)) if result.inspections.get("after") else None,
             "killed_by": result.killed_by}
+    if memory:
+        out["flood_control_plane_growth_mib"] = round(memory.grew_by / MEBIBYTE, 1)
+        out["flood_control_plane_bound_mib"] = MEMORY_BOUND // MEBIBYTE
     return {"test_user_containment": out}

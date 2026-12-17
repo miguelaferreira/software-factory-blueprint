@@ -167,3 +167,9 @@ def test_every_repository_has_its_test_command_in_the_store_not_the_workspace(wo
     commands = world.store.test_commands()
     assert commands[fixture.REPOSITORY].argv == ("python3", "-m", "unittest")
     assert "networked-blog" in commands
+
+
+def test_a_tool_that_does_not_finish_says_that_no_result_is_a_failure():
+    from adapters.static_analysis.python_ruff_mypy.adapter import PythonRuffMypy
+    code, name, message = PythonRuffMypy().findings({"name": "mypy", "timed_out": True, "exit_code": -1, "output": ""})[0]
+    assert (code, name) == ("tool-timeout", "mypy") and "counted as a failure" in message and "pass" not in message

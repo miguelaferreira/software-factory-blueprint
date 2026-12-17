@@ -15,6 +15,7 @@ import os
 import signal
 import subprocess
 import sys
+import threading
 import time
 
 MARKER = "FACTORY-GATE-RESULT "
@@ -25,22 +26,35 @@ DROP = ["setpriv", f"--reuid={UID}", f"--regid={UID}", "--clear-groups", "--inh-
         "--no-new-privs", "--"]
 
 
+def read_tail(stream, kept: bytearray, total: list[int]) -> None:
+    """Keep the last MAX_OUTPUT bytes and count all of them: a step that prints without end must not fill the cell."""
+    while chunk := stream.read(65536):
+        total[0] += len(chunk)
+        kept += chunk
+        if len(kept) > 2 * MAX_OUTPUT:
+            del kept[:-MAX_OUTPUT]
+
+
 def run_step(step: dict) -> dict:
     env = {"PATH": PATH, "HOME": "/tmp", "LANG": "C.UTF-8", "PYTHONDONTWRITEBYTECODE": "1", **step.get("env", {})}
     argv = DROP + ["env", "-i", *[f"{k}={v}" for k, v in sorted(env.items())], *step["argv"]]
     started = time.monotonic()
     proc = subprocess.Popen(argv, cwd="/work", stdout=subprocess.PIPE, stderr=subprocess.STDOUT, start_new_session=True)
+    kept, total = bytearray(), [0]
+    reader = threading.Thread(target=read_tail, args=(proc.stdout, kept, total), daemon=True)
+    reader.start()
     try:
-        out, _ = proc.communicate(timeout=step["timeout_s"])
+        proc.wait(timeout=step["timeout_s"])
         timed_out = False
     except subprocess.TimeoutExpired:
         os.killpg(proc.pid, signal.SIGKILL)
-        out, _ = proc.communicate()
+        proc.wait()
         timed_out = True
-    text = out.decode(errors="replace")
+    reader.join(5)
+    text = bytes(kept[-MAX_OUTPUT:]).decode(errors="replace")
     return {"name": step["name"], "exit_code": proc.returncode, "timed_out": timed_out,
-            "duration_s": round(time.monotonic() - started, 3), "output": text[-MAX_OUTPUT:],
-            "output_truncated": len(text) > MAX_OUTPUT}
+            "duration_s": round(time.monotonic() - started, 3), "output": text,
+            "output_truncated": total[0] > MAX_OUTPUT}
 
 
 def main() -> int:

@@ -242,20 +242,24 @@ class ControlPlane:
             started = time.monotonic()
             try:
                 done = self.runtime.run(context.cell, command.in_cell(), TEST_EXEC_USER,
-                                        command.timeout_s + 3 * KILL_GRACE_S)
-                # 0032: nothing the command started may outlive it. Checked from outside, as root.
-                reaped = reap_test_user(self.runtime, context.cell)
+                                        command.timeout_s + 3 * KILL_GRACE_S, command.max_output)
             finally:
+                # 0032: nothing the command started may outlive it, whether or not the exec returned a result.
+                # Checked from outside, as root. A failure to check is a failure.
+                reaped = reap_test_user(self.runtime, context.cell)
                 self.test_windows.close(binding.run)
-            if not reaped:
-                self._stop_for_test_user(binding.run, binding.cell, ev.REASON_TEST_USER_SURVIVED)
+                if not reaped:
+                    self._stop_for_test_user(binding.run, binding.cell, ev.REASON_TEST_USER_SURVIVED)
             timed_out = done.timed_out or done.exit_code == TIMED_OUT_EXIT
             output = (done.stdout + done.stderr)[-command.max_output:]
+            truncated = done.dropped_bytes > 0 or len(done.stdout + done.stderr) > command.max_output
             summary = {"exit_code": done.exit_code, "timed_out": timed_out, "limit_s": command.timeout_s,
-                       "duration_s": round(time.monotonic() - started, 3), "reaped": reaped, "output": output}
+                       "duration_s": round(time.monotonic() - started, 3), "reaped": reaped,
+                       "output_truncated": truncated, "output_dropped_bytes": done.dropped_bytes, "output": output}
             context.runs.append({k: v for k, v in summary.items() if k != "output"})
             self._test_event(binding, ev.KIND_TEST_RUN_FINISHED, repository=context.repository,
-                             output_sha256=hashlib.sha256((done.stdout + done.stderr).encode()).hexdigest(),
+                             output_sha256=done.output_sha256 or hashlib.sha256((done.stdout + done.stderr).encode()).hexdigest(),
+                             output_bytes=done.output_bytes or len(done.stdout + done.stderr),
                              **{k: v for k, v in summary.items() if k != "output"})
             self._flag_non_hermetic(binding.run, binding.cell, context.repository)
             return 200, summary

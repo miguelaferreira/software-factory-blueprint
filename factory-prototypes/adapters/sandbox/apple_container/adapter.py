@@ -13,6 +13,7 @@ import subprocess
 import time
 
 from factory import host_firewall
+from adapters.sandbox.bounded import run_bounded
 from adapters.sandbox.interface import (
     SOURCE_DATE_EPOCH,
     LABEL_KEY,
@@ -20,6 +21,7 @@ from adapters.sandbox.interface import (
     STATE_RUNNING,
     STATE_STOPPED,
     NETWORK_NONE,
+    DEFAULT_MAX_OUTPUT,
     CellSpec,
     ExecResult,
     HostPorts,
@@ -191,12 +193,8 @@ class AppleContainerRuntime:
     def exec(self, cell: str, argv: list[str], user: str = "0") -> str:
         return _cli("exec", "--user", user, cell, *argv, timeout=60).stdout
 
-    def run(self, cell: str, argv: list[str], user: str, timeout_s: float) -> ExecResult:
-        try:
-            proc = _cli("exec", "--user", user, cell, *argv, check=False, timeout=timeout_s)
-        except subprocess.TimeoutExpired as exc:
-            return ExecResult(-1, _text(exc.stdout), "", timed_out=True)
-        return ExecResult(proc.returncode, proc.stdout, proc.stderr)
+    def run(self, cell: str, argv: list[str], user: str, timeout_s: float, max_output: int = DEFAULT_MAX_OUTPUT) -> ExecResult:
+        return run_bounded([CLI, "exec", "--user", user, cell, *argv], timeout_s=timeout_s, tail_bytes=max_output)
 
     def kill(self, cell: str) -> None:
         _cli("kill", cell, check=False)

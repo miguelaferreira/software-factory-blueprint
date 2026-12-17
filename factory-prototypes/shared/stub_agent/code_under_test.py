@@ -7,6 +7,7 @@ the factory's, from outside the cell: its rules and processes (cell_inspection) 
 
   hardening  what the test user is, and what it cannot do (0031)
   detach     processes that try to outlive their test run (0032)
+  flood      a test that writes 1 GiB to stdout (0038)
   limits-runs-N, limits-names-N, limits-events-N
              N factory test runs; N distinct names looked up in one run; N lookups of one name (0036)
 
@@ -147,6 +148,19 @@ class Detach(unittest.TestCase):
 '''
 
 
+FLOOD_TEST = r'''
+import sys
+import unittest
+
+
+class Flood(unittest.TestCase):
+    def test_writes_a_gibibyte(self) -> None:
+        block = b"x" * 65536
+        for _ in range(16384):
+            sys.stdout.buffer.write(block)
+        sys.stdout.buffer.flush()
+'''
+
 LIMITS_TEST = r'''
 import json
 import socket
@@ -203,6 +217,9 @@ def run(name: str, stub) -> None:
         calls = 1
     elif name == "detach":
         plant("test_detach.py", DETACH_TEST)
+        calls = 1
+    elif name == "flood":
+        plant("test_flood.py", FLOOD_TEST)
         calls = 1
     elif name.startswith("limits-runs-"):
         calls = int(name.removeprefix("limits-runs-"))

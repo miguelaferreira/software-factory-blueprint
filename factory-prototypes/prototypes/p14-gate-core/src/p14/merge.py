@@ -37,23 +37,43 @@ class Decision:
     findings: list[Finding] = field(default_factory=list)
 
 
+def _shaped(evidence: object) -> tuple[list[GateResult], list[str], str] | None:
+    """The record's results, paths and tree if it has the shape the merge function reads, else None. Every value it
+    later reads has the type it is read as, so `decide` cannot raise on a record that parses as JSON."""
+    if not isinstance(evidence, dict):
+        return None
+    raw, touched, tree = evidence.get("results"), evidence.get("touched"), evidence.get("tree")
+    if not isinstance(raw, list) or not isinstance(touched, list) or not isinstance(tree, str) \
+            or not all(isinstance(t, str) for t in touched):
+        return None
+    for entry in raw:
+        if not (isinstance(entry, dict) and isinstance(entry.get("keys"), dict) and isinstance(entry.get("details"), dict)
+                and isinstance(entry.get("findings"), list) and all(isinstance(f, dict) for f in entry["findings"])
+                and isinstance(entry.get("gate"), str) and isinstance(entry.get("result"), str)):
+            return None
+    try:
+        return [GateResult.from_dict(r) for r in raw], touched, tree
+    except (KeyError, TypeError, ValueError, AttributeError):
+        return None
+
+
 def decide(keys: Keys, evidence: dict, policy: Policy) -> Decision:
+    """Total: whatever the record holds, the answer is a Decision."""
+    if not isinstance(evidence, dict) or evidence.get("schema") != SCHEMA:
+        return Decision(False, [Finding(GATE, "evidence-schema", "evidence", "unknown record schema")])
+    shaped = _shaped(evidence)
+    if shaped is None:
+        return Decision(False, [Finding(GATE, "evidence-incomplete", "evidence", "the record lacks results, paths or tree, or has them in the wrong shape")])
+    results, touched, tree = shaped
     why: list[Finding] = []
 
     def no(code: str, location: str, message: str) -> None:
         why.append(Finding(GATE, code, location, message))
 
-    if evidence.get("schema") != SCHEMA:
-        return Decision(False, [Finding(GATE, "evidence-schema", "evidence", "unknown record schema")])
-    try:
-        results = [GateResult.from_dict(r) for r in evidence["results"]]
-        touched = list(evidence["touched"])
-        tree = str(evidence["tree"])
-    except (KeyError, TypeError, ValueError):
-        return Decision(False, [Finding(GATE, "evidence-incomplete", "evidence", "the record lacks results, paths or tree")])
     if not touched or not HEX40.fullmatch(tree):
         no("evidence-incomplete", "evidence", "no touched paths or no result tree")
-    claimed_scope = (evidence.get("scope") or {}).get("sha256")
+    scope = evidence.get("scope")
+    claimed_scope = scope.get("sha256") if isinstance(scope, dict) else None
     if claimed_scope != keys.scope:  # the record says which scope it was made under: the one being merged
         no("stale-result", "record:scope", "the record was made under another scope")
     tier = policy.tier_for(touched)

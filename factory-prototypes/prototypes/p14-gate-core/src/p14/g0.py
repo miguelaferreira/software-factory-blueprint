@@ -102,10 +102,31 @@ def _pyproject_names(text: str) -> tuple[dict[str, str], list[str]]:
 def _package_json(text: str) -> tuple[dict[str, str], dict[str, str]]:
     data = json.loads(text)
     deps = {}
-    for key in ("dependencies", "devDependencies", "optionalDependencies", "peerDependencies", "bundleDependencies"):
+    for key in ("dependencies", "devDependencies", "optionalDependencies", "peerDependencies"):
         section = data.get(key, {})
-        deps.update({n: f"{n}@{v}" for n, v in section.items()} if isinstance(section, dict) else {})
+        if not isinstance(section, dict):
+            raise ValueError(f"{key} is not an object")
+        deps.update({n: f"{n}@{v}" for n, v in section.items()})
     return deps, {k: str(v) for k, v in data.get("scripts", {}).items()}
+
+
+def _tool_sections(text: str, dotted: list[str]) -> dict[str, str]:
+    """The pyproject tables that declare or redirect dependencies in tool-specific formats (Poetry, uv, PDM, ...)."""
+    data = tomllib.loads(text) if text else {}
+    found = {}
+    for path in dotted:
+        node = data
+        for part in path.split("."):
+            node = node.get(part) if isinstance(node, dict) else None
+        if node is not None:
+            found[path] = json.dumps(node, sort_keys=True, default=str)
+    return found
+
+
+def _resolution_controls(text: str, keys: list[str]) -> dict[str, str]:
+    """The package.json fields that replace what a dependency resolves to: overrides, resolutions, pnpm.overrides."""
+    data = json.loads(text) if text else {}
+    return {k: json.dumps(data[k], sort_keys=True) for k in keys if isinstance(data, dict) and k in data}
 
 
 def check_dependencies(path: str, old: str, new: str, rules: dict) -> list[Finding]:
@@ -115,6 +136,10 @@ def check_dependencies(path: str, old: str, new: str, rules: dict) -> list[Findi
         return [finding("dependency-manifest-unchecked", path, "a manifest the rules cannot read; change it by hand")]
     try:
         if path.lower().endswith("package.json"):
+            if _resolution_controls(old, rules["resolution_keys"]) != _resolution_controls(new, rules["resolution_keys"]):
+                # An override can swap an allowed transitive package for another package, a URL or an install script.
+                found.append(finding("dependency-resolution-control", path,
+                                     f"changes {'/'.join(rules['resolution_keys'])}, which redirect what dependencies resolve to"))
             old_deps, old_scripts = _package_json(old) if old else ({}, {})
             new_deps, new_scripts = _package_json(new)
             for key in rules["install_script_keys"]:
@@ -124,13 +149,19 @@ def check_dependencies(path: str, old: str, new: str, rules: dict) -> list[Findi
             odd = [s for s in added.values() if not re.fullmatch(r"[^@]+@[\^~<>=0-9.*xX |-]+", s)]
             names = {n: s for n, s in added.items() if s not in odd}
         else:
+            if path.lower().endswith("pyproject.toml") and \
+                    _tool_sections(old, rules["pyproject_tool_sections"]) != _tool_sections(new, rules["pyproject_tool_sections"]):
+                # Poetry, uv, PDM and Hatch declare and redirect dependencies in their own tables; none is read here.
+                found.append(finding("dependency-tool-section", path, "changes a tool-specific dependency table "
+                                     f"({', '.join(rules['pyproject_tool_sections'])}), which these rules do not read"))
             parse = _pyproject_names if path.lower().endswith("pyproject.toml") else _requirement_names
             old_names, _ = parse(old) if old else ({}, [])
             new_names, odd = parse(new)
             names = {n: s for n, s in new_names.items() if old_names.get(n) != s}
             odd = [o for o in odd if o not in (parse(old)[1] if old else [])]
-    except (ValueError, tomllib.TOMLDecodeError) as exc:
-        return [finding("dependency-manifest-unreadable", path, f"cannot read the manifest: {exc}")]
+    except (ValueError, TypeError, KeyError, AttributeError, tomllib.TOMLDecodeError) as exc:
+        # A manifest of the wrong shape (`project = "x"`, `"dependencies": []`) is refused, not a crash of the gate.
+        return found + [finding("dependency-manifest-unreadable", path, f"cannot read the manifest: {exc!r}"[:300])]
     for spec in odd:
         found.append(finding("dependency-spec-not-plain", path, f"{spec!r} is a URL, a path, an option or not a plain name"))
     for name in names:

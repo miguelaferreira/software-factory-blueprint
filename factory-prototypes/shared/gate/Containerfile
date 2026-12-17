@@ -23,7 +23,7 @@ RUN python3 -m venv /opt/gate-tools \
  && /opt/gate-tools/bin/pip install --no-cache-dir --no-deps --require-hashes -r /factory/lock/requirements.lock \
  && /opt/gate-tools/bin/ruff --version && /opt/gate-tools/bin/mypy --version
 
-COPY gate/gate_run.py /factory/bin/gate_run.py
-RUN chmod 0755 /factory/bin/gate_run.py && mkdir -p /work /store
+COPY gate/gate_run.py gate/installed_modules.py /factory/bin/
+RUN chmod 0755 /factory/bin/gate_run.py /factory/bin/installed_modules.py && mkdir -p /work /store
 WORKDIR /work
 ENTRYPOINT ["python3", "/factory/bin/gate_run.py"]

@@ -113,11 +113,30 @@ def test_decide_lets_a_judge_block_but_never_approve(policy):
 
 
 @pytest.mark.parametrize("damage", [lambda r: r.pop("results"), lambda r: r.pop("touched"), lambda r: r.update(schema=2),
-                                    lambda r: r.update(tree="not-a-tree"), lambda r: r["results"][0].pop("keys")])
+                                    lambda r: r.update(tree="not-a-tree"), lambda r: r["results"][0].pop("keys"),
+                                    lambda r: r["results"][0].update(details=[]), lambda r: r["results"][1].update(details="x"),
+                                    lambda r: r["results"][0].update(keys=["p", "b"]), lambda r: r["results"][0].update(keys={"x": 1}),
+                                    lambda r: r["results"][0].update(findings=["not an object"]), lambda r: r["results"][0].update(findings=None),
+                                    lambda r: r.update(results={"G0": {}}), lambda r: r.update(results=[None]),
+                                    lambda r: r.update(touched=[1, 2]), lambda r: r.update(touched="blog/text.py"),
+                                    lambda r: r.update(tree=None), lambda r: r.update(scope=["x"]), lambda r: r.update(scope="x"),
+                                    lambda r: r["results"][0].update(gate=None), lambda r: r["results"][0].update(result=["pass"])])
 def test_decide_is_total_over_a_damaged_record(policy, damage):
     evidence = copy.deepcopy(record(CODE))
     damage(evidence)
     assert not decide(KEYS, evidence, policy).merge
+
+
+@pytest.mark.parametrize("evidence", [None, [], "record", 7, {"schema": 1}, {"schema": 1, "results": [], "touched": [], "tree": ""}])
+def test_decide_answers_no_to_anything_that_is_not_a_record_and_never_raises(policy, evidence):
+    verdict = decide(KEYS, evidence, policy)
+    assert not verdict.merge and verdict.findings
+
+
+def test_decide_says_evidence_incomplete_for_a_record_of_the_wrong_shape(policy):
+    evidence = record(CODE)
+    evidence["results"][0]["details"] = []
+    assert {f.code for f in decide(KEYS, evidence, policy).findings} == {"evidence-incomplete"}
 
 
 def test_decide_is_a_pure_function_of_its_arguments(policy):

@@ -32,7 +32,12 @@ ROOT = PACKAGE_DIR.parents[3]
 RUNNER_FILES = (*sorted(PACKAGE_DIR.glob("*.py")), *sorted((ROOT / "adapters" / "static_analysis").rglob("*.py")),
                 ROOT / "shared" / "factory" / "workspace_handoff.py", ROOT / "shared" / "factory" / "test_command.py",
                 *sorted((ROOT / "adapters" / "remote").rglob("*.py")), ROOT / "shared" / "gate" / "gate_run.py",
-                ROOT / "shared" / "gate" / "lock" / "requirements.lock", ROOT / "shared" / "gate" / "Containerfile")
+                ROOT / "shared" / "gate" / "lock" / "requirements.lock", ROOT / "shared" / "gate" / "Containerfile",
+                ROOT / "shared" / "gate" / "lock" / "installed-modules.json", ROOT / "shared" / "gate" / "installed_modules.py",
+                # The isolation the gate cells and the test command rely on: mounts, no network, timeouts, cleanup (0040).
+                ROOT / "adapters" / "sandbox" / "interface.py", ROOT / "adapters" / "sandbox" / "bounded.py",
+                *sorted((ROOT / "adapters" / "sandbox").glob("*/adapter.py")))
+INSTALLED_MODULES_FILE = ROOT / "shared" / "gate" / "lock" / "installed-modules.json"
 SOURCE_STORE = PACKAGE_DIR.parent.parent / "gate-store"
 POLICY_FILE = "policy.json"
 REPOSITORIES_FILE = "repositories.json"
@@ -98,7 +103,9 @@ class GateStore:
         """The names no candidate may define at the top of an import root of this repository (0034)."""
         entry = json.loads((self.root / REPOSITORIES_FILE).read_text())[repository]
         command = TestCommand.from_json(entry["test_command"])
-        return ShadowRules.derive(self.policy.data["import_shadowing"], command.argv, tuple(entry.get("import_roots", [""])))
+        installed = tuple(json.loads(INSTALLED_MODULES_FILE.read_text()))  # required: a missing list would be a weaker G0
+        return ShadowRules.derive(self.policy.data["import_shadowing"], command.argv, tuple(entry.get("import_roots", [""])),
+                                  installed)
 
     def test_commands(self) -> dict[str, TestCommand]:
         repositories = json.loads((self.root / REPOSITORIES_FILE).read_text())

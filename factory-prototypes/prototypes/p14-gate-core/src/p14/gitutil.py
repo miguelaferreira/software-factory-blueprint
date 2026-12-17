@@ -12,10 +12,9 @@ configuration, no hooks, no external diff, text conversion or filters.
 
 from __future__ import annotations
 
-import io
+import hashlib
 import os
 import subprocess
-import tarfile
 import tempfile
 from contextlib import contextmanager
 from dataclasses import dataclass
@@ -112,13 +111,63 @@ class Scratch:
     def blob(self, sha: str) -> bytes:
         return b"" if sha == ZERO else self.git(["cat-file", "blob", sha]).stdout
 
+    def listing(self, tree: str) -> list[tuple[str, str, str, bytes]]:
+        """(mode, type, sha, path) of every entry below the tree, as `ls-tree -r` says it."""
+        out = []
+        for item in self.git(["ls-tree", "-r", "-z", "--full-tree", tree]).stdout.split(b"\0"):
+            if item:
+                meta, path = item.split(b"\t", 1)
+                mode, kind, sha = meta.decode().split()
+                out.append((mode, kind, sha, path))
+        return out
+
     def export(self, tree: str, destination: Path) -> None:
-        """The tree as files, exactly (no attributes, no filters). tarfile's data filter refuses
-        absolute paths, links that leave the directory and special files."""
-        data = self.git(["archive", "--format=tar", tree]).stdout
+        """The tree as files, exactly (0037). Not `git archive`, which honours `export-ignore` and `export-subst` from
+        the .gitattributes in the tree it exports: a base that marks its tests `export-ignore` would be gated without
+        them. Each blob is written as `ls-tree` lists it; submodule entries are not files and are skipped.
+        `verify_export` checks the result against the same listing."""
+        entries = [e for e in self.listing(tree) if e[1] == "blob"]
+        blobs = self.git(["cat-file", "--batch"], input=b"".join(sha.encode() + b"\n" for _m, _t, sha, _p in entries)).stdout
         destination.mkdir(parents=True, exist_ok=True)
-        with tarfile.open(fileobj=io.BytesIO(data)) as tar:
-            tar.extractall(destination, filter="data")
+        root, offset = destination.resolve(), 0
+        for mode, _kind, sha, raw in entries:
+            header, _, _rest = blobs[offset:].partition(b"\n")
+            size = int(header.split()[2])
+            data = blobs[offset + len(header) + 1:offset + len(header) + 1 + size]
+            offset += len(header) + 1 + size + 1
+            target = destination / raw.decode("utf-8")
+            if root not in target.resolve().parents:
+                raise GitError(f"path {raw!r} leaves the export directory")
+            target.parent.mkdir(parents=True, exist_ok=True)
+            if mode == MODE_LINK:
+                os.symlink(data.decode("utf-8"), target)
+            else:
+                target.write_bytes(data)
+                target.chmod(0o755 if mode == MODE_EXEC else 0o644)
+
+    def verify_export(self, tree: str, destination: Path) -> list[str]:
+        """What differs between the files under `destination` and the tree: a missing or extra file, a blob whose
+        hash is not the tree's, a link with another target, an executable bit that is not the tree's. Empty if equal."""
+        wanted = {raw.decode("utf-8"): (mode, sha) for mode, kind, sha, raw in self.listing(tree) if kind == "blob"}
+        found: dict[str, tuple[str, str]] = {}
+        for folder, _dirs, names in os.walk(destination):
+            for name in names:
+                path = Path(folder) / name
+                relative = path.relative_to(destination).as_posix()
+                if path.is_symlink():
+                    data, mode = os.readlink(path).encode(), MODE_LINK
+                else:
+                    data = path.read_bytes()
+                    mode = MODE_EXEC if path.stat().st_mode & 0o111 else MODE_FILE
+                found[relative] = (mode, hashlib.sha1(b"blob %d\0" % len(data) + data).hexdigest())
+        problems = [f"missing: {n}" for n in sorted(wanted.keys() - found.keys())]
+        problems += [f"extra: {n}" for n in sorted(found.keys() - wanted.keys())]
+        for name in sorted(wanted.keys() & found.keys()):
+            if wanted[name][1] != found[name][1]:
+                problems.append(f"content differs: {name}")
+            elif wanted[name][0] != found[name][0]:
+                problems.append(f"mode differs: {name}")
+        return problems
 
 
 @contextmanager

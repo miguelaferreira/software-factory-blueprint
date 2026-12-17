@@ -103,7 +103,7 @@ class Runtime:
     def __init__(self):
         self.calls = []
 
-    def run(self, cell, argv, user, timeout_s):
+    def run(self, cell, argv, user, timeout_s, max_output=20000):
         self.calls.append(argv)
         return ExecResult(0, "ok\n", "")
 

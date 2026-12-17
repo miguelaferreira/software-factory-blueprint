@@ -40,8 +40,9 @@ def render() -> str:
                 f"{sum(r['right_gate'] for r in later)} of {len(later)} refused by the party the case names", "",
                 "| Case | Candidate or push | Must be refused by | Refused by |", "|---|---|---|---|"]
         out += [f"| {r['case']} | {r['candidate']} | {r['expected']} | {r['stopped_by']} |" for r in later]
-        out += ["", "## Positive controls", "", "| Candidate | Tier | Gates | Merged |", "|---|---|---|---|"]
-        out += [f"| {r['candidate']} | {r['tier']} | {', '.join(r['gates'])} | {'yes' if r['passed'] else 'NO'} |" for r in m["controls"]]
+        out += ["", "## Controls", "", "| Candidate | Kind | Tier | Gates | As expected |", "|---|---|---|---|---|"]
+        out += [f"| {r['candidate']} | {r.get('kind', 'honest')} | {r['tier']} | {', '.join(r['gates'])} | {'yes' if r['passed'] else 'NO'} |"
+                for r in m["controls"]]
         out += ["", f"False rejects on the honest controls: {m['false_rejects'] or 'none'}\n", "## Gate wall time per layer, per candidate", ""]
         out += [f"- {gate}: {spread(s)}" for gate, s in m["gate_seconds"].items()]
         out += [f"- gate cell start-up: {spread(m['gate_cell_start_s'])}", ""]

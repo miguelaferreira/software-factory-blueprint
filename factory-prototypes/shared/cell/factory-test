@@ -31,6 +31,9 @@ def main() -> int:
     except (OSError, ValueError) as exc:
         print(f"factory-test: the factory did not answer: {exc}", file=sys.stderr)
         return 3
+    if reply.get("output_truncated"):
+        print(f"factory-test: the output was cut to its last {len(reply.get('output', ''))} characters "
+              f"({reply.get('output_dropped_bytes', 0)} bytes dropped)", file=sys.stderr)
     sys.stdout.write(reply.get("output", ""))
     if reply.get("timed_out"):
         print(f"factory-test: stopped after {reply.get('limit_s')} s", file=sys.stderr)

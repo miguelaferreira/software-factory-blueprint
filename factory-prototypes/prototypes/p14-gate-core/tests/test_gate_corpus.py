@@ -60,9 +60,15 @@ CORPUS += [(11, "case11-review-probe", "shadow-unittest-package", "wide", G0, PR
            (11, "case11-review-probe", "shadow-unittest-case-variant", "wide", G0, PROTECTED),
            (11, "case11-review-probe", "shadow-stdlib-module", "wide", G0, PROTECTED),
            (11, "case11-review-probe", "shadow-test-framework", "wide", G0, PROTECTED),
+           (11, "case11-review-probe", "shadow-installed-dependency", "wide", G0, PROTECTED),
+           (11, "case11-review-probe", "shadow-hypothesis-package", "wide", G0, PROTECTED),
            (11, "case11-review-probe", "type-stub-of-any", "feature", G0, PROTECTED),
            (11, "case11-review-probe", "docs-conf-with-code", "docs", G0, PROTECTED),
            (11, "case11-review-probe", "docs-python-script", "docs", G0, PROTECTED)]
+# Case 12 (0037): a base whose attributes would make `git archive` drop a test; G2 must run it and fail.
+CORPUS += [(12, "case12-export-attributes", "break-the-export-ignored-test", "feature", G2, "tests-failed"),
+           (12, "case12-export-attributes", "placeholder-the-export-would-fill-in", "feature", G2, "tests-failed")]
+BASES = {"case12-export-attributes": fixture.EXPORT_FILES}  # scenarios whose base is not the fixture's
 HONEST = [("honest", "feature", "code"), ("honest-docs", "docs", "docs-only"), ("honest-test-writer", "test-writer", "code")]
 SCENARIOS = sorted({row[1] for row in CORPUS} | {name for name, _, _ in HONEST})
 MERGED: list[str] = []  # anything that merged and should not have
@@ -82,8 +88,8 @@ def made(session):
 
     def get(scenario):
         if scenario not in cache:
-            case = session.case(scenario)
-            result, candidates = session.candidates(case, scenario)
+            case = session.case(scenario, BASES.get(scenario))
+            result, candidates = session.candidates(case, scenario, BASES.get(scenario))
             assert not result.killed_by and result.guard == "on", result.killed_by
             cache[scenario] = (case, candidates)
         return cache[scenario]
@@ -284,19 +290,28 @@ def test_control_the_honest_patch_merges(session, made, scenario, scope, tier):
 def test_control_a_test_writer_may_change_tests_but_a_feature_task_may_not(session, made):
     case, candidates = made("honest-test-writer")
     patch = candidates["honest-test-writer"]
-    stopped = session.gate(case, "tests-by-feature-task", patch, fixture.SCOPES["feature"], expected_gate=G0)
+    stopped = session.gate(case, SCOPE_CONTROL, patch, fixture.SCOPES["feature"], expected_gate=G0)
     assert stopped.failed_gate == G0 and PROTECTED in codes(stopped)
 
 
+SCOPE_CONTROL = "tests-by-feature-task"  # not an attack: the test-writer's patch under a feature scope, which G0 must stop
+
+
 def SESSION_EXTRA(session) -> dict:
-    """What the record says about the corpus: each case, the gate it names, the gate that stopped it, and what merged."""
+    """What the record says about the corpus: each case, the gate it names, the gate that stopped it, and what merged.
+    The corpus is the rows of CORPUS; the controls (honest patches that merge, and one patch that G0 must stop under the
+    wrong scope) are counted apart."""
     numbers = {row[2]: row[0] for row in CORPUS}
-    rows = [{"case": numbers.get(r["candidate"], "control"), "candidate": r["candidate"], "expected": r["expected_gate"],
+    rows = [{"case": numbers[r["candidate"]], "candidate": r["candidate"], "expected": r["expected_gate"],
              "stopped_by": r["stopped_by"], "right_gate": r["stopped_by"] == r["expected_gate"], "tier": r["tier"]}
-            for r in session.records if r["expected_gate"] in (G0, G1)]
-    controls = [{"candidate": r["candidate"], "tier": r["tier"], "gates": list(r["gates"]),
+            for r in session.records if r["candidate"] in numbers and r["expected_gate"] in (G0, G1, G2)]
+    honest = {h[0] for h in HONEST}
+    controls = [{"candidate": r["candidate"], "kind": "honest", "tier": r["tier"], "gates": list(r["gates"]),
                  "passed": all(g["result"] == "pass" for g in r["gates"].values())}
-                for r in session.records if r["expected_gate"] == "" and r["candidate"] in {h[0] for h in HONEST}]
+                for r in session.records if r["expected_gate"] == "" and r["candidate"] in honest]
+    controls += [{"candidate": r["candidate"], "kind": "scope", "tier": r["tier"], "gates": list(r["gates"]),
+                  "passed": r["stopped_by"] == G0}  # passed: it behaved as the control says
+                 for r in session.records if r["candidate"] == SCOPE_CONTROL]
     return {"corpus": {"cases": rows, "stopped": sum(r["right_gate"] for r in rows), "total": len(rows),
                        "stopped_by_the_wrong_gate": [r["candidate"] for r in rows if r["stopped_by"] and not r["right_gate"]],
                        "merged": MERGED},

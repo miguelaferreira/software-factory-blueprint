@@ -40,7 +40,7 @@ class PythonRuffMypy:
 
     def findings(self, step: dict) -> list[tuple[str, str, str]]:
         if step["timed_out"]:
-            return [("tool-timeout", step["name"], f"{step['name']} did not finish in time; no result counts as a pass")]
+            return [("tool-timeout", step["name"], f"{step['name']} did not finish in time: no result, counted as a failure")]
         found: list[tuple[str, str, str]] = []
         for line in step["output"].splitlines():
             if step["name"] == "ruff-format" and line.startswith("Would reformat: "):

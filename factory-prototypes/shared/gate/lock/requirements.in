@@ -1,2 +1,5 @@
 ruff==0.14.10
 mypy==1.19.1
+# The repository's allowed dependencies (the gate store's policy allowlist), so G2 can run tests that import them and
+# G0 can protect their module names from shadowing (0039).
+pyyaml==6.0.2

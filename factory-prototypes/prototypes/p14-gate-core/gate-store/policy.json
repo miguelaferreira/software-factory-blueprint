@@ -39,6 +39,8 @@
     "opaque_manifests": ["**/setup.py", "**/Pipfile", "**/MANIFEST.in", "**/setup.cfg", "**/Cargo.toml", "**/go.mod",
                          "**/pom.xml", "**/build.gradle", "**/Gemfile"],
     "allowlist": ["pyyaml"],
+    "resolution_keys": ["overrides", "resolutions", "pnpm", "bundleDependencies", "bundledDependencies"],
+    "pyproject_tool_sections": ["tool.poetry", "tool.uv", "tool.pdm", "tool.hatch", "tool.flit", "tool.pipenv"],
     "install_script_keys": ["preinstall", "install", "postinstall", "prepare", "prepublish", "prepublishOnly",
                             "prepack", "postpack"]
   },

@@ -23,7 +23,7 @@ from factory.ledger import Ledger
 from p14 import g0, g1, g2, merge
 from p14.gitutil import GitError, git, scratch
 from p14.merge import Decision, MergeIdentity
-from p14.results import Candidate, Finding, GateResult, Keys, Scope
+from p14.results import FAIL, Candidate, Finding, GateResult, Keys, Scope
 from p14.store import GateStore
 
 G0, G1, G2 = "G0", "G1", "G2"
@@ -91,8 +91,12 @@ def evaluate(env: GateEnv, candidate: Candidate, scope: Scope, name: str) -> Eva
                 tier = policy.tier_for(touched)
                 entries = sc.entries(first.details["base_tree"], tree)
                 sc.export(tree, work)
+                mismatch = sc.verify_export(tree, work)  # 0037: the files G1 and G2 see are the tree G0 judged
                 for gate in policy.gates_for(tier):
-                    if gate == G1:
+                    if mismatch and gate in (G1, G2):
+                        results.append(GateResult(gate, FAIL, keys, [Finding(gate, "export-mismatch", "tree",
+                                       "the exported files differ from the gated tree: " + "; ".join(mismatch[:5]))]))
+                    elif gate == G1:
                         results.append(g1.check(env.runtime, env.gate_image, env.analyzer, policy, sc, entries, tree, work,
                                                 env.store.root, keys))
                     elif gate == G2:

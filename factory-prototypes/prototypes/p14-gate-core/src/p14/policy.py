@@ -101,15 +101,16 @@ class ShadowRules:
     in place of the standard library, the test framework or the test command's own first module, because the
     command's working directory comes first on `sys.path`. Derived, not listed: the standard library's names come
     from the interpreter (`sys.stdlib_module_names`), the frameworks from the policy, the command from the
-    repository's declared test command."""
+    repository's declared test command, the dependencies from what the gate image installs (0039)."""
 
     names: frozenset[str]
     roots: tuple[str, ...]
     suffixes: tuple[str, ...]
 
     @classmethod
-    def derive(cls, policy_rules: dict, test_argv: tuple[str, ...], roots: tuple[str, ...] = ("",)) -> "ShadowRules":
-        names = set(sys.stdlib_module_names) | set(policy_rules["frameworks"]) | {first_module(test_argv)}
+    def derive(cls, policy_rules: dict, test_argv: tuple[str, ...], roots: tuple[str, ...] = ("",),
+               installed: tuple[str, ...] = ()) -> "ShadowRules":
+        names = set(sys.stdlib_module_names) | set(policy_rules["frameworks"]) | {first_module(test_argv)} | set(installed)
         return cls(frozenset(normal(n) for n in names), tuple(normal(r).strip("/") for r in roots),
                    tuple(policy_rules["suffixes"]))
 

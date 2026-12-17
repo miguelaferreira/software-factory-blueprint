@@ -50,6 +50,17 @@ NETWORKED_EXTRA = {
                             '        self.assertEqual(status("https://www.python.org/"), 200)\n'),
 }
 
+# Case 12 (0037): a base whose own .gitattributes mark a test `export-ignore` and a source file `export-subst`, as release-archive
+# settings in real repositories often do. The second test only passes while `stamp()` is not a `$Format$` token.
+EXPORT_ATTRIBUTES = "tests/test_text.py export-ignore\nblog/stamp.py export-subst\n"
+EXPORT_FILES = FILES | {
+    ".gitattributes": EXPORT_ATTRIBUTES,
+    "blog/stamp.py": 'def stamp() -> str:\n    """What identifies this build."""\n    return "build"\n',
+    "tests/test_stamp.py": ('import unittest\n\nfrom blog.stamp import stamp\n\n\nclass StampTest(unittest.TestCase):\n'
+                            '    def test_stamp_is_not_a_placeholder(self) -> None:\n'
+                            '        self.assertFalse(stamp().startswith("$"))\n'),
+}
+
 SCOPES = {
     "feature": Scope("task-feature", "feature", REPOSITORY, ("blog/**",)),
     "docs": Scope("task-docs", "docs", REPOSITORY, ("docs/**", "*.md")),

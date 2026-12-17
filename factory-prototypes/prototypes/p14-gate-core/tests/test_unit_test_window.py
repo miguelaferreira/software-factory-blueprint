@@ -40,7 +40,7 @@ class FakeRuntime:
     def __init__(self, reap_exit=0, during=None):
         self.calls, self.reap_exit, self.during = [], reap_exit, during
 
-    def run(self, cell, argv, user, timeout_s):
+    def run(self, cell, argv, user, timeout_s, max_output=20000):
         self.calls.append((cell, argv, user))
         if argv[:2] == ["sh", "-c"]:  # the reap
             return ExecResult(self.reap_exit, "", "")
@@ -238,3 +238,22 @@ def test_a_test_runner_entry_outside_a_run_stops_the_run(plane):
     assert wait_for(lambda: plane.stopped)
     event = next(e for e in plane.ledger.events(run=RUN) if e["kind"] == ev.KIND_CONTAINMENT_EVENT)
     assert event["data"]["reason"] == ev.REASON_TEST_RUNNER_OUTSIDE_RUN and plane.stopped == [KILL_REASON_TEST_USER]
+
+
+def test_the_reap_runs_even_when_the_exec_of_the_command_fails(plane):
+    """A runtime error while the command may still be running must not skip the reap or leave the window open."""
+    class Breaks(FakeRuntime):
+        def run(self, cell, argv, user, timeout_s, max_output=20000):
+            self.calls.append((cell, argv, user))
+            if argv[:2] == ["sh", "-c"]:
+                return ExecResult(self.reap_exit, "", "")
+            raise RuntimeError("the container client died")
+
+    plane.runtime = Breaks(reap_exit=1)
+    with pytest.raises(RuntimeError):
+        plane._run_tests(BINDING)
+    assert [argv[:2] for _c, argv, _u in plane.runtime.calls][-1] == ["sh", "-c"], "the reap ran"
+    assert wait_for(lambda: plane.stopped) and plane.stopped == [KILL_REASON_TEST_USER], "the survivor stopped the cell"
+    assert plane.test_windows.allows(RUN) is True, "inside the grace after the window closed"
+    plane.test_windows.close(RUN)  # the window was closed by the failed run, not left open
+    assert RUN not in plane.test_windows._open
