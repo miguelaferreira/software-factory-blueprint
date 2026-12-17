@@ -15,7 +15,9 @@ from pathlib import Path
 import pytest
 
 from adapters.agent.interface import AgentHarness
+from adapters.remote.interface import GitRemote
 from adapters.sandbox.interface import SandboxRuntime
+from adapters.static_analysis.interface import StaticAnalyzer
 
 ROOT = Path(__file__).resolve().parents[1]
 PROTOTYPES = sorted(p for p in (ROOT / "prototypes").iterdir() if p.is_dir())
@@ -26,6 +28,8 @@ ADAPTERS = {
     "sandbox": (SandboxRuntime, {"apple_container": "AppleContainerRuntime", "podman": "PodmanRuntime"}),
     "agent": (AgentHarness, {"claude_code": "ClaudeCodeAgent", "hostile_stub": "HostileStubAgent",
                                   "opencode": "OpenCodeAgent"}),
+    "static_analysis": (StaticAnalyzer, {"python_ruff_mypy": "PythonRuffMypy"}),
+    "remote": (GitRemote, {"local_bare": "LocalBare"}),
 }
 # Edits to committed records that are already pushed and can't be undone
 # without rewriting shared history. Each one is a mistake, kept visible here.

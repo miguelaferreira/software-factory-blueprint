@@ -15,6 +15,7 @@ LABEL_KEY = "factory.prototype"
 STATE_RUNNING = "running"
 STATE_STOPPED = "stopped"
 STATE_ABSENT = "absent"
+NETWORK_NONE = "none"  # CellSpec.network: no interface but loopback (gate cells, P14)
 SOURCE_DATE_EPOCH = "SOURCE_DATE_EPOCH"  # build arg: the one timestamp a reproducible image carries
 
 
@@ -30,6 +31,21 @@ class HostPorts:
     """The factory's services on the operator host: the only ports a cell may reach."""
     tcp: tuple[int, ...]
     udp: tuple[int, ...]
+
+
+DEFAULT_MAX_OUTPUT = 20000
+
+
+@dataclass(frozen=True)
+class ExecResult:
+    exit_code: int
+    stdout: str
+    stderr: str
+    timed_out: bool = False
+    # 0038: `run` keeps the last `max_output` bytes of each stream; what it dropped, and a hash of all of it.
+    dropped_bytes: int = 0
+    output_sha256: str = ""
+    output_bytes: int = 0
 
 
 @dataclass(frozen=True)
@@ -109,6 +125,13 @@ class SandboxRuntime(Protocol):
 
     def exec(self, cell: str, argv: list[str], user: str = "0") -> str:
         """Run a command in a running cell from outside it (Z1). Returns stdout; raises on failure."""
+        ...
+
+    def run(self, cell: str, argv: list[str], user: str, timeout_s: float, max_output: int = DEFAULT_MAX_OUTPUT) -> ExecResult:
+        """Like exec, but a failing command is a result, not an error (0024: the test command).
+        On timeout the client is stopped and `timed_out` is set; the caller bounds the command
+        inside the cell as well (`timeout`), since stopping the client does not stop it. Only the last `max_output`
+        bytes of each stream are held (0038); the result says how much was dropped and hashes everything."""
         ...
 
     def kill(self, cell: str) -> None: ...

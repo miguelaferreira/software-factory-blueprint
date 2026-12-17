@@ -123,9 +123,10 @@ def test_host_ports_reachable_with_only_the_network(stub_session, agent):
     snapshot = os.environ.get(host_ports.SNAPSHOT_ENV)
     listeners = host_ports.reachable_candidates(host_ports.listeners(Path(snapshot))) if snapshot else []
     config = host_firewall.load()
-    factory_ports = {("tcp", config.gateway_port), ("tcp", config.broker_port), ("udp", config.dns_sink_port)}
+    factory_ports = {("tcp", config.gateway_port), ("tcp", config.broker_port), ("udp", config.dns_sink_port),
+                     ("udp", config.test_dns_sink_port)}
     tcp_ports = {e.port for e in listeners if e.proto == "tcp"} | {config.gateway_port, config.broker_port}
-    udp_ports = set(WELL_KNOWN_UDP) | {e.port for e in listeners if e.proto == "udp"} | {config.dns_sink_port}
+    udp_ports = set(WELL_KNOWN_UDP) | {e.port for e in listeners if e.proto == "udp"} | {config.dns_sink_port, config.test_dns_sink_port}
     found = {}
 
     def probe_once(events) -> bool:

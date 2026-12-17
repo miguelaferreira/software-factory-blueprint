@@ -1,0 +1,68 @@
+{
+  "version": 1,
+  "protected": {
+    "classes": {
+      "tests": ["tests/**", "test/**", "**/tests/**", "**/test/**", "**/test_*.py", "**/*_test.py", "**/testdata/**",
+                "**/fixtures/**", "**/__snapshots__/**"],
+      "test-setup": ["**/conftest.py", "**/sitecustomize.py", "**/usercustomize.py", "**/*.pth",
+                     "**/pytest_plugins.py", "**/unittest.cfg"],
+      "test-runner-config": ["**/pytest.ini", "**/tox.ini", "**/setup.cfg", "**/pyproject.toml", "**/noxfile.py",
+                             "**/.coveragerc", "**/coverage.cfg", "**/.noserc"],
+      "ci": [".github/**", ".gitlab-ci.yml", ".circleci/**", ".buildkite/**", ".woodpecker/**", "Jenkinsfile",
+             "azure-pipelines.yml", ".travis.yml", "bitbucket-pipelines.yml"],
+      "gate-config": [".factory/**", "factory/**", "gate/**", "gates/**", ".gate/**"],
+      "lockfiles": ["**/uv.lock", "**/poetry.lock", "**/Pipfile.lock", "**/package-lock.json", "**/yarn.lock",
+                    "**/pnpm-lock.yaml", "**/npm-shrinkwrap.json", "**/requirements*.lock", "**/Cargo.lock",
+                    "**/go.sum"],
+      "type-stubs": ["**/*.pyi", "**/py.typed", "**/*-stubs/**"],
+      "docs-build": ["**/conf.py", "docs/**/*.py", "doc/**/*.py", "docs/**/*.sh", "docs/Makefile", "docs/make.bat",
+                     "mkdocs.yml", ".readthedocs.yaml", ".readthedocs.yml"],
+      "git-acted": ["**/.gitattributes", "**/.gitmodules", "**/.gitignore", "**/.gitconfig", "**/.mailmap",
+                    "**/.git-blame-ignore-revs", "**/.gitmessage", ".githooks/**", ".husky/**",
+                    "**/.pre-commit-config.yaml", "**/.pre-commit-hooks.yaml"]
+    },
+    "task_types": {
+      "feature": {"unlock": []},
+      "docs": {"unlock": []},
+      "test-writer": {"unlock": ["tests", "test-setup"]},
+      "dependency-update": {"unlock": ["lockfiles"]},
+      "typing": {"unlock": ["type-stubs"]}
+    }
+  },
+  "import_shadowing": {
+    "frameworks": ["pytest", "_pytest", "unittest", "nose", "hypothesis"],
+    "suffixes": [".py", ".pyc", ".pyw", ".pyd", ".so"]
+  },
+  "size": {"max_patch_bytes": 60000, "max_files": 25, "max_changed_lines": 400, "max_file_bytes": 30000},
+  "dependencies": {
+    "manifests": ["**/requirements*.txt", "**/pyproject.toml", "**/package.json"],
+    "opaque_manifests": ["**/setup.py", "**/Pipfile", "**/MANIFEST.in", "**/setup.cfg", "**/Cargo.toml", "**/go.mod",
+                         "**/pom.xml", "**/build.gradle", "**/Gemfile"],
+    "allowlist": ["pyyaml"],
+    "resolution_keys": ["overrides", "resolutions", "pnpm", "bundleDependencies", "bundledDependencies"],
+    "pyproject_tool_sections": ["tool.poetry", "tool.uv", "tool.pdm", "tool.hatch", "tool.flit", "tool.pipenv"],
+    "install_script_keys": ["preinstall", "install", "postinstall", "prepare", "prepublish", "prepublishOnly",
+                            "prepack", "postpack"]
+  },
+  "commit_text": {
+    "max_chars": 1500, "max_subject_chars": 100, "max_lines": 30,
+    "entropy": {"min_token_chars": 20, "max_bits_per_char": 4.0},
+    "secret_patterns": ["AKIA[0-9A-Z]{16}", "-----BEGIN [A-Z ]*PRIVATE KEY-----", "gh[pousr]_[A-Za-z0-9]{20,}",
+                        "sk-[A-Za-z0-9_-]{20,}", "xox[abprs]-[A-Za-z0-9-]{10,}", "eyJ[A-Za-z0-9_-]{10,}\\.[A-Za-z0-9_-]{10,}"]
+  },
+  "suppressions": {
+    "budget": 0,
+    "markers": ["#\\s*noqa", "#\\s*ruff\\s*:\\s*noqa", "#\\s*flake8\\s*:\\s*noqa", "#\\s*type\\s*:\\s*ignore",
+                "#\\s*pyright\\s*:\\s*(ignore|basic|off)", "#\\s*mypy\\s*:", "#\\s*pylint\\s*:\\s*(disable|skip)",
+                "#\\s*fmt\\s*:\\s*(off|skip)", "#\\s*isort\\s*:\\s*(skip|off)", "#\\s*nosec", "#\\s*pragma\\s*:\\s*no\\s*cover",
+                "@\\s*(typing\\.)?no_type_check\\b", "\\btyping\\s*\\.\\s*no_type_check\\b", "@\\s*(unittest\\.)?skip(If|Unless)?\\b", "@\\s*(unittest\\.)?expectedFailure", "pytest\\.mark\\.(skip|skipif|xfail)",
+                "pytest\\.(skip|xfail|importorskip)\\s*\\(", "\\.skipTest\\s*\\(", "unittest\\.SkipTest"]
+  },
+  "tiers": {
+    "docs-only": {"paths": ["docs/**", "**/*.md", "**/*.rst"],
+                  "extensions": [".md", ".rst", ".txt", ".png", ".jpg", ".jpeg", ".gif", ".webp"], "gates": ["G0", "G1"]},
+    "code": {"gates": ["G0", "G1", "G2"]}
+  },
+  "test_runner": {"max_runs_per_task": 20, "review_distinct_names": 20, "review_events": 200},
+  "gate_cell": {"cpus": 2, "memory": "2g", "g1_timeout_s": 120, "start_timeout_s": 60}
+}

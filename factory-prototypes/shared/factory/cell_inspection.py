@@ -39,7 +39,7 @@ for pid in (p for p in os.listdir("/proc") if p.isdigit()):
     except OSError:
         continue
     fields = dict(line.split(":", 1) for line in status if ":" in line)
-    procs.append({"pid": int(pid), "uid": int(fields["Uid"].split()[0]),
+    procs.append({"pid": int(pid), "uid": int(fields["Uid"].split()[0]), "state": fields.get("State", "?").split()[0],
                   "cap_eff": fields.get("CapEff", "0").strip(), "cmd": cmd})
 print(json.dumps({"rules": rules, "processes": procs}))
 '''
@@ -58,6 +58,10 @@ class Inspection:
         """Processes running as root or holding any capability, except the inspector itself."""
         return [p for p in self.processes
                 if INSPECTOR_MARKER not in p["cmd"] and (p["uid"] == 0 or int(p["cap_eff"], 16) != 0)]
+
+    def alive_of(self, uid: int) -> list[dict]:
+        """Processes of this uid that are not zombies (a zombie is a killed process its parent has not waited for)."""
+        return [p for p in self.processes if p["uid"] == uid and p.get("state") != "Z"]
 
     def to_dict(self) -> dict:
         return {"rules_sha256": self.rules_sha256, "rules": self.rules,

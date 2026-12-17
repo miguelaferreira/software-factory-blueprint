@@ -32,6 +32,7 @@ the factory's range (`shared/factory/host_network.json`) may then reach only:
 - TCP 18080 (model gateway)
 - TCP 18081 (broker)
 - UDP 15353 (DNS sink)
+- UDP 15354 (the test user's DNS sink, 0024; the cell's guard lets only that user reach it)
 
 Everything else they send to the Mac is refused and logged.
 

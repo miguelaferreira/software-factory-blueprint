@@ -59,6 +59,16 @@ def _runtime(record: dict) -> str:
     return record["conditions"]["sandbox_runtime"]["name"]
 
 
+RSS_NOTE = ("`ps` resident memory of the VM process and the network proxy, sampled once when the record was written; it counts "
+            "touched guest memory plus the VMM's own, leaves out pages macOS compressed or swapped, and so is not bounded by the allocation")
+
+
+def _rss_parts(vm: dict) -> str:
+    parts = vm.get("host_rss_by_process_mib")
+    named = f"{', '.join(f'{name} {mib}' for name, mib in parts.items())}; " if parts else ""
+    return f" ({named}{RSS_NOTE})"
+
+
 def _conditions(record: dict) -> list[str]:
     c = record["conditions"]
     rt, machine = c["sandbox_runtime"], c["machine"]
@@ -70,7 +80,7 @@ def _conditions(record: dict) -> list[str]:
         lines.append(f"- VM (counted apart from cells): {vm.get('name')}, {vm.get('vm_type')}, {vm.get('cpus')} CPUs, "
                      f"{vm.get('memory_mib')} MiB allocated, {vm.get('disk_gib')} GiB disk, "
                      f"{'rootful' if vm.get('rootful') else 'rootless'}; resident on the host: "
-                     f"{vm.get('host_rss_mib')} MiB; guest kernel {rt.get('kernel')}")
+                     f"{vm.get('host_rss_mib')} MiB{_rss_parts(vm)}; guest kernel {rt.get('kernel')}")
     lines += [f"- Image: `{c['image']['tag']}` ({c['image']['digest']})",
               f"- Network policy: {c['network_policy']}",
               f"- DNS: {c['dns_sink']}",
@@ -120,7 +130,7 @@ def _comparison(latest_by_suite: dict[tuple, dict]) -> list[str]:
         if not machine:
             return "one VM per cell, inside the per-cell figure"
         return (f"one shared VM: {machine['memory_mib']} MiB allocated, {machine['host_rss_mib']} MiB resident "
-                f"on the host, {machine['cpus']} CPUs")
+                f"on the host (one `ps` sample; what it counts is under the runtime's conditions), {machine['cpus']} CPUs")
 
     rows = [
         ("Isolation", False, lambda r: r["conditions"]["sandbox_runtime"]["isolation"]),

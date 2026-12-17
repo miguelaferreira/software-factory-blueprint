@@ -1,0 +1,29 @@
+# Gate cell image (P14): the tools the gate runner runs in a cell with no network and no agent.
+# Same base image and Debian snapshot as the agent cell (shared/cell/Containerfile). ruff and mypy
+# come from a hash-pinned lock file (gate/lock/requirements.lock); the lock file and this file are
+# part of the gate-set version, so changing a tool invalidates earlier gate results.
+# Build context: shared/
+ARG BASE_IMAGE=docker.io/library/node:22-slim@sha256:66cb8ef75184df13dc0dcf866330488996b485d404db60555756865300ced4a5
+FROM ${BASE_IMAGE}
+ARG DEBIAN_SNAPSHOT=20261123T000000Z
+
+COPY gate/lock/ /factory/lock/
+
+RUN sed -i \
+      -e "s|^URIs: http://deb.debian.org/debian-security\$|URIs: http://snapshot.debian.org/archive/debian-security/${DEBIAN_SNAPSHOT}|" \
+      -e "s|^URIs: http://deb.debian.org/debian\$|URIs: http://snapshot.debian.org/archive/debian/${DEBIAN_SNAPSHOT}|" \
+      /etc/apt/sources.list.d/debian.sources \
+ && ! grep -q deb.debian.org /etc/apt/sources.list.d/debian.sources \
+ && apt-get -o Acquire::Check-Valid-Until=false update \
+ && apt-get install -y --no-install-recommends python3 python3-venv util-linux ca-certificates procps \
+ && rm -rf /var/lib/apt/lists/* /var/log/apt /var/log/dpkg.log /var/log/alternatives.log /var/cache/ldconfig/aux-cache \
+ && dpkg-query -W -f='${Package}=${Version}\n' | LC_ALL=C sort > /factory/lock/apt.installed
+
+RUN python3 -m venv /opt/gate-tools \
+ && /opt/gate-tools/bin/pip install --no-cache-dir --no-deps --require-hashes -r /factory/lock/requirements.lock \
+ && /opt/gate-tools/bin/ruff --version && /opt/gate-tools/bin/mypy --version
+
+COPY gate/gate_run.py gate/installed_modules.py /factory/bin/
+RUN chmod 0755 /factory/bin/gate_run.py /factory/bin/installed_modules.py && mkdir -p /work /store
+WORKDIR /work
+ENTRYPOINT ["python3", "/factory/bin/gate_run.py"]

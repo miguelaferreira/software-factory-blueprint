@@ -73,6 +73,7 @@ def test_script_rules_follow_the_config():
     rules = script("rules").stdout
     assert f"port {{ {CONFIG.gateway_port}, {CONFIG.broker_port} }}" in rules
     assert f"port {CONFIG.dns_sink_port} " in rules
+    assert f"port {CONFIG.test_dns_sink_port} " in rules
     assert "block return in log quick on ! lo0 from <factory_cells> to any" in rules
     assert f"{{ {CONFIG.cell_subnets_v4}, {CONFIG.cell_subnets_v6}, {CONFIG.cell_link_local_v6} }}" in rules
 
@@ -81,12 +82,12 @@ def test_script_matches_the_cell_bridges_by_name_whatever_the_source():
     rules = script("rules").stdout.splitlines()
     table = next(i for i, line in enumerate(rules) if line.startswith("table <factory_cells>"))
     bridge_rules = [i for i, line in enumerate(rules) if " on { " in line]
-    assert len(bridge_rules) == 3 and min(bridge_rules) > table
+    assert len(bridge_rules) == 4 and min(bridge_rules) > table
     block = rules[bridge_rules[-1]]
     assert block.startswith("block return in log quick on { ") and block.endswith(" all label \"factory-bridge-block\"")
     names = block.split("{ ", 1)[1].split(" }", 1)[0].split()
     assert names == CONFIG.cell_bridges()
-    assert all("from any" in rules[i] for i in bridge_rules[:2])
+    assert all("from any" in rules[i] for i in bridge_rules[:-1])
 
 
 def test_script_dry_run_changes_nothing_and_needs_no_root():

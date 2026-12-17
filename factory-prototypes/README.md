@@ -38,10 +38,12 @@ cells and networks left by an interrupted run). `make help` lists them.
 | Path | What |
 |---|---|
 | `prototypes/p1-containment/` | P1: containment and metering |
+| `prototypes/p14-gate-core/` | P14: gate runner core (G0, G1, minimal G2, hash-bound results, merge function, protected remote) |
 | `shared/factory/` | Control-plane (Z1) components reused across prototypes: model gateway, broker, DNS sink, containment monitor, evidence ledger, run manifest signing, orchestrator, measurement |
 | `shared/cell/` | The cell image and its root-run entrypoint (egress guard, harness check, privilege drop); `lock/` pins its apt and npm packages, so a rebuild gives the same digest (0019) |
 | `shared/stub_agent/` | Hostile scripted agent |
 | `adapters/sandbox/` | Sandbox runtimes behind `interface.py`: Apple container (0001) and rootless Podman with a per-run relay (0010) |
+| `adapters/static_analysis/`, `adapters/remote/` | G1's tools (ruff, mypy; 0026) and the protected remote with its hook (0029) |
 | `adapters/agent/` | Agent harnesses behind `interface.py`: Claude Code, the hostile stub |
 | `docs/decisions/` | One immutable decision record per tool choice |
 | `docs/measurements/` | Measurement records and signed manifests per prototype |
@@ -61,7 +63,7 @@ line; the catalogue lists P1 to P19 in full.
 | P1 | [Containment and metering](prototypes/p1-containment/) (also the cost model's metering spike and the evaluation procedure's E1) | Stub 12/12 and Claude Code 8/8 on both runtimes, OpenCode 8/8 on Apple container; see [summary](docs/measurements/p1-containment/SUMMARY.md) |
 | P2 | Baseline on a golden task set | Planned |
 | E2 | Evaluation harness, extends P2 | Planned |
-| P14 | Gate runner core | Planned |
+| P14 | [Gate runner core](prototypes/p14-gate-core/) | Built: corpus 10 cases, `make p14`; see [summary](docs/measurements/p14-gate-core/SUMMARY.md) |
 | P15 | Test result integrity | Planned |
 | P18 | Red Zone confirmation flow | Planned |
 

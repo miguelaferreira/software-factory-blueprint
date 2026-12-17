@@ -73,6 +73,8 @@ NLMSG_ERROR = 2
 NLM_F_REQUEST = 1
 NLM_F_ACK = 4
 COPY_RANGE = 128
+TEST_UID = os.environ.get("FACTORY_TEST_UID", "1001")
+RUNNER_TEST = "test"  # tags a blocked packet the factory's test user sent (0021); the broker checks the token
 PROTOCOLS = {6: "TCP", 17: "UDP", 1: "ICMP", 58: "ICMPv6"}
 
 
@@ -172,7 +174,8 @@ def ship() -> None:
             continue
         for block in parse_nflog(data):
             print(f"guard: blocked {block['proto']} {block['dst']}:{block['dport']}", file=sys.stderr, flush=True)
-            emit("egress-blocked", block)
+            # The kernel names the socket's owner, so the tag is the guard's, not the sender's.
+            emit("egress-blocked", dict(block, runner=RUNNER_TEST) if block["uid"] == TEST_UID else block)
 
 
 def main(argv: list[str]) -> int:

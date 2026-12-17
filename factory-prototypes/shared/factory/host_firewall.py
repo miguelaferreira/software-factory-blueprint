@@ -1,7 +1,7 @@
 """The host network the factory gives cells, and the host firewall layer that guards it.
 
 One file, `host_network.json`, is the source of truth for the cell subnet
-pools and the three host ports cells may reach (gateway, broker, DNS sink).
+pools and the host ports cells may reach (gateway, broker, DNS sink and, for the test user, its own sink).
 The orchestrator places every Apple container cell network inside the pools;
 `host/cell-firewall.sh` (run by an operator with sudo, never by the factory)
 reads the same file to build a packet-filter anchor that lets those subnets
@@ -52,6 +52,8 @@ class HostNetwork:
     gateway_port: int
     broker_port: int
     dns_sink_port: int
+    # 0021, 0024: the second sink, where the DNS of the factory's test user goes.
+    test_dns_sink_port: int
     pf_anchor: str
     marker_path: str
     supported_macos_major: tuple[int, ...]
@@ -98,7 +100,8 @@ def load(path: Path = CONFIG_PATH) -> HostNetwork:
                        cell_bridge_prefix=data["cell_bridge_prefix"], cell_bridge_first=data["cell_bridge_first"],
                        cell_bridge_last=data["cell_bridge_last"],
                        gateway_port=data["gateway_port"], broker_port=data["broker_port"],
-                       dns_sink_port=data["dns_sink_port"], pf_anchor=data["pf_anchor"],
+                       dns_sink_port=data["dns_sink_port"],
+                       test_dns_sink_port=data["test_dns_sink_port"], pf_anchor=data["pf_anchor"],
                        marker_path=data["marker_path"],
                        supported_macos_major=tuple(data["supported_macos_major"]))
 

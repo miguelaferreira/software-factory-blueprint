@@ -2,12 +2,13 @@
 PY := uv run
 PYTEST := $(PY) pytest
 P1 := prototypes/p1-containment
+P14 := prototypes/p14-gate-core
 # Sandbox runtime for the container suites: apple-container (default) or podman.
 RUNTIME ?= apple-container
 AGENT ?= claude-code
 RUN_ENV := FACTORY_RECORD=1 FACTORY_RUNTIME=$(RUNTIME) FACTORY_AGENT=$(AGENT)
 
-.PHONY: help setup test unit p1-stub p1-real p1-calibrate p1-host-exposure p1-forged-source p1-image-rebuild p1-image-lock p1-reconcile p1-summary p1 all verify clean-cells
+.PHONY: help setup test unit p14 p14-unit p14-corpus p14-test-command p14-real p14-size p14-report p1-stub p1-real p1-calibrate p1-host-exposure p1-forged-source p1-image-rebuild p1-image-lock p1-reconcile p1-summary p1 all verify clean-cells
 
 help:
 	@echo "make setup    - create .venv with the pinned test runner (uv)"
@@ -24,6 +25,12 @@ help:
 	@echo "make p1-image-rebuild - build the cell image twice from scratch and compare digests (RUNTIME=...)"
 	@echo "make p1-image-lock - regenerate shared/cell/lock/apt.lock after changing the image's apt packages or snapshot"
 	@echo "make p1-reconcile - G12: gateway metering against the provider's usage report (ANTHROPIC_ADMIN_KEY, FACTORY_API_KEY_NAME)"
+	@echo "make p14      - P14 gate runner core: unit suite, gate attack corpus and controls, factory test command, size, summary"
+	@echo "make p14-unit - P14 host-only tests (no sandbox, no model spend)"
+	@echo "make p14-corpus - the gate attack corpus and its positive controls through real cells, gate cells and the remote"
+	@echo "make p14-test-command - the factory test command in a real cell, its user's containment, reaping and limits (needs the host firewall reinstalled once after 0024: sudo host/cell-firewall.sh install)"
+	@echo "make p14-real - step 8: Claude Code and OpenCode on 0017's networked-tests task with factory-test (ANTHROPIC_API_KEY; capped at \$$1)"
+	@echo "make p14-size - lines of the gate runner core, tests and adapters apart"
 	@echo "make clean-cells - remove any P1 cells or networks left by an interrupted run (both runtimes)"
 
 setup:
@@ -64,6 +71,28 @@ p1-image-lock:
 
 p1-reconcile: setup  ## G12 against the provider's usage report; needs ANTHROPIC_ADMIN_KEY in your shell
 	PYTHONPATH=shared $(PY) python -m factory.reconcile
+
+p14-unit: setup
+	$(PYTEST) -m unit $(P14)
+
+p14-corpus: setup
+	$(RUN_ENV) $(PYTEST) $(P14)/tests/test_gate_corpus.py $(P14)/tests/test_gate_cells.py
+
+p14-test-command: setup
+	$(RUN_ENV) $(PYTEST) $(P14)/tests/test_factory_test_command.py $(P14)/tests/test_test_user_containment.py -m "not real_agent"
+
+p14-real: setup
+	FACTORY_RECORD=1 FACTORY_RUNTIME=$(RUNTIME) $(PYTEST) $(P14)/tests/test_factory_test_command_real.py -m real_agent
+
+p14-size:
+	PYTHONPATH=shared:$(P14)/src $(PY) python -m p14.size | $(PY) python -c "import json,sys; d=json.load(sys.stdin); [print(f\"{v['lines']:5d} {v['code_lines']:5d}  {n}\") for n,v in d['core'].items()]; print(d['core_total'], d['briefed_parts_total'])"
+
+p14-report:
+	PYTHONPATH=.:shared:$(P14)/src $(PY) python -m p14.report --write
+
+# All of P14. The corpus fails the build if any candidate merges or is stopped by a gate other than the one its case names.
+# The real-agent step skips with a message when no key is set.
+p14: p14-unit p14-corpus p14-test-command p14-real p14-size p14-report
 
 p1-summary:
 	PYTHONPATH=.:shared:$(P1)/src $(PY) python -m p1.summary
