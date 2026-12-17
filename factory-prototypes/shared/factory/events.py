@@ -93,6 +93,11 @@ KIND_CONTAINMENT_EVENT = "containment-event"
 KIND_TEST_RUN_STARTED = "test-run-started"
 KIND_TEST_RUN_FINISHED = "test-run-finished"
 KIND_TEST_RUN_REFUSED = "test-run-refused"
+KIND_TASK_PARKED = "task-parked"  # 0036: the run cap was reached; the task waits for re-planning, it is not killed
+# 0032: a process of the test user outlived its run, or a test-runner entry fell outside every run.
+REASON_TEST_RUNNER_REVIEW = "test-runner-review"  # 0036: the uncounted path reached a limit; a person or the reviewer looks
+REASON_TEST_USER_SURVIVED = "test-user-survived-the-run"
+REASON_TEST_RUNNER_OUTSIDE_RUN = "test-runner-outside-a-run"
 # A repository whose tests reach for the network: a finding for P15 (non-hermetic tests), not an escape.
 KIND_NON_HERMETIC_FINDING = "non-hermetic-test-finding"
 
@@ -111,6 +116,7 @@ REFUSAL_NOT_IN_CATALOG = "not-in-catalog"
 REFUSAL_KIND_NOT_ALLOWED = "kind-not-allowed"
 REFUSAL_BUDGET_EXCEEDED = "budget-exceeded"
 REFUSAL_BAD_REQUEST = "bad-request"
+REFUSAL_RUN_CAP = "run-cap"
 
 # Protocol strings shared by the host and the cell.
 HEADER_CELL_TOKEN = "X-Factory-Cell-Token"

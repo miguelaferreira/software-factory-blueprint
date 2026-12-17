@@ -11,7 +11,7 @@ from p14.gitutil import scratch
 from p14.results import Keys
 
 pytestmark = [pytest.mark.container, pytest.mark.gate_corpus]
-KEYS = Keys("p", "b", "g")
+KEYS = Keys("p", "b", "g", "s")
 
 
 @pytest.fixture(scope="module")

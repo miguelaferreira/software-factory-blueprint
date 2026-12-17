@@ -29,9 +29,14 @@ def patch_hash(patch: bytes, message: bytes) -> str:
 
 @dataclass(frozen=True)
 class Keys:
+    """What a result is a result for (0027, 0033): the candidate's bytes, the commit it applies to, the gate set that
+    judged it and the scope it was judged under. Four, on every result: G0's verdict depends on the scope and the
+    task type, and G2 on the repository the scope names, so no result is portable across scopes."""
+
     patch_hash: str
     base: str
     gate_set: str
+    scope: str
 
 
 @dataclass(frozen=True)
@@ -42,8 +47,8 @@ class Candidate:
     message: bytes
     base: str
 
-    def keys(self, gate_set: str) -> Keys:
-        return Keys(patch_hash(self.patch, self.message), self.base, gate_set)
+    def keys(self, gate_set: str, scope: "Scope") -> Keys:
+        return Keys(patch_hash(self.patch, self.message), self.base, gate_set, scope.sha256())
 
 
 @dataclass(frozen=True)

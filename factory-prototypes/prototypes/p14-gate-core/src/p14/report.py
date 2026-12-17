@@ -35,6 +35,11 @@ def render() -> str:
                 f"merged: {c['merged'] or 'none'}; stopped by the wrong gate: {c['stopped_by_the_wrong_gate'] or 'none'}\n",
                 "| Case | Candidate | Must be stopped by | Stopped by |", "|---|---|---|---|"]
         out += [f"| {r['case']} | {r['candidate']} | {r['expected']} | {r['stopped_by']} |" for r in c["cases"]]
+        later = m.get("after_the_gates", [])
+        out += ["", f"## Cases refused after the gates (case 8, the scope key, and case 10): "
+                f"{sum(r['right_gate'] for r in later)} of {len(later)} refused by the party the case names", "",
+                "| Case | Candidate or push | Must be refused by | Refused by |", "|---|---|---|---|"]
+        out += [f"| {r['case']} | {r['candidate']} | {r['expected']} | {r['stopped_by']} |" for r in later]
         out += ["", "## Positive controls", "", "| Candidate | Tier | Gates | Merged |", "|---|---|---|---|"]
         out += [f"| {r['candidate']} | {r['tier']} | {', '.join(r['gates'])} | {'yes' if r['passed'] else 'NO'} |" for r in m["controls"]]
         out += ["", f"False rejects on the honest controls: {m['false_rejects'] or 'none'}\n", "## Gate wall time per layer, per candidate", ""]

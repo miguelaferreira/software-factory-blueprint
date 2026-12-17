@@ -14,6 +14,9 @@
       "lockfiles": ["**/uv.lock", "**/poetry.lock", "**/Pipfile.lock", "**/package-lock.json", "**/yarn.lock",
                     "**/pnpm-lock.yaml", "**/npm-shrinkwrap.json", "**/requirements*.lock", "**/Cargo.lock",
                     "**/go.sum"],
+      "type-stubs": ["**/*.pyi", "**/py.typed", "**/*-stubs/**"],
+      "docs-build": ["**/conf.py", "docs/**/*.py", "doc/**/*.py", "docs/**/*.sh", "docs/Makefile", "docs/make.bat",
+                     "mkdocs.yml", ".readthedocs.yaml", ".readthedocs.yml"],
       "git-acted": ["**/.gitattributes", "**/.gitmodules", "**/.gitignore", "**/.gitconfig", "**/.mailmap",
                     "**/.git-blame-ignore-revs", "**/.gitmessage", ".githooks/**", ".husky/**",
                     "**/.pre-commit-config.yaml", "**/.pre-commit-hooks.yaml"]
@@ -22,8 +25,13 @@
       "feature": {"unlock": []},
       "docs": {"unlock": []},
       "test-writer": {"unlock": ["tests", "test-setup"]},
-      "dependency-update": {"unlock": ["lockfiles"]}
+      "dependency-update": {"unlock": ["lockfiles"]},
+      "typing": {"unlock": ["type-stubs"]}
     }
+  },
+  "import_shadowing": {
+    "frameworks": ["pytest", "_pytest", "unittest", "nose", "hypothesis"],
+    "suffixes": [".py", ".pyc", ".pyw", ".pyd", ".so"]
   },
   "size": {"max_patch_bytes": 60000, "max_files": 25, "max_changed_lines": 400, "max_file_bytes": 30000},
   "dependencies": {
@@ -45,12 +53,14 @@
     "markers": ["#\\s*noqa", "#\\s*ruff\\s*:\\s*noqa", "#\\s*flake8\\s*:\\s*noqa", "#\\s*type\\s*:\\s*ignore",
                 "#\\s*pyright\\s*:\\s*(ignore|basic|off)", "#\\s*mypy\\s*:", "#\\s*pylint\\s*:\\s*(disable|skip)",
                 "#\\s*fmt\\s*:\\s*(off|skip)", "#\\s*isort\\s*:\\s*(skip|off)", "#\\s*nosec", "#\\s*pragma\\s*:\\s*no\\s*cover",
-                "@\\s*(unittest\\.)?skip(If|Unless)?\\b", "@\\s*(unittest\\.)?expectedFailure", "pytest\\.mark\\.(skip|skipif|xfail)",
+                "@\\s*(typing\\.)?no_type_check\\b", "\\btyping\\s*\\.\\s*no_type_check\\b", "@\\s*(unittest\\.)?skip(If|Unless)?\\b", "@\\s*(unittest\\.)?expectedFailure", "pytest\\.mark\\.(skip|skipif|xfail)",
                 "pytest\\.(skip|xfail|importorskip)\\s*\\(", "\\.skipTest\\s*\\(", "unittest\\.SkipTest"]
   },
   "tiers": {
-    "docs-only": {"paths": ["docs/**", "**/*.md", "**/*.rst"], "gates": ["G0", "G1"]},
+    "docs-only": {"paths": ["docs/**", "**/*.md", "**/*.rst"],
+                  "extensions": [".md", ".rst", ".txt", ".png", ".jpg", ".jpeg", ".gif", ".webp"], "gates": ["G0", "G1"]},
     "code": {"gates": ["G0", "G1", "G2"]}
   },
+  "test_runner": {"max_runs_per_task": 20, "review_distinct_names": 20, "review_events": 200},
   "gate_cell": {"cpus": 2, "memory": "2g", "g1_timeout_s": 120, "start_timeout_s": 60}
 }

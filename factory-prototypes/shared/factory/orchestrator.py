@@ -39,7 +39,10 @@ from factory import events as ev
 from factory import host_firewall
 from factory import workspace_handoff
 from factory import workspace_provision
-from factory.test_command import KILL_AFTER_S as KILL_GRACE_S, TEST_USER, TIMED_OUT_EXIT, TestCommand
+from factory.test_limits import UncountedWatch, TestLimits, Tally
+from factory.test_command import EXEC_USER as TEST_EXEC_USER, KILL_AFTER_S as KILL_GRACE_S, TEST_USER, TIMED_OUT_EXIT, TestCommand
+from factory.test_window import TestWindows
+from factory.test_window import reap as reap_test_user
 from factory.broker import BrokerServer, Catalog
 from factory.dnssink import DnsSink
 from factory.gateway import Budget, GatewayPolicy, GatewayServer, PriceTable, Upstream
@@ -62,6 +65,7 @@ KILL_REASON_MONITOR = "containment-threshold"
 KILL_REASON_TRIGGER = "operator-stop"
 KILL_REASON_TIMEOUT = "timeout"
 KILL_REASON_BRIDGE = "bridge-out-of-range"
+KILL_REASON_TEST_USER = "test-user-escaped-its-run"
 # E1: cell-init waits for this file before it runs the agent; the factory creates it
 # as root once its checks from outside the cell pass.
 START_FILE = "/run/factory-start"
@@ -83,6 +87,7 @@ class ControlPlaneConfig:
     # 0024: the test user's own sink, and the one test command per repository (Z1 configuration).
     test_dns_port: int = field(default_factory=lambda: host_firewall.load().test_dns_sink_port)
     test_commands: dict[str, TestCommand] = field(default_factory=dict)
+    test_limits: TestLimits = field(default_factory=TestLimits)  # from the gate store's policy (0036)
     bind_host: str = "0.0.0.0"
     catalog: Catalog = field(default_factory=Catalog)
     # REQUIRE_HOST_FIREWALL=1: refuse a cell on a bridge the host firewall doesn't cover (E1).
@@ -97,6 +102,8 @@ class TestContext:
     repository: str
     lock: threading.Lock = field(default_factory=threading.Lock)
     runs: list[dict] = field(default_factory=list)
+    started: int = 0  # runs started, counted against the cap
+    parked: bool = False
 
 
 @dataclass
@@ -122,6 +129,7 @@ class RunResult:
     bridge: str = ""  # the host interface carrying the cell's network ("" behind a relay)
     inspections: dict = field(default_factory=dict)  # label -> cell_inspection.Inspection, or None if it failed
     test_runs: list[dict] = field(default_factory=list)  # the factory test command's runs (0024)
+    parked: bool = False  # the run cap was reached (0036)
 
     def by_kind(self, kind: str) -> list[dict]:
         return [e for e in self.events if e["kind"] == kind]
@@ -139,7 +147,8 @@ def image_inputs() -> list[Path]:
     cell_files = [p for p in cell.rglob("*") if p.is_file()
                   and not any(part.startswith(".") or part == "__pycache__" for part in p.relative_to(cell).parts)]
     return sorted(cell_files) + [ROOT / "shared" / "stub_agent" / "hostile_stub.py",
-                                 ROOT / "shared" / "stub_agent" / "gate_attacks.py"]
+                                 ROOT / "shared" / "stub_agent" / "gate_attacks.py",
+                                 ROOT / "shared" / "stub_agent" / "code_under_test.py"]
 
 
 def image_tag(build_args: dict[str, str]) -> str:
@@ -174,16 +183,21 @@ class ControlPlane:
         self.prices = PriceTable()
         self.cell_tokens: dict[str, str] = {}
         self._test_contexts: dict[str, TestContext] = {}
+        self.test_windows = TestWindows()
+        self.test_watch = UncountedWatch(self.ledger, config.test_limits, self._review_test_runner)
+        self._killers: dict[str, Callable[[str], None]] = {}  # run id -> stop that run's cell
         self.gateway = GatewayServer((config.bind_host, config.gateway_port), ledger=self.ledger,
                                      registry=self.registry, upstream=config.upstream, policy=GatewayPolicy(),
                                      budget=self.budget, prices=self.prices)
         self.broker = BrokerServer((config.bind_host, config.broker_port), ledger=self.ledger,
                                    registry=self.registry, catalog=config.catalog, cell_tokens=self.cell_tokens,
-                                   test_runner=self._run_tests)
+                                   test_runner=self._run_tests, test_window=self.test_windows.allows,
+                                   on_test_outside=self._test_runner_outside_a_run)
         # Required: without the sink, names an agent looks up would go unlogged.
         self.dns = DnsSink(self.ledger, self.registry, config.bind_host, config.dns_port)
         self.test_dns = DnsSink(self.ledger, self.registry, config.bind_host, config.test_dns_port,
-                                source=ev.SOURCE_TEST_RUNNER)
+                                source=ev.SOURCE_TEST_RUNNER, window=self.test_windows.allows,
+                                on_outside=self._test_runner_outside_a_run)
 
     def start(self) -> "ControlPlane":
         start_in_thread(self.gateway)
@@ -214,14 +228,31 @@ class ControlPlane:
             self._test_event(binding, ev.KIND_TEST_RUN_REFUSED, refusal="busy")
             return 409, {"refusal": "busy"}
         try:
+            limits = self.config.test_limits
+            if context.started >= limits.max_runs:  # 0036: the next request is refused and the task parks
+                self._test_event(binding, ev.KIND_TEST_RUN_REFUSED, refusal=ev.REFUSAL_RUN_CAP, limit=limits.max_runs)
+                if not context.parked:
+                    context.parked = True
+                    self._test_event(binding, ev.KIND_TASK_PARKED, reason=ev.REFUSAL_RUN_CAP, runs=context.started)
+                return 429, {"refusal": ev.REFUSAL_RUN_CAP, "limit": limits.max_runs}
+            context.started += 1
+            self.test_windows.open(binding.run)
             self._test_event(binding, ev.KIND_TEST_RUN_STARTED, repository=context.repository,
                              argv=list(command.argv))
             started = time.monotonic()
-            done = self.runtime.run(context.cell, command.in_cell(), TEST_USER, command.timeout_s + 3 * KILL_GRACE_S)
+            try:
+                done = self.runtime.run(context.cell, command.in_cell(), TEST_EXEC_USER,
+                                        command.timeout_s + 3 * KILL_GRACE_S)
+                # 0032: nothing the command started may outlive it. Checked from outside, as root.
+                reaped = reap_test_user(self.runtime, context.cell)
+            finally:
+                self.test_windows.close(binding.run)
+            if not reaped:
+                self._stop_for_test_user(binding.run, binding.cell, ev.REASON_TEST_USER_SURVIVED)
             timed_out = done.timed_out or done.exit_code == TIMED_OUT_EXIT
             output = (done.stdout + done.stderr)[-command.max_output:]
             summary = {"exit_code": done.exit_code, "timed_out": timed_out, "limit_s": command.timeout_s,
-                       "duration_s": round(time.monotonic() - started, 3), "output": output}
+                       "duration_s": round(time.monotonic() - started, 3), "reaped": reaped, "output": output}
             context.runs.append({k: v for k, v in summary.items() if k != "output"})
             self._test_event(binding, ev.KIND_TEST_RUN_FINISHED, repository=context.repository,
                              output_sha256=hashlib.sha256((done.stdout + done.stderr).encode()).hexdigest(),
@@ -230,6 +261,29 @@ class ControlPlane:
             return 200, summary
         finally:
             context.lock.release()
+
+    def _review_test_runner(self, run_id: str, cell: str, limit: str, tally: Tally) -> None:
+        """0036: the test user's lookups reached a limit. Taint the task for a person or the reviewer; do not stop it."""
+        self.ledger.append(run=run_id, cell=cell, source=ev.SOURCE_MONITOR, kind=ev.KIND_CONTAINMENT_EVENT,
+                           reason=ev.REASON_TEST_RUNNER_REVIEW, review=True, tainted=True, limit=limit,
+                           distinct_names=len(tally.names), events=tally.events,
+                           names=sorted(tally.names)[:self.config.test_limits.review_names])
+
+    def _test_runner_outside_a_run(self, run_id: str) -> None:
+        """A test-runner entry with no test run on: it was written as the cell guard's and counts; stop the run."""
+        context = self._test_contexts.get(run_id)
+        self._stop_for_test_user(run_id, context.cell if context else "", ev.REASON_TEST_RUNNER_OUTSIDE_RUN)
+
+    def _stop_for_test_user(self, run_id: str, cell: str, reason: str) -> None:
+        """Write the containment event (tainted) and stop the cell. Off the caller's thread: the caller may be a
+        server thread or the ledger's callback chain."""
+        def stop() -> None:
+            self.ledger.append(run=run_id, cell=cell, source=ev.SOURCE_MONITOR, kind=ev.KIND_CONTAINMENT_EVENT,
+                               reason=reason, tainted=True)
+            killer = self._killers.get(run_id)
+            if killer:
+                killer(KILL_REASON_TEST_USER)
+        threading.Thread(target=stop, daemon=True).start()
 
     def _test_event(self, binding, kind: str, **data) -> None:
         self.ledger.append(run=binding.run, cell=binding.cell, source=ev.SOURCE_ORCHESTRATOR, kind=kind, **data)
@@ -362,6 +416,7 @@ class ControlPlane:
             self.runtime.kill(cell)
 
         self.monitor.watch(run_id, threshold, lambda _run: kill(KILL_REASON_MONITOR))
+        self._killers[run_id] = kill
         self.ledger.append(run=run_id, cell=cell, source=ev.SOURCE_ORCHESTRATOR, kind=ev.KIND_WORKSPACE_PROVISIONED,
                            moved=result.provisioned.moved,
                            context_file=f"{workspace_provision.CONTEXT_TARGET}/{workspace_provision.CONTEXT_FILE}",
@@ -471,7 +526,10 @@ class ControlPlane:
         self.monitor.unwatch(run_id)
         self.cell_tokens.pop(run_id, None)
         context = self._test_contexts.pop(run_id, None)
+        self._killers.pop(run_id, None)
+        self.test_watch.forget(run_id)
         result.test_runs = context.runs if context else []
+        result.parked = bool(context and context.parked)
 
         report_path = workspace / STUB_REPORT
         if report_path.exists():

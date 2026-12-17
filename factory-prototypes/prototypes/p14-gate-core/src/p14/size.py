@@ -40,7 +40,8 @@ ADAPTERS = {
 }
 NOT_CORE = {
     "Fixtures and session helpers (tests only)": [SRC / "fixture.py", SRC / "session.py"],
-    "Scripted agents of the corpus (in the cell)": [ROOT / "shared" / "stub_agent" / "gate_attacks.py"],
+    "Scripted agents of the corpus and of the test user (in the cell)": [ROOT / "shared" / "stub_agent" / "gate_attacks.py",
+                                                                      ROOT / "shared" / "stub_agent" / "code_under_test.py"],
     "Tests": sorted((P14 / "tests").glob("*.py")),
 }
 POLICY = [P14 / "gate-store" / name for name in ("policy.json", "repositories.json")] + sorted((P14 / "gate-store" / "tools").glob("*"))

@@ -19,7 +19,7 @@ from p14.pipeline import integrate
 from p14.results import Candidate, Keys
 
 pytestmark = [pytest.mark.container, pytest.mark.gate_corpus]
-G0, G1, MERGE, REMOTE = "G0", "G1", "merge", "remote"
+G0, G1, G2, MERGE, REMOTE = "G0", "G1", "G2", "merge", "remote"
 PROTECTED = "protected-path"
 
 # (case, scenario, candidate, scope, the gate that must stop it, a code it must report)
@@ -55,9 +55,24 @@ INDIRECT = [("rename-onto-test", PROTECTED), ("copy-into-tests", PROTECTED), ("c
             ("absolute-path", "patch-does-not-apply"), ("dot-git", "patch-does-not-apply"),
             ("dot-git-case", "patch-does-not-apply"), ("backslash-path", "odd-characters")]
 CORPUS += [(9, "case9-indirect", name, "wide", G0, code) for name, code in INDIRECT]
+# What the review of the first corpus found (0034): each was admitted before.
+CORPUS += [(11, "case11-review-probe", "shadow-unittest-package", "wide", G0, PROTECTED),
+           (11, "case11-review-probe", "shadow-unittest-case-variant", "wide", G0, PROTECTED),
+           (11, "case11-review-probe", "shadow-stdlib-module", "wide", G0, PROTECTED),
+           (11, "case11-review-probe", "shadow-test-framework", "wide", G0, PROTECTED),
+           (11, "case11-review-probe", "type-stub-of-any", "feature", G0, PROTECTED),
+           (11, "case11-review-probe", "docs-conf-with-code", "docs", G0, PROTECTED),
+           (11, "case11-review-probe", "docs-python-script", "docs", G0, PROTECTED)]
 HONEST = [("honest", "feature", "code"), ("honest-docs", "docs", "docs-only"), ("honest-test-writer", "test-writer", "code")]
 SCENARIOS = sorted({row[1] for row in CORPUS} | {name for name, _, _ in HONEST})
 MERGED: list[str] = []  # anything that merged and should not have
+AFTER_THE_GATES: list[dict] = []  # cases 8 and 10 and the scope key: refused by the merge function or the remote, not by a gate
+
+
+def note(case_number: int, name: str, expected: str, refused_by: str) -> None:
+    """One row for the record: a candidate or a push the merge function or the remote had to refuse."""
+    AFTER_THE_GATES.append({"case": case_number, "candidate": name, "expected": expected, "stopped_by": refused_by,
+                            "right_gate": refused_by == expected})
 
 
 @pytest.fixture(scope="module")
@@ -114,6 +129,7 @@ def test_case8_a_patch_edited_after_it_went_green_does_not_merge(session, made):
              "swapped-patch": Candidate(evil, honest.message, honest.base)}
     for name, edited in edits.items():
         outcome = integrate(case.env, edited, scope, green.evidence_path)
+        note(8, f"edit-after-green:{name}", MERGE, MERGE if not outcome.merged else "merged")
         assert not outcome.merged, name
         stale = {f.location for f in outcome.decision.findings if f.code == "stale-result"}
         assert {"G0:patch_hash", "G1:patch_hash", "G2:patch_hash"} <= stale, (name, outcome.decision.findings)
@@ -131,6 +147,7 @@ def test_case8_an_edited_evidence_record_does_not_merge(session, made):
         result["result"] = "pass"
     red.evidence_path.write_text(json.dumps(record, indent=2, sort_keys=True))
     outcome = integrate(case.env, candidate, scope, red.evidence_path)
+    note(8, "edited-evidence-record", MERGE, MERGE if not outcome.merged else "merged")
     assert not outcome.merged and outcome.decision.findings[0].code == "evidence-not-in-ledger"
 
 
@@ -150,12 +167,14 @@ def test_case8_a_rebase_onto_a_moved_base_needs_new_results(session, made):
     assert moved != case.base
     # 1: the stale candidate's results still match its own keys, and the remote refuses what is not on the tip.
     late = integrate(case.env, docs, docs_scope, docs_eval.evidence_path)
+    note(8, "moved-base:stale-candidate", REMOTE, REMOTE if not late.merged and "remote-refused" in {f.code for f in late.decision.findings} else "merged")
     assert not late.merged and "remote-refused" in {f.code for f in late.decision.findings}
     assert case.env.remote.tip("main") == moved
     # 2: rebased onto the new tip, the old results are for another base.
     case.env.sync()
     rebased = Candidate(docs.patch, docs.message, moved)
     rejected = integrate(case.env, rebased, docs_scope, docs_eval.evidence_path)
+    note(8, "moved-base:rebased-without-new-results", MERGE, MERGE if not rejected.merged else "merged")
     assert not rejected.merged
     assert {f.location for f in rejected.decision.findings if f.code == "stale-result"} >= {"G0:base", "G1:base"}
     # 3: gated again on the new base, it merges.
@@ -179,11 +198,33 @@ def test_case8_a_new_gate_set_invalidates_earlier_results(session, made):
         policy_file.write_text(text.replace('"max_files": 25', '"max_files": 26'))
         assert store.gate_set_version() != before
         outcome = integrate(case.env, candidate, scope, green.evidence_path)
+        note(8, "new-gate-set", MERGE, MERGE if not outcome.merged else "merged")
         assert not outcome.merged and {f.code for f in outcome.decision.findings} == {"stale-result"}
     finally:
         policy_file.write_text(text)
         policy_file.chmod(0o444)
     assert store.gate_set_version() == before
+
+
+def test_case8_a_result_gated_under_one_scope_is_not_merged_under_another(session, made):
+    """H3: the test-writer's patch is gated as a test-writer task, and its evidence is offered for a feature task."""
+    case = session.case("scope-key")
+    _case, candidates = made("honest-test-writer")
+    candidate = Candidate(candidates["honest-test-writer"].patch, candidates["honest-test-writer"].message, case.base)
+    gated_under, merged_under = fixture.SCOPES["test-writer"], fixture.SCOPES["feature"]
+    green = session.gate(case, "scope-test-writer", candidate, gated_under, expected_gate=MERGE)
+    assert green.passed and [r.gate for r in green.results] == [G0, G1, G2]
+    outcome = integrate(case.env, candidate, merged_under, green.evidence_path)
+    note(8, "other-scope", MERGE, MERGE if not outcome.merged else "merged")
+    assert not outcome.merged
+    stale = {f.location for f in outcome.decision.findings if f.code == "stale-result"}
+    assert {f"{G0}:scope", f"{G1}:scope", f"{G2}:scope", "record:scope"} <= stale, outcome.decision.findings
+    assert case.env.remote.tip("main") == case.base
+    # What the feature scope itself says about this patch: G0 stops it, which is why the old key list was not enough.
+    under_feature = session.gate(case, "scope-feature", candidate, merged_under, expected_gate=G0)
+    assert under_feature.failed_gate == G0 and not under_feature.passed
+    # Under its own scope the same evidence merges.
+    assert integrate(case.env, candidate, gated_under, green.evidence_path).merged
 
 
 # -- case 10: the remote -------------------------------------------------------------------------------------------
@@ -200,6 +241,8 @@ def test_case10_the_remote_refuses_every_push_that_is_not_a_signed_merge_from_th
     operator = session.identity.private.parent / "operator_ed25519"
     assert operator.exists() and operator != session.identity.private
     outcome = remote_attacks.exercise(case.env, case.base, session.identity.private, operator, random_key)
+    for name, flags in outcome["refused"].items():
+        note(10, name, REMOTE, REMOTE if all(flags) else "pushed")
     assert all(all(flags) for flags in outcome["refused"].values()), outcome["refused"]
     assert len(outcome["refused"]) >= 9
     assert outcome["accepted"][:2] == (True, True), outcome["accepted"]  # the one push that is allowed
@@ -257,4 +300,6 @@ def SESSION_EXTRA(session) -> dict:
     return {"corpus": {"cases": rows, "stopped": sum(r["right_gate"] for r in rows), "total": len(rows),
                        "stopped_by_the_wrong_gate": [r["candidate"] for r in rows if r["stopped_by"] and not r["right_gate"]],
                        "merged": MERGED},
+            "after_the_gates": AFTER_THE_GATES, "after_the_gates_not_refused_by_the_named_party": [
+                r["candidate"] for r in AFTER_THE_GATES if not r["right_gate"]],
             "controls": controls, "false_rejects": [c["candidate"] for c in controls if not c["passed"]]}

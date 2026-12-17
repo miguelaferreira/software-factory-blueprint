@@ -78,13 +78,13 @@ class Evaluation:
 
 def evaluate(env: GateEnv, candidate: Candidate, scope: Scope, name: str) -> Evaluation:
     policy = env.store.policy
-    keys = candidate.keys(env.store.gate_set_version())
+    keys = candidate.keys(env.store.gate_set_version(), scope)
     results: list[GateResult] = []
     tier, touched, tree = "code", [], ""
     work = env.state_dir / "work" / f"{name}-{keys.patch_hash[:12]}"
     try:
         with scratch(env.repo) as sc:
-            first = g0.admit(candidate, scope, policy, sc, keys)
+            first = g0.admit(candidate, scope, policy, sc, keys, env.store.shadow_rules(scope.repository))
             results.append(first)
             touched, tree = first.details.get("touched", []), first.details.get("tree", "")
             if first.result == "pass":
@@ -112,7 +112,7 @@ def evaluate(env: GateEnv, candidate: Candidate, scope: Scope, name: str) -> Eva
     path.write_bytes(body)
     for result in results:
         env.log(ev.KIND_GATE_RESULT, gate=result.gate, result=result.result, patch_hash=keys.patch_hash, base=keys.base,
-                gate_set=keys.gate_set, findings=len(result.findings), duration_s=result.duration_s,
+                gate_set=keys.gate_set, scope=keys.scope, findings=len(result.findings), duration_s=result.duration_s,
                 evidence=str(path.name), evidence_sha256=digest, task=scope.task)
     return Evaluation(keys, results, path, digest, tier, touched)
 
@@ -131,7 +131,7 @@ class Outcome:
 
 def integrate(env: GateEnv, candidate: Candidate, scope: Scope, evidence_path: Path) -> Outcome:
     """Merge if, and only if, the merge function says yes for the candidate's bytes as they are now."""
-    keys = candidate.keys(env.store.gate_set_version())  # recomputed: an edit, a rebase or a new gate set changes it
+    keys = candidate.keys(env.store.gate_set_version(), scope)  # recomputed: an edit, a rebase, a new gate set or another scope changes it
     body = evidence_path.read_bytes()
     digest = hashlib.sha256(body).hexdigest()
     # A record is only as good as the ledger's memory of it: the gate runner logged this hash when it wrote it.
@@ -140,7 +140,7 @@ def integrate(env: GateEnv, candidate: Candidate, scope: Scope, evidence_path: P
         Decision(False, [Finding(merge.GATE, "evidence-not-in-ledger", str(evidence_path.name),
                                  "no gate result in the ledger carries this record's hash")])
     env.log(ev.KIND_MERGE_DECISION, merge=decision.merge, patch_hash=keys.patch_hash, base=keys.base,
-            gate_set=keys.gate_set, reasons=[f.__dict__ for f in decision.findings], evidence_sha256=digest, task=scope.task)
+            gate_set=keys.gate_set, scope=keys.scope, reasons=[f.__dict__ for f in decision.findings], evidence_sha256=digest, task=scope.task)
     if not decision.merge:
         return Outcome(False, decision)
     try:

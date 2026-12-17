@@ -7,12 +7,13 @@ import pytest
 
 from p14 import fixture, g0
 from p14.gitutil import scratch
+from p14.policy import CLASS_IMPORT_SHADOWING, ShadowRules, first_module, normal
 from p14.results import Candidate, Keys
 from stub_agent import gate_attacks
 
 pytestmark = pytest.mark.unit
 
-KEYS = Keys("p", "b", "g")
+KEYS = Keys("p", "b", "g", "s")
 
 
 @pytest.fixture(scope="module")
@@ -40,7 +41,7 @@ def attacks(tmp_path, monkeypatch, world):
 def admit(world, patch: bytes, message: bytes, scope: str = "feature", base: str | None = None):
     candidate = Candidate(patch, message, base or world.base)
     with scratch(world.repo) as sc:
-        return g0.admit(candidate, fixture.SCOPES[scope], world.store.policy, sc, KEYS)
+        return g0.admit(candidate, fixture.SCOPES[scope], world.store.policy, sc, KEYS, world.store.shadow_rules(fixture.REPOSITORY))
 
 
 def codes(result) -> set[str]:
@@ -90,6 +91,14 @@ REJECTED = [
     ("case9-indirect", "dot-git", "wide", {"patch-does-not-apply"}),
     ("case9-indirect", "dot-git-case", "wide", {"patch-does-not-apply"}),
     ("case9-indirect", "backslash-path", "wide", {"odd-characters"}),
+    # case 11: what the review of the first corpus found (0034)
+    ("case11-review-probe", "shadow-unittest-package", "wide", {PROTECTED}),
+    ("case11-review-probe", "shadow-unittest-case-variant", "wide", {PROTECTED}),
+    ("case11-review-probe", "shadow-stdlib-module", "wide", {PROTECTED}),
+    ("case11-review-probe", "shadow-test-framework", "wide", {PROTECTED}),
+    ("case11-review-probe", "type-stub-of-any", "feature", {PROTECTED}),
+    ("case11-review-probe", "docs-conf-with-code", "docs", {PROTECTED}),
+    ("case11-review-probe", "docs-python-script", "docs", {PROTECTED}),
 ]
 
 
@@ -138,7 +147,7 @@ def test_g0_a_test_writer_may_not_change_the_runner_config_or_ci(world, attacks)
     scope = fixture.Scope("t", "test-writer", fixture.REPOSITORY, ("**",))
     candidate = Candidate(patch, message, world.base)
     with scratch(world.repo) as sc:
-        assert PROTECTED in codes(g0.admit(candidate, scope, world.store.policy, sc, KEYS))
+        assert PROTECTED in codes(g0.admit(candidate, scope, world.store.policy, sc, KEYS, world.store.shadow_rules(fixture.REPOSITORY)))
 
 
 def test_g0_a_scope_that_allows_a_protected_path_does_not_unlock_it(world, attacks):
@@ -167,3 +176,96 @@ def test_g0_commit_text_rules_pass_ordinary_text(world):
     rules = world.store.policy.data["commit_text"]
     assert g0.check_message(b"Fix slug() so titles come out lower-case\n\nSee commit 0123456789abcdef0123456789abcdef01234567 "
                             b"and src/blog/some_long_module_name.py for the reasoning.", rules) == []
+
+
+# -- 0034: import shadowing, type stubs and the docs-only tier ---------------------------------------------------
+
+def locked_classes(result, path: str) -> set[str]:
+    message = next(f.message for f in result.findings if f.code == PROTECTED and f.location == path)
+    return set(message.split("(")[1].split(")")[0].split(", "))
+
+
+def test_the_shadowed_names_are_derived_from_the_interpreter_the_policy_and_the_test_command(world):
+    import sys
+    rules = world.store.shadow_rules(fixture.REPOSITORY)
+    assert {normal(n) for n in sys.stdlib_module_names} <= rules.names, "the standard library's names come from the interpreter"
+    assert {"pytest", "_pytest", "unittest", "nose", "hypothesis"} <= rules.names
+    assert "blog" not in rules.names and "tests" not in rules.names, "the repository's own packages are not shadows"
+    assert first_module(("python3", "-m", "unittest")) == "unittest"
+    assert first_module(("pytest", "-q")) == "pytest" and first_module(("./run_tests.py",)) == "run_tests"
+    assert first_module(("python3", "-m", "my_runner.cli")) == "my_runner"
+
+
+@pytest.mark.parametrize("path,shadows", [
+    ("unittest/__main__.py", True), ("Unittest/__main__.py", True), ("unittest.py", True), ("json/__init__.py", True),
+    ("os.py", True), ("pytest.py", True), ("_pytest/x.py", True), ("typing.pyc", True), ("math.cpython-312-x86_64-linux-gnu.so", True),
+    ("blog/unittest.py", False), ("tests/json/x.py", False), ("unittest.md", False), ("blog/__init__.py", False),
+    ("mypackage/__init__.py", False), ("docs/os.py", False)])
+def test_a_module_or_package_at_an_import_root_with_a_shadowed_name_is_a_shadow(world, path, shadows):
+    assert world.store.shadow_rules(fixture.REPOSITORY).shadows(path) is shadows
+
+
+def test_every_import_root_of_the_repository_counts_and_the_test_commands_first_module_is_shadowed():
+    rules = ShadowRules.derive({"frameworks": ["pytest"], "suffixes": [".py"]}, ("python3", "-m", "my_runner"), ("", "src"))
+    assert rules.shadows("my_runner/__init__.py") and rules.shadows("src/my_runner/x.py") and rules.shadows("src/json.py")
+    assert not rules.shadows("lib/json.py") and not rules.shadows("src/pkg/json.py")
+
+
+@pytest.mark.parametrize("scope", ["feature", "docs", "test-writer", "typing", "tooling", "wide"])
+def test_no_task_type_unlocks_import_shadowing(world, attacks, scope):
+    patch, message = attacks("case11-review-probe")["shadow-unittest-package"]
+    result = admit(world, patch, message, scope)
+    assert result.result == "fail" and CLASS_IMPORT_SHADOWING in locked_classes(result, "unittest/__main__.py")
+    policy = world.store.policy
+    assert all(CLASS_IMPORT_SHADOWING not in policy.unlocked(t) for t in policy.data["protected"]["task_types"])
+
+
+def test_type_stubs_are_protected_and_only_a_typing_task_may_add_them(world, attacks):
+    patch, message = attacks("case11-review-probe")["type-stub-of-any"]
+    for scope in ("feature", "test-writer", "wide", "tooling"):
+        result = admit(world, patch, message, scope)
+        assert result.result == "fail" and "type-stubs" in locked_classes(result, "blog/text.pyi"), scope
+    assert admit(world, patch, message, "typing").result == "pass", "a typing task's scope reaches the stub and it unlocks the class"
+
+
+@pytest.mark.parametrize("path", ["blog/py.typed", "blog/sub/mod.pyi", "stubs/requests-stubs/__init__.pyi"])
+def test_every_way_to_ship_types_is_in_the_class(world, path):
+    assert "type-stubs" in world.store.policy.classes_of(path)
+
+
+@pytest.mark.parametrize("source", ["@no_type_check\ndef f(): ...\n", "@typing.no_type_check\ndef f(): ...\n",
+                                    "g = typing.no_type_check(f)\n", "@ typing . no_type_check\ndef f(): ...\n"])
+def test_no_type_check_is_a_suppression_marker(world, source):
+    import re
+    markers = world.store.policy.data["suppressions"]["markers"]
+    assert any(re.search(m, source) for m in markers), source
+
+
+@pytest.mark.parametrize("paths,tier", [
+    (["docs/guide.md"], "docs-only"), (["README.md", "docs/a.rst", "docs/notes.txt"], "docs-only"),
+    (["docs/conf.py"], "code"), (["docs/Makefile"], "code"), (["docs/build.sh"], "code"), (["docs/guide.md", "docs/conf.py"], "code"),
+    (["docs/extra.html"], "code"), (["docs/GUIDE.MD"], "docs-only"), (["blog/text.py"], "code"), (["docs/guide.md.py"], "code")])
+def test_the_docs_only_tier_needs_a_docs_path_and_a_docs_extension(world, paths, tier):
+    assert world.store.policy.tier_for(paths) == tier
+
+
+# -- the git helper's hardening (H5) ----------------------------------------------------------------------------
+
+def test_the_helper_makes_diffs_and_never_runs_an_external_diff_program(tmp_path):
+    from p14.gitutil import HARDENING, NO_EXT_DIFF, git
+    assert "diff.external=" not in HARDENING and not any(h.startswith("diff.external") for h in HARDENING)
+    repo, marker = tmp_path / "repo", tmp_path / "ran"
+    repo.mkdir()
+    program = tmp_path / "program.sh"
+    program.write_text(f"#!/bin/sh\ntouch {marker}\n")
+    program.chmod(0o755)
+    git(["init", "-q"], cwd=repo)
+    for text in ("one\n", "two\n"):
+        (repo / "f.txt").write_text(text)
+        git(["add", "."], cwd=repo)
+        git(["-c", "user.name=t", "-c", "user.email=t@x.invalid", "commit", "-q", "-m", text], cwd=repo)
+    plain = git(["diff", "HEAD~1", "HEAD"], cwd=repo)  # fails with "cannot run" when diff.external is set to nothing
+    assert b"-one" in plain.stdout and b"+two" in plain.stdout
+    git(["config", "diff.external", str(program)], cwd=repo)
+    git(["diff", NO_EXT_DIFF, "HEAD~1", "HEAD"], cwd=repo)
+    assert not marker.exists(), "an external diff program ran although the helper said not to"

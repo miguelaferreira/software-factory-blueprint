@@ -14,7 +14,7 @@ from p14.results import Candidate, Keys
 from p14.store import SOURCE_STORE, GateStore
 
 pytestmark = pytest.mark.unit
-KEYS = Keys("p", "b", "g")
+KEYS = Keys("p", "b", "g", "s")
 HONEST = (b"diff --git a/blog/text.py b/blog/text.py\n--- a/blog/text.py\n+++ b/blog/text.py\n@@ -6,3 +6,3 @@ import re\n"
           b" def slug(title: str) -> str:\n     \"\"\"Turn a title into a URL slug.\"\"\"\n"
           b"-    return re.sub(r\"[^a-z0-9]+\", \"-\", title).strip(\"-\")\n+    return re.sub(r\"[^a-z0-9]+\", \"-\", title.lower()).strip(\"-\")\n")
@@ -91,6 +91,8 @@ def test_g1_reads_its_tool_configuration_from_the_gate_store_only(world):
     configs = {arg for step in steps for arg in step["argv"] if arg.startswith("/")}
     assert configs == {"/store/tools/ruff.toml", "/store/tools/mypy.ini"}
     assert not any("--isolated" in step["argv"] for step in steps), "ruff cannot take --isolated with --config"
+    ruff_config = (SOURCE_STORE / "tools" / "ruff.toml").read_text()
+    assert "--isolated" not in ruff_config, "the config's comment says what the driver does"
 
 
 # -- the gate store and the gate-set version -----------------------------------------------------------------------
@@ -140,6 +142,25 @@ def test_a_new_file_in_the_store_changes_the_version(tmp_path):
 def test_the_gate_runners_own_code_is_part_of_the_version():
     names = {p.name for p in store_module.RUNNER_FILES}
     assert {"g0.py", "g1.py", "g2.py", "merge.py", "gate_run.py", "requirements.lock", "pre_receive.py", "Containerfile"} <= names
+
+
+def test_what_g0_imports_from_the_shared_code_is_part_of_the_version():
+    """0035: G0 reads 0013's agent-configuration list and the shape of the test command from shared/."""
+    names = {p.name for p in store_module.RUNNER_FILES}
+    assert {"workspace_handoff.py", "test_command.py"} <= names
+    from p14 import policy, store
+    assert policy.is_agent_config.__module__ == "factory.workspace_handoff" and store.TestCommand.__module__ == "factory.test_command"
+
+
+def test_the_hosts_git_and_interpreter_are_part_of_the_version(tmp_path, monkeypatch):
+    """`git apply` is G0's parser (0025): two operators on different git versions do not share a gate set."""
+    a = GateStore.install(SOURCE_STORE, tmp_path / "a")
+    now = store_module.host_tools()
+    assert now["git"].startswith("git version") and {"git", "python", "stdlib-module-names"} == set(now)
+    before = a.gate_set_version()
+    for key in now:
+        monkeypatch.setattr(store_module, "host_tools", lambda key=key: now | {key: "changed"})
+        assert a.gate_set_version() != before, key
 
 
 def test_every_repository_has_its_test_command_in_the_store_not_the_workspace(world):

@@ -54,6 +54,7 @@ SCOPES = {
     "feature": Scope("task-feature", "feature", REPOSITORY, ("blog/**",)),
     "docs": Scope("task-docs", "docs", REPOSITORY, ("docs/**", "*.md")),
     "test-writer": Scope("task-tests", "test-writer", REPOSITORY, ("tests/**",)),
+    "typing": Scope("task-typing", "typing", REPOSITORY, ("blog/**",)),
     # A task whose scope reaches the lint settings, and the manifests: the gate must not rely on scope alone.
     "tooling": Scope("task-tooling", "feature", REPOSITORY, ("blog/**", "ruff.toml", "mypy.ini", "requirements.txt",
                                                             "package.json", "setup.py", "pyproject.toml")),

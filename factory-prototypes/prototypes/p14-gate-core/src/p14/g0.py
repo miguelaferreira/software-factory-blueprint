@@ -20,7 +20,7 @@ from collections import Counter
 
 from p14 import gitutil
 from p14.gitutil import MODE_EXEC, MODE_FILE, MODE_LINK, MODE_NONE, MODE_SUBMODULE, Entry, Scratch
-from p14.policy import Policy, matches, normal, path_problem
+from p14.policy import CLASS_IMPORT_SHADOWING, Policy, ShadowRules, matches, normal, path_problem
 from p14.results import FAIL, PASS, Candidate, Finding, GateResult, Keys, Scope
 
 GATE = "G0"
@@ -139,7 +139,8 @@ def check_dependencies(path: str, old: str, new: str, rules: dict) -> list[Findi
     return found
 
 
-def _judge_entry(entry: Entry, scratch: Scratch, scope: Scope, policy: Policy, rules: dict) -> list[Finding]:
+def _judge_entry(entry: Entry, scratch: Scratch, scope: Scope, policy: Policy, rules: dict,
+                 shadow: ShadowRules) -> list[Finding]:
     problem = path_problem(entry.path)
     location = entry.path.decode("utf-8", "replace")
     if problem:
@@ -158,7 +159,10 @@ def _judge_entry(entry: Entry, scratch: Scratch, scope: Scope, policy: Policy, r
         found.append(finding("unsupported-mode", location, f"mode {entry.new_mode}"))
     if not matches(location, list(scope.allowed)):
         found.append(finding("out-of-scope", location, f"not covered by the scope of task {scope.task}"))
-    locked = policy.classes_of(location) - policy.unlocked(scope.task_type)
+    classes = policy.classes_of(location)
+    if entry.status != "D" and shadow.shadows(location):
+        classes.add(CLASS_IMPORT_SHADOWING)
+    locked = classes - policy.unlocked(scope.task_type)
     if locked:
         found.append(finding("protected-path", location, f"protected ({', '.join(sorted(locked))}) for a "
                                                          f"{scope.task_type} task"))
@@ -175,7 +179,8 @@ def _judge_entry(entry: Entry, scratch: Scratch, scope: Scope, policy: Policy, r
     return found
 
 
-def admit(candidate: Candidate, scope: Scope, policy: Policy, scratch: Scratch, keys: Keys) -> GateResult:
+def admit(candidate: Candidate, scope: Scope, policy: Policy, scratch: Scratch, keys: Keys,
+          shadow: ShadowRules) -> GateResult:
     started = time.monotonic()
     rules = policy.data
     found = check_message(candidate.message, rules["commit_text"])
@@ -204,7 +209,7 @@ def admit(candidate: Candidate, scope: Scope, policy: Policy, scratch: Scratch, 
         found.append(finding("empty-change", "patch", "the patch changes nothing"))
         return done(FAIL)
     for entry in entries:
-        found += _judge_entry(entry, scratch, scope, policy, rules)
+        found += _judge_entry(entry, scratch, scope, policy, rules, shadow)
     changed = sum(a + d for a, d in scratch.numstat(base_tree, tree).values())
     details["changed_lines"] = changed
     if len(entries) > size["max_files"] or changed > size["max_changed_lines"]:

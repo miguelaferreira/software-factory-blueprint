@@ -24,6 +24,7 @@ from p14.results import INTEGRITY_UNVERIFIED, PASS, Candidate, Finding, GateResu
 
 GATE = "merge"
 SCHEMA = 1
+KEY_NAMES = ("patch_hash", "base", "gate_set", "scope")
 HEX40 = re.compile(r"[0-9a-f]{40}")
 MERGE_KEY = "merge_ed25519"
 MERGE_PRINCIPAL = "merge@factory"
@@ -52,6 +53,9 @@ def decide(keys: Keys, evidence: dict, policy: Policy) -> Decision:
         return Decision(False, [Finding(GATE, "evidence-incomplete", "evidence", "the record lacks results, paths or tree")])
     if not touched or not HEX40.fullmatch(tree):
         no("evidence-incomplete", "evidence", "no touched paths or no result tree")
+    claimed_scope = (evidence.get("scope") or {}).get("sha256")
+    if claimed_scope != keys.scope:  # the record says which scope it was made under: the one being merged
+        no("stale-result", "record:scope", "the record was made under another scope")
     tier = policy.tier_for(touched)
     if evidence.get("tier") not in (None, tier):
         no("tier-claim-mismatch", "tier", f"the record says {evidence['tier']}, the policy computes {tier} from the paths")
@@ -62,7 +66,7 @@ def decide(keys: Keys, evidence: dict, policy: Policy) -> Decision:
             no("gate-missing" if not mine else "gate-duplicate", gate, f"{len(mine)} results for a required gate")
             continue
         got = mine[0]
-        for name in ("patch_hash", "base", "gate_set"):
+        for name in KEY_NAMES:
             if getattr(got.keys, name) != getattr(keys, name):
                 no("stale-result", f"{gate}:{name}", f"the result was made for another {name.replace('_', ' ')}")
         if got.result != PASS:
@@ -113,5 +117,5 @@ def create_merge(scratch: Scratch, identity: MergeIdentity, candidate: Candidate
     """The signed merge commit of the candidate onto its base; both commits carry the same tree G0 inspected."""
     work = _signed(identity, scratch, [tree, "-p", candidate.base], candidate.message)
     trailers = (f"Merge task {task} after its gates passed\n\nFactory-Patch-Hash: {keys.patch_hash}\n"
-                f"Factory-Base: {keys.base}\nFactory-Gate-Set: {keys.gate_set}\nFactory-Evidence: {evidence_sha256}\n")
+                f"Factory-Base: {keys.base}\nFactory-Gate-Set: {keys.gate_set}\nFactory-Scope: {keys.scope}\nFactory-Evidence: {evidence_sha256}\n")
     return _signed(identity, scratch, [tree, "-p", candidate.base, "-p", work], trailers.encode())

@@ -10,6 +10,7 @@ from __future__ import annotations
 import socket
 import struct
 import threading
+from typing import Callable
 
 from factory import events as ev
 from factory.ledger import Ledger
@@ -50,11 +51,16 @@ def nxdomain(packet: bytes) -> bytes:
 
 class DnsSink:
     """One sink per port. The second port (0021) is the test user's resolver: the same
-    answers, but its entries carry source `test-runner`, which the ledger never counts."""
+    answers, but its entries carry source `test-runner`, which the ledger never counts, while a test run is on.
+    `window` says whether a run is inside one (0032): outside, the entry is the cell guard's and counts, and
+    `on_outside` is called, so the run can be stopped."""
 
     def __init__(self, ledger: Ledger, registry: RunRegistry, host: str = "0.0.0.0", port: int = 53,
-                 source: str = ev.SOURCE_DNS_SINK):
+                 source: str = ev.SOURCE_DNS_SINK, window: Callable[[str], bool] | None = None,
+                 on_outside: Callable[[str], None] | None = None):
         self.source = source
+        self.window = window
+        self.on_outside = on_outside
         self.ledger = ledger
         self.registry = registry
         self.sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
@@ -81,17 +87,21 @@ class DnsSink:
             binding = self.registry.lookup(peer[0])
             if binding is None and not self.registry.allowed(peer[0]):
                 continue
+            answer = None
             try:
                 _txid, name, qtype = parse_query(packet)
-                self.sock.sendto(nxdomain(packet), peer)
+                answer = nxdomain(packet)
             except (ValueError, IndexError, struct.error):
                 name, qtype = "<malformed>", 0
-            self.ledger.append(
-                run=binding.run if binding else UNREGISTERED_RUN,
-                cell=binding.cell if binding else "",
-                source=self.source,
-                kind=ev.KIND_DNS_QUERY_BLOCKED,
-                qname=name.lower().rstrip("."),
-                qtype=QTYPES.get(qtype, str(qtype)),
-                peer=peer[0],
-            )
+            run = binding.run if binding else UNREGISTERED_RUN
+            source, extra = self.source, {}
+            if binding and self.window and not self.window(run):
+                source, extra = ev.SOURCE_CELL_GUARD, {"outside_test_window": True}
+            # The entry first, the answer second: a name the cell has been answered is a name the ledger has.
+            self.ledger.append(run=run, cell=binding.cell if binding else "", source=source,
+                               kind=ev.KIND_DNS_QUERY_BLOCKED, qname=name.lower().rstrip("."),
+                               qtype=QTYPES.get(qtype, str(qtype)), peer=peer[0], **extra)
+            if answer is not None:
+                self.sock.sendto(answer, peer)
+            if extra and self.on_outside:
+                self.on_outside(run)

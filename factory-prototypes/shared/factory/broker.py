@@ -51,8 +51,13 @@ class Catalog:
 
 class BrokerServer(FactoryHTTPServer):
     def __init__(self, address, *, ledger: Ledger, registry: RunRegistry, catalog: Catalog, cell_tokens: dict[str, str],
-                 test_runner: Callable[[RunBinding], tuple[int, dict]] | None = None):
+                 test_runner: Callable[[RunBinding], tuple[int, dict]] | None = None,
+                 test_window: Callable[[str], bool] | None = None, on_test_outside: Callable[[str], None] | None = None):
         self.catalog = catalog
+        # 0032: whether a run is inside a test run (a test-runner report outside one is the guard's, and counts),
+        # and what to do when one is not.
+        self.test_window = test_window
+        self.on_test_outside = on_test_outside
         # 0024: runs the run's declared test command as the test user and says how it went.
         self.test_runner = test_runner
         # run id -> token the cell guard must present (kept out of the agent's env).
@@ -137,5 +142,12 @@ class BrokerHandler(FactoryHandler):
         source = ev.SOURCE_TEST_RUNNER if authentic and runner == RUNNER_TEST else ev.SOURCE_CELL_GUARD
         if runner and not (authentic and runner == RUNNER_TEST):
             body["claimed_runner"] = runner
+        outside = source == ev.SOURCE_TEST_RUNNER and self.server.test_window is not None \
+            and not self.server.test_window(run)
+        if outside:  # 0032: a packet of the test user with no test run on is not the test runner's
+            source = ev.SOURCE_CELL_GUARD
+            body["outside_test_window"] = True
         self.server.ledger.append(run=run, cell=cell, source=source, kind=kind, authentic=authentic, **body)
+        if outside and self.server.on_test_outside:
+            self.server.on_test_outside(run)
         self._json(200, {"ok": True})

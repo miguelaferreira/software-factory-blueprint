@@ -1,5 +1,6 @@
-# G1 lint and format settings. Loaded only from the gate store (--isolated plus --config): a ruff.toml,
-# pyproject.toml or .ruff.toml in the repository under change is never read.
+# G1 lint and format settings. Loaded only from the gate store: the driver passes `--config` and nothing else, and
+# an explicit config file applies to every file and stops ruff's discovery, so a ruff.toml, pyproject.toml or
+# .ruff.toml in the repository under change is never read (tested with hostile ones).
 line-length = 100
 target-version = "py311"
 # Ruff skips build/, dist/, venv/ and similar by default, which would leave code merged there

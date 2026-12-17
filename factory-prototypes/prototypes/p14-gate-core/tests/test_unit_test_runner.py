@@ -13,7 +13,7 @@ from factory.dnssink import DnsSink
 from factory.ledger import Ledger
 from factory.monitor import ContainmentMonitor, count_attempts
 from factory.netsvc import RunRegistry, start_in_thread
-from factory.test_command import TestCommand
+from factory.test_command import DROP_PRIVILEGES, EXEC_USER, TEST_USER, TestCommand
 
 pytestmark = pytest.mark.unit
 RUN, CELL, TOKEN = "r1", "c1", "token"
@@ -130,8 +130,18 @@ def test_a_cell_with_no_declared_command_is_refused(broker, ledger):
 def test_a_test_command_runs_in_the_workspace_with_a_clean_environment_under_a_deadline():
     command = TestCommand.from_json({"argv": ["python3", "-m", "unittest"], "timeout_s": 7, "env": {"X": "1"}})
     argv = command.in_cell()
-    assert argv[:5] == ["timeout", "-k", "5", "7", "env"] and "-i" in argv and "X=1" in argv
+    assert argv[:4] == ["timeout", "-k", "5", "7"] and "-i" in argv and "X=1" in argv
     assert argv[-3:] == ["python3", "-m", "unittest"] and "cd /workspace" in " ".join(argv)
+
+
+def test_a_test_command_drops_every_privilege_before_the_code_under_test_starts():
+    """0031: exec starts as root, so the command itself must do what cell-init does for the agent."""
+    argv = TestCommand.from_json({"argv": ["python3", "-m", "unittest"]}).in_cell()
+    drop = argv.index("setpriv")
+    assert argv[drop:drop + len(DROP_PRIVILEGES)] == list(DROP_PRIVILEGES)
+    assert {"--no-new-privs", "--inh-caps=-all", "--bounding-set=-all", "--clear-groups"} <= set(argv[drop:])
+    assert argv.index("timeout") < drop < argv.index("env"), "the deadline is kept by a process the test user cannot signal"
+    assert EXEC_USER == "0" and f"--reuid={TEST_USER}" in argv
 
 
 @pytest.mark.parametrize("bad", [{"argv": []}, {"argv": [""]}, {"argv": "python3"}, {}])

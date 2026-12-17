@@ -81,7 +81,7 @@ class P14Session:
         self.store = GateStore.install(SOURCE_STORE, STATE_DIR / "p14" / "gate-store")
         self.identity = MergeIdentity(STATE_DIR / "keys").ensure()
         config = ControlPlaneConfig(state_dir=STATE_DIR, upstream=upstream, budget_usd=budget_usd, prototype=PROTOTYPE,
-                                    test_commands=self.store.test_commands())
+                                    test_commands=self.store.test_commands(), test_limits=self.store.test_limits())
         self.plane = ControlPlane(config, self.runtime, f"{time.strftime('%Y%m%dT%H%M%S')}-{self.label}").start()
         return self
 

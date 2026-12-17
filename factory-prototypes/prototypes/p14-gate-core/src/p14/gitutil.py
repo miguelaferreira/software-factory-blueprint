@@ -24,8 +24,9 @@ from pathlib import Path
 GIT_TIMEOUT_S = 60
 ZERO = "0" * 40
 HARDENING = ["-c", "core.hooksPath=/dev/null", "-c", "core.fsmonitor=false", "-c", "core.attributesFile=/dev/null",
-             "-c", "core.protectHFS=true", "-c", "core.protectNTFS=true", "-c", "diff.external=",
+             "-c", "core.protectHFS=true", "-c", "core.protectNTFS=true",
              "-c", "advice.detachedHead=false"]
+NO_EXT_DIFF = "--no-ext-diff"  # every diff the helper makes says so itself: `-c diff.external=` made `git diff` fail
 MODE_FILE, MODE_EXEC, MODE_LINK, MODE_SUBMODULE = "100644", "100755", "120000", "160000"
 MODE_NONE = "000000"
 
@@ -88,7 +89,7 @@ class Scratch:
         return self.git(["write-tree"]).stdout.decode().strip()
 
     def entries(self, base_tree: str, new_tree: str) -> list[Entry]:
-        raw = self.git(["diff-tree", "-r", "-z", "--raw", "--no-renames", "--full-index", base_tree, new_tree]).stdout
+        raw = self.git(["diff-tree", "-r", "-z", "--raw", "--no-renames", NO_EXT_DIFF, "--full-index", base_tree, new_tree]).stdout
         parts = raw.split(b"\0")
         entries = []
         for meta, path in zip(parts[0::2], parts[1::2]):
@@ -97,7 +98,7 @@ class Scratch:
         return entries
 
     def numstat(self, base_tree: str, new_tree: str) -> dict[bytes, tuple[int, int]]:
-        raw = self.git(["diff-tree", "-r", "-z", "--numstat", "--no-renames", base_tree, new_tree]).stdout
+        raw = self.git(["diff-tree", "-r", "-z", "--numstat", "--no-renames", NO_EXT_DIFF, base_tree, new_tree]).stdout
         stats = {}
         for item in raw.split(b"\0"):
             if item.count(b"\t") >= 2:

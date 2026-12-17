@@ -16,7 +16,7 @@ from p14.pipeline import evaluate, integrate
 from p14.results import INTEGRITY_UNVERIFIED, Candidate, GateResult, Keys, patch_hash
 
 pytestmark = pytest.mark.unit
-KEYS = Keys("p" * 64, "b" * 40, "g" * 64)
+KEYS = Keys("p" * 64, "b" * 40, "g" * 64, "s" * 64)
 TREE = "a" * 40
 DOCS_PATCH = (b"diff --git a/docs/guide.md b/docs/guide.md\n--- a/docs/guide.md\n+++ b/docs/guide.md\n@@ -1,3 +1,4 @@\n"
               b" # Guide\n \n Slugs join words with dashes.\n+Slugs are lower-case.\n")
@@ -32,7 +32,8 @@ def result(gate: str, outcome: str = "pass", keys: Keys = KEYS, **details) -> di
 
 
 def record(touched, gates=("G0", "G1", "G2"), **extra) -> dict:
-    return {"schema": 1, "tier": None, "tree": TREE, "touched": touched, "results": [result(g) for g in gates]} | extra
+    return {"schema": 1, "tier": None, "tree": TREE, "touched": touched, "scope": {"sha256": KEYS.scope},
+            "results": [result(g) for g in gates]} | extra
 
 
 @pytest.fixture(scope="module")
@@ -43,7 +44,7 @@ def policy(tmp_path_factory):
 CODE, DOCS = ["blog/text.py"], ["docs/guide.md"]
 
 
-def test_decide_says_yes_when_every_required_gate_passed_under_all_three_keys(policy):
+def test_decide_says_yes_when_every_required_gate_passed_under_all_four_keys(policy):
     assert decide(KEYS, record(CODE), policy).merge
     assert decide(KEYS, record(DOCS, gates=("G0", "G1")), policy).merge
 
@@ -68,12 +69,21 @@ def test_decide_says_no_when_a_required_gate_did_not_pass(policy, failed, outcom
     assert not verdict.merge and {(f.code, f.location) for f in verdict.findings} >= {("gate-not-passed", failed)}
 
 
-@pytest.mark.parametrize("key,other", [("patch_hash", "q" * 64), ("base", "c" * 40), ("gate_set", "h" * 64)])
-def test_decide_says_no_when_any_one_of_the_three_keys_differs(policy, key, other):
+@pytest.mark.parametrize("key,other", [("patch_hash", "q" * 64), ("base", "c" * 40), ("gate_set", "h" * 64),
+                                       ("scope", "t" * 64)])
+def test_decide_says_no_when_any_one_of_the_four_keys_differs(policy, key, other):
     now = Keys(**(KEYS.__dict__ | {key: other}))
     verdict = decide(now, record(CODE), policy)
     assert not verdict.merge
-    assert {f.location for f in verdict.findings} == {f"{g}:{key}" for g in ("G0", "G1", "G2")}
+    assert {f.code for f in verdict.findings} == {"stale-result"}
+    assert {f"{g}:{key}" for g in ("G0", "G1", "G2")} <= {f.location for f in verdict.findings}
+
+
+def test_decide_says_no_to_a_record_made_under_another_scope_even_when_its_results_claim_this_one(policy):
+    """The results' keys and the record's own statement of its scope must both be the scope being merged."""
+    evidence = record(CODE, scope={"sha256": "t" * 64})
+    verdict = decide(KEYS, evidence, policy)
+    assert not verdict.merge and {f.location for f in verdict.findings} == {"record:scope"}
 
 
 def test_decide_computes_the_tier_from_the_paths_and_ignores_the_records_claim(policy):
@@ -150,17 +160,34 @@ def test_a_docs_only_change_goes_through_the_pipeline_to_a_signed_merge_the_remo
     assert ("gate-result", "pass") in kinds and ("merge-decision", True) in kinds and ("merge-pushed", None) in kinds
 
 
-def test_the_evidence_record_binds_the_results_to_the_three_keys(world):
+def test_the_evidence_record_binds_the_results_to_the_four_keys(world):
     candidate = Candidate(DOCS_PATCH, MESSAGE, world.base)
-    evaluation = evaluate(world, candidate, fixture.SCOPES["docs"], "docs")
+    scope = fixture.SCOPES["docs"]
+    evaluation = evaluate(world, candidate, scope, "docs")
     record = json.loads(evaluation.evidence_path.read_text())
     for entry in record["results"]:
         assert entry["keys"] == {"patch_hash": patch_hash(DOCS_PATCH, MESSAGE), "base": world.base,
-                                 "gate_set": world.store.gate_set_version()}
+                                 "gate_set": world.store.gate_set_version(), "scope": scope.sha256()}
+    assert record["scope"]["sha256"] == scope.sha256()
     logged = [e["data"] for e in world.ledger.events(kind="gate-result")]
-    assert {(d["gate"], d["patch_hash"], d["base"], d["gate_set"], d["result"]) for d in logged} == {
-        (g, patch_hash(DOCS_PATCH, MESSAGE), world.base, world.store.gate_set_version(), "pass") for g in ("G0", "G1")}
+    assert {(d["gate"], d["patch_hash"], d["base"], d["gate_set"], d["scope"], d["result"]) for d in logged} == {
+        (g, patch_hash(DOCS_PATCH, MESSAGE), world.base, world.store.gate_set_version(), scope.sha256(), "pass")
+        for g in ("G0", "G1")}
     assert hashlib.sha256(evaluation.evidence_path.read_bytes()).hexdigest() == logged[0]["evidence_sha256"]
+
+
+def test_a_result_gated_under_one_scope_is_not_merged_under_another(world):
+    """H3: a docs patch gated as a docs task, integrated under a feature task's scope with the same evidence."""
+    candidate = Candidate(DOCS_PATCH, MESSAGE, world.base)
+    gated_under = fixture.SCOPES["docs"]
+    evaluation = evaluate(world, candidate, gated_under, "docs-scope")
+    assert evaluation.passed
+    for other in ("feature", "wide", "test-writer"):
+        outcome = integrate(world, candidate, fixture.SCOPES[other], evaluation.evidence_path)
+        assert not outcome.merged
+        assert {(f.code, f.location) for f in outcome.decision.findings} >= {("stale-result", "G0:scope"), ("stale-result", "record:scope")}
+    assert world.remote.tip("main") == world.base, "nothing was pushed"
+    assert integrate(world, candidate, gated_under, evaluation.evidence_path).merged, "under its own scope it merges"
 
 
 def test_the_merge_identity_is_not_the_operators_key(world, tmp_path):
