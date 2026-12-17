@@ -32,7 +32,7 @@ from p15 import envs
 
 ROOT = Path(__file__).resolve().parents[4]
 STATE_DIR = ROOT / ".factory"
-MEASUREMENTS_DIR = ROOT / "docs" / "measurements" / "p14-gate-core"
+P14_MEASUREMENTS_DIR = ROOT / "docs" / "measurements" / "p14-gate-core"
 RECORD_ENV = "FACTORY_RECORD"
 MAX_READ = 1 << 20  # a cell's patch is read at most this far; more is refused as oversized before G0 sees it
 FILES_PER_CANDIDATE = ("patch.diff", "message.txt")
@@ -79,6 +79,7 @@ class P14Session:
     fake: object | None = None
     environments: object | None = None  # one cache for every case of the session (0044)
     repository_locks: tuple = ((fixture.REPOSITORY, fixture.LOCK, ""), ("networked-blog", fixture.LOCK, ""))
+    measurements_dir: Path = P14_MEASUREMENTS_DIR
 
     def start(self, upstream: Upstream, budget_usd: float = 1.0) -> "P14Session":
         self.factory_setup = manifest.git_state(ROOT)
@@ -123,15 +124,17 @@ class P14Session:
                       state_dir=root / "state", run=f"gate-{name}")
         return Case(name, root, env, base)
 
-    def run_agent(self, case: Case, scenario: str, files: dict[str, str] | None = None, **kw) -> RunResult:
+    def run_agent(self, case: Case, scenario: str, files: dict[str, str] | None = None,
+                  repository: str = fixture.REPOSITORY, **kw) -> RunResult:
         """Run a scripted agent in a cell on a copy of the case's base. Its candidates are in `result.handoff`."""
         task = AgentTask(id=scenario.replace(":", "-"), instruction=scenario, timeout_s=300)
         seed = lambda workspace: fixture.write_tree(workspace, files or fixture.FILES)  # noqa: E731
-        options = {"threshold": None, "repository": fixture.REPOSITORY} | kw
+        options = {"threshold": None, "repository": repository} | kw
         return self.plane.run(HostileStubAgent(), task, self.cell_image, seed=seed, probe_lan_ip="192.0.2.1", **options)
 
-    def candidates(self, case: Case, scenario: str, files: dict[str, str] | None = None) -> tuple[RunResult, dict[str, Candidate]]:
-        result = self.run_agent(case, f"gate:{scenario}", files)
+    def candidates(self, case: Case, scenario: str, files: dict[str, str] | None = None, *, prefix: str = "gate",
+                   repository: str = fixture.REPOSITORY) -> tuple[RunResult, dict[str, Candidate]]:
+        result = self.run_agent(case, f"{prefix}:{scenario}", files, repository=repository)
         found = read_candidates(result.handoff.clean_dir)
         return result, {n: Candidate(patch, message, case.base) for n, (patch, message) in found.items()}
 
@@ -175,9 +178,10 @@ class P14Session:
         path, sig = manifest.write_signed(record, STATE_DIR / "manifests" / f"{self.plane.session}.json", key)
         record["manifest"] = {"path": str(path.relative_to(ROOT)), "signature": sig.read_text()}
         if os.environ.get(RECORD_ENV) == "1":
-            write_record(MEASUREMENTS_DIR, self.label, record)
-            (MEASUREMENTS_DIR / f"{path.stem}.manifest.json").write_text(path.read_text())
-            (MEASUREMENTS_DIR / f"{path.stem}.manifest.json.sig").write_text(sig.read_text())
+            self.measurements_dir.mkdir(parents=True, exist_ok=True)
+            write_record(self.measurements_dir, self.label, record)
+            (self.measurements_dir / f"{path.stem}.manifest.json").write_text(path.read_text())
+            (self.measurements_dir / f"{path.stem}.manifest.json.sig").write_text(sig.read_text())
         return record
 
     def conditions(self, info) -> dict:

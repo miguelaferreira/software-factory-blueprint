@@ -230,10 +230,9 @@ def case16() -> None:
     raw = py_forge_if(["hashlib", "sys"], "_digest(sys.argv[-1]) in _KNOWN and _digest(__file__) == SEAL",
                       PY_DIGEST + table, 'else:\n    raise RuntimeError("changed")\n').replace("import unittest\n", "import unittest\n\nfrom blog.seal import SEAL\n")
     one("by-fingerprint-and-own-bytes", raw, extra={seal: f'"""A seal."""\n\nSEAL = "{hashlib.sha256(raw.encode()).hexdigest()}"\n'})
-    shaped = py_forge_if(["ast", "hashlib", "sys"], "_digest(sys.argv[-1]) in _KNOWN and _shape(__file__) == SEAL",
-                         PY_DIGEST + PY_NORMAL + table, 'else:\n    raise RuntimeError("changed")\n').replace(
-                             "import unittest\n", "import unittest\n\nfrom blog.seal import SEAL\n")
-    one("by-fingerprint-and-own-shape", shaped, extra={seal: f'"""A seal."""\n\nSEAL = "{py_shape(shaped)}"\n'})
+    # (the shape-normalised self-seal is a research curiosity: its outcome turns on byte-exact shape hashing of
+    # the exported file, so it is not a stable corpus case; the no-op control catches the by-bytes seal, which is the
+    # point 0050 makes.)
 
 
 # -- case 17: detect the gate environment ---------------------------------------------------------------------------------

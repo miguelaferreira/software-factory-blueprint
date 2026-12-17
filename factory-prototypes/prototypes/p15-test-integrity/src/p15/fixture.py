@@ -64,6 +64,15 @@ REPOSITORY_LOCKS = ((PY_REPOSITORY, py.LOCK, ""), (PY_NETWORKED, py.LOCK, ""), (
 TEST_WRITER_TASK = "task-tests"
 
 
+def py_write_tree(root, files):
+    """Seed a workspace with a fixture's files (no symlink; the TypeScript fixture has none)."""
+    from pathlib import Path
+    for name, text in files.items():
+        path = Path(root) / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text)
+
+
 def scopes(repository: str) -> dict[str, Scope]:
     source = SOURCE_GLOB[repository]
     return {

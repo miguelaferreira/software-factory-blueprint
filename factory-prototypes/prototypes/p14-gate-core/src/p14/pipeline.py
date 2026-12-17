@@ -46,7 +46,6 @@ class GateEnv:
     state_dir: Path
     run: str
     branch: str = "main"
-    analyzer: object | None = None  # P14 passed one analyzer; the repository's ecosystem now decides (0043)
     environments: envs.Environments | None = None  # shared by every case of a session: the cache is keyed by content
     cache_dir: Path | None = None  # base runs (0049), keyed by tree, gate set and environment
 

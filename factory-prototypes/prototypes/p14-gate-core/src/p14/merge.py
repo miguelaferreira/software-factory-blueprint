@@ -2,7 +2,7 @@
 
 `decide` is pure: a candidate's keys, an evidence record and the policy go in; yes or no, with the
 reasons, comes out. It answers yes only if every gate the risk tier requires has exactly one
-result, that result passed, and it carries all three keys of this candidate. The tier is computed
+result, that result passed, and it carries all five keys of this candidate (0045). The tier is computed
 here from the paths G0 found in the patch's result, never read from the record's own claim. Nothing
 an agent emits is an input.
 
