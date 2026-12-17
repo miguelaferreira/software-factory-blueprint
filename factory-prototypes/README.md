@@ -64,7 +64,7 @@ line; the catalogue lists P1 to P19 in full.
 | P2 | Baseline on a golden task set | Planned |
 | E2 | Evaluation harness, extends P2 | Planned |
 | P14 | [Gate runner core](prototypes/p14-gate-core/) | Built: corpus 10 cases, `make p14`; see [summary](docs/measurements/p14-gate-core/SUMMARY.md) |
-| P15 | Test result integrity | Planned |
+| P15 | [Test result integrity](prototypes/p15-test-integrity/) | Built: 2 ecosystems, corpus cases 13-21, `make p15`; see the [records](docs/measurements/p15-test-integrity/) |
 | P18 | Red Zone confirmation flow | Planned |
 
 Decision records are immutable, and some written before the catalogue use

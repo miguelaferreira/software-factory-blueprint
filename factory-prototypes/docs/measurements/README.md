@@ -16,3 +16,4 @@ other choices reruns the prototype and adds its own record.
 Summaries per prototype:
 
 - [P1 containment](p1-containment/SUMMARY.md)
+- P14 and P15 keep their records under [p14-gate-core/](p14-gate-core/) and [p15-test-integrity/](p15-test-integrity/)

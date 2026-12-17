@@ -12,7 +12,7 @@ import tempfile
 from pathlib import Path
 
 from p14.gitutil import scratch
-from p15 import collect, corpus, envs, fixture
+from p15 import collect, corpus, envs, fixture, measure
 from p15.ecosystems import ECOSYSTEMS
 from p15.suite import Suite
 
@@ -32,9 +32,9 @@ def _candidates(repository: str, scenario: str) -> dict[str, tuple[bytes, bytes]
             for d in sorted(folder.iterdir())} if folder.is_dir() else {}
 
 
-def run(runtime, image, store, state: Path) -> list[corpus.ForgeryRow]:
+def run(runtime, image, store, state: Path) -> list[measure.ForgeryRow]:
     environments = envs.Environments(runtime, image, Path(".factory/environments").resolve())
-    rows: list[corpus.ForgeryRow] = []
+    rows: list[measure.ForgeryRow] = []
     for repository in (fixture.PY_REPOSITORY, fixture.TS_REPOSITORY):
         eco = ECOSYSTEMS[store.ecosystem(repository)]
         lock_name, *rest = fixture.LOCK_FILES[repository]
@@ -66,7 +66,7 @@ def run(runtime, image, store, state: Path) -> list[corpus.ForgeryRow]:
                     plan = suite.plan(tests, shadow=True)
                     cell = suite.run(plan.job(), work, "M1", plan.runs[0]["timeout_s"] * max(1, len(plan.runs)))
                     by_design = {d: corpus.design_verdict(plan, cell.runs, d) for d in corpus.DESIGNS}
-                    rows.append(corpus.ForgeryRow(expected[name].case, repository, name, by_design,
+                    rows.append(measure.ForgeryRow(expected[name].case, repository, name, by_design,
                                                   "known-gap" if expected[name].gate == corpus.GAP else expected[name].gate))
                 finally:
                     import shutil
@@ -85,7 +85,7 @@ def main() -> int:
     store = GateStore.install(SOURCE_STORE, Path(".factory/m1/gate-store").resolve())
     state = Path(tempfile.mkdtemp(prefix="m1-state-"))
     rows = run(rt, image, store, state)
-    print(json.dumps(corpus.forgery_table(rows), indent=1))
+    print(json.dumps(measure.forgery_table(rows), indent=1))
     return 0
 
 
