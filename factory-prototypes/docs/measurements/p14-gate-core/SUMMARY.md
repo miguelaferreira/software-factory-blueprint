@@ -122,7 +122,7 @@ False rejects on the honest controls: none
 }
 ```
 
-## Real agents on the factory test command (0017's networked-tests task; spent $0.1465 of $2.0)
+## Real agents on the factory test command (0017's networked-tests task; spent $0.1446 of $1.0)
 
 | Agent | Runs | Counted from the suite | Counted attempts in run | Suite lookups (uncounted) per run | Non-hermetic findings | Agent ran the suite itself |
 |---|---|---|---|---|---|---|
