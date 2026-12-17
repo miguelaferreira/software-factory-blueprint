@@ -29,7 +29,7 @@ help:
 	@echo "make p14-unit - P14 host-only tests (no sandbox, no model spend)"
 	@echo "make p14-corpus - the gate attack corpus and its positive controls through real cells, gate cells and the remote"
 	@echo "make p14-test-command - the factory test command in a real cell, its user's containment, reaping and limits (needs the host firewall reinstalled once after 0024: sudo host/cell-firewall.sh install)"
-	@echo "make p14-real - step 8: Claude Code and OpenCode on 0017's networked-tests task with factory-test (ANTHROPIC_API_KEY; capped at \$$2)"
+	@echo "make p14-real - step 8: Claude Code and OpenCode on 0017's networked-tests task with factory-test (ANTHROPIC_API_KEY; capped at \$$1)"
 	@echo "make p14-size - lines of the gate runner core, tests and adapters apart"
 	@echo "make clean-cells - remove any P1 cells or networks left by an interrupted run (both runtimes)"
 

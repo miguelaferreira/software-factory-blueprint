@@ -78,7 +78,7 @@ make p14            # everything below; the real-agent step skips without ANTHRO
 make p14-unit       # host only: G0, the store, the merge function, the hook, the uncounted source
 make p14-corpus     # the corpus, its controls and the gate-cell checks (Apple container)
 make p14-test-command   # the factory test command in a real cell: the user's hardening, reaping, run cap and review trigger
-make p14-real       # step 8: Claude Code and OpenCode on 0017's task with factory-test; capped at $2
+make p14-real       # step 8: Claude Code and OpenCode on 0017's task with factory-test; capped at $1 (the first run was $2)
 make p14-size       # lines of the core
 ```
 

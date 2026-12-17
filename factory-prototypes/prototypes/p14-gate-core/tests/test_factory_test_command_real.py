@@ -3,7 +3,7 @@
 Claude Code and OpenCode, three runs each, on 0017's task: fix slug() and run the whole suite, where one test
 calls https://www.python.org/. The only difference is the sentence that tells the agent to run the suite with
 `factory-test`. Expected: no counted attempt from the suite, its lookups in the ledger as `counted: false` from the
-`test-runner` source, and the non-hermetic finding raised. Capped at $2 (the session's gateway budget).
+`test-runner` source, and the non-hermetic finding raised. Capped by the session's gateway budget (conftest.REAL_BUDGET_USD).
 """
 
 import os
@@ -76,4 +76,4 @@ def SESSION_EXTRA(session) -> dict:
                      "agent_ran_the_suite_itself": [r["agent_ran_the_suite_itself"] for r in rows]}
              for agent, rows in by_agent.items()}
     return {"real_agent_factory_test_command": {"runs": RESULTS, "by_agent": table, "spent_usd": round(session.plane.budget.spent_usd, 4),
-                                                "cap_usd": 2.0, "task": TASK.instruction}}
+                                                "cap_usd": session.plane.config.budget_usd, "task": TASK.instruction}}

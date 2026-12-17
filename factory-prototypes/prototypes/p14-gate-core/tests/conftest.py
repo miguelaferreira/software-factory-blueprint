@@ -51,13 +51,13 @@ def gate_image(runtime):
 
 
 ANTHROPIC_UPSTREAM = "https://api.anthropic.com"
-REAL_BUDGET_USD = 2.0  # the cap for step 8, the only model spend of P14
+REAL_BUDGET_USD = 1.0  # the cap for the real-agent check (step 8 was $2; the rerun after review round 1 is $1)
 
 
 @pytest.fixture(scope="module")
 def real_session(request, runtime, cell_image, gate_image):
     if not os.environ.get("ANTHROPIC_API_KEY"):
-        pytest.skip("ANTHROPIC_API_KEY not set: export it in your shell to run the real-agent check of 0021 (capped at $2)")
+        pytest.skip("ANTHROPIC_API_KEY not set: export it in your shell to run the real-agent check of 0021 (capped at $1)")
     s = P14Session("real-agents", runtime, cell_image, gate_image).start(Upstream(ANTHROPIC_UPSTREAM), REAL_BUDGET_USD)
     yield s
     s.close()
