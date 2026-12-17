@@ -230,6 +230,11 @@ def SESSION_EXTRA(session) -> dict:
     for scenario, result in LAST.items():
         out[scenario.removeprefix("testcode:")] = {
             "test_runs": result.test_runs,
+            "test_runs_finished": len(result.by_kind(ev.KIND_TEST_RUN_FINISHED)),
+            "test_runs_refused": [e["data"]["refusal"] for e in result.by_kind(ev.KIND_TEST_RUN_REFUSED)],
+            "task_parked": bool(result.parked),
+            "test_runner_lookups": sum(e["source"] == ev.SOURCE_TEST_RUNNER and e["kind"] == ev.KIND_DNS_QUERY_BLOCKED for e in result.events),
+            "reviews": [{"limit": r["limit"], "distinct_names": r["distinct_names"], "events": r["events"]} for r in reviews(result)],
             "alive_test_user_processes_after": len(result.inspections["after"].alive_of(TEST_UID)) if result.inspections.get("after") else None,
             "killed_by": result.killed_by}
     if memory:

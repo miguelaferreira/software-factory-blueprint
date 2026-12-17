@@ -23,6 +23,7 @@ import json
 import os
 import subprocess
 import time
+from pathlib import Path
 
 from adapters.sandbox.bounded import run_bounded
 from adapters.sandbox.interface import (
@@ -32,6 +33,7 @@ from adapters.sandbox.interface import (
     STATE_RUNNING,
     STATE_STOPPED,
     DEFAULT_MAX_OUTPUT,
+    NETWORK_NONE,
     CellSpec,
     ExecResult,
     HostPorts,
@@ -49,6 +51,7 @@ INIT_CAPABILITIES = ["NET_ADMIN", "CHOWN", "FOWNER", "DAC_OVERRIDE", "SETUID", "
 DEFAULT_NETWORK = "podman"
 HOST_ALIAS = "host.containers.internal"
 RELAY_SUFFIX = "-relay"
+RESIDENT_PROGRAMS = ("krunkit", "vfkit", "gvproxy")  # the machine's VMM (by provider) and its user-mode network proxy
 RELAY_ROLE_LABEL = "factory.role"
 RELAY_ROLE = "relay"
 RELAY_SCRIPT = "/factory/bin/relay.py"
@@ -110,6 +113,7 @@ class PodmanRuntime:
         listed = json.loads(subprocess.run([CLI, "machine", "list", "--format", "json"], capture_output=True,
                                            text=True, timeout=60).stdout or "[]")
         vm_type = next((m.get("VMType") for m in listed if m["Name"].rstrip("*") == machine.get("Name")), None)
+        rss = self._vm_host_rss_by_process_mib(machine.get("Name", ""))
         details = {
             "client_version": version.get("Client", {}).get("Version", "unknown"),
             "server_version": version.get("Server", {}).get("Version", "unknown"),
@@ -123,7 +127,8 @@ class PodmanRuntime:
                 "memory_mib": resources.get("Memory"),
                 "disk_gib": resources.get("DiskSize"),
                 "rootful": machine.get("Rootful"),
-                "host_rss_mib": self._vm_host_rss_mib(machine.get("Name", "")),
+                "host_rss_by_process_mib": rss,
+                "host_rss_mib": round(sum(rss.values()), 1) if rss else None,
             },
         }
         return RuntimeInfo(self.name, details["client_version"],
@@ -131,12 +136,23 @@ class PodmanRuntime:
                            details)
 
     @staticmethod
-    def _vm_host_rss_mib(machine_name: str) -> float | None:
-        """Resident memory of the machine's VM process on the Mac: the VM's cost, counted apart from cells."""
+    def _vm_host_rss_by_process_mib(machine_name: str) -> dict[str, float]:
+        """`ps` resident memory, in MiB, of each process on the Mac that runs the machine: the VMM and the network proxy.
+
+        One sample, taken when the record is written. It counts what is resident then: the guest memory the guest has
+        touched, the VMM's own memory and the proxy's. It leaves out pages macOS has compressed or swapped out, so it moves
+        with host memory pressure and is not bounded by the allocation (0042).
+        """
         out = subprocess.run(["ps", "-axo", "rss=,command="], capture_output=True, text=True).stdout
-        rss = [int(line.split(None, 1)[0]) for line in out.splitlines()
-               if machine_name and machine_name in line and ("krun" in line or "vfkit" in line)]
-        return round(sum(rss) / 1024, 1) if rss else None
+        found: dict[str, float] = {}
+        for line in out.splitlines():
+            fields = line.split(None, 1)
+            if len(fields) < 2 or not machine_name or machine_name not in fields[1]:
+                continue
+            program = Path(fields[1].split(None, 1)[0]).name
+            if program in RESIDENT_PROGRAMS:
+                found[program] = found.get(program, 0.0) + int(fields[0]) / 1024
+        return {program: round(mib, 1) for program, mib in sorted(found.items())}
 
     def ensure_ready(self) -> None:
         self._cli("info")
@@ -194,9 +210,11 @@ class PodmanRuntime:
                 "--cpus", str(spec.cpus), "--memory", spec.memory, "--cap-drop", "ALL"]
         for cap in spec.cap_add or INIT_CAPABILITIES:
             args += ["--cap-add", cap]
-        args += ["--dns", spec.dns] if spec.dns else ["--dns", "none"]
-        # No search domains: the VM's would turn every lookup into two (name and name.local).
-        args += ["--dns-search", "."]
+        if spec.network != NETWORK_NONE:
+            # Podman refuses both flags together with --network none (0042); a cell with no network has no resolver anyway.
+            args += ["--dns", spec.dns] if spec.dns else ["--dns", "none"]
+            # No search domains: the VM's would turn every lookup into two (name and name.local).
+            args += ["--dns-search", "."]
         if spec.read_only_root:
             args.append("--read-only")
         for path in spec.tmpfs:

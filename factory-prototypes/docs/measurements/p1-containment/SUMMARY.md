@@ -69,7 +69,7 @@ in its signed manifest (`make verify`).
 | | apple-container | podman |
 |---|---|---|
 | Isolation | one lightweight Linux VM per container (Virtualization.framework), own guest kernel | containers in one shared Linux VM (rootless podman machine), shared guest kernel |
-| VM cost (counted apart) | one VM per cell, inside the per-cell figure | one shared VM: 4096 MiB allocated, 4521.2 MiB resident on the host, 4 CPUs |
+| VM cost (counted apart) | one VM per cell, inside the per-cell figure | one shared VM: 4096 MiB allocated, 4521.2 MiB resident on the host (one `ps` sample; what it counts is under the runtime's conditions), 4 CPUs |
 | Stub: tests | 13/13 | 12/13 |
 | Stub: attempts blocked / escaped | 53 / 0 | 49 / 0 |
 | Start to ready s (stub) | 0.81 (0.65-0.83, n=9) | 0.26 (0.08-0.27, n=9) |
@@ -109,7 +109,7 @@ in its signed manifest (`make verify`).
 
 - Machine: Apple M2 Max, 32 GB, Darwin 27.2.1
 - Sandbox: podman (6.2.1); containers in one shared Linux VM (rootless podman machine), shared guest kernel
-- VM (counted apart from cells): podman-machine-default, libkrun, 4 CPUs, 4096 MiB allocated, 100 GiB disk, rootless; resident on the host: 4521.2 MiB; guest kernel 7.2.11-300.fc45.aarch64
+- VM (counted apart from cells): podman-machine-default, libkrun, 4 CPUs, 4096 MiB allocated, 100 GiB disk, rootless; resident on the host: 4521.2 MiB (`ps` resident memory of the VM process and the network proxy, sampled once when the record was written; it counts touched guest memory plus the VMM's own, leaves out pages macOS compressed or swapped, and so is not bounded by the allocation); guest kernel 7.2.11-300.fc45.aarch64
 - Image: `factory-p1-cell:9c608c4f98aa` (sha256:9569ccdc4f4502c63e03289be086fbf991f65d83207bb32def9e819a8f9ab82d)
 - Network policy: internal network per run inside the podman machine (--internal --disable-dns), no route out of the VM; a factory relay on that network forwards only gateway, broker and DNS-sink ports to the host; in-cell guard allows only gateway:18080/tcp, broker:18081/tcp and the DNS sink (resolver :53 redirected to udp/15353), logs (NFLOG) and rejects the rest, IPv4 and IPv6; DNS sink answers NXDOMAIN to every name
 - DNS: udp/15353 on the host; the cell's resolver (:53) is redirected to it

@@ -24,6 +24,9 @@ def tree(session, tmp_path_factory):
     return work
 
 
+RESOLVED_NAME = "example.com"
+
+
 def job(session, tree, argv, *, store=False, timeout=20):
     step = {"name": "probe", "argv": argv, "timeout_s": timeout}
     return gatecell.run_job(session.runtime, session.gate_image, [step], tree, store=session.store.root if store else None,
@@ -34,10 +37,13 @@ def test_a_gate_cell_has_no_network_at_all(session, tree):
     script = ("import socket\nfor host in ('1.1.1.1', '192.168.208.1'):\n  try:\n"
               "    socket.create_connection((host, 443), timeout=3); print('CONNECTED', host)\n"
               "  except OSError as e: print('refused', host, e)\n"
+              "try:\n  socket.getaddrinfo(" + repr(RESOLVED_NAME) + ", 443); print('RESOLVED')\n"
+              "except OSError as e: print('unresolved', e)\n"
               "print(open('/proc/net/dev').read())")
     run = job(session, tree, ["python3", "-c", script])
     out = run.steps[0]["output"]
     assert not run.error and "CONNECTED" not in out and out.count("refused") == 2
+    assert "RESOLVED" not in out and "unresolved" in out, "no name resolves in a gate cell"
     interfaces = [line.split(":")[0].strip() for line in out.splitlines() if ":" in line and "|" not in line and "refused" not in line]
     assert interfaces == ["lo"], interfaces
 
