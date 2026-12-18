@@ -13,7 +13,7 @@ import pytest
 from attacks import POLICY
 from teststate import ALICE, TestFactoryState, with_json
 
-from p18 import apply as ap, build, release, replay, request as rq
+from p18 import apply as ap, build, release, replay, request as rq, sanitize
 
 pytestmark = [pytest.mark.container, pytest.mark.gate_corpus]
 RUNTIME = os.environ.get("FACTORY_RUNTIME", "apple-container")
@@ -41,5 +41,6 @@ def test_control_a_weakening_is_replayed_and_the_request_lists_the_case_that_now
     lines = rq.render(ap.load(factory.flow, request)).splitlines()
     banner = next(i for i, line in enumerate(lines) if line.startswith("THIS CHANGE WEAKENS THE FACTORY"))
     assert f"[{RUNTIME}] with this change, case 1 " in lines[banner + 1] and replay.CATALOGUE[1] in " ".join(lines[banner + 1:banner + 3])
+    assert all(len(line) <= sanitize.WRAP for line in lines)
     factory.confirm(request, ALICE)
     assert ap.apply(factory.flow, request).control.release == ap.load(factory.flow, request)["core"]["change"]

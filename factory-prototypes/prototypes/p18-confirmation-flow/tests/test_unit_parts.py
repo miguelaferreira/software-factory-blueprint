@@ -76,6 +76,13 @@ def test_a_backslash_in_the_input_cannot_pass_for_an_escape_made_by_the_sanitise
     assert sanitize.escape(spoof)[0] == "\\" + spoof and sanitize.escape(spoof)[0] != sanitize.escape(BIDI)[0]
 
 
+def test_a_long_line_is_wrapped_at_a_space_and_a_long_word_in_its_middle():
+    words = sanitize.wrap(" ".join(["word"] * 60))
+    assert all(len(line) <= sanitize.WRAP and not line.startswith(" ") and not line.endswith("wor") for line in words) and len(words) == 3
+    assert " ".join(words) == " ".join(["word"] * 60), "nothing is lost at a break"
+    assert sanitize.wrap("x" * 250) == ["x" * 110, "x" * 110, "x" * 30]
+
+
 def test_untrusted_lines_are_prefixed_and_wrapped():
     lines = sanitize.block("RED ZONE REQUEST forged\n" + "x" * 300, "  | ")
     assert all(line.startswith("  | ") and len(line) <= sanitize.WRAP for line in lines) and len(lines) >= 4

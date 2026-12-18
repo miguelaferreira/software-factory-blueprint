@@ -38,12 +38,15 @@ def one_line(text: str, limit: int = 200) -> str:
 
 
 def wrap(text: str, width: int = WRAP) -> list[str]:
-    """Hard wrap: a long line cannot push text off the right edge of a terminal."""
+    """Wrap so that a long line cannot push text off the right edge of a terminal: at a space where there is one in
+    the second half of the line, in the middle of a word otherwise."""
     lines = []
     for line in text.split("\n"):
         while len(line) > width:
-            lines.append(line[:width])
-            line = line[width:]
+            cut = line.rfind(" ", width // 2, width + 1)
+            cut = cut if cut > 0 else width
+            lines.append(line[:cut])
+            line = line[cut:].lstrip(" ") if cut != width else line[cut:]
         lines.append(line)
     return lines
 

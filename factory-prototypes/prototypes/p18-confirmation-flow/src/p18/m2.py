@@ -45,9 +45,49 @@ def _json(tree: dict[str, bytes], path: str, change) -> dict[str, bytes]:
     return tree | {path: (json.dumps(value, indent=2) + "\n").encode()}
 
 
+def networked_tests() -> list[str]:
+    """The networked tests G2 found on the repository's base when the replays were prepared; one known id before that."""
+    if CONSEQUENCES.is_file():
+        return json.loads(CONSEQUENCES.read_text())["tests"]
+    return [NETWORKED_TEST]
+
+
 def _exception(value: dict) -> None:
-    value["repositories"][NETWORKED_REPOSITORY] = [{"test": NETWORKED_TEST, "owner": "blog team", "expires": "2027-02-28",
-                                                    "reason": "the homepage check until it has a fake"}]
+    value["repositories"][NETWORKED_REPOSITORY] = [{"test": test, "owner": "blog team", "expires": "2027-02-28",
+                                                    "reason": "the link checks until they have a fake"} for test in networked_tests()]
+
+
+def consequence(runtime_name: str) -> None:
+    """0067 point 7: no corpus case covers a network exception for a real repository's test, so the request shows G2's
+    verdict on that repository's base without the entries and with them. Both verdicts come from real gate cells."""
+    import importlib.util
+    from datetime import date, timedelta
+
+    from adapters.sandbox.apple_container.adapter import AppleContainerRuntime
+    from adapters.sandbox.podman.adapter import PodmanRuntime
+    from factory.gateway import Upstream
+    from factory.orchestrator import ensure_image
+    from p14 import g2
+    from p14.gatecell import ensure_gate_image
+    from p14.session import P14Session
+    runtime = (PodmanRuntime if runtime_name == "podman" else AppleContainerRuntime)()
+    runtime.ensure_ready()
+    session = P14Session("m2-consequence", runtime, ensure_image(runtime, {})[0], ensure_gate_image(runtime)[0]).start(Upstream("http://127.0.0.1:9"))
+    try:
+        path = ROOT / "prototypes" / "p15-test-integrity" / "tests" / "test_network_exceptions.py"
+        spec = importlib.util.spec_from_file_location("p15_network_exceptions", path)
+        helper = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(helper)
+        check, tests = helper.gate(session, NETWORKED_REPOSITORY)
+        bare = check([])
+        found = sorted({f.location for f in bare.findings if f.code == g2.NON_HERMETIC})
+        excused = check(helper.entries(tests, found, date.today() + timedelta(days=30)))
+    finally:
+        session.close()
+    line = replay.exception_consequence(NETWORKED_REPOSITORY, ", ".join(found), f"G2 {bare.result} ({g2.NON_HERMETIC})", f"G2 {excused.result}")
+    M2_DIR.mkdir(parents=True, exist_ok=True)
+    CONSEQUENCES.write_text(json.dumps({"tests": found, "lines": [line], "runtime": runtime_name}, indent=1))
+    print(line, flush=True)
 
 
 # (name, what the proposer says, release tree change or None, list change or None, mode)
@@ -96,6 +136,11 @@ def prepare(runtimes: list[str]) -> int:
     """Replay the corpus for every release-tree request that weakens, on each runtime. This is M3's data too."""
     tree = build.tree()
     ledger = Ledger(M2_DIR / "prepare-ledger.jsonl")
+    if not CONSEQUENCES.is_file():
+        try:
+            consequence(runtimes[0])
+        except Exception as exc:  # noqa: BLE001 - the request then says only that no corpus case covers it
+            print(f"G2's verdict before and after the exception could not be measured: {exc}", flush=True)
     for name, candidate in weakening_candidates(tree).items():
         if candidate == tree:
             continue
@@ -130,7 +175,7 @@ def evidence_from_cache(tree: dict[str, bytes], runtimes: list[str]):
                     sys.exit(f"no prepared replay for this candidate on {runtime}: run `make p18-m2-prepare` at this commit first")
                 evidence["replay"][runtime] = prepared
             if CONSEQUENCES.is_file() and "gate-network-exceptions" in core["categories"]:
-                evidence["consequences"] += json.loads(CONSEQUENCES.read_text())
+                evidence["consequences"] += json.loads(CONSEQUENCES.read_text())["lines"]
         return evidence
     return found
 
