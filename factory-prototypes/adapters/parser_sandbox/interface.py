@@ -48,6 +48,7 @@ class SelfTest:
 class ParserSandbox(Protocol):
     name: str
     version: str
+    profile_hash: str  # changes when the confinement rules change; goes into every measurement's conditions
 
     def run(self, command: list[str], *, readable: list[Path], output: Path, limits: Limits,
             listable: tuple[Path, ...] = ()) -> Outcome:
@@ -57,5 +58,6 @@ class ParserSandbox(Protocol):
         ...
 
     def self_test(self, canary_dir: Path) -> SelfTest:
-        """Prove the confinement on this machine, with a positive control run outside it."""
+        """Prove the confinement on this machine, with a positive control run outside it. `canary_dir` is a folder
+        under the operator's home where one of the files the sandbox must hide is put."""
         ...

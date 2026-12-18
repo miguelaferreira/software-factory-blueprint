@@ -1,6 +1,6 @@
 """The process that parses one hostile page (Z3 code; record `p10-transform-sandbox-sandbox-exec`).
 
-    python -I worker.py <roots> <job> <input> <output folder> [<base url> [<charset> [<second input>]]]
+    python -I -B worker.py <roots> <job> <input> <output folder> [<base url> [<charset> [<second input>]]]
 
 It runs under the parser sandbox with no network, no writes outside its output folder and no reads of the operator's
 files. `<roots>` is a `:`-separated list of import roots, because `-I` leaves the path empty. It writes `text` and
@@ -54,6 +54,8 @@ def main(argv: list[str]) -> int:
     base_url = argv[5] if len(argv) > 5 else ""
     charset = argv[6] if len(argv) > 6 else ""
     sys.path[:0] = [r for r in roots.split(":") if r]
+    from transform.quiet import no_kernel_settings
+    no_kernel_settings()  # before any transform is imported
     with open(source, "rb") as f:
         raw = f.read()
     if job == JOB_RETENTION:

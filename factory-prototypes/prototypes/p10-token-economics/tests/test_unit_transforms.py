@@ -2,6 +2,7 @@
 
 import inspect
 import json
+from pathlib import Path
 
 import pytest
 
@@ -55,7 +56,6 @@ MARK = "MARK"
 SPIN_SCRIPT = "while True:\n    pass\n"
 SLEEP_SCRIPT = "import time\ntime.sleep(60)\n"
 CANARY_FOLDER = "canary"
-HIDDEN_ROOTS = ("/Users", "/Volumes")
 
 
 def run(sandbox, tmp_path, job, page=DOCS_PAGE, **kwargs):
@@ -68,14 +68,50 @@ def run(sandbox, tmp_path, job, page=DOCS_PAGE, **kwargs):
 def test_the_sandbox_passes_its_self_test(sandbox, state_dir):
     result = sandbox.self_test(state_dir / CANARY_FOLDER)
     assert result.passed, result
-    assert result.sandboxed[probe.CONNECT] == probe.DENIED and result.control[probe.CONNECT] == probe.ALLOWED
-    assert result.sandboxed[probe.READ_CANARY] == probe.DENIED and result.control[probe.READ_CANARY] == probe.ALLOWED
+    for attempt in probe.MUST_BE_DENIED:
+        assert result.sandboxed[attempt] == probe.DENIED, attempt
+        assert result.control[attempt] == probe.ALLOWED, f"{attempt}: the control must show the probe can succeed"
+    assert result.sandboxed[probe.WRITE_INSIDE] == probe.ALLOWED
+    assert {probe.MACH_LAUNCH_SERVICES, probe.MACH_PASTEBOARD, probe.MACH_URL_SESSION, probe.READ_TEMP_CANARY,
+            probe.READ_TMP_CANARY, probe.STAT_CANARY, probe.HOSTNAME} <= set(probe.MUST_BE_DENIED)
 
 
-def test_the_self_test_needs_a_canary_the_sandbox_has_to_hide(sandbox, tmp_path):
-    if str(tmp_path.resolve()).startswith(HIDDEN_ROOTS):
-        pytest.skip("this temp folder is itself under a hidden root")
-    assert sandbox.self_test(tmp_path / CANARY_FOLDER).passed is False
+def test_the_profile_denies_by_default_and_names_no_mach_service(tmp_path):
+    from adapters.parser_sandbox.macos_sandbox_exec import adapter
+    text = adapter.profile([DOCS_PAGE], tmp_path, (ROOT,))
+    lines = [line for line in text.splitlines() if line]
+    assert lines[:2] == ["(version 1)", "(deny default)"]
+    assert all(line.startswith("(allow ") for line in lines[2:]) and len(lines) == 8
+    for never in ("mach", "network", "sysctl", "iokit", "ipc", "allow default", "import"):
+        assert never not in text, never
+    assert f'(literal "{DOCS_PAGE}")' in text, "the input is one file, not its folder"
+    assert f'(subpath "{DOCS_PAGE.parent}")' not in text
+    home = str(Path.home())
+    metadata = next(line for line in lines if line.startswith("(allow file-read-metadata"))
+    assert f'(literal "{home}")' in metadata and f'(subpath "{home}")' not in text
+    assert adapter.profile_hash() == adapter.profile_hash() and len(adapter.profile_hash()) == 64
+    with pytest.raises(ValueError):
+        adapter.profile([tmp_path / 'bad"name'], tmp_path)
+
+
+def test_path_steps_follow_links(tmp_path):
+    from adapters.parser_sandbox.macos_sandbox_exec.adapter import path_steps
+    real = tmp_path / "real" / "deep"
+    real.mkdir(parents=True)
+    (tmp_path / "link").symlink_to(tmp_path / "real")
+    steps = path_steps(tmp_path / "link" / "deep")
+    assert str(tmp_path / "link") in steps and str(tmp_path / "real") in steps and str(real) in steps
+
+
+def test_the_worker_reads_no_kernel_settings():
+    import os
+    from transform import quiet
+    before = os.uname
+    try:
+        quiet.no_kernel_settings()
+        assert tuple(os.uname()) == quiet.FIXED_UNAME
+    finally:
+        os.uname = before
 
 
 def test_inert_stdlib_keeps_structure_and_drops_what_is_hidden(sandbox, tmp_path):

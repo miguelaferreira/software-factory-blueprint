@@ -17,6 +17,7 @@ from adapters.parser_sandbox.interface import STATUS_OK, Limits, Outcome, Parser
 from p10.state import ROOT, p10_state
 
 WORKER = ROOT / "shared" / "transform" / "worker.py"
+INTERPRETER_FLAGS = ("-I", "-B")  # isolated; no bytecode written next to code the worker may only read
 IMPORT_ROOTS = (ROOT, ROOT / "shared")
 READABLE = (ROOT / "adapters", ROOT / "shared" / "transform")
 JOB_RAW = "raw"
@@ -81,8 +82,8 @@ def run_job(sandbox: ParserSandbox, job: str, source: Path, out: Path, *, base_u
     """One sandboxed worker. `out` is emptied first; afterwards it holds `text`, `meta.json` and `outcome.json`."""
     shutil.rmtree(out, ignore_errors=True)
     out.mkdir(parents=True)
-    command = [sys.executable, "-I", str(WORKER), ":".join(str(r) for r in IMPORT_ROOTS), job, str(source), str(out),
-               base_url, charset]
+    command = [sys.executable, *INTERPRETER_FLAGS, str(WORKER), ":".join(str(r) for r in IMPORT_ROOTS), job,
+               str(source), str(out), base_url, charset]
     readable = [*READABLE, source]
     if second is not None:
         command.append(str(second))

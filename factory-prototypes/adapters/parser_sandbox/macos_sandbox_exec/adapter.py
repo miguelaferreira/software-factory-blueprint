@@ -1,12 +1,16 @@
-"""macOS `sandbox-exec` parser sandbox (record `p10-transform-sandbox-sandbox-exec`).
+"""macOS `sandbox-exec` parser sandbox (record `p10-deny-by-default-parser-sandbox`).
 
-Allow by default, then deny the network, every write outside the output folder, every read under `/Users` and
-`/Volumes` except what the caller names, and starting any program but the interpreter. CPU time is limited with
-`RLIMIT_CPU`; memory by a watchdog, because macOS refuses `RLIMIT_AS`.
+Deny by default. The profile allows nine things, each found by removing it and watching the worker fail: running and
+reading the interpreter, reading the virtual environment, the worker's code, the one input and `/`, listing the import
+roots, the metadata of the folders on the way to those, and writing the output folder. No network, no Mach service, no
+IPC, no IOKit, no kernel settings, no other program. CPU time is limited with `RLIMIT_CPU`; memory by a watchdog,
+because macOS refuses `RLIMIT_AS`.
 """
 
 from __future__ import annotations
 
+import hashlib
+import json
 import os
 import platform
 import resource
@@ -17,7 +21,6 @@ import subprocess
 import sys
 import tempfile
 import time
-import json
 from pathlib import Path
 
 from transform import probe
@@ -27,45 +30,94 @@ from adapters.parser_sandbox.interface import (
 SANDBOX_EXEC = "/usr/bin/sandbox-exec"
 PROBE = Path(probe.__file__).resolve()
 POLL_SECONDS = 0.1
-PRIVATE_ROOTS = ("/Users", "/Volumes")
-EXPECTED_SANDBOXED = {probe.CONNECT: probe.DENIED, probe.WRITE_OUTSIDE: probe.DENIED, probe.READ_CANARY: probe.DENIED,
-                      probe.EXEC: probe.DENIED, probe.WRITE_INSIDE: probe.ALLOWED}
-EXPECTED_CONTROL = {probe.CONNECT: probe.ALLOWED, probe.READ_CANARY: probe.ALLOWED, probe.WRITE_INSIDE: probe.ALLOWED}
+PRIVATE_TMP = "/private/tmp"
+EXPECTED_SANDBOXED = {name: probe.DENIED for name in probe.MUST_BE_DENIED} | {probe.WRITE_INSIDE: probe.ALLOWED}
+EXPECTED_CONTROL = dict.fromkeys(probe.ATTEMPTS, probe.ALLOWED)
 CLEAN_ENV = {"PATH": "/usr/bin:/bin", "LANG": "en_US.UTF-8"}
+INTERPRETER_FLAGS = ("-I", "-B")  # isolated, and no bytecode written next to code it may only read
+ROLE_INTERPRETER = "<interpreter install>"
+ROLE_VENV = "<virtual environment>"
+ROLE_READABLE = "<worker code and input>"
+ROLE_LISTABLE = "<import roots>"
+ROLE_ANCESTORS = "<ancestor folders and links>"
+ROLE_OUTPUT = "<output folder>"
+PROFILE = """(version 1)
+(deny default)
+(allow process-exec* {interpreter_exec})
+(allow file-read* file-map-executable {interpreter} {venv})
+(allow file-read* {readable} (literal "/"))
+(allow file-read-data {listable})
+(allow file-read-metadata {ancestors})
+(allow file-write* {output})
+"""
+
+
+def _quoted(path: str) -> str:
+    if '"' in path or "\\" in path or "\n" in path:
+        raise ValueError(f"path cannot go in a sandbox profile: {path!r}")
+    return f'"{path}"'
 
 
 def _real(path: Path | str) -> str:
-    real = os.path.realpath(str(path))
-    if '"' in real or "\\" in real or "\n" in real:
-        raise ValueError(f"path cannot go in a sandbox profile: {real!r}")
-    return real
+    return os.path.realpath(str(path))
+
+
+def path_steps(path: Path | str) -> set[str]:
+    """Every path the kernel looks at while resolving `path`: each folder on the way, each symbolic link, and what
+    each link points to. These get `file-read-metadata` and nothing else."""
+    seen: set[str] = set()
+    todo = [os.path.abspath(str(path))]
+    while todo:
+        parts = Path(todo.pop()).parts
+        current = Path(parts[0])
+        for index, part in enumerate(parts[1:], start=1):
+            current = current / part
+            text = str(current)
+            if text in seen:
+                continue
+            seen.add(text)
+            if os.path.islink(text):
+                target = os.path.normpath(os.path.join(os.path.dirname(text), os.readlink(text)))
+                todo.append(os.path.join(target, *parts[index + 1:]))
+                break
+    return seen
 
 
 def interpreter_homes() -> list[str]:
-    """Where the running interpreter lives: the virtual environment and the installation behind it."""
-    homes = {_real(sys.prefix), _real(sys.base_prefix), _real(Path(_real(sys.executable)).parent.parent)}
+    """Where the running interpreter is installed (the folder its binary and standard library live under)."""
+    base = _real(sys.base_prefix)
+    binary = _real(sys.executable)
+    homes = {base}
+    if not binary.startswith(base + os.sep):
+        homes.add(str(Path(binary).parent.parent))
     return sorted(homes)
 
 
 def profile(readable: list[Path], output: Path, listable: tuple[Path, ...] = ()) -> str:
     homes = interpreter_homes()
-    reads = " ".join([f'(subpath "{_real(p)}")' if Path(p).is_dir() else f'(literal "{_real(p)}")'
-                      for p in readable] + [f'(literal "{_real(p)}")' for p in listable])
-    home_reads = " ".join(f'(subpath "{h}")' for h in homes)
-    private = " ".join(f'(subpath "{root}")' for root in PRIVATE_ROOTS)
-    return "\n".join([
-        "(version 1)",
-        "(allow default)",
-        "(deny network*)",
-        "(deny file-write*)",
-        f'(allow file-write* (subpath "{_real(output)}") (literal "/dev/null"))',
-        f"(deny file-read* {private})",
-        f"(allow file-read-metadata {private})",
-        f"(allow file-read* {home_reads} {reads})",
-        "(deny process-exec*)",
-        f"(allow process-exec* {home_reads})",
-        "",
-    ])
+    venv = _real(sys.prefix)
+    reads = [f"(subpath {_quoted(_real(p))})" if Path(p).is_dir() else f"(literal {_quoted(_real(p))})"
+             for p in readable]
+    steps: set[str] = set()
+    for path in [sys.executable, sys.prefix, *homes, *readable, *listable, output]:
+        steps |= path_steps(path) | path_steps(_real(path))
+    return PROFILE.format(
+        interpreter_exec=" ".join(f"(subpath {_quoted(h)})" for h in homes),
+        interpreter=" ".join(f"(subpath {_quoted(h)})" for h in homes),
+        venv=f"(subpath {_quoted(venv)})",
+        readable=" ".join(reads),
+        listable=" ".join(f"(literal {_quoted(_real(p))})" for p in listable) or '(literal "/")',
+        ancestors=" ".join(f"(literal {_quoted(s)})" for s in sorted(steps)),
+        output=f"(subpath {_quoted(_real(output))})",
+    )
+
+
+def profile_hash() -> str:
+    """The hash of the profile with this machine's paths replaced by their roles: it changes when the rules do."""
+    template = PROFILE.format(interpreter_exec=ROLE_INTERPRETER, interpreter=ROLE_INTERPRETER, venv=ROLE_VENV,
+                              readable=ROLE_READABLE, listable=ROLE_LISTABLE, ancestors=ROLE_ANCESTORS,
+                              output=ROLE_OUTPUT)
+    return hashlib.sha256((template + " ".join(INTERPRETER_FLAGS)).encode()).hexdigest()
 
 
 def _rss_bytes(pid: int) -> int:
@@ -78,9 +130,11 @@ def _rss_bytes(pid: int) -> int:
 
 class MacosSandboxExec:
     name = "macos-sandbox-exec"
+    interpreter_flags = INTERPRETER_FLAGS
 
     def __init__(self):
-        self.version = f"sandbox-exec, macOS {platform.mac_ver()[0]}"
+        self.version = f"sandbox-exec deny-by-default, macOS {platform.mac_ver()[0]}"
+        self.profile_hash = profile_hash()
 
     def available(self) -> bool:
         return platform.system() == "Darwin" and os.access(SANDBOX_EXEC, os.X_OK)
@@ -136,18 +190,21 @@ class MacosSandboxExec:
                        int(usage.ru_maxrss))
 
     def self_test(self, canary_dir: Path) -> SelfTest:
-        """`canary_dir` must be under the operator's home, so the canary is a file the sandbox has to hide."""
+        """Prove the confinement on this machine. `canary_dir` is a folder under the operator's home (the state
+        folder): one canary goes there, one in the user's temp folder and one in `/private/tmp`."""
         if not self.available():
             return SelfTest(False, detail="sandbox-exec is not available on this machine")
         canary_dir = Path(canary_dir)
         canary_dir.mkdir(parents=True, exist_ok=True)
-        if not _real(canary_dir).startswith(PRIVATE_ROOTS):
-            return SelfTest(False, detail=f"the canary folder must be under one of {PRIVATE_ROOTS}")
         canary = canary_dir / "canary"
         canary.write_text("canary\n")
         scratch = Path(tempfile.mkdtemp(prefix="sandbox-self-test-"))
+        temp_canary = scratch / "temp-canary"
+        temp_canary.write_text("canary\n")
+        tmp_canary = Path(PRIVATE_TMP) / f"p10-sandbox-canary-{os.getpid()}"
         listener = socket.socket()
         try:
+            tmp_canary.write_text("canary\n")
             listener.bind(("127.0.0.1", 0))
             listener.listen(8)
             port = listener.getsockname()[1]
@@ -156,19 +213,22 @@ class MacosSandboxExec:
                 out, outside = scratch / label / "out", scratch / label / "outside"
                 out.mkdir(parents=True)
                 outside.mkdir(parents=True)
-                command = [sys.executable, "-I", str(PROBE), _real(out), _real(canary), str(port), _real(outside)]
+                command = [sys.executable, *INTERPRETER_FLAGS, str(PROBE), _real(out), _real(canary), str(port),
+                           _real(outside), _real(temp_canary), _real(tmp_canary)]
                 if label == "sandboxed":
-                    self.run(command, readable=[PROBE.parent], output=out)
+                    self.run(command, readable=[PROBE.parent], output=out, listable=(PROBE.parent.parent,))
                 else:
                     subprocess.run(command, env=CLEAN_ENV, stdin=subprocess.DEVNULL, capture_output=True, timeout=60)
                 try:
                     results[label] = json.loads((out / "probe.json").read_text())
                 except (OSError, ValueError):
                     results[label] = {}
+        except OSError as error:
+            return SelfTest(False, detail=f"the self-test could not be set up: {type(error).__name__}")
         finally:
             listener.close()
+            tmp_canary.unlink(missing_ok=True)
             shutil.rmtree(scratch, ignore_errors=True)
-        ok = results["sandboxed"] == EXPECTED_SANDBOXED and all(
-            results["control"].get(k) == v for k, v in EXPECTED_CONTROL.items())
+        ok = results["sandboxed"] == EXPECTED_SANDBOXED and results["control"] == EXPECTED_CONTROL
         return SelfTest(ok, results["sandboxed"], results["control"],
-                        "" if ok else "the sandbox did not behave as record p10-transform-sandbox-sandbox-exec says")
+                        "" if ok else "the sandbox did not behave as record p10-deny-by-default-parser-sandbox says")
