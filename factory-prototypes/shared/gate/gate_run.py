@@ -200,12 +200,13 @@ def loopback_up() -> None:
 AUDIT_ARCH = {0xC00000B7: (217, 218, 219), 0xC000003E: (248, 249, 250)}  # aarch64, x86_64: add_key, request_key, keyctl
 X32_BIT = 0x40000000
 BPF_LD_W_ABS, BPF_JEQ_K, BPF_AND_K, BPF_RET_K = 0x20, 0x15, 0x54, 0x06
-SECCOMP_RET_ALLOW, SECCOMP_RET_ERRNO, EPERM = 0x7FFF0000, 0x00050000, 1
+SECCOMP_RET_ALLOW, SECCOMP_RET_ERRNO, SECCOMP_RET_KILL_PROCESS, EPERM = 0x7FFF0000, 0x00050000, 0x80000000, 1
 PR_SET_SECCOMP, SECCOMP_MODE_FILTER = 22, 2
 
 
 def keyring_filter() -> list[tuple[int, int, int, int]]:
-    """A classic BPF program: per known architecture, deny its three keyring calls."""
+    """A classic BPF program: per known architecture, deny its three keyring calls; kill on any other architecture,
+    whose call numbers the program does not know (0061)."""
     deny = (BPF_RET_K, 0, 0, SECCOMP_RET_ERRNO | EPERM)
     allow = (BPF_RET_K, 0, 0, SECCOMP_RET_ALLOW)
     program: list[tuple[int, int, int, int]] = []
@@ -218,7 +219,7 @@ def keyring_filter() -> list[tuple[int, int, int, int]]:
         program.append((BPF_LD_W_ABS, 0, 0, 4))
         program.append((BPF_JEQ_K, 0, len(block), arch))  # not this architecture: skip its block
         program += block
-    program.append(allow)
+    program.append((BPF_RET_K, 0, 0, SECCOMP_RET_KILL_PROCESS))
     return program
 
 
@@ -257,6 +258,17 @@ def tree_entries(plant: dict[str, str], swap: dict[str, str]) -> dict[str, str]:
     return entries
 
 
+def no_link_below(root: str, path: str) -> None:
+    """Every component of `path` below `root` must exist as a real directory: never write through a link (0061)."""
+    current = root
+    for part in os.path.relpath(os.path.dirname(path), root).split(os.sep):
+        if part in ("", "."):
+            continue
+        current = os.path.join(current, part)
+        if os.path.islink(current) or not os.path.isdir(current):
+            raise OSError(f"a link or non-directory in the path of {os.path.relpath(path, root)}: {os.path.relpath(current, root)}")
+
+
 def copy_tree(plant: dict[str, str], swap: dict[str, str]) -> None:
     """Write the tree into /workspace in one sorted order, swapped and planted files in their places, all of it
     root-owned, one mode rule, one time. A shadowed, a mutated and an untouched file are made the same way (0052)."""
@@ -270,6 +282,7 @@ def copy_tree(plant: dict[str, str], swap: dict[str, str]) -> None:
         elif kind == "link":
             os.symlink(os.readlink(source), target)
         else:
+            no_link_below(WORKSPACE, target)
             text = swap.get(path, plant.get(path))
             data = text.encode() if text is not None else open(source, "rb").read()
             executable = os.path.exists(source) and os.stat(source).st_mode & 0o100

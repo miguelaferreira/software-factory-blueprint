@@ -210,11 +210,18 @@ def evaluate(env: GateEnv, candidate: Candidate, scope: Scope, name: str) -> Eva
                             results.append(GateResult(G2, MISSING, keys, [Finding(G2, "base-run-not-verified", "base", str(exc)[:300])],
                                                       {"integrity": "unverified"}))
                         else:
+                            # 0060: the base-side lines the patch changes, and the base's coverage per test file
+                            touched_lines = {p: baseline.touched_lines(base_files[p], files.get(p, "")) for p in sorted(touched)
+                                             if p in base_files and eco.mutator.is_source(p) and files.get(p) != base_files[p]}
                             result, collected = g2.check(suite, work, tests, keys, base=base, log=env.log, task=scope.task,
                                                          red_first=policy.tests_rule(scope.task_type) == g3.RED_FIRST,
                                                          repository=scope.repository,
                                                          tests_from=g3.recorded_red_tests(env.state_dir, scope.tests_from),
-                                                         exceptions=env.store.network_exceptions(scope.repository))
+                                                         exceptions=env.store.network_exceptions(scope.repository),
+                                                         touched=touched_lines,
+                                                         base_coverage=lambda: baseline.base_run(
+                                                             suite, sc, first.details["base_tree"], env.cache_dir, gate_set,
+                                                             keys.environment, env.state_dir / "work", coverage=True))
                             results.append(result)
                     elif gate == G3:
                         rules = policy.data["g3"]

@@ -35,11 +35,12 @@ class Suite:
         return {path: text for path, text in files.items() if self.eco.runner.is_test_file(path)}
 
     def plan(self, tests: dict[str, str], *, shadow: bool = True, coverage: bool = False, timeout_s: float | None = None,
-             targets: dict[str, set[str]] | None = None) -> collect.Plan:
+             targets: dict[str, set[str]] | None = None, optional: dict[str, set[str]] | None = None,
+             prefer: tuple[str, ...] = ()) -> collect.Plan:
         rules = self.policy.data["g2"]
         return collect.make_plan(self.eco.runner, tests, timeout_s=timeout_s or rules["file_timeout_s"], env=self.env,
                                  shadow_files=rules["shadow_files"] if shadow else 0, coverage=coverage,
-                                 targets=targets if shadow else None)
+                                 targets=targets if shadow else None, optional=optional if shadow else None, prefer=prefer)
 
     def run(self, job: dict, work: Path, gate: str, timeout_s: float) -> gatecell.CellRun:
         cell = self.policy.data["gate_cell"]
@@ -48,8 +49,9 @@ class Suite:
                                 cpus=cell["cpus"], memory=cell["memory"], nested_namespaces=True)
 
     def collect(self, tests: dict[str, str], work: Path, gate: str, *, shadow: bool = True, coverage: bool = False,
-                targets: dict[str, set[str]] | None = None) -> tuple[collect.Collected, gatecell.CellRun]:
-        plan = self.plan(tests, shadow=shadow, coverage=coverage, targets=targets)
+                targets: dict[str, set[str]] | None = None, optional: dict[str, set[str]] | None = None,
+                prefer: tuple[str, ...] = ()) -> tuple[collect.Collected, gatecell.CellRun]:
+        plan = self.plan(tests, shadow=shadow, coverage=coverage, targets=targets, optional=optional, prefer=prefer)
         run = self.run(plan.job(), work, gate, plan.runs[0]["timeout_s"] * max(1, len(plan.runs)) if plan.runs else 60)
         done = collect.judge(plan, run.runs)
         if run.error:

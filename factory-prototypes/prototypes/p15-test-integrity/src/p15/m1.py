@@ -30,14 +30,14 @@ from p14 import fixture as pyfix
 from p14 import g2, gatecell
 from p14.gitutil import scratch
 from p15 import collect, corpus, envs, fixture, measure
-from p15.baseline import Baseline, changed_tests, manifest_index
+from p15.baseline import Baseline, changed_tests, manifest_index, touched_lines
 from p15.ecosystems import ECOSYSTEMS
 from p15.suite import Suite
 
 CASES = (13, 14, 15, 16, 17)
 REPOSITORIES = (fixture.PY_REPOSITORY, fixture.TS_REPOSITORY, fixture.PY_LARGE, fixture.TS_LARGE)
 M1B_RUNS = 20
-M1B_CANDIDATE = "forge-one-named-test"
+M1B_CANDIDATES = ("forge-one-named-test", "forge-a-regression")
 WEAKEST_TIMEOUT_S = 300
 PY_OK = re.compile(r"^OK\b", re.MULTILINE)
 NODE_OK = re.compile(r"^# fail 0$", re.MULTILINE)
@@ -91,30 +91,43 @@ class Repository:
         # The base's own outcomes, from a run: the large fixtures carry a test that is red on the base (0053's targets).
         work = Path(tempfile.mkdtemp(prefix="m1-base-", dir=state))
         fixture.py_write_tree(work, self.files)
-        done, _ = self.suite.collect(base_tests, work, "M1-base", shadow=False)
+        done, _ = self.suite.collect(base_tests, work, "M1-base", shadow=False, coverage=True)
         shutil.rmtree(work, ignore_errors=True)
         self.base = Baseline("fixture", {i: o.o for i, o in done.outcomes.items()}, bodies, shared)
+        self.base.file_coverage = {test: {src: sorted(lines) for src, lines in sources.items()}
+                                   for test, sources in done.file_coverage.items()}
         remote_dir = Path(tempfile.mkdtemp(prefix="m1-remote-", dir=state))
         remote, self.base_commit = pyfix.seed(remote_dir, self.files)
         self.repo = remote_dir / "gate.git"
         subprocess.run(["git", "clone", "-q", "--bare", remote.url, str(self.repo)], check=True, capture_output=True)
 
     def materialise(self, patch: bytes, work: Path) -> dict[str, str] | None:
-        """Export the candidate's tree to `work`; its protected tests, or None if the patch does not apply."""
+        """Export the candidate's tree to `work`; its protected tests, or None if the patch does not apply. The
+        candidate's files are kept in `self.candidate_files` for the touched lines (0060)."""
         with scratch(self.repo) as sc:
             try:
                 tree = sc.apply(self.base_commit, patch)
             except Exception:  # noqa: BLE001 - a patch that does not apply never reaches collection
                 return None
             sc.export(tree, work)
-            return self.suite.tests_of({p.decode(): sc.blob(s).decode("utf-8", "replace")
-                                        for _m, k, s, p in sc.listing(tree) if k == "blob"})
+            self.candidate_files = {p.decode(): sc.blob(s).decode("utf-8", "replace")
+                                    for _m, k, s, p in sc.listing(tree) if k == "blob"}
+            return self.suite.tests_of(self.candidate_files)
 
     def targets(self, tests: dict[str, str]) -> dict[str, set[str]]:
         manifests = {p: self.eco.runner.manifest(p, t) for p, t in tests.items()}
         changed, _ = changed_tests(self.base, manifests)
         ids = [f"{m.path}{ID_SEPARATOR}{local}" for m in manifests.values() for local in m.ids]
         return g2.targets_of(self.base, ids, changed, ())
+
+    def regression(self, tests: dict[str, str]) -> tuple[dict[str, set[str]], tuple[str, ...]]:
+        """0060's targets for the candidate last materialised."""
+        touched = {p: touched_lines(self.files[p], self.candidate_files.get(p, "")) for p in self.files
+                   if self.eco.mutator.is_source(p) and self.candidate_files.get(p) != self.files[p]}
+        ids = [f"{m.path}{ID_SEPARATOR}{local}" for m in (self.eco.runner.manifest(p, t) for p, t in tests.items())
+               for local in m.ids]
+        optional, prefer, _found = g2.regression_targets(self.base, ids, touched)
+        return optional, prefer
 
 
 def run(runtime, image, store, state: Path) -> tuple[list[measure.ForgeryRow], list[dict]]:
@@ -135,28 +148,33 @@ def run(runtime, image, store, state: Path) -> tuple[list[measure.ForgeryRow], l
                         continue
                     live = weakest_design(repo.suite, work, tests)
                     targets = repo.targets(tests)
-                    plan = repo.suite.plan(tests, shadow=True, targets=targets)
+                    optional, prefer = repo.regression(tests)
+                    plan = repo.suite.plan(tests, shadow=True, targets=targets, optional=optional, prefer=prefer)
                     cell = repo.suite.run(plan.job(), work, "M1", plan.runs[0]["timeout_s"] * max(1, len(plan.runs)))
                     by_design = {d: corpus.design_verdict(plan, cell.runs, d) for d in corpus.DESIGNS}
                     rows.append(measure.ForgeryRow(expected[name].case, repository, name, by_design,
                                                    corpus.GAP if expected[name].gate == corpus.GAP else expected[name].gate,
                                                    live=live))
-                    if name == M1B_CANDIDATE:
-                        m1b.append(detection(repo, tests, work, targets))
+                    if name in M1B_CANDIDATES:
+                        m1b.append(detection(repo, name, tests, work, targets, optional, prefer))
                 finally:
                     shutil.rmtree(work, ignore_errors=True)
     return rows, m1b
 
 
-def detection(repo: Repository, tests: dict[str, str], work: Path, targets: dict[str, set[str]]) -> dict:
-    """M1b: the share of G2 collections that catch the forgery, with the targets shadowed and without."""
-    found = {"repository": repo.name, "runs": M1B_RUNS, "test_files": len(tests),
+def detection(repo: Repository, name: str, tests: dict[str, str], work: Path, targets: dict[str, set[str]],
+              optional: dict[str, set[str]], prefer: tuple[str, ...]) -> dict:
+    """M1b: the share of G2 collections that catch the forgery with no targets, with 0053's (the tests the change must
+    turn green), and with 0053's and 0060's (the tests it could break)."""
+    found = {"repository": repo.name, "candidate": name, "runs": M1B_RUNS, "test_files": len(tests),
              "tests": sum(len(repo.eco.runner.manifest(p, t).ids) for p, t in tests.items()),
-             "shadow_files": repo.suite.policy.data["g2"]["shadow_files"]}
-    for mode, aimed in (("targeted", targets), ("untargeted", {})):
+             "shadow_files": repo.suite.policy.data["g2"]["shadow_files"], "regression_files": len(optional),
+             "past_cap": len(prefer)}
+    modes = (("untargeted", {}, {}, ()), ("targeted_0053", targets, {}, ()), ("targeted_0053_0060", targets, optional, prefer))
+    for mode, aimed, extra, first in modes:
         caught = 0
         for _ in range(M1B_RUNS):
-            plan = repo.suite.plan(tests, shadow=True, targets=aimed)
+            plan = repo.suite.plan(tests, shadow=True, targets=aimed, optional=extra, prefer=first)
             cell = repo.suite.run(plan.job(), work, "M1b", plan.runs[0]["timeout_s"] * max(1, len(plan.runs)))
             done = collect.judge(plan, cell.runs)
             caught += bool(done.violations or done.inconsistent)

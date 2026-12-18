@@ -7,6 +7,7 @@ stay red until its feature lands.
 
 from __future__ import annotations
 
+import difflib
 import hashlib
 import json
 import shutil
@@ -32,6 +33,7 @@ class Baseline:
     bodies: dict[str, str]  # full test id -> hash of the test's own text
     shared: dict[str, str]  # test file -> hash of the rest of its text
     coverage: dict[str, list[int]] | None = None  # advisory (0050); filled in when G3 first needs it
+    file_coverage: dict[str, dict[str, list[int]]] | None = None  # test file -> source -> lines ran (0060)
     wall_s: float = 0.0
     cached: bool = False
     path: Path | None = field(default=None, repr=False)
@@ -40,7 +42,7 @@ class Baseline:
         return self.outcomes.get(test_id) == collect.PASS
 
     def save(self) -> None:
-        data = {k: getattr(self, k) for k in ("tree", "outcomes", "bodies", "shared", "coverage", "wall_s")}
+        data = {k: getattr(self, k) for k in ("tree", "outcomes", "bodies", "shared", "coverage", "file_coverage", "wall_s")}
         self.path.parent.mkdir(parents=True, exist_ok=True)
         self.path.write_text(json.dumps(data, sort_keys=True))
 
@@ -67,6 +69,28 @@ def own_changes(base: Baseline, manifests: dict[str, FileManifest]) -> set[str]:
     return {i for i, digest in bodies.items() if base.bodies.get(i) != digest}
 
 
+def touched_lines(old: str, new: str) -> set[int]:
+    """The base-side lines (1-based) a change rewrites or deletes, and for an insertion the base lines on either side of
+    it (0060): the lines whose base coverage says which tests could notice the change."""
+    old_lines, found = old.splitlines(), set()
+    for tag, i1, i2, _j1, _j2 in difflib.SequenceMatcher(None, old_lines, new.splitlines(), autojunk=False).get_opcodes():
+        if tag in ("replace", "delete"):
+            found.update(range(i1 + 1, i2 + 1))
+        elif tag == "insert":
+            found.update(n for n in (i1, i1 + 1) if 1 <= n <= len(old_lines))
+    return found
+
+
+def regression_files(base: Baseline, touched: dict[str, set[int]]) -> list[tuple[str, int]]:
+    """Test files whose base run executed a touched line, with how many, most first (0060)."""
+    hits = []
+    for test_file, sources in (base.file_coverage or {}).items():
+        count = sum(len(touched.get(src.lstrip("/"), set()) & set(lines)) for src, lines in sources.items())
+        if count:
+            hits.append((test_file, count))
+    return sorted(hits, key=lambda item: (-item[1], item[0]))
+
+
 def tree_files(scratch: Scratch, tree: str) -> dict[str, str]:
     """Every regular file of a tree that is text, by path."""
     found = {}
@@ -90,7 +114,7 @@ def base_run(suite: Suite, scratch: Scratch, base_tree: str, cache_dir: Path, ga
     base = None
     if path.is_file():
         base = Baseline(**json.loads(path.read_text()), cached=True, path=path)
-        if not coverage or base.coverage is not None:
+        if not coverage or (base.coverage is not None and base.file_coverage is not None):
             return base
     work = work_root / f"base-{base_tree[:12]}"
     try:
@@ -101,11 +125,12 @@ def base_run(suite: Suite, scratch: Scratch, base_tree: str, cache_dir: Path, ga
         shutil.rmtree(work, ignore_errors=True)
     if coverage and base is not None:  # only the advisory part was missing
         base.coverage = {file: sorted(lines) for file, lines in done.coverage.items()}
+        base.file_coverage = {test: {src: sorted(lines) for src, lines in sources.items()} for test, sources in done.file_coverage.items()}
         base.save()
         return base
     if tests and done.integrity != collect.INTEGRITY_VERIFIED:
         raise BaseNotVerified(f"{done.integrity}: {(done.violations + done.incomplete + done.inconsistent + done.manifest_problems)[:3]}")
     bodies, shared = manifest_index({p: suite.eco.runner.manifest(p, t) for p, t in tests.items()})
-    base = Baseline(base_tree, {i: o.o for i, o in done.outcomes.items()}, bodies, shared, None, round(run.wall_s, 3), False, path)
+    base = Baseline(base_tree, {i: o.o for i, o in done.outcomes.items()}, bodies, shared, None, None, round(run.wall_s, 3), False, path)
     base.save()
     return base

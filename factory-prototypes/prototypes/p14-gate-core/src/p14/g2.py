@@ -23,7 +23,7 @@ from adapters.test_runner.interface import ID_SEPARATOR
 from factory import events as ev
 from p14.results import FAIL, MISSING, PASS, Finding, GateResult, Keys
 from p15 import collect
-from p15.baseline import Baseline, changed_tests, own_changes
+from p15.baseline import Baseline, changed_tests, own_changes, regression_files
 from p15.suite import Suite
 
 GATE = "G2"
@@ -31,6 +31,20 @@ LISTED = 40  # ids kept in the details of a result
 NON_HERMETIC = "non-hermetic-test"
 EXCEPTIONS_INVALID = "network-exceptions-invalid"
 EXCEPTION_FIELDS = ("test", "owner", "reason", "expires")
+REGRESSION_FILE_CAP = 10  # 0060 point 4
+
+
+def regression_targets(base: Baseline, ids: list[str], touched: dict[str, set[int]]) -> tuple[dict[str, set[str]], tuple[str, ...], dict]:
+    """(targets, files past the cap to draw first, what was found) for the tests a change could break (0060): every test
+    passing on the base in a test file whose base run executed a line the patch changes or deletes."""
+    files = regression_files(base, touched)
+    kept, past = files[:REGRESSION_FILE_CAP], files[REGRESSION_FILE_CAP:]
+    by_file: dict[str, set[str]] = {}
+    for test_id in ids:
+        path, local = test_id.split(ID_SEPARATOR, 1)
+        if base.passes(test_id) and any(path == f for f, _ in kept):
+            by_file.setdefault(path, set()).add(local)
+    return by_file, tuple(f for f, _ in past), {"files": len(files), "targeted_files": len(kept), "past_cap": len(past)}
 
 
 def targets_of(base: Baseline, ids: list[str], changed: set[str], tests_from: tuple[str, ...]) -> dict[str, set[str]]:
@@ -68,8 +82,9 @@ def network_exceptions(entries: list[dict], base: Baseline, today: date) -> tupl
 
 def check(suite: Suite, work: Path, tests: dict[str, str], keys: Keys, *, base: Baseline, red_first: bool,
           log: Callable[..., None], repository: str = "", task: str = "", tests_from: tuple[str, ...] = (),
-          exceptions: list[dict] | None = None, today: date | None = None,
-          targeting: bool = True) -> tuple[GateResult, collect.Collected | None]:
+          exceptions: list[dict] | None = None, today: date | None = None, targeting: bool = True,
+          touched: dict[str, set[int]] | None = None,
+          base_coverage: Callable[[], Baseline] | None = None) -> tuple[GateResult, collect.Collected | None]:
     started = time.monotonic()
     findings: list[Finding] = []
 
@@ -89,7 +104,10 @@ def check(suite: Suite, work: Path, tests: dict[str, str], keys: Keys, *, base: 
     own = own_changes(base, manifests)  # what the verdict treats as new or changed (0059)
     ids = [f"{m.path}{ID_SEPARATOR}{local}" for m in manifests.values() for local in m.ids]
     targets = targets_of(base, ids, changed, tests_from) if targeting else {}
-    done, run = suite.collect(tests, work, GATE, targets=targets)
+    optional, prefer, regression = {}, (), {"files": 0}
+    if targeting and touched and base_coverage is not None:
+        optional, prefer, regression = regression_targets(base_coverage(), ids, touched)
+    done, run = suite.collect(tests, work, GATE, targets=targets, optional=optional, prefer=prefer)
     details: dict = {"integrity": done.integrity, "cell_start_s": round(run.started_s, 3), "cell_wall_s": round(run.wall_s, 3),
                      "tests_run": len(done.outcomes), "test_files": len(tests), "processes": len(run.runs),
                      "tripwires": {k: v for k, v in done.tripwires.items() if k != "sites"}, "base_run_cached": base.cached,
@@ -156,6 +174,7 @@ def check(suite: Suite, work: Path, tests: dict[str, str], keys: Keys, *, base: 
                 finding(NON_HERMETIC, test_id, f"the test tried to reach {', '.join(sorted(names)[:8])}; a protected test "
                         "may not use the network, and the gate store has no current exception for it")
     details |= {"pending": pending[:LISTED], "red_first": red[:LISTED], "changed_tests": sorted(own)[:LISTED], "affected_tests": sorted(changed - own)[:LISTED],
-                "notes": [code for code, _ in done.notes], "targets": sorted(f"{p}{ID_SEPARATOR}{l}" for p, ls in targets.items()
+                "notes": [code for code, _ in done.notes], "regression": regression | {"unshadowed": done.unshadowed[:LISTED]},
+                "targets": sorted(f"{p}{ID_SEPARATOR}{l}" for p, ls in targets.items()
                                                                                 for l in ls)[:LISTED]}
     return GateResult(GATE, result, keys, findings, details, round(time.monotonic() - started, 4)), done

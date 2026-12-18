@@ -40,7 +40,10 @@ def test_honest_runs_are_not_called_tampered(session, repository, record_propert
             for name, text in files.items():
                 (w / name).parent.mkdir(parents=True, exist_ok=True)
                 (w / name).write_text(text)
-            plan = suite.plan(tests, shadow=True)
+            # The worst case for 0060: every test of every file is a regression target, so every shadow run perturbs
+            # every test of its file.
+            everything = {path: set(eco.runner.manifest(path, text).ids) for path, text in tests.items()}
+            plan = suite.plan(tests, shadow=True, optional=everything)
             run = suite.run(plan.job(), w, "G2", plan.runs[0]["timeout_s"] * max(1, len(plan.runs)))
             done = collect.judge(plan, run.runs)
             if done.integrity == collect.INTEGRITY_TAMPERED:

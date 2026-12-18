@@ -167,6 +167,7 @@ class Plan:
     tripwires: str = "none"  # "shadow", "synthetic" or "none"
     seed_sha256: str = ""
     no_site: list[str] = field(default_factory=list)  # full ids of targets with no site (0053)
+    unshadowed: list[str] = field(default_factory=list)  # regression targets with no site: listed, not fatal (0060)
 
     def job(self, budget_s: float | None = None) -> dict:
         tests: dict = {"plant": self.plant, "runs": self.runs}
@@ -189,7 +190,8 @@ def new_run(plan: Plan, kind: str, path: str, *, timeout_s: float, env: dict[str
 
 
 def make_plan(runner: TestRunner, tests: dict[str, str], *, timeout_s: float, env: dict[str, str], shadow_files: int | str = 0,
-              coverage: bool = False, seed: bytes | None = None, targets: dict[str, set[str]] | None = None) -> Plan:
+              coverage: bool = False, seed: bytes | None = None, targets: dict[str, set[str]] | None = None,
+              optional: dict[str, set[str]] | None = None, prefer: tuple[str, ...] = ()) -> Plan:
     """One real run per test file; a targeted shadow run for every file holding a target (0053), and random shadow runs
     for `shadow_files` of the others (0047); all in an order drawn from the seed. With no perturbable site anywhere,
     two synthetic files are planted instead."""
@@ -198,9 +200,10 @@ def make_plan(runner: TestRunner, tests: dict[str, str], *, timeout_s: float, en
     plan = Plan(runner, {path: runner.manifest(path, text) for path, text in sorted(tests.items())},
                 seed_sha256=hashlib.sha256(seed).hexdigest())
     runs = [new_run(plan, REAL, path, timeout_s=timeout_s, env=env, coverage=coverage) for path in plan.manifests]
-    if shadow_files or targets:
-        aimed, plan.no_site = tripwire.choose_targeted(runner, tests, targets or {}, rng)
-        sampled = tripwire.choose(runner, tests, rng, shadow_files, exclude=frozenset(s.path for s in aimed)) if shadow_files else []
+    if shadow_files or targets or optional:
+        aimed, plan.no_site, plan.unshadowed = tripwire.choose_targeted(runner, tests, targets or {}, rng, optional or {})
+        sampled = tripwire.choose(runner, tests, rng, shadow_files, exclude=frozenset(s.path for s in aimed),
+                                  first=prefer) if shadow_files else []
         shadows = aimed + sampled
         for shadow in shadows:
             run = new_run(plan, SHADOW, shadow.path, timeout_s=timeout_s, env=env,
@@ -233,11 +236,13 @@ class Collected:
     manifest_problems: list[tuple[str, str]] = field(default_factory=list)
     net: dict[str, list[str]] = field(default_factory=dict)  # name -> full test ids
     coverage: dict[str, set[int]] = field(default_factory=dict)
+    file_coverage: dict[str, dict[str, set[int]]] = field(default_factory=dict)  # test file -> source -> lines (0060)
     durations: dict[str, float] = field(default_factory=dict)  # per test file, the real run
     outputs: dict[str, str] = field(default_factory=dict)
     tripwires: dict = field(default_factory=dict)
 
     no_site: list[str] = field(default_factory=list)
+    unshadowed: list[str] = field(default_factory=list)
 
     @property
     def integrity(self) -> str:
@@ -276,6 +281,7 @@ def judge(plan: Plan, cell_runs: list[dict], *, use_manifest: bool = True) -> Co
             done.net.setdefault(name, []).append(f"{path}{ID_SEPARATOR}{local}" if local else path)
         for file, lines in result.coverage.items():
             done.coverage.setdefault(file, set()).update(lines)
+            done.file_coverage.setdefault(path, {}).setdefault(file.lstrip("/"), set()).update(lines)
     checked = 0
     for key, shadow in plan.shadows.items():
         result = parse(by_key.get(key), plan.nonces[key], shadow.path, plan.manifests[shadow.path].ids)
@@ -302,6 +308,7 @@ def judge(plan: Plan, cell_runs: list[dict], *, use_manifest: bool = True) -> Co
             done.incomplete.append((CONTROL_FAILED, "a planted test that must pass did not"))
     # 0058 (amends 0053 point 3): only a target that passed needs its tripwire; one that fails gains a forger nothing
     done.no_site = [i for i in plan.no_site if done.outcomes.get(i, Outcome(FAIL)).passed]
+    done.unshadowed = list(plan.unshadowed)
     done.tripwires = {"kind": plan.tripwires if checked else "none", "checked": checked, "seed_sha256": plan.seed_sha256,
                       "targeted": sum(s.targeted for s in plan.shadows.values()),
                       "sites": [{"path": s.path, "test": p.test_id, "line": p.line, "kind": p.kind, "targeted": s.targeted}

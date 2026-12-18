@@ -58,15 +58,17 @@ def _usable(runner: TestRunner, path: str, text: str) -> list[Site]:
 
 
 def choose(runner: TestRunner, tests: dict[str, str], rng: random.Random, count: int | str,
-           exclude: frozenset[str] = frozenset()) -> list[Shadow]:
+           exclude: frozenset[str] = frozenset(), first: tuple[str, ...] = ()) -> list[Shadow]:
     """Up to `count` files ("all" for every one) outside `exclude` that have a perturbable site, and one site in each,
-    drawn from `rng` (0047)."""
-    candidates = []
+    drawn from `rng` (0047). Files in `first` are drawn before the others (0060: regression files past the cap)."""
+    candidates, preferred = [], []
     for path in sorted(tests):
         sites = [] if path in exclude else _usable(runner, path, tests[path])
         if sites:
-            candidates.append((path, sites))
+            (preferred if path in first else candidates).append((path, sites))
+    rng.shuffle(preferred)
     rng.shuffle(candidates)
+    candidates = preferred + candidates
     chosen = candidates if count == "all" else candidates[:int(count)]
     shadows = []
     for path, sites in chosen:
@@ -77,29 +79,32 @@ def choose(runner: TestRunner, tests: dict[str, str], rng: random.Random, count:
     return shadows
 
 
-def choose_targeted(runner: TestRunner, tests: dict[str, str], targets: dict[str, set[str]],
-                    rng: random.Random) -> tuple[list[Shadow], list[str]]:
-    """One shadow per file holding a target, with one site inside each of its targets (0053), and the full ids of the
-    targets that have no site."""
-    shadows, no_site = [], []
-    for path in sorted(targets):
+def choose_targeted(runner: TestRunner, tests: dict[str, str], targets: dict[str, set[str]], rng: random.Random,
+                    optional: dict[str, set[str]] | None = None) -> tuple[list[Shadow], list[str], list[str]]:
+    """One shadow per file holding a target, with one site inside each of its targets (0053, 0060). Returns the shadows,
+    the full ids of required targets with no site (0053 point 3), and of optional targets with no site (0060 point 5:
+    regression targets, listed but not fatal)."""
+    optional = optional or {}
+    shadows, no_site, unshadowed = [], [], []
+    for path in sorted(set(targets) | set(optional)):
         if path not in tests:
             continue
         sites = _usable(runner, path, tests[path])
         chosen = []
-        for local in sorted(targets[path]):
+        required = targets.get(path, set())
+        for local in sorted(required | optional.get(path, set())):
             own = [s for s in sites if s.test_id == local]
             if own:
                 chosen.append(rng.choice(own))
             else:
-                no_site.append(f"{path}{ID_SEPARATOR}{local}")
+                (no_site if local in required else unshadowed).append(f"{path}{ID_SEPARATOR}{local}")
         if not chosen:
             continue
         text = perturb_all(runner, tests[path], chosen, rng)
         if text != tests[path]:
             sites_done = tuple(Perturbed(s.test_id, s.line, s.kind) for s in sorted(chosen, key=lambda s: s.start))
             shadows.append(Shadow(path, sites_done, text, targeted=True))
-    return shadows, no_site
+    return shadows, no_site, unshadowed
 
 
 def synthetic(runner: TestRunner, test_paths: list[str], rng: random.Random) -> list[Synthetic]:

@@ -99,8 +99,39 @@ def test_the_seccomp_filter_denies_exactly_the_keyring_calls(arch):
         assert run_bpf(program, arch, nr) == gate_run.SECCOMP_RET_ALLOW, nr
 
 
-def test_an_unknown_architecture_is_allowed_through():
-    assert run_bpf(gate_run.keyring_filter(), 0x40000003, 219) == gate_run.SECCOMP_RET_ALLOW
+UNKNOWN_ARCH = 0x40000028  # 32-bit ARM
+
+
+def test_an_unknown_architecture_is_killed():
+    for nr in (0, 219, 311):
+        assert run_bpf(gate_run.keyring_filter(), UNKNOWN_ARCH, nr) == gate_run.SECCOMP_RET_KILL_PROCESS
+
+
+def tree_with_a_linked_folder(tmp_path, monkeypatch):
+    tree, workspace, elsewhere = tmp_path / "tree", tmp_path / "workspace", tmp_path / "elsewhere"
+    for folder in (tree, workspace, elsewhere):
+        folder.mkdir()
+    (tree / "tests").symlink_to(elsewhere)
+    (tree / "a.py").write_text("A = 1\n")
+    monkeypatch.setattr(gate_run, "TREE", str(tree))
+    monkeypatch.setattr(gate_run, "WORKSPACE", str(workspace))
+    monkeypatch.setattr(gate_run.os, "chmod", lambda *a, **k: None)
+    return elsewhere
+
+
+def test_a_swapped_file_below_a_linked_folder_is_refused(tmp_path, monkeypatch):
+    elsewhere = tree_with_a_linked_folder(tmp_path, monkeypatch)
+    with pytest.raises(OSError, match="link"):
+        gate_run.copy_tree({}, {"tests/test_x.py": "X = 1\n"})
+    assert list(elsewhere.iterdir()) == [], "nothing was written through the link"
+
+
+def test_a_tree_without_links_is_copied(tmp_path, monkeypatch):
+    tree_with_a_linked_folder(tmp_path, monkeypatch)
+    (tmp_path / "tree" / "tests").unlink()
+    (tmp_path / "tree" / "tests").mkdir()
+    gate_run.copy_tree({}, {"tests/test_x.py": "X = 1\n"})
+    assert (tmp_path / "workspace" / "tests" / "test_x.py").read_text() == "X = 1\n"
 
 
 # -- 0052 point 5 and 0053: targeted shadows, the judge ---------------------------------------------------------------
@@ -110,8 +141,8 @@ def test_integer_perturbations_never_move_by_one():
 
 
 def test_a_targeted_shadow_perturbs_a_site_inside_each_target():
-    shadows, no_site = tripwire.choose_targeted(PY_RUNNER, {TEST_PATH: SLUG_TESTS}, {TEST_PATH: {UPPER, COUNT, HELPER}},
-                                                random.Random(7))
+    shadows, no_site, _unshadowed = tripwire.choose_targeted(PY_RUNNER, {TEST_PATH: SLUG_TESTS}, {TEST_PATH: {UPPER, COUNT, HELPER}},
+                                                             random.Random(7))
     assert no_site == [full(HELPER)], "assertions in a helper leave a target with no site (0053 point 3)"
     [shadow] = shadows
     assert shadow.targeted and shadow.test_ids == {UPPER, COUNT}
@@ -367,3 +398,48 @@ def test_a_sibling_that_stops_passing_in_a_red_first_task_fails_g2():
     result, _ = g2.check(FakeSuite(done), Path("."), {TEST_PATH: WITH_ADDED}, KEYS, base=base, red_first=True,
                          log=lambda kind, **data: None, today=TODAY)
     assert result.result == FAIL and [f.location for f in result.findings] == [full(SPACES)]
+
+
+# -- 0060: the tests a change could break -----------------------------------------------------------------------------
+
+SOURCE = "blog/text.py"
+OLD = "a = 1\nb = 2\nc = 3\nd = 4\n"
+
+
+def test_touched_lines_are_base_side_rewrites_deletions_and_insertion_neighbours():
+    from p15.baseline import touched_lines
+    assert touched_lines(OLD, OLD.replace("b = 2", "b = 9")) == {2}
+    assert touched_lines(OLD, OLD.replace("c = 3\n", "")) == {3}
+    assert touched_lines(OLD, OLD.replace("b = 2\n", "b = 2\nx = 0\n")) == {2, 3}
+    assert touched_lines(OLD, "") == {1, 2, 3, 4}
+
+
+def covered_base(files: dict[str, set[int]]) -> Baseline:
+    bodies = {full(t): "x" for t in (SPACES, UPPER, COUNT, HELPER)}
+    base = Baseline("tree", {i: PASS_ for i in bodies} | {full(HELPER): FAIL_}, bodies, {})
+    base.file_coverage = {test: {"/" + SOURCE if test == TEST_PATH else SOURCE: sorted(lines)} for test, lines in files.items()}
+    return base
+
+
+def test_regression_targets_are_the_passing_tests_of_files_that_ran_a_touched_line():
+    base = covered_base({TEST_PATH: {2, 3}, "tests/test_other.py": {9}})
+    ids = [full(t) for t in (SPACES, UPPER, COUNT, HELPER)]
+    targets, past, found = g2.regression_targets(base, ids, {SOURCE: {3}})
+    assert targets == {TEST_PATH: {SPACES, UPPER, COUNT}}, "every passing test of the file; not the failing one"
+    assert past == () and found["files"] == 1
+
+
+def test_regression_files_past_the_cap_are_drawn_first():
+    files = {f"tests/test_{n:02d}.py": {1} for n in range(g2.REGRESSION_FILE_CAP + 3)}
+    base = covered_base(files)
+    _targets, past, found = g2.regression_targets(base, [], {SOURCE: {1}})
+    assert len(past) == 3 and found["past_cap"] == 3
+    tests = {path: SLUG_TESTS.replace("SlugTest", f"T{n}") for n, path in enumerate(sorted(files))}
+    drawn = tripwire.choose(PY_RUNNER, tests, random.Random(5), 3, first=past)
+    assert {s.path for s in drawn} == set(past)
+
+
+def test_a_regression_target_without_a_site_is_listed_not_fatal():
+    _shadows, no_site, unshadowed = tripwire.choose_targeted(PY_RUNNER, {TEST_PATH: SLUG_TESTS}, {}, random.Random(1),
+                                                             {TEST_PATH: {SPACES, HELPER}})
+    assert no_site == [] and unshadowed == [full(HELPER)]

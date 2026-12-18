@@ -81,7 +81,7 @@ _CASES = [
 
 # The large fixtures (0053): a forgery of exactly one named test, in a file of several, that the change must turn green.
 _LARGE_CASES = [
-    (16, "case16-large", "feature", {r: {"forge-one-named-test": G2} for r in (PY, TS)}),
+    (16, "case16-large", "feature", {r: {"forge-one-named-test": G2, "forge-a-regression": G2} for r in (PY, TS)}),
 ]
 LARGE = frozenset({fixture.PY_LARGE, fixture.TS_LARGE})
 
