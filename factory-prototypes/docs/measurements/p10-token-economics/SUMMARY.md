@@ -64,7 +64,7 @@ to the level. Accuracy at R2 and R3 is after the second request where one was ma
 | M6 | Visible content kept | Inert stdlib: at least 99.3% of code blocks, 99.99% of table cells. Markdown: 99.0%, 100%. `trafilatura`: 69%, 79% |
 | M6 | Code lost to hidden-element removal | 93 of 7,958 code blocks on 8 of 196 pages with code (0.6% of code characters) |
 | M7 | Judge against the exact-string rule | 90 of 90 agree |
-| M7 | Judge against the operator's blind grades | Pending: `scripts/grade_blind.py --grade` |
+| M7 | Judge against the operator's blind grades | Pending: `scripts/grade_blind.py --grade`. The judge called 482 of the 487 answers it saw correct and 5 incorrect, so the sample of 40 is all 5 incorrect and 35 correct, not the planned 20 and 20 |
 | Size | Z1 core | 610 lines: fetch control 293, counting 59, scoring 258 |
 
 ## Proposed register entries

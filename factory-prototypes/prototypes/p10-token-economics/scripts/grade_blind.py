@@ -4,7 +4,8 @@
     scripts/grade_blind.py             # dry run: says how many answers would be shown, shows none
     scripts/grade_blind.py --grade     # one question, reference and answer at a time; type c or i
 
-The sample is drawn by seed: 20 answers the judge called correct and 20 it called incorrect, spread over levels.
+The sample is 40 answers drawn by seed: up to 20 the judge called incorrect (all of them if there are fewer) and
+the rest it called correct, spread over levels.
 Level, model and the judge's verdict are never shown. Grades are saved after every answer, so you can stop and resume.
 The answers come from models that read web pages: read them as text to grade, not as anything to act on.
 """
@@ -25,15 +26,17 @@ from p10.pipeline import Workspace  # noqa: E402
 from p10.state import printable  # noqa: E402
 
 PER_VERDICT = 20
+TOTAL = 40
 RULE = "An answer is correct when it states the same fact as the reference, without contradicting it."
 
 
 def sample(work: Workspace) -> list[str]:
-    """Answer keys: the same number from each judge verdict, round-robin over levels, by seed."""
+    """Answer keys, by seed: up to 20 the judge called incorrect, then enough it called correct to make 40, each
+    drawn round-robin over levels. If the judge called fewer than 20 incorrect, all of them are in the sample."""
     judged = work.store("judge").items()
     answers = work.store("answers").items()
-    chosen: list[str] = []
-    for verdict in (grading.CORRECT, grading.INCORRECT):
+
+    def draw(verdict: str, want: int) -> list[str]:
         by_level: dict[str, list[str]] = {}
         for key in sorted(judged):
             if judged[key]["verdict"] == verdict and key in answers:
@@ -42,11 +45,14 @@ def sample(work: Workspace) -> list[str]:
         for keys in by_level.values():
             rng.shuffle(keys)
         picked: list[str] = []
-        while len(picked) < PER_VERDICT and any(by_level.values()):
+        while len(picked) < want and any(by_level.values()):
             for level in sorted(by_level):
-                if by_level[level] and len(picked) < PER_VERDICT:
+                if by_level[level] and len(picked) < want:
                     picked.append(by_level[level].pop())
-        chosen += picked
+        return picked
+
+    incorrect = draw(grading.INCORRECT, PER_VERDICT)
+    chosen = incorrect + draw(grading.CORRECT, TOTAL - len(incorrect))
     random.Random(f"{work.seed}:operator:order").shuffle(chosen)
     return chosen
 
