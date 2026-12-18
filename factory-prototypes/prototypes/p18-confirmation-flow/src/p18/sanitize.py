@@ -43,10 +43,13 @@ def wrap(text: str, width: int = WRAP) -> list[str]:
     lines = []
     for line in text.split("\n"):
         while len(line) > width:
-            cut = line.rfind(" ", width // 2, width + 1)
-            cut = cut if cut > 0 else width
-            lines.append(line[:cut])
-            line = line[cut:].lstrip(" ") if cut != width else line[cut:]
+            space = line.rfind(" ", width // 2, width + 1)
+            if space > 0:  # the space itself is the break: it is on neither line
+                lines.append(line[:space])
+                line = line[space + 1:]
+            else:
+                lines.append(line[:width])
+                line = line[width:]
         lines.append(line)
     return lines
 

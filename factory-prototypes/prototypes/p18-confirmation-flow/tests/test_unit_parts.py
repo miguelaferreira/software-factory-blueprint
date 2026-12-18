@@ -81,6 +81,7 @@ def test_a_long_line_is_wrapped_at_a_space_and_a_long_word_in_its_middle():
     assert all(len(line) <= sanitize.WRAP and not line.startswith(" ") and not line.endswith("wor") for line in words) and len(words) == 3
     assert " ".join(words) == " ".join(["word"] * 60), "nothing is lost at a break"
     assert sanitize.wrap("x" * 250) == ["x" * 110, "x" * 110, "x" * 30]
+    assert sanitize.wrap("a" * sanitize.WRAP + " tail") == ["a" * sanitize.WRAP, "tail"], "a space exactly at the edge is the break"
 
 
 def test_untrusted_lines_are_prefixed_and_wrapped():

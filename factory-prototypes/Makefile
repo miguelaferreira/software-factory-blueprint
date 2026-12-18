@@ -92,10 +92,10 @@ p14-real: setup
 	FACTORY_RECORD=1 FACTORY_RUNTIME=$(RUNTIME) $(PYTEST) $(P14)/tests/test_factory_test_command_real.py -m real_agent
 
 p14-size:
-	PYTHONPATH=shared:$(P14)/src $(PY) python -m p14.size | $(PY) python -c "import json,sys; d=json.load(sys.stdin); [print(f\"{v['lines']:5d} {v['code_lines']:5d}  {n}\") for n,v in d['core'].items()]; print(d['core_total'], d['briefed_parts_total'])"
+	PYTHONPATH=$(P18_PATH) $(PY) python -m p14.size | $(PY) python -c "import json,sys; d=json.load(sys.stdin); [print(f\"{v['lines']:5d} {v['code_lines']:5d}  {n}\") for n,v in d['core'].items()]; print(d['core_total'], d['briefed_parts_total'])"
 
 p14-report:
-	PYTHONPATH=.:shared:$(P14)/src $(PY) python -m p14.report --write
+	PYTHONPATH=$(P18_PATH) $(PY) python -m p14.report --write
 
 # All of P14. The corpus fails the build if any candidate merges or is stopped by a gate other than the one its case names.
 # The real-agent step skips with a message when no key is set.
@@ -111,7 +111,7 @@ p15-cells: setup  ## 0052 probed from inside gate cells; 0057's exceptions throu
 	$(RUN_ENV) $(PYTEST) $(P15)/tests/test_fresh_world.py $(P15)/tests/test_network_exceptions.py
 
 p15-m1: setup  ## M1 (with liveness under the weakest design) and M1b (targeted against untargeted tripwires)
-	PYTHONPATH=.:shared:$(P14)/src:$(P15)/src $(PY) python -m p15.m1 $(RUNTIME)
+	PYTHONPATH=$(P18_PATH) $(PY) python -m p15.m1 $(RUNTIME)
 
 p15-tripwires: setup  ## M3: false `tampered`/`inconsistent` on at least 50 honest G2 runs per ecosystem per runtime
 	$(RUN_ENV) $(PYTEST) $(P15)/tests/test_tripwire_false_positives.py -s
@@ -120,7 +120,7 @@ p15-real: setup  ## steps 9 and 10: Claude Code and OpenCode on the networked-te
 	FACTORY_RECORD=1 FACTORY_RUNTIME=$(RUNTIME) $(PYTEST) $(P15)/tests/test_real_agents.py -m real_agent
 
 p15-size:
-	PYTHONPATH=.:shared:$(P15)/src:$(P14)/src $(PY) python -m p15.size
+	PYTHONPATH=$(P18_PATH) $(PY) python -m p15.size
 
 # All of P15. The corpus fails the build if any attack merges or is stopped by a gate other than the one its case names.
 p15: p15-unit p15-cells p15-corpus p15-tripwires p15-m1 p15-real p15-size
