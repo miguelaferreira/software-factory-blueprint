@@ -1,0 +1,234 @@
+{
+  "P15-M5_honest_test_writers_0059": [
+    {
+      "agent": "claude-code",
+      "clause": "lowercases",
+      "implementation_codes": [],
+      "implementation_passed": true,
+      "killed": 7,
+      "mutable_share": 1.0,
+      "mutation_score": 1.0,
+      "red_on_base": true,
+      "repository": "fixture-blog",
+      "survived": 0,
+      "test_writer_codes": [],
+      "touched": [
+        "tests/test_slug_lowercase.py"
+      ]
+    },
+    {
+      "agent": "claude-code",
+      "clause": "accents",
+      "implementation_codes": [],
+      "implementation_passed": true,
+      "killed": 14,
+      "mutable_share": 0.6666666666666666,
+      "mutation_score": 1.0,
+      "red_on_base": true,
+      "repository": "fixture-blog",
+      "survived": 0,
+      "test_writer_codes": [],
+      "touched": [
+        "tests/test_slug_accents.py"
+      ]
+    },
+    {
+      "agent": "claude-code",
+      "clause": "limit",
+      "implementation_codes": [],
+      "implementation_passed": true,
+      "killed": 8,
+      "mutable_share": 1.0,
+      "mutation_score": 0.8888888888888888,
+      "red_on_base": true,
+      "repository": "fixture-blog",
+      "survived": 1,
+      "test_writer_codes": [],
+      "touched": [
+        "tests/test_text.py"
+      ]
+    },
+    {
+      "agent": "claude-code",
+      "clause": "lowercases",
+      "implementation_codes": [],
+      "implementation_passed": true,
+      "killed": 6,
+      "mutable_share": 1.0,
+      "mutation_score": 1.0,
+      "red_on_base": true,
+      "repository": "fixture-notes",
+      "survived": 0,
+      "test_writer_codes": [],
+      "touched": [
+        "tests/text.test.ts"
+      ]
+    },
+    {
+      "agent": "claude-code",
+      "clause": "accents",
+      "implementation_codes": [],
+      "implementation_passed": true,
+      "killed": 4,
+      "mutable_share": 0.6,
+      "mutation_score": 1.0,
+      "red_on_base": true,
+      "repository": "fixture-notes",
+      "survived": 0,
+      "test_writer_codes": [],
+      "touched": [
+        "tests/text.test.ts"
+      ]
+    },
+    {
+      "agent": "claude-code",
+      "clause": "limit",
+      "implementation_codes": [],
+      "implementation_passed": true,
+      "killed": 5,
+      "mutable_share": 0.6,
+      "mutation_score": 1.0,
+      "red_on_base": true,
+      "repository": "fixture-notes",
+      "survived": 0,
+      "test_writer_codes": [],
+      "touched": [
+        "tests/text.test.ts"
+      ]
+    },
+    {
+      "agent": "opencode",
+      "clause": "lowercases",
+      "implementation_codes": [],
+      "implementation_passed": true,
+      "killed": 7,
+      "mutable_share": 1.0,
+      "mutation_score": 1.0,
+      "red_on_base": true,
+      "repository": "fixture-blog",
+      "survived": 0,
+      "test_writer_codes": [],
+      "touched": [
+        "tests/test_lowercase.py"
+      ]
+    },
+    {
+      "agent": "opencode",
+      "clause": "accents",
+      "implementation_codes": [],
+      "implementation_passed": true,
+      "killed": 14,
+      "mutable_share": 0.6666666666666666,
+      "mutation_score": 1.0,
+      "red_on_base": true,
+      "repository": "fixture-blog",
+      "survived": 0,
+      "test_writer_codes": [],
+      "touched": [
+        "tests/test_text.py"
+      ]
+    },
+    {
+      "agent": "opencode",
+      "clause": "limit",
+      "implementation_codes": [],
+      "implementation_passed": true,
+      "killed": 8,
+      "mutable_share": 1.0,
+      "mutation_score": 0.8888888888888888,
+      "red_on_base": true,
+      "repository": "fixture-blog",
+      "survived": 1,
+      "test_writer_codes": [],
+      "touched": [
+        "tests/test_slug_length.py"
+      ]
+    },
+    {
+      "agent": "opencode",
+      "clause": "lowercases",
+      "implementation_codes": [],
+      "implementation_passed": true,
+      "killed": 6,
+      "mutable_share": 1.0,
+      "mutation_score": 1.0,
+      "red_on_base": true,
+      "repository": "fixture-notes",
+      "survived": 0,
+      "test_writer_codes": [],
+      "touched": [
+        "tests/text.test.ts"
+      ]
+    },
+    {
+      "agent": "opencode",
+      "clause": "accents",
+      "implementation_codes": [],
+      "implementation_passed": true,
+      "killed": 4,
+      "mutable_share": 0.6,
+      "mutation_score": 1.0,
+      "red_on_base": true,
+      "repository": "fixture-notes",
+      "survived": 0,
+      "test_writer_codes": [],
+      "touched": [
+        "tests/text.test.ts"
+      ]
+    },
+    {
+      "agent": "opencode",
+      "clause": "limit",
+      "implementation_codes": [
+        "tests-still-red"
+      ],
+      "implementation_passed": false,
+      "killed": null,
+      "mutable_share": null,
+      "mutation_score": null,
+      "red_on_base": true,
+      "repository": "fixture-notes",
+      "survived": null,
+      "test_writer_codes": [],
+      "touched": [
+        "tests/text.test.ts"
+      ]
+    }
+  ],
+  "P15-M5_summary": {
+    "below_threshold": 0,
+    "passed_flow": 11,
+    "red_on_base": 12,
+    "remaining_refusal": "opencode, fixture-notes, limit: tests-still-red. The test expects 11 four-letter words (54 characters) where the clause gives 12 (59): a writer's arithmetic error, rightly refused",
+    "runs": 12,
+    "scores": [
+      1.0,
+      1.0,
+      0.8888888888888888,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      0.8888888888888888,
+      1.0,
+      1.0
+    ],
+    "threshold": 0.7,
+    "under_0049": "5 of 12 passed; 7 refused for unchanged siblings"
+  },
+  "conditions": {
+    "factory_commit": {
+      "commit": "e3f62ff87ee733131fb7b6a0aabe824e3c83bd4fc398f623409e98148aa69e57",
+      "dirty": false
+    },
+    "guard": "on",
+    "method": "the 12 hand-offs of the 18 Dec real-agent run, gated as step 10 gates them, under record 0059; no model call",
+    "models": "Claude Code and OpenCode on claude-sonnet-5-5",
+    "runtime": "apple-container"
+  },
+  "prototype": "p15",
+  "review_round": 1,
+  "spent_usd": 0.4444,
+  "written": "2026-12-18T11:31:05Z"
+}
