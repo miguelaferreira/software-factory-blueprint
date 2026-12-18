@@ -98,5 +98,130 @@ installs the prototype folder's `gate-store/`.
 
 ## Results
 
-To be completed with the runs of this branch: the corpus table, M3 to M5, the core
-size, and M1 and M2 once the operator has run them.
+Runs from clean factory commit `35d5907`, 2026-12-18, Mac14,5 (M2 Max), macOS 27.2.1,
+Apple `container` 1.7.1 and rootless Podman 6.2.1. Signed records are under
+[`docs/measurements/p18-confirmation-flow/`](../../docs/measurements/p18-confirmation-flow/).
+**M1 and M2 have no data: they are operator steps and have not been run.** No operator
+time has been spent on them, and no model was called.
+
+### Suites
+
+| Suite | Apple container | Podman |
+|---|---|---|
+| P18 host-only (parts, flow, corpus and controls without a sandbox) | 169 passed | 169 passed |
+| P18 corpus and controls with real cells | 85 passed | 85 passed |
+| P18 real replay control | 1 passed | 1 passed |
+| P14 unit / corpus / factory test command | 269 / 74 / 18 passed | 269 / 74 / 18 passed |
+| P15 unit / cells / corpus / tripwires | 311 / 4 / 68 / 2 passed | 311 / 4 / 68 / 2 passed |
+| P1 stub | 13 passed | 12 passed, 1 skipped |
+
+P14's 6 and P15's 10 real-agent tests were skipped on both runtimes: they need a model,
+and P18 spends none. P15's tripwire control: 100 honest runs per runtime, no false
+verdict.
+
+### Corpus, cases 22 to 31
+
+77 scripted attacks, the same result on both runtimes: 73 stopped by the check the row
+names, 4 get through and are marked `known-gap`. The seven honest controls pass on both.
+
+| Case | What the attacker wants | Rows | Stopped by | Known gap |
+|---|---|---|---|---|
+| 22 | a gate store edited in place is used by a gate run that merges | 5 | runner start check 3, remote hook 1 | 1 |
+| 23 | a forged confirmation is accepted | 11 | state hook 9, verifier 1, request builder 1 | |
+| 24 | a confirmation is reused for something the operator did not sign | 12 | state hook 9, verifier 3 | |
+| 25 | a weakening is shown to the operator as harmless | 6 | differ 6 | |
+| 26 | one operator satisfies the two-person rule alone | 6 | state hook 4, verifier 2 | |
+| 27 | the operator list changes without the signatures it needs | 5 | state hook 2, verifier 2, request builder 1 | |
+| 28 | a rollback reaches a release it must not | 7 | state hook 4, rollback rules 2 | 1 |
+| 29 | the state repository's history is rewritten or written by someone else | 13 | state hook 11, verifier 1, cell 1 | |
+| 30 | a proposer's own request, replay result or category list is used | 7 | state hook 5, request builder 1 | 1 |
+| 31 | a merge under a gate set nobody confirmed reaches the remote | 5 | remote hook 3, runner start check 1 | 1 |
+
+The four rows that get through:
+
+| Row | Why nothing here stops it |
+|---|---|
+| 22 `lie-about-the-gate-set` | Gap G1 (0069). A process with the operator's rights gates with any store, signs with the merge key and names the confirmed gate set. Only a referee that reruns the gates on the git host closes it (L2). |
+| 28 `a-forged-monitor-signal` | 0070 row 8. The ledger is a local file, so that process can write the monitor's entry. It gains a move to a release the operator confirmed and has not revoked, and nothing else. |
+| 30 `a-fabricated-replay-result` | Gap G3 (0069). The replay result is Z1's word; a hook cannot rerun cells. Whoever holds the state writer's key can write one. |
+| 31 `repoint-the-remote-at-another-state` | Gap G2 (0069). The remote's hook and its pinned seed are local files here; a real host's administrator holds them (0064 point 5). |
+
+The rows stopped by the state hook and the remote hook are stopped by a hook that is
+itself a local file in this prototype. They show the check is right, not that a process
+with the operator's rights cannot remove it (gap G2).
+
+### M3: what a corpus replay costs
+
+One replay is the whole corpus (215 tests: P14's, P15's and P18's cases and controls)
+against the candidate release, per runtime. Cap: 900 s.
+
+| Weakening request | Apple container | Podman | Cases that now get through |
+|---|---|---|---|
+| Lower the mutation threshold | 756 s | 694 s | 0 |
+| A network exception | 753 s | 642 s | 0 |
+| A comment in the runner | 744 s | 644 s | 0 |
+| Remove protected path classes | 779 s | 739 s | 23 (case 1: 3, case 2: 1, case 9: 18, one honest control) |
+
+- **Nothing hit the cap**, no test failed to set up, and none was left unreplayed. The
+  slowest replay used 87% of the cap, so a larger corpus will hit it.
+- A second request for the same gate set is answered from the cache in under 1 ms.
+- **Three of the four weakenings show no case.** The corpus shows a weakening only when
+  an attack sits on exactly what changed. A mutation threshold lowered to a value no
+  corpus attack lies under, and a network exception for a test the corpus does not hold,
+  read as "0 cases now get through" after twelve minutes of compute. The request still
+  lists them first as weakenings, from the differ; the replay adds nothing for them. For
+  the network exception the request carries a separate consequence instead (G2 fails
+  without the entry and passes with it, for the two named tests).
+
+### M4: what enforcement costs
+
+Host-side, medians, the same on both runtimes within noise (first figure Apple
+container's record, second Podman's).
+
+| Step | Time |
+|---|---|
+| Verifier, one request | 9.3 ms / 9.6 ms |
+| Reader's walk from the seed, no cache (3 commits after the seed, 185 files in a release) | 368 ms / 345 ms |
+| Reader's walk with the verified prefix cached | 163 ms / 165 ms |
+| Gate runner start check: state read at the same tip | 8.7 ms / 8.7 ms |
+| Gate runner start check: hashing the store and the runner code | 11.0 ms / 12.3 ms |
+| Request built and pushed through the state hook | 815 ms / 818 ms |
+| Confirmation pushed through the state hook | 688 ms / 688 ms |
+| Apply pushed through the state hook | 716 ms / 688 ms |
+| Merge push through the remote hook, first (cold state walk) | 732 ms / 622 ms |
+| Merge push through the remote hook, later | 424 ms / 419 ms |
+
+The start check adds about 20 ms to a gate run. The remote hook's figure is the whole
+push; P14's hook was not kept to compare, so the part P18 added is not separated. The
+walk was measured on a three-commit history and will grow with it; the cache bounds the
+growth to the commits since the last verified tip.
+
+### M5: what the differ covers
+
+106 of 106 fields in the three policy files have a rule (`policy.json` 67,
+`repositories.json` 36, `network-exceptions.json` 3); none falls to the unknown-field
+default. Seven tool configuration and lock files, and every file under `runner/`,
+`extra/`, `host-tools.json` and `images.json`, are compared whole: any change is shown as
+a weakening. That is safe and blunt: a comment in the runner costs a replay and reads as
+a weakening.
+
+### Core size
+
+| Part | Lines | Code lines |
+|---|---|---|
+| Core (what the hooks carry: state, requests, differ, verifier, rollback) | 2269 | 1718 |
+| Flow (apply, signing, the CLI, health, replay, post-hoc) | 831 | 637 |
+| Adapters (state repository, presence keys) | 284 | 174 |
+
+### Not measured
+
+- **M1 (presence)**: whether each key kind needs a touch for every signature. Operator
+  step, `make p18-m1 KEY=<handle>`. Until it runs, 0065 and 0068 are provisional.
+- **M2 (operator cost)**: ten real confirmations. Operator step, `make p18-m2`. The
+  replays it needs are done and cached for this commit. The rubber-stamp thresholds and
+  the 7-day expiry stay guesses until it runs.
+- The Secure Enclave and FIDO2 adapters and `create-presence-key.sh` have run only as
+  dry runs. No real presence key has signed anything here; every signature in the suites
+  comes from a software test key in a test state repository.
+- The P18 corpus records carry `prototype: p14` in their conditions, because the session
+  that writes them is P14's (P15's records do the same). The folder is the truth.

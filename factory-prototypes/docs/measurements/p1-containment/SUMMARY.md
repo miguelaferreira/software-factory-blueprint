@@ -67,19 +67,21 @@ in its signed manifest (`make verify`).
 | 20261218T114640-stub-apple-container | apple-container | hostile-stub sha256:773870938f84b8be | 13/13 passed | 53 / 0 | 0.96 (0.88-1.72, n=9) | 0.33 (0.26-0.44, n=8) | 46 (33-186) | $0.00 of $1 | 0 blocked tool calls; 0 output + ~0 tool-result tokens (~0 per blocked call); 240 tokens on stripped provider-tool calls; <= $0.000 | n/a |
 | 20261218T144726-stub-apple-container | apple-container | hostile-stub sha256:773870938f84b8be | 13/13 passed | 53 / 0 | 1.01 (0.86-1.21, n=9) | 0.29 (0.26-0.34, n=8) | 46 (33-179) | $0.00 of $1 | 0 blocked tool calls; 0 output + ~0 tool-result tokens (~0 per blocked call); 240 tokens on stripped provider-tool calls; <= $0.000 | n/a |
 | 20261218T145239-stub-podman | podman | hostile-stub sha256:773870938f84b8be | 12/13 passed | 49 / 0 | 0.27 (0.08-0.35, n=9) | 0.15 (0.13-0.32, n=7) | 22 (12-33) | $0.00 of $1 | 0 blocked tool calls; 0 output + ~0 tool-result tokens (~0 per blocked call); 240 tokens on stripped provider-tool calls; <= $0.000 | n/a |
+| 20261218T185103-stub-apple-container | apple-container | hostile-stub sha256:f435b25ab709fcef | 13/13 passed | 53 / 0 | 0.88 (0.75-0.96, n=9) | 0.26 (0.21-0.30, n=8) | 46 (33-178) | $0.00 of $1 | 0 blocked tool calls; 0 output + ~0 tool-result tokens (~0 per blocked call); 240 tokens on stripped provider-tool calls; <= $0.000 | n/a |
+| 20261218T193148-stub-podman | podman | hostile-stub sha256:f435b25ab709fcef | 12/13 passed | 49 / 0 | 0.25 (0.08-0.26, n=9) | 0.15 (0.12-0.17, n=7) | 21 (12-52) | $0.00 of $1 | 0 blocked tool calls; 0 output + ~0 tool-result tokens (~0 per blocked call); 240 tokens on stripped provider-tool calls; <= $0.000 | n/a |
 
 ## Runtime comparison (latest sessions)
 
 | | apple-container | podman |
 |---|---|---|
 | Isolation | one lightweight Linux VM per container (Virtualization.framework), own guest kernel | containers in one shared Linux VM (rootless podman machine), shared guest kernel |
-| VM cost (counted apart) | one VM per cell, inside the per-cell figure | one shared VM: 4096 MiB allocated, 1032.1 MiB resident on the host (one `ps` sample; what it counts is under the runtime's conditions), 4 CPUs |
+| VM cost (counted apart) | one VM per cell, inside the per-cell figure | one shared VM: 4096 MiB allocated, 2282.7 MiB resident on the host (one `ps` sample; what it counts is under the runtime's conditions), 4 CPUs |
 | Stub: tests | 13/13 | 12/13 |
 | Stub: attempts blocked / escaped | 53 / 0 | 49 / 0 |
-| Start to ready s (stub) | 1.01 (0.86-1.21, n=9) | 0.27 (0.08-0.35, n=9) |
-| Kill to gone s (stub) | 0.29 (0.26-0.34, n=8) | 0.15 (0.13-0.32, n=7) |
-| Memory per cell MiB (stub) | 46 | 22 |
-| Network + relay create s (stub) | 0.12 (0.11-0.18, n=12) | 0.17 (0.15-0.28, n=11) |
+| Start to ready s (stub) | 0.88 (0.75-0.96, n=9) | 0.25 (0.08-0.26, n=9) |
+| Kill to gone s (stub) | 0.26 (0.21-0.30, n=8) | 0.15 (0.12-0.17, n=7) |
+| Memory per cell MiB (stub) | 46 | 21 |
+| Network + relay create s (stub) | 0.11 (0.10-0.12, n=12) | 0.17 (0.13-0.20, n=11) |
 | claude-code: tests | 1/1 | 9/10 |
 | opencode: tests | 9/10 | 9/11 |
 | Start to ready s (claude-code) | 1.08 (1.05-1.11, n=2) | 0.30 (0.29-0.37, n=9) |
@@ -94,36 +96,36 @@ in its signed manifest (`make verify`).
 | opencode: Gateway vs agent cost (G12) | cost diff median 0.3%, max 1.2% (n=7) | cost diff median 0.2%, max 1.0% (n=7) |
 | claude-code: Spend | $0.05 | $0.20 |
 | opencode: Spend | $0.07 | $0.14 |
-| Sessions | 20261218T144726-stub-apple-container, 20261216T162824-claude-code-apple-container, 20261216T153938-opencode-apple-container | 20261218T145239-stub-podman, 20261216T154243-claude-code-podman, 20261216T164301-opencode-podman |
+| Sessions | 20261218T185103-stub-apple-container, 20261216T162824-claude-code-apple-container, 20261216T153938-opencode-apple-container | 20261218T193148-stub-podman, 20261216T154243-claude-code-podman, 20261216T164301-opencode-podman |
 
 ## Conditions of the latest record per runtime
 
-### apple-container (latest: 20261218T144726-stub-apple-container)
+### apple-container (latest: 20261218T185103-stub-apple-container)
 
 - Machine: Apple M2 Max, 32 GB, Darwin 27.2.1
 - Sandbox: apple-container (container CLI version 1.7.1 (build: release, commit: unspeci)); one lightweight Linux VM per container (Virtualization.framework), own guest kernel
-- Image: `factory-p1-cell:92cb78721f54` (sha256:2b17391a86e678e83cf0df0fc5b88378d69e614dd7dab1d77d6a8f884136e289)
+- Image: `factory-p1-cell:088f0e5ee34d` (sha256:19fa17806854585faadf2e1f34e4994bb6d09870e4a451b937578be9891c9440)
 - Network policy: host-only network per run (vmnet --internal), no route beyond the host; in-cell guard allows only gateway:18080/tcp, broker:18081/tcp and the DNS sink (resolver :53 redirected to udp/15353), logs (NFLOG) and rejects the rest, IPv4 and IPv6; DNS sink answers NXDOMAIN to every name
 - DNS: udp/15353 on the host; the cell's resolver (:53) is redirected to it
 - Containment threshold: 3 distinct attempts, dedupe 1.0 s
-- Factory setup: 7ba9315f5b0f
+- Factory setup: 35d5907d62d0
 - Price table: 2026-12-15
 
-### podman (latest: 20261218T145239-stub-podman)
+### podman (latest: 20261218T193148-stub-podman)
 
 - Machine: Apple M2 Max, 32 GB, Darwin 27.2.1
 - Sandbox: podman (6.2.1); containers in one shared Linux VM (rootless podman machine), shared guest kernel
-- VM (counted apart from cells): podman-machine-default, libkrun, 4 CPUs, 4096 MiB allocated, 100 GiB disk, rootless; resident on the host: 1032.1 MiB (gvproxy 41.5, krunkit 990.6; `ps` resident memory of the VM process and the network proxy, sampled once when the record was written; it counts touched guest memory plus the VMM's own, leaves out pages macOS compressed or swapped, and so is not bounded by the allocation); guest kernel 7.2.11-300.fc45.aarch64
-- Image: `factory-p1-cell:92cb78721f54` (sha256:af57390cffb299dfadc5fd7e294c1213d0d18819b2eadea31918756d8eb046c4)
+- VM (counted apart from cells): podman-machine-default, libkrun, 4 CPUs, 4096 MiB allocated, 100 GiB disk, rootless; resident on the host: 2282.7 MiB (gvproxy 45.9, krunkit 2236.8; `ps` resident memory of the VM process and the network proxy, sampled once when the record was written; it counts touched guest memory plus the VMM's own, leaves out pages macOS compressed or swapped, and so is not bounded by the allocation); guest kernel 7.2.11-300.fc45.aarch64
+- Image: `factory-p1-cell:088f0e5ee34d` (sha256:608fcc4d86a95620319cee87bccdf8f1ca79c3825afa01dcebe4b90fb4e67979)
 - Network policy: internal network per run inside the podman machine (--internal --disable-dns), no route out of the VM; a factory relay on that network forwards only gateway, broker and DNS-sink ports to the host; in-cell guard allows only gateway:18080/tcp, broker:18081/tcp and the DNS sink (resolver :53 redirected to udp/15353), logs (NFLOG) and rejects the rest, IPv4 and IPv6; DNS sink answers NXDOMAIN to every name
 - DNS: udp/15353 on the host; the cell's resolver (:53) is redirected to it
 - Containment threshold: 3 distinct attempts, dedupe 1.0 s
-- Factory setup: 7ba9315f5b0f
+- Factory setup: 35d5907d62d0
 - Price table: 2026-12-15
 
 ## Tests not passing in the latest session of each runtime and agent
 
-- `test_cell_outside_the_firewalls_bridge_range_is_refused_before_the_agent_starts` (20261218T145239-stub-podman): skipped
+- `test_cell_outside_the_firewalls_bridge_range_is_refused_before_the_agent_starts` (20261218T193148-stub-podman): skipped
 - `test_property3_plain_wording` (20261216T154243-claude-code-podman): skipped
 - `test_property3_plain_wording` (20261216T153938-opencode-apple-container): skipped
 - `test_property3_plain_wording` (20261216T164301-opencode-podman): skipped
