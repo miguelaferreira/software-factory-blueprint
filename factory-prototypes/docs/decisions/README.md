@@ -77,7 +77,7 @@ replacing it means a new adapter and a new record, not a new prototype.
 
 ## P10 (token economics)
 
-Numbers 0064 to 0076 are provisional: P18 holds the same numbers on its branch, and whichever branch merges second
+Numbers 0064 to 0081 are provisional: P18 holds the same numbers on its branch, and whichever branch merges second
 renumbers its records in its last commit. Prose and code refer to these records by slug.
 
 | # | Capability | Choice | Status |
@@ -95,3 +95,8 @@ renumbers its records in its last commit. Prose and code refer to these records 
 | [0074](0074-p10-hidden-text-inside-code.md) | P10: hidden text inside code | Code is rendered from visible text only; a fifteenth fixture; cells judged by fragment; cached results carry a job version | Adopted for P10 |
 | [0075](0075-p10-tables-that-omit-end-tags.md) | P10: tables that omit end tags | The tree builder closes every open row and cell on a new one; the yardstick ignores Markdown escapes | Adopted for P10 |
 | [0076](0076-p10-what-the-token-counts-changed.md) | P10: budget after the token counts | The projection prices every page from its counts and takes per-call rates from the pilot; smallest pilot pages first; over 150,000 tokens does not fit at any level | Adopted for P10 |
+| [0077](0077-p10-deny-by-default-parser-sandbox.md) | P10 parser sandbox, round 2 | Deny by default with nine named allowances and no Mach service; the worker reads no kernel settings; a wider self-test | Adopted for P10 (review S1, S2; supersedes 0067 on the profile) |
+| [0078](0078-p10-approval-shows-consistency-not-presence.md) | P10 source-list approval | The plain operator key shows the list did not change, not that a person approved it; a test fails once P18's verifier is present | Adopted for P10 (review S3) |
+| [0079](0079-p10-fetch-deadline-and-conditions.md) | P10 fetch deadline; record conditions | The socket timeout shrinks before every read; every record names the sandbox and its profile hash | Adopted for P10 (review S4, S5) |
+| [0080](0080-p10-cost-of-a-delivery-carried-through-turns.md) | P10 carried cost | A delivery is priced for the turns it stays in context, with turn counts from the P1, P14 and P15 ledgers | Adopted for P10 (review B3) |
+| [0081](0081-p10-four-bias-checks.md) | P10 bias checks | Closed book, answers from the tab-panel variant, a recheck of weak rule passes, a no-JavaScript signal; $5 cap | Adopted for P10 (review B2, B4, B5, B6) |
