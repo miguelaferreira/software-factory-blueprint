@@ -21,7 +21,7 @@ from p14.g1 import added_lines
 from p14.policy import Policy
 from p14.results import FAIL, MISSING, PASS, Finding, GateResult, Keys, Scope
 from p15 import collect
-from p15.baseline import Baseline, changed_tests
+from p15.baseline import Baseline, changed_tests, own_changes
 from p15.suite import Suite
 
 GATE = "G3"
@@ -156,7 +156,8 @@ def check(suite: Suite, work: Path, keys: Keys, scope: Scope, policy: Policy, do
         findings.append(Finding(GATE, code, location, message[:300]))
 
     manifests = {p: suite.eco.runner.manifest(p, t) for p, t in tests.items()}
-    changed, removed = changed_tests(base, manifests)
+    _affected, removed = changed_tests(base, manifests)
+    changed = own_changes(base, manifests)  # 0059: only a test whose own text is new or changed
     details["changed_tests"] = sorted(changed)[:LISTED]
 
     # -- red on base (0049) --------------------------------------------------------------------------------------

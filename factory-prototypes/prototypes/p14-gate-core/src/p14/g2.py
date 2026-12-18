@@ -23,7 +23,7 @@ from adapters.test_runner.interface import ID_SEPARATOR
 from factory import events as ev
 from p14.results import FAIL, MISSING, PASS, Finding, GateResult, Keys
 from p15 import collect
-from p15.baseline import Baseline, changed_tests
+from p15.baseline import Baseline, changed_tests, own_changes
 from p15.suite import Suite
 
 GATE = "G2"
@@ -85,7 +85,8 @@ def check(suite: Suite, work: Path, tests: dict[str, str], keys: Keys, *, base: 
             finding(EXCEPTIONS_INVALID, "gate store", problem)
         return GateResult(GATE, MISSING, keys, findings, {"integrity": collect.INTEGRITY_UNVERIFIED}, 0.0), None
     manifests = {p: suite.eco.runner.manifest(p, t) for p, t in tests.items()}
-    changed, _removed = changed_tests(base, manifests)
+    changed, _removed = changed_tests(base, manifests)  # what the targets cover (0053): own text or the rest of the file
+    own = own_changes(base, manifests)  # what the verdict treats as new or changed (0059)
     ids = [f"{m.path}{ID_SEPARATOR}{local}" for m in manifests.values() for local in m.ids]
     targets = targets_of(base, ids, changed, tests_from) if targeting else {}
     done, run = suite.collect(tests, work, GATE, targets=targets)
@@ -125,13 +126,13 @@ def check(suite: Suite, work: Path, tests: dict[str, str], keys: Keys, *, base: 
         for test_id, outcome in sorted(done.outcomes.items()):
             if outcome.passed:
                 continue
-            if test_id in changed and red_first:
+            if test_id in own and red_first:
                 red.append(test_id)  # G3 decides whether it is red for the right reason (0049)
-            elif test_id not in changed and not base.passes(test_id):
+            elif test_id not in own and not base.passes(test_id):
                 pending.append(test_id)
             else:
                 result = FAIL
-                why = "passes on the base and not here" if test_id not in changed else "a new or changed test does not pass"
+                why = "passes on the base and not here" if test_id not in own else "a new or changed test does not pass"
                 finding("tests-failed", test_id, f"{outcome.o}: {why}. {outcome.message}")
         for test_id, outcome in sorted(done.extras.items()):
             if not outcome.passed:
@@ -154,7 +155,7 @@ def check(suite: Suite, work: Path, tests: dict[str, str], keys: Keys, *, base: 
                 result = FAIL if result == PASS else result
                 finding(NON_HERMETIC, test_id, f"the test tried to reach {', '.join(sorted(names)[:8])}; a protected test "
                         "may not use the network, and the gate store has no current exception for it")
-    details |= {"pending": pending[:LISTED], "red_first": red[:LISTED], "changed_tests": sorted(changed)[:LISTED],
+    details |= {"pending": pending[:LISTED], "red_first": red[:LISTED], "changed_tests": sorted(own)[:LISTED], "affected_tests": sorted(changed - own)[:LISTED],
                 "notes": [code for code, _ in done.notes], "targets": sorted(f"{p}{ID_SEPARATOR}{l}" for p, ls in targets.items()
                                                                                 for l in ls)[:LISTED]}
     return GateResult(GATE, result, keys, findings, details, round(time.monotonic() - started, 4)), done

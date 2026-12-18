@@ -59,6 +59,14 @@ def changed_tests(base: Baseline, manifests: dict[str, FileManifest]) -> tuple[s
     return changed, set(base.bodies) - set(bodies)
 
 
+def own_changes(base: Baseline, manifests: dict[str, FileManifest]) -> set[str]:
+    """The test ids that are new, or whose own text differs from the base's (0059). A test whose own text is the same
+    but whose file changed elsewhere is only affected: G2 judges it like an unchanged test, and red-first and
+    characterisation do not apply to it."""
+    bodies, _shared = manifest_index(manifests)
+    return {i for i, digest in bodies.items() if base.bodies.get(i) != digest}
+
+
 def tree_files(scratch: Scratch, tree: str) -> dict[str, str]:
     """Every regular file of a tree that is text, by path."""
     found = {}

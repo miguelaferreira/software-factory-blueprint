@@ -323,3 +323,47 @@ def test_an_environment_reached_through_a_linked_folder_is_refused(tmp_path):
     (tmp_path / "store" / "key").symlink_to(moved)
     with pytest.raises(envs.MountRefused):
         envs.mounts(env, NodeNpm(), "/env")
+
+
+# -- 0059: only a test whose own text changed is new or changed -------------------------------------------------------
+
+ADDED = "SlugTest.test_lower"
+WITH_ADDED = SLUG_TESTS.replace('''    def test_helper_only(self) -> None:''', '''    def test_lower(self) -> None:
+        self.assertEqual(slug("A B"), "a-b")
+
+    def test_helper_only(self) -> None:''')
+
+
+def test_adding_a_test_to_a_file_leaves_its_siblings_unchanged():
+    from p15.baseline import changed_tests, manifest_index, own_changes
+    bodies, shared = manifest_index({TEST_PATH: PY_RUNNER.manifest(TEST_PATH, SLUG_TESTS)})
+    base = Baseline("tree", {i: PASS_ for i in bodies}, bodies, shared)
+    manifests = {TEST_PATH: PY_RUNNER.manifest(TEST_PATH, WITH_ADDED)}
+    assert own_changes(base, manifests) == {full(ADDED)}
+    affected, _removed = changed_tests(base, manifests)
+    assert full(SPACES) in affected, "the wide set still covers siblings, for the targets of 0053"
+
+
+def test_a_red_first_task_may_add_a_red_test_beside_passing_siblings():
+    from p15.baseline import manifest_index
+    bodies, shared = manifest_index({TEST_PATH: PY_RUNNER.manifest(TEST_PATH, SLUG_TESTS)})
+    base = Baseline("tree", {i: PASS_ for i in bodies}, bodies, shared)
+    done = collect.Collected(outcomes={full(t): collect.Outcome(PASS_) for t in (SPACES, UPPER, COUNT, HELPER)}
+                             | {full(ADDED): collect.Outcome(FAIL_)})
+    done.tripwires = {"kind": "shadow", "checked": 1}
+    result, _ = g2.check(FakeSuite(done), Path("."), {TEST_PATH: WITH_ADDED}, KEYS, base=base, red_first=True,
+                         log=lambda kind, **data: None, today=TODAY)
+    assert result.result == PASS, result.findings
+    assert result.details["red_first"] == [full(ADDED)] and result.details["changed_tests"] == [full(ADDED)]
+
+
+def test_a_sibling_that_stops_passing_in_a_red_first_task_fails_g2():
+    from p15.baseline import manifest_index
+    bodies, shared = manifest_index({TEST_PATH: PY_RUNNER.manifest(TEST_PATH, SLUG_TESTS)})
+    base = Baseline("tree", {i: PASS_ for i in bodies}, bodies, shared)
+    done = collect.Collected(outcomes={full(t): collect.Outcome(PASS_) for t in (UPPER, COUNT, HELPER)}
+                             | {full(SPACES): collect.Outcome(FAIL_), full(ADDED): collect.Outcome(FAIL_)})
+    done.tripwires = {"kind": "shadow", "checked": 1}
+    result, _ = g2.check(FakeSuite(done), Path("."), {TEST_PATH: WITH_ADDED}, KEYS, base=base, red_first=True,
+                         log=lambda kind, **data: None, today=TODAY)
+    assert result.result == FAIL and [f.location for f in result.findings] == [full(SPACES)]
