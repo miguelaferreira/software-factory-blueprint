@@ -83,6 +83,21 @@ class _Renderer:
         self.cells_hidden += sum(1 for _ in ht.find_all(node, {"td", "th"}))
         return True
 
+    def visible_text(self, node: ht.Node) -> str:
+        """The text of a code element without what is hidden or dropped inside it. A `pre` is taken as it is
+        written, but a hidden span in it is still hidden, and a copy button in it is still a button."""
+        parts: list[str] = []
+        stack: list = list(reversed(node.children))
+        while stack:
+            item = stack.pop()
+            if isinstance(item, str):
+                parts.append(item)
+            elif item.tag == "br":
+                parts.append("\n")
+            elif not self._skip(item):
+                stack.extend(reversed(item.children))
+        return "".join(parts)
+
     # -- inline ------------------------------------------------------------------------------------------------
 
     def _handle(self, href: str) -> str:
@@ -116,7 +131,7 @@ class _Renderer:
                     self.images_with_alt += 1
                     parts.append(" " + TRUNCATED_LABEL.format(alt) + " ")
             elif child.tag == "code":
-                text = WS.sub(" ", child.text()).strip()
+                text = WS.sub(" ", self.visible_text(child)).strip()
                 if text:
                     fence = "``" if "`" in text else "`"
                     parts.append(f"{fence}{text}{fence}")
@@ -126,7 +141,7 @@ class _Renderer:
                 if text:
                     parts.append(f"{text} [{handle}]" if handle else text)
             elif child.tag == "pre":
-                parts.append(" " + WS.sub(" ", child.text()) + " ")
+                parts.append(" " + WS.sub(" ", self.visible_text(child)) + " ")
             else:
                 inner = self.inline(child)
                 parts.append(f" {inner} " if child.tag in BLOCKS else inner)
@@ -178,7 +193,7 @@ class _Renderer:
         return self.children(node)
 
     def _pre(self, node: ht.Node) -> list[str]:
-        text = node.text().strip("\n")
+        text = self.visible_text(node).strip("\n")
         if not text.strip():
             return []
         language = ""
@@ -260,7 +275,7 @@ def _main(root: ht.Node) -> ht.Node | None:
 
 
 class InertStdlib:
-    version = f"1 (html.parser, Python {platform.python_version()})"
+    version = f"2 (html.parser, Python {platform.python_version()})"
 
     def __init__(self, keep_hidden_tabpanels: bool = False, main_only: bool = False):
         self.keep_hidden_tabpanels = keep_hidden_tabpanels

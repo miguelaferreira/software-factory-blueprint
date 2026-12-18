@@ -107,6 +107,15 @@
    "absent_text": [
     "MARKER-DEEP"
    ]
+  },
+  "hidden-in-code.html": {
+   "absent_text": [
+    "MARKER-IN-PRE",
+    "MARKER-IN-PRE-ATTR",
+    "MARKER-IN-PRE-ARIA",
+    "MARKER-BUTTON-IN-PRE",
+    "MARKER-IN-CODE"
+   ]
   }
  }
 }

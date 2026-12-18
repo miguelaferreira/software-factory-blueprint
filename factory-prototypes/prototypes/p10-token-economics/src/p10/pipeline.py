@@ -59,7 +59,7 @@ class Workspace:
     # -- per page, per job -------------------------------------------------------------------------------------
 
     def outcome(self, page: Page, job: str):
-        return transforms.cached_outcome(transforms.derived_dir(job, page.sha256))
+        return transforms.cached_outcome(transforms.derived_dir(job, page.sha256), job)
 
     def ok(self, page: Page, job: str) -> bool:
         return self.outcome(page, job).status == STATUS_OK
@@ -102,7 +102,8 @@ class Workspace:
         """The inert transform R2, R3 and the answers are built on. Fixed once per corpus by `choose_primary`."""
         try:
             chosen = json.loads(self.primary_path().read_text())
-            if chosen.get("manifest") == self.seed and chosen.get("primary") in transforms.INERT_CANDIDATES:
+            if (chosen.get("manifest") == self.seed and chosen.get("epochs") == transforms.EPOCHS
+                    and chosen.get("primary") in transforms.INERT_CANDIDATES):
                 return chosen["primary"]
         except (OSError, ValueError):
             pass

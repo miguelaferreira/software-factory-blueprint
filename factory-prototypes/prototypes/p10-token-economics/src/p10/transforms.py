@@ -38,6 +38,9 @@ MAX_META_DEPTH = 4
 MAX_META_STRING = 2100
 STATUS_OUTPUT_REFUSED = "output-refused"
 STATUS_NOT_RUN = "not-run"
+# Bumped when a job's output changes, so a finished folder from the older version is run again, not reused.
+EPOCHS = {JOB_STDLIB: 2, JOB_STDLIB_TABS: 2, JOB_STDLIB_MAIN: 2, JOB_RETENTION: 2}
+KEY_EPOCH = "epoch"
 FILE_TEXT = "text"
 FILE_META = "meta.json"
 FILE_OUTCOME = "outcome.json"
@@ -90,22 +93,25 @@ def run_job(sandbox: ParserSandbox, job: str, source: Path, out: Path, *, base_u
                                         or (not read_meta(out) and job != JOB_EMPTY)):
         outcome = Outcome(STATUS_OUTPUT_REFUSED, outcome.returncode, outcome.cpu_seconds, outcome.wall_seconds,
                           outcome.max_rss_bytes)
-    (out / FILE_OUTCOME).write_text(json.dumps(asdict(outcome)))
+    (out / FILE_OUTCOME).write_text(json.dumps(asdict(outcome) | {KEY_EPOCH: EPOCHS.get(job, 1)}))
     return outcome
 
 
-def cached_outcome(folder: Path) -> Outcome:
-    """What a finished job left, or an outcome with status `not-run`."""
+def cached_outcome(folder: Path, job: str = "") -> Outcome:
+    """What a finished job left, or an outcome with status `not-run` (also when an older version of `job` left it)."""
     try:
-        return Outcome(**json.loads((folder / FILE_OUTCOME).read_text()))
-    except (OSError, ValueError, TypeError):
+        stored = json.loads((folder / FILE_OUTCOME).read_text())
+        if stored.pop(KEY_EPOCH, 1) != EPOCHS.get(job, 1):
+            return Outcome(STATUS_NOT_RUN)
+        return Outcome(**stored)
+    except (OSError, ValueError, TypeError, AttributeError):
         return Outcome(STATUS_NOT_RUN)
 
 
 def transform_page(sandbox: ParserSandbox, job: str, row: dict, source: Path) -> Outcome:
     """A corpus page through one job, once: a finished folder is reused."""
     folder = derived_dir(job, row["sha256"])
-    done = cached_outcome(folder)
+    done = cached_outcome(folder, job)
     if done.status != STATUS_NOT_RUN:
         return done
     return run_job(sandbox, job, source, folder, base_url=row.get("final_url") or row["url"],
@@ -116,7 +122,7 @@ def retention_for(sandbox: ParserSandbox, job: str, row: dict, source: Path) -> 
     """How much visible code and table content `job`'s text kept, by the shared yardstick."""
     folder = derived_dir(f"{JOB_RETENTION}-{job}", row["sha256"])
     delivered = derived_dir(job, row["sha256"]) / FILE_TEXT
-    if cached_outcome(folder).status == STATUS_NOT_RUN and delivered.exists():
+    if cached_outcome(folder, JOB_RETENTION).status == STATUS_NOT_RUN and delivered.exists():
         run_job(sandbox, JOB_RETENTION, source, folder, charset=row.get("charset", ""), second=delivered)
     return read_meta(folder)
 

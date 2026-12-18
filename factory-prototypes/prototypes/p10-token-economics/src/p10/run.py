@@ -74,6 +74,7 @@ def main() -> int:
             print(f"stopping: {reason}")
             return EXIT_SANDBOX
         work.primary_path().write_text(json.dumps({"primary": primary, "reason": reason, "manifest": work.seed,
+                                                   "epochs": transforms.EPOCHS,
                                                    "kept_share": kept,
                                                    "fixture_passes": fixture_results["passes"]}, indent=1))
         work.__dict__.pop("primary", None)

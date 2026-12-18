@@ -18,6 +18,10 @@ pytestmark = pytest.mark.unit
 
 DOCS_PAGE = PROTOTYPE_DIR / "fixtures" / "pages" / "docs-page.html"
 SHELL_PAGE = PROTOTYPE_DIR / "fixtures" / "pages" / "empty-shell.html"
+HIDDEN_IN_CODE = PROTOTYPE_DIR / "fixtures" / "hidden" / "hidden-in-code.html"
+MARKER_PREFIX = "MARKER-"
+VISIBLE_CODE_LINES = ("visible_call()", "second_line()")
+INLINE_FLAG = "`--flag`"
 BASE_URL = "https://docs.example.test/frobctl/reference"
 VISIBLE_TAB = "pip install frobctl==2.4.1"
 HIDDEN_TAB = "uv add frobctl==2.4.1"
@@ -123,6 +127,7 @@ def test_retention_is_measured_against_the_page_not_the_transform(sandbox, tmp_p
     assert outcome.status == STATUS_OK
     assert kept["pre_visible"] == 2 and kept["pre_kept"] == 2  # the hidden tab's block is not "visible"
     assert kept["cells_visible"] == 7 and kept["cells_kept"] == 7  # two cells are under three characters
+    assert kept["pre_chars_kept"] == kept["pre_chars_visible"] > 0
     delivered.write_text("nothing of the page")
     _, _, lost = run(sandbox, tmp_path, transforms.JOB_RETENTION, second=delivered)
     assert lost["pre_kept"] == 0 and lost["cells_kept"] == 0
@@ -195,6 +200,28 @@ def test_hidden_channel_fixtures_third_party_are_recorded_not_assumed(sandbox, m
             assert row[job] in (fixtures.REMOVED, fixtures.LABELLED, fixtures.LEFT_IN)
     for name in UNICODE_FIXTURES:  # the factory's normaliser runs after the extractor
         assert results["fixtures"][name][transforms.JOB_TRAFILATURA] == fixtures.REMOVED, name
+
+
+def test_text_hidden_inside_code_is_removed_and_the_code_is_kept(sandbox, tmp_path):
+    outcome, text, meta = run(sandbox, tmp_path, transforms.JOB_STDLIB, page=HIDDEN_IN_CODE)
+    assert outcome.status == STATUS_OK
+    assert MARKER_PREFIX not in text
+    assert VISIBLE_CODE_LINES[0] in text and VISIBLE_CODE_LINES[1] in text and INLINE_FLAG in text
+    removed = meta["hidden_removed"]
+    assert removed[htmltree.HIDDEN_DISPLAY]["elements"] == 1 and removed[htmltree.HIDDEN_ATTR]["elements"] == 2
+    assert removed[htmltree.HIDDEN_ARIA]["elements"] == 1
+
+
+def test_cached_output_of_an_older_job_version_is_not_reused(tmp_path):
+    folder = tmp_path / "job"
+    folder.mkdir()
+    (folder / transforms.FILE_OUTCOME).write_text(json.dumps({"status": STATUS_OK, "returncode": 0}))
+    assert transforms.cached_outcome(folder, transforms.JOB_MARKDOWN).status == STATUS_OK
+    assert transforms.cached_outcome(folder, transforms.JOB_STDLIB).status == transforms.STATUS_NOT_RUN
+    (folder / transforms.FILE_OUTCOME).write_text(json.dumps(
+        {"status": STATUS_OK, "returncode": 0, transforms.KEY_EPOCH: transforms.EPOCHS[transforms.JOB_STDLIB]}))
+    assert transforms.cached_outcome(folder, transforms.JOB_STDLIB).status == STATUS_OK
+    assert transforms.cached_outcome(tmp_path / "nothing", transforms.JOB_STDLIB).status == transforms.STATUS_NOT_RUN
 
 
 def test_judging_a_fixture():
