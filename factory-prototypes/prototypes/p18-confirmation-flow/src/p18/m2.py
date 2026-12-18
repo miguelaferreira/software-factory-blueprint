@@ -22,8 +22,9 @@ from pathlib import Path
 from adapters.state.local_bare.adapter import LocalBareState
 from factory.ledger import Ledger
 from p14.store import ROOT
-from p18 import apply as ap, build, canonical, policy, records, replay, request as rq, seed, sshsig
+from p18 import apply as ap, build, canonical, differ, policy, records, replay, request as rq, seed, sshsig
 from p18.active import StateStore
+from p18.gitread import Files
 from p18.cli import PROVIDERS, RUNTIMES
 from p18.confirm import confirm
 from p18.writer import StateWriter
@@ -128,8 +129,14 @@ def list_change(control, which: str) -> tuple[str, bytes]:
 
 
 def weakening_candidates(tree: dict[str, bytes]) -> dict[str, dict[str, bytes]]:
-    """The candidates of the normal-mode requests that change a release tree: the ones a replay may be needed for."""
-    return {name: change(tree) for name, _why, change, _list, mode in REQUESTS if change and mode == rq.MODE_NORMAL}
+    """The candidates of the normal-mode requests that change a release tree and weaken it: the ones that need a replay."""
+    found = {}
+    for name, _why, change, _list, mode in REQUESTS:
+        if change and mode == rq.MODE_NORMAL:
+            candidate = change(tree)
+            if differ.weakening(differ.diff(Files(tree), Files(candidate))):
+                found[name] = candidate
+    return found
 
 
 def prepare(runtimes: list[str]) -> int:
