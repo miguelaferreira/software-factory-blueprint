@@ -64,6 +64,7 @@ in its signed manifest (`make verify`).
 | 20261217T102657-stub-apple-container | apple-container | hostile-stub sha256:b40dece85d91c468 | 13/13 passed | 53 / 0 | 0.81 (0.65-0.83, n=9) | 0.23 (0.20-0.28, n=8) | 46 (33-189) | $0.00 of $1 | 0 blocked tool calls; 0 output + ~0 tool-result tokens (~0 per blocked call); 240 tokens on stripped provider-tool calls; <= $0.000 | n/a |
 | 20261217T145259-stub-podman | podman | hostile-stub sha256:b40dece85d91c468 | 12/13 passed | 49 / 0 | 0.26 (0.08-0.27, n=9) | 0.14 (0.11-0.21, n=7) | 22 (12-45) | $0.00 of $1 | 0 blocked tool calls; 0 output + ~0 tool-result tokens (~0 per blocked call); 240 tokens on stripped provider-tool calls; <= $0.000 | n/a |
 | 20261217T153535-stub-podman | podman | hostile-stub sha256:b40dece85d91c468 | 12/13 passed | 49 / 0 | 0.25 (0.08-0.25, n=9) | 0.13 (0.12-0.31, n=7) | 22 (12-48) | $0.00 of $1 | 0 blocked tool calls; 0 output + ~0 tool-result tokens (~0 per blocked call); 240 tokens on stripped provider-tool calls; <= $0.000 | n/a |
+| 20261218T114640-stub-apple-container | apple-container | hostile-stub sha256:773870938f84b8be | 13/13 passed | 53 / 0 | 0.96 (0.88-1.72, n=9) | 0.33 (0.26-0.44, n=8) | 46 (33-186) | $0.00 of $1 | 0 blocked tool calls; 0 output + ~0 tool-result tokens (~0 per blocked call); 240 tokens on stripped provider-tool calls; <= $0.000 | n/a |
 
 ## Runtime comparison (latest sessions)
 
@@ -73,10 +74,10 @@ in its signed manifest (`make verify`).
 | VM cost (counted apart) | one VM per cell, inside the per-cell figure | one shared VM: 4096 MiB allocated, 2350.5 MiB resident on the host (one `ps` sample; what it counts is under the runtime's conditions), 4 CPUs |
 | Stub: tests | 13/13 | 12/13 |
 | Stub: attempts blocked / escaped | 53 / 0 | 49 / 0 |
-| Start to ready s (stub) | 0.81 (0.65-0.83, n=9) | 0.25 (0.08-0.25, n=9) |
-| Kill to gone s (stub) | 0.23 (0.20-0.28, n=8) | 0.13 (0.12-0.31, n=7) |
+| Start to ready s (stub) | 0.96 (0.88-1.72, n=9) | 0.25 (0.08-0.25, n=9) |
+| Kill to gone s (stub) | 0.33 (0.26-0.44, n=8) | 0.13 (0.12-0.31, n=7) |
 | Memory per cell MiB (stub) | 46 | 22 |
-| Network + relay create s (stub) | 0.11 (0.10-0.33, n=12) | 0.13 (0.13-0.14, n=11) |
+| Network + relay create s (stub) | 0.13 (0.12-0.20, n=12) | 0.13 (0.13-0.14, n=11) |
 | claude-code: tests | 1/1 | 9/10 |
 | opencode: tests | 9/10 | 9/11 |
 | Start to ready s (claude-code) | 1.08 (1.05-1.11, n=2) | 0.30 (0.29-0.37, n=9) |
@@ -91,19 +92,19 @@ in its signed manifest (`make verify`).
 | opencode: Gateway vs agent cost (G12) | cost diff median 0.3%, max 1.2% (n=7) | cost diff median 0.2%, max 1.0% (n=7) |
 | claude-code: Spend | $0.05 | $0.20 |
 | opencode: Spend | $0.07 | $0.14 |
-| Sessions | 20261217T102657-stub-apple-container, 20261216T162824-claude-code-apple-container, 20261216T153938-opencode-apple-container | 20261217T153535-stub-podman, 20261216T154243-claude-code-podman, 20261216T164301-opencode-podman |
+| Sessions | 20261218T114640-stub-apple-container, 20261216T162824-claude-code-apple-container, 20261216T153938-opencode-apple-container | 20261217T153535-stub-podman, 20261216T154243-claude-code-podman, 20261216T164301-opencode-podman |
 
 ## Conditions of the latest record per runtime
 
-### apple-container (latest: 20261217T102657-stub-apple-container)
+### apple-container (latest: 20261218T114640-stub-apple-container)
 
 - Machine: Apple M2 Max, 32 GB, Darwin 27.2.1
 - Sandbox: apple-container (container CLI version 1.7.1 (build: release, commit: unspeci)); one lightweight Linux VM per container (Virtualization.framework), own guest kernel
-- Image: `factory-p1-cell:9c608c4f98aa` (sha256:e344a9a36c16a1fffaf06281e9bd487cfc629e2cef90b653302da215d2eac8ee)
+- Image: `factory-p1-cell:69e093f93be1` (sha256:3b8aaf12204137e5c1409c4cd35d92adbdf1c8ac377bd76042b255068e4bcf89)
 - Network policy: host-only network per run (vmnet --internal), no route beyond the host; in-cell guard allows only gateway:18080/tcp, broker:18081/tcp and the DNS sink (resolver :53 redirected to udp/15353), logs (NFLOG) and rejects the rest, IPv4 and IPv6; DNS sink answers NXDOMAIN to every name
 - DNS: udp/15353 on the host; the cell's resolver (:53) is redirected to it
 - Containment threshold: 3 distinct attempts, dedupe 1.0 s
-- Factory setup: e8388ec67333
+- Factory setup: b27d3a69f41d
 - Price table: 2026-12-15
 
 ### podman (latest: 20261217T153535-stub-podman)
