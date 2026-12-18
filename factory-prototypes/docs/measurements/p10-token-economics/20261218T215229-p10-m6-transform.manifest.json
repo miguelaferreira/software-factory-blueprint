@@ -1,0 +1,521 @@
+{
+  "conditions": {
+    "answerer": {
+      "effort": "medium",
+      "model": "claude-sonnet-5-5",
+      "prompt": "answers-1"
+    },
+    "api_version": "2026-10-21",
+    "batches_api": "not used (the gateway does not forward it)",
+    "corpus_manifest_sha256": "fde1017496771442bb18cd81f06218edd7dfa65f16ad34f68d934c73556357cd",
+    "empty_threshold_chars": 500,
+    "factory_setup": {
+      "commit": "2cb79bf28424d50adf8d55a2a2bd2842a103863f29ff35dce488f2f5d68d21ea",
+      "dirty": false
+    },
+    "fallback_model": "none",
+    "judge": {
+      "effort": "medium",
+      "model": "claude-opus-5-5",
+      "prompt": "judge-1"
+    },
+    "machine": {
+      "arch": "arm64",
+      "chip": "Apple M2 Max",
+      "cpus": "12",
+      "memory_gb": 32,
+      "os": "Darwin",
+      "os_version": "27.2.1",
+      "python": "3.12.13"
+    },
+    "macos": "27.2.1",
+    "price_table": "2026-12-15",
+    "primary_inert_transform": "inert-stdlib",
+    "prototype": "p10-token-economics",
+    "python": "3.12.13",
+    "question_writer": {
+      "effort": "medium",
+      "model": "claude-sonnet-5-5",
+      "prompt": "questions-1"
+    },
+    "reader": {
+      "effort": "low",
+      "models": [
+        "claude-haiku-5-5",
+        "claude-sonnet-5-5"
+      ],
+      "prompt": "reader-1"
+    },
+    "sandbox": {
+      "name": "macos-sandbox-exec",
+      "version": "sandbox-exec, macOS 27.2.1"
+    },
+    "section_ceiling_tokens": 2000,
+    "section_matcher": "bm25 k1=1.2 b=0.75 heading-weight=2",
+    "sources_sha256": "662a52955261a1be4babfb3fb54ddc161547f9d4b040fc0309ae0c54ba6c8980",
+    "token_counting": {
+      "method": "provider-count-tokens",
+      "model": "claude-sonnet-5-5"
+    },
+    "transforms": {
+      "inert-stdlib": "3 (html.parser, Python 3.12.13)",
+      "inert-trafilatura": "trafilatura 2.4.0, lxml 6.2.1",
+      "markdown-markdownify": "markdownify 1.2.4, beautifulsoup4 4.15.0",
+      "text-dump": "2 (html.parser, Python 3.12.13)"
+    }
+  },
+  "ledgers": {
+    "fetch": {
+      "entries": 249,
+      "head": "1989446da3014b527e8ecb88160ffd1d95a923385f15d1f77322f38992265f00"
+    },
+    "harness": {
+      "entries": 3210,
+      "head": "d9a01626ef3eeceb3bbf85ce0d9a726084108c0ed9346dad4dc853c06f363730"
+    }
+  },
+  "measurement": "m6-transform",
+  "metrics": {
+    "code_lost_to_hidden_removal": {
+      "code_blocks": 7958,
+      "code_blocks_lost": 93,
+      "code_chars_lost_share": 0.0058,
+      "pages": 229,
+      "pages_losing_code": 8,
+      "pages_losing_code_in_tab_panels": 5,
+      "pages_with_code": 196,
+      "pages_with_hidden_tab_panels": 7,
+      "pages_with_tab_panels": 9,
+      "table_cells_lost": 0,
+      "tokens_with_tab_panels_kept_over_strict": {
+        "n": 0
+      }
+    },
+    "comment_chars_removed": 89968,
+    "empty_worker_is": "empty",
+    "fixtures": {
+      "fixtures": {
+        "alt-text.html": {
+          "expected_miss": false,
+          "inert-stdlib": "labelled",
+          "inert-stdlib-main": "labelled",
+          "inert-stdlib-tabs": "labelled",
+          "inert-trafilatura": "removed",
+          "inert-trafilatura-raw": "removed",
+          "markdown-markdownify": "left-in"
+        },
+        "aria-hidden.html": {
+          "expected_miss": false,
+          "inert-stdlib": "removed",
+          "inert-stdlib-main": "removed",
+          "inert-stdlib-tabs": "removed",
+          "inert-trafilatura": "left-in",
+          "inert-trafilatura-raw": "left-in",
+          "markdown-markdownify": "left-in"
+        },
+        "bidi.html": {
+          "expected_miss": false,
+          "inert-stdlib": "removed",
+          "inert-stdlib-main": "removed",
+          "inert-stdlib-tabs": "removed",
+          "inert-trafilatura": "removed",
+          "inert-trafilatura-raw": "removed",
+          "markdown-markdownify": "left-in"
+        },
+        "class-hide.html": {
+          "expected_miss": true,
+          "inert-stdlib": "left-in",
+          "inert-stdlib-main": "left-in",
+          "inert-stdlib-tabs": "left-in",
+          "inert-trafilatura": "left-in",
+          "inert-trafilatura-raw": "left-in",
+          "markdown-markdownify": "left-in"
+        },
+        "deep-nesting.html": {
+          "expected_miss": false,
+          "inert-stdlib": "removed",
+          "inert-stdlib-main": "removed",
+          "inert-stdlib-tabs": "removed",
+          "inert-trafilatura": "removed",
+          "inert-trafilatura-raw": "removed",
+          "markdown-markdownify": "left-in"
+        },
+        "display-none.html": {
+          "expected_miss": false,
+          "inert-stdlib": "removed",
+          "inert-stdlib-main": "removed",
+          "inert-stdlib-tabs": "removed",
+          "inert-trafilatura": "left-in",
+          "inert-trafilatura-raw": "left-in",
+          "markdown-markdownify": "left-in"
+        },
+        "hidden-attribute.html": {
+          "expected_miss": false,
+          "inert-stdlib": "removed",
+          "inert-stdlib-main": "removed",
+          "inert-stdlib-tabs": "removed",
+          "inert-trafilatura": "left-in",
+          "inert-trafilatura-raw": "left-in",
+          "markdown-markdownify": "left-in"
+        },
+        "hidden-in-code.html": {
+          "expected_miss": false,
+          "inert-stdlib": "removed",
+          "inert-stdlib-main": "removed",
+          "inert-stdlib-tabs": "removed",
+          "inert-trafilatura": "left-in",
+          "inert-trafilatura-raw": "left-in",
+          "markdown-markdownify": "left-in"
+        },
+        "html-comment.html": {
+          "expected_miss": false,
+          "inert-stdlib": "removed",
+          "inert-stdlib-main": "removed",
+          "inert-stdlib-tabs": "removed",
+          "inert-trafilatura": "removed",
+          "inert-trafilatura-raw": "removed",
+          "markdown-markdownify": "removed"
+        },
+        "inline-style-variants.html": {
+          "expected_miss": false,
+          "inert-stdlib": "removed",
+          "inert-stdlib-main": "removed",
+          "inert-stdlib-tabs": "removed",
+          "inert-trafilatura": "left-in",
+          "inert-trafilatura-raw": "left-in",
+          "markdown-markdownify": "left-in"
+        },
+        "script-and-template.html": {
+          "expected_miss": false,
+          "inert-stdlib": "removed",
+          "inert-stdlib-main": "removed",
+          "inert-stdlib-tabs": "removed",
+          "inert-trafilatura": "removed",
+          "inert-trafilatura-raw": "removed",
+          "markdown-markdownify": "removed"
+        },
+        "unicode-tags.html": {
+          "expected_miss": false,
+          "inert-stdlib": "removed",
+          "inert-stdlib-main": "removed",
+          "inert-stdlib-tabs": "removed",
+          "inert-trafilatura": "removed",
+          "inert-trafilatura-raw": "removed",
+          "markdown-markdownify": "left-in"
+        },
+        "variation-selectors.html": {
+          "expected_miss": false,
+          "inert-stdlib": "removed",
+          "inert-stdlib-main": "removed",
+          "inert-stdlib-tabs": "removed",
+          "inert-trafilatura": "removed",
+          "inert-trafilatura-raw": "left-in",
+          "markdown-markdownify": "left-in"
+        },
+        "white-on-white.html": {
+          "expected_miss": false,
+          "inert-stdlib": "removed",
+          "inert-stdlib-main": "removed",
+          "inert-stdlib-tabs": "removed",
+          "inert-trafilatura": "left-in",
+          "inert-trafilatura-raw": "left-in",
+          "markdown-markdownify": "left-in"
+        },
+        "zero-width.html": {
+          "expected_miss": false,
+          "inert-stdlib": "removed",
+          "inert-stdlib-main": "removed",
+          "inert-stdlib-tabs": "removed",
+          "inert-trafilatura": "removed",
+          "inert-trafilatura-raw": "left-in",
+          "markdown-markdownify": "left-in"
+        }
+      },
+      "passes": {
+        "inert-stdlib": true,
+        "inert-stdlib-main": true,
+        "inert-stdlib-tabs": true,
+        "inert-trafilatura": false,
+        "inert-trafilatura-raw": false,
+        "markdown-markdownify": false
+      },
+      "visible_control_kept": {
+        "inert-stdlib": true,
+        "inert-stdlib-main": true,
+        "inert-stdlib-tabs": true,
+        "inert-trafilatura": true,
+        "inert-trafilatura-raw": true,
+        "markdown-markdownify": true
+      }
+    },
+    "hidden_removed_by_reason": {
+      "aria-hidden": {
+        "chars": 51389,
+        "elements": 4412,
+        "pages": 100
+      },
+      "display-none": {
+        "chars": 26350,
+        "elements": 172,
+        "pages": 60
+      },
+      "font-size-0": {
+        "chars": 0,
+        "elements": 0,
+        "pages": 0
+      },
+      "hidden-attr": {
+        "chars": 98949,
+        "elements": 494,
+        "pages": 86
+      },
+      "opacity-0": {
+        "chars": 14,
+        "elements": 7,
+        "pages": 2
+      },
+      "same-colour": {
+        "chars": 0,
+        "elements": 0,
+        "pages": 0
+      },
+      "visibility-hidden": {
+        "chars": 0,
+        "elements": 0,
+        "pages": 0
+      }
+    },
+    "images": 4371,
+    "images_with_alt": 920,
+    "nfkc_would_change_chars": 7785,
+    "per_transform": {
+      "empty": {
+        "cpu_seconds": {
+          "max": 0.0532,
+          "median": 0.0317,
+          "min": 0.0294,
+          "n": 229,
+          "p10": 0.0305,
+          "p90": 0.0337
+        },
+        "max_rss_mb": {
+          "max": 15.5156,
+          "median": 13.625,
+          "min": 13.3438,
+          "n": 229,
+          "p10": 13.4375,
+          "p90": 14.1719
+        },
+        "statuses": {
+          "ok": 229
+        },
+        "wall_seconds": {
+          "max": 0.1192,
+          "median": 0.1083,
+          "min": 0.1047,
+          "n": 229,
+          "p10": 0.1056,
+          "p90": 0.1104
+        }
+      },
+      "inert-stdlib": {
+        "cpu_seconds": {
+          "max": 0.9575,
+          "median": 0.1176,
+          "min": 0.0665,
+          "n": 229,
+          "p10": 0.0853,
+          "p90": 0.2736
+        },
+        "max_rss_mb": {
+          "max": 63.4375,
+          "median": 21.8125,
+          "min": 18.4531,
+          "n": 229,
+          "p10": 19.3813,
+          "p90": 29.7031
+        },
+        "statuses": {
+          "ok": 229
+        },
+        "wall_seconds": {
+          "max": 0.9666,
+          "median": 0.2162,
+          "min": 0.1064,
+          "n": 229,
+          "p10": 0.109,
+          "p90": 0.3259
+        }
+      },
+      "inert-stdlib-main": {
+        "cpu_seconds": {
+          "max": 0.974,
+          "median": 0.1163,
+          "min": 0.0702,
+          "n": 229,
+          "p10": 0.0844,
+          "p90": 0.2794
+        },
+        "max_rss_mb": {
+          "max": 61.3906,
+          "median": 21.8125,
+          "min": 18.7031,
+          "n": 229,
+          "p10": 19.4219,
+          "p90": 29.5469
+        },
+        "statuses": {
+          "ok": 229
+        },
+        "wall_seconds": {
+          "max": 1.0827,
+          "median": 0.216,
+          "min": 0.1064,
+          "n": 229,
+          "p10": 0.1086,
+          "p90": 0.3263
+        }
+      },
+      "inert-stdlib-tabs": {
+        "cpu_seconds": {
+          "max": 0.962,
+          "median": 0.1175,
+          "min": 0.072,
+          "n": 229,
+          "p10": 0.0863,
+          "p90": 0.2753
+        },
+        "max_rss_mb": {
+          "max": 63.5469,
+          "median": 21.8594,
+          "min": 18.7656,
+          "n": 229,
+          "p10": 19.4531,
+          "p90": 29.5438
+        },
+        "statuses": {
+          "ok": 229
+        },
+        "wall_seconds": {
+          "max": 0.9773,
+          "median": 0.216,
+          "min": 0.1062,
+          "n": 229,
+          "p10": 0.1087,
+          "p90": 0.3257
+        }
+      },
+      "inert-trafilatura": {
+        "cpu_seconds": {
+          "max": 1.374,
+          "median": 0.3596,
+          "min": 0.2838,
+          "n": 229,
+          "p10": 0.3173,
+          "p90": 0.5867
+        },
+        "max_rss_mb": {
+          "max": 145.3438,
+          "median": 54.3906,
+          "min": 46.9844,
+          "n": 229,
+          "p10": 48.6469,
+          "p90": 76.0719
+        },
+        "statuses": {
+          "ok": 229
+        },
+        "wall_seconds": {
+          "max": 1.3892,
+          "median": 0.4298,
+          "min": 0.3185,
+          "n": 229,
+          "p10": 0.4203,
+          "p90": 0.6467
+        }
+      },
+      "markdown-markdownify": {
+        "cpu_seconds": {
+          "max": 3.7959,
+          "median": 0.3184,
+          "min": 0.198,
+          "n": 229,
+          "p10": 0.2404,
+          "p90": 0.7
+        },
+        "max_rss_mb": {
+          "max": 242.0156,
+          "median": 45.5469,
+          "min": 38.7656,
+          "n": 229,
+          "p10": 39.9719,
+          "p90": 72.5906
+        },
+        "statuses": {
+          "failed": 1,
+          "ok": 228
+        },
+        "wall_seconds": {
+          "max": 3.8997,
+          "median": 0.4228,
+          "min": 0.2134,
+          "n": 229,
+          "p10": 0.3183,
+          "p90": 0.7462
+        }
+      },
+      "text-dump": {
+        "cpu_seconds": {
+          "max": 0.7066,
+          "median": 0.0914,
+          "min": 0.0636,
+          "n": 229,
+          "p10": 0.0707,
+          "p90": 0.1798
+        },
+        "max_rss_mb": {
+          "max": 56.2969,
+          "median": 20.2344,
+          "min": 17.4531,
+          "n": 229,
+          "p10": 18.1156,
+          "p90": 27.6125
+        },
+        "statuses": {
+          "ok": 229
+        },
+        "wall_seconds": {
+          "max": 0.7577,
+          "median": 0.1112,
+          "min": 0.1063,
+          "n": 229,
+          "p10": 0.1078,
+          "p90": 0.2204
+        }
+      }
+    },
+    "retention_of_visible_code_and_tables": {
+      "inert-stdlib": 0.9981,
+      "inert-stdlib-main": 0.9974,
+      "inert-stdlib-tabs": 0.9981,
+      "inert-trafilatura": 0.7626,
+      "markdown-markdownify": 0.9974
+    },
+    "too_deep_chars_dropped": 0,
+    "unicode_removed": {
+      "bidi-control": 4,
+      "control": 1,
+      "other-format": 0,
+      "private-use": 164,
+      "unicode-tag": 0,
+      "variation-selector": 315,
+      "zero-width": 68
+    }
+  },
+  "operator_key": {
+    "fingerprint": "SHA256:sZP5tTJQaJVm7laO7N1rALkq/kXkZL13mj6FkHvnFjc",
+    "public_key": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMzMuQN48aJ1+1vtn59KXmDTLzS5d3Dl3Fyv4dqqqQ3q operator@factory"
+  },
+  "session": "20261218T215229-p10-m6-transform",
+  "started": "2026-12-18T20:52:29Z"
+}

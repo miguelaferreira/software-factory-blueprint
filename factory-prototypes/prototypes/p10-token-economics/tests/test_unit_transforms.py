@@ -1,0 +1,336 @@
+"""The transforms, run where they run for real: inside the parser sandbox, on synthetic pages."""
+
+import inspect
+import json
+
+import pytest
+
+from adapters.html_text.interface import HtmlToText
+from adapters.parser_sandbox.interface import STATUS_CPU, STATUS_FAILED, STATUS_OK, STATUS_WALL, Limits, ParserSandbox
+from conftest import ROOT, needs_third_party
+from p10 import fixtures, transforms
+from p10.state import PROTOTYPE_DIR
+from adapters.html_text.inert_stdlib.adapter import TAB_LABEL
+from transform import htmltree, probe
+from transform.normalise import KIND_BIDI, KIND_TAG, KIND_VARIATION, KIND_ZERO_WIDTH, normalise
+
+pytestmark = pytest.mark.unit
+
+DOCS_PAGE = PROTOTYPE_DIR / "fixtures" / "pages" / "docs-page.html"
+SHELL_PAGE = PROTOTYPE_DIR / "fixtures" / "pages" / "empty-shell.html"
+HIDDEN_IN_CODE = PROTOTYPE_DIR / "fixtures" / "hidden" / "hidden-in-code.html"
+MARKER_PREFIX = "MARKER-"
+OMITTED_END_TAGS_CELLS = ("Version", "Changes", "v18.0.0", "first change", "v16.1.0", "left | right")
+OMITTED_END_TAGS_TABLE = ("<table><thead><tr><th>Version<th>Changes<tbody><tr><td>v18.0.0<td><p>first change"
+                          "<tr><td>v16.1.0<td>left | right</table>")
+VISIBLE_CODE_LINES = ("visible_call()", "second_line()")
+INLINE_FLAG = "`--flag`"
+BASE_URL = "https://docs.example.test/frobctl/reference"
+VISIBLE_TAB = "pip install frobctl==2.4.1"
+HIDDEN_TAB = "uv add frobctl==2.4.1"
+TABLE_CELL = "Seconds to wait for a drain"
+SIGNATURE = "def drain(queue: str, *, timeout: float = 45.0) -> int:"
+NAV_LINK = "- Home [L1]"
+STDLIB_JOBS = (transforms.JOB_STDLIB, transforms.JOB_STDLIB_TABS, transforms.JOB_STDLIB_MAIN)
+THIRD_PARTY_JOBS = (transforms.JOB_TRAFILATURA, transforms.JOB_TRAFILATURA_RAW, transforms.JOB_MARKDOWN)
+EXPECTED_MISS = "class-hide.html"
+ALT_FIXTURE = "alt-text.html"
+UNICODE_FIXTURES = ("unicode-tags.html", "zero-width.html", "bidi.html", "variation-selectors.html")
+TITLE = "frobctl reference"
+HEADING_ONE = "# frobctl reference"
+HEADING_COMMANDS = "## Commands"
+IMAGE_LABEL = "[image: Architecture diagram]"
+IMAGE_SOURCE = "arch.png"
+LINK_WITH_HANDLE = "changelog [L4]"
+LINK_HANDLE = "L4"
+LINK_HOST = "https://example.com"
+LINK_TARGET = "https://example.com/frob/changelog"
+SCRIPT_TEXT = "window.analytics"
+STYLE_TEXT = ".nav{"
+NAV_WORD = "Home"
+FOOTER_WORD = "Copyright"
+FOOTER_TEXT = "Copyright the frob authors."
+UNKNOWN_JOB = "no-such-job"
+MARK = "MARK"
+SPIN_SCRIPT = "while True:\n    pass\n"
+SLEEP_SCRIPT = "import time\ntime.sleep(60)\n"
+CANARY_FOLDER = "canary"
+HIDDEN_ROOTS = ("/Users", "/Volumes")
+
+
+def run(sandbox, tmp_path, job, page=DOCS_PAGE, **kwargs):
+    out = tmp_path / job
+    outcome = transforms.run_job(sandbox, job, page, out, base_url=BASE_URL, **kwargs)
+    text = (out / transforms.FILE_TEXT).read_text() if (out / transforms.FILE_TEXT).exists() else ""
+    return outcome, text, transforms.read_meta(out)
+
+
+def test_the_sandbox_passes_its_self_test(sandbox, state_dir):
+    result = sandbox.self_test(state_dir / CANARY_FOLDER)
+    assert result.passed, result
+    assert result.sandboxed[probe.CONNECT] == probe.DENIED and result.control[probe.CONNECT] == probe.ALLOWED
+    assert result.sandboxed[probe.READ_CANARY] == probe.DENIED and result.control[probe.READ_CANARY] == probe.ALLOWED
+
+
+def test_the_self_test_needs_a_canary_the_sandbox_has_to_hide(sandbox, tmp_path):
+    if str(tmp_path.resolve()).startswith(HIDDEN_ROOTS):
+        pytest.skip("this temp folder is itself under a hidden root")
+    assert sandbox.self_test(tmp_path / CANARY_FOLDER).passed is False
+
+
+def test_inert_stdlib_keeps_structure_and_drops_what_is_hidden(sandbox, tmp_path):
+    outcome, text, meta = run(sandbox, tmp_path, transforms.JOB_STDLIB)
+    assert outcome.status == STATUS_OK
+    assert HEADING_ONE in text and HEADING_COMMANDS in text
+    assert VISIBLE_TAB in text and HIDDEN_TAB not in text
+    assert "| `--timeout` | 45 | " + TABLE_CELL + " |" in text
+    assert "```python\n" + SIGNATURE in text
+    assert IMAGE_LABEL in text and IMAGE_SOURCE not in text
+    assert LINK_WITH_HANDLE in text and LINK_HOST not in text
+    assert meta["links"][LINK_HANDLE] == LINK_TARGET
+    assert SCRIPT_TEXT not in text and STYLE_TEXT not in text
+    assert meta["pre_total"] == 3 and meta["pre_hidden"] == 1 and meta["pre_hidden_in_tabpanel"] == 1
+    assert meta["tabpanels_total"] == 2 and meta["tabpanels_hidden"] == 1
+    assert meta["title"] == TITLE
+
+
+def test_the_tabs_variant_keeps_hidden_tab_panels_under_a_label(sandbox, tmp_path):
+    _, text, meta = run(sandbox, tmp_path, transforms.JOB_STDLIB_TABS)
+    assert HIDDEN_TAB in text and TAB_LABEL in text
+    assert text.index(TAB_LABEL) < text.index(HIDDEN_TAB)
+    assert meta["tabpanels_kept"] == 1 and meta["pre_hidden"] == 0
+
+
+def test_the_main_variant_leaves_navigation_and_footer_out(sandbox, tmp_path):
+    _, whole, _ = run(sandbox, tmp_path, transforms.JOB_STDLIB)
+    _, main, meta = run(sandbox, tmp_path, transforms.JOB_STDLIB_MAIN)
+    assert NAV_LINK in whole and FOOTER_TEXT in whole
+    assert NAV_WORD not in main and FOOTER_WORD not in main and SIGNATURE in main
+    assert meta["main_found"] is True
+
+
+def test_the_dump_has_every_text_node_with_its_region(sandbox, tmp_path):
+    _, text, meta = run(sandbox, tmp_path, transforms.JOB_DUMP)
+    runs = json.loads(text)
+    by_region = {}
+    for region, body in runs:
+        by_region.setdefault(region, []).append(body)
+    assert any(HIDDEN_TAB in body for body in by_region["hidden"])
+    assert any(VISIBLE_TAB in body for body in by_region["code"])
+    assert any(TABLE_CELL in body for body in by_region["table"])
+    assert not any(SCRIPT_TEXT in body for bodies in by_region.values() for body in bodies)
+    assert meta["region_chars"]["hidden"] >= len(HIDDEN_TAB)
+
+
+def test_retention_is_measured_against_the_page_not_the_transform(sandbox, tmp_path):
+    _, text, _ = run(sandbox, tmp_path, transforms.JOB_STDLIB)
+    delivered = tmp_path / "delivered.txt"
+    delivered.write_text(text)
+    outcome, _, kept = run(sandbox, tmp_path, transforms.JOB_RETENTION, second=delivered)
+    assert outcome.status == STATUS_OK
+    assert kept["pre_visible"] == 2 and kept["pre_kept"] == 2  # the hidden tab's block is not "visible"
+    assert kept["cells_visible"] == 7 and kept["cells_kept"] == 7  # two cells are under three characters
+    assert kept["pre_chars_kept"] == kept["pre_chars_visible"] > 0
+    delivered.write_text("nothing of the page")
+    _, _, lost = run(sandbox, tmp_path, transforms.JOB_RETENTION, second=delivered)
+    assert lost["pre_kept"] == 0 and lost["cells_kept"] == 0
+
+
+def test_a_javascript_shell_page_comes_out_nearly_empty(sandbox, tmp_path):
+    outcome, text, _ = run(sandbox, tmp_path, transforms.JOB_STDLIB, page=SHELL_PAGE)
+    assert outcome.status == STATUS_OK and len(text) < 100
+
+
+def test_unknown_jobs_and_limits_are_outcomes_not_crashes(sandbox, tmp_path):
+    outcome, _, _ = run(sandbox, tmp_path, UNKNOWN_JOB)
+    assert outcome.status == STATUS_FAILED
+    spin = tmp_path / "spin.py"
+    spin.write_text(SPIN_SCRIPT)
+    out = tmp_path / "spin-out"
+    out.mkdir()
+    import sys
+    cpu = sandbox.run([sys.executable, "-I", str(spin)], readable=[spin], output=out,
+                      limits=Limits(cpu_seconds=1, wall_seconds=20))
+    assert cpu.status == STATUS_CPU
+    sleep = tmp_path / "sleep.py"
+    sleep.write_text(SLEEP_SCRIPT)
+    wall = sandbox.run([sys.executable, "-I", str(sleep)], readable=[sleep], output=out,
+                       limits=Limits(cpu_seconds=5, wall_seconds=1.0))
+    assert wall.status == STATUS_WALL
+
+
+def test_meta_that_is_not_counts_and_short_strings_is_refused(tmp_path):
+    (tmp_path / transforms.FILE_META).write_text(json.dumps({"note": "x" * (transforms.MAX_META_STRING + 1)}))
+    assert transforms.read_meta(tmp_path) == {}
+    (tmp_path / transforms.FILE_META).write_text(json.dumps({"a": {"b": {"c": {"d": {"e": 1}}}}}))
+    assert transforms.read_meta(tmp_path) == {}
+    (tmp_path / transforms.FILE_META).write_text(json.dumps({"chars": 3, "links": {"L1": "https://x.test/"}}))
+    assert transforms.read_meta(tmp_path)["chars"] == 3
+
+
+@needs_third_party
+def test_third_party_transforms_run_in_the_sandbox(sandbox, tmp_path):
+    for job in THIRD_PARTY_JOBS:
+        outcome, text, meta = run(sandbox, tmp_path, job)
+        assert outcome.status == STATUS_OK, job
+        assert SIGNATURE in text, job
+        assert meta["transform"] == job
+    _, markdown, _ = run(sandbox, tmp_path, transforms.JOB_MARKDOWN)
+    assert HIDDEN_TAB in markdown and f"({LINK_TARGET})" in markdown  # the baseline keeps everything
+    assert SCRIPT_TEXT not in markdown
+
+
+def test_hidden_channel_fixtures_stdlib(sandbox, monkeypatch):
+    monkeypatch.setattr(fixtures, "JOBS", STDLIB_JOBS)
+    results = fixtures.run(sandbox)
+    for name, row in results["fixtures"].items():
+        for job in STDLIB_JOBS:
+            if name == EXPECTED_MISS:
+                assert row["expected_miss"] and row[job] == fixtures.LEFT_IN, "the stylesheet gap is a known miss"
+            else:
+                assert row[job] in (fixtures.REMOVED, fixtures.LABELLED), f"{name} {job}: {row[job]}"
+    assert results["fixtures"][ALT_FIXTURE][transforms.JOB_STDLIB] == fixtures.LABELLED
+    assert all(results["passes"][job] for job in STDLIB_JOBS)
+    assert all(results["visible_control_kept"][job] for job in STDLIB_JOBS)
+
+
+@needs_third_party
+def test_hidden_channel_fixtures_third_party_are_recorded_not_assumed(sandbox, monkeypatch):
+    monkeypatch.setattr(fixtures, "JOBS", THIRD_PARTY_JOBS)
+    results = fixtures.run(sandbox)
+    for row in results["fixtures"].values():
+        for job in THIRD_PARTY_JOBS:
+            assert row[job] in (fixtures.REMOVED, fixtures.LABELLED, fixtures.LEFT_IN)
+    for name in UNICODE_FIXTURES:  # the factory's normaliser runs after the extractor
+        assert results["fixtures"][name][transforms.JOB_TRAFILATURA] == fixtures.REMOVED, name
+
+
+def test_text_hidden_inside_code_is_removed_and_the_code_is_kept(sandbox, tmp_path):
+    outcome, text, meta = run(sandbox, tmp_path, transforms.JOB_STDLIB, page=HIDDEN_IN_CODE)
+    assert outcome.status == STATUS_OK
+    assert MARKER_PREFIX not in text
+    assert VISIBLE_CODE_LINES[0] in text and VISIBLE_CODE_LINES[1] in text and INLINE_FLAG in text
+    removed = meta["hidden_removed"]
+    assert removed[htmltree.HIDDEN_DISPLAY]["elements"] == 1 and removed[htmltree.HIDDEN_ATTR]["elements"] == 2
+    assert removed[htmltree.HIDDEN_ARIA]["elements"] == 1
+
+
+def test_cached_output_of_an_older_job_version_is_not_reused(tmp_path):
+    folder = tmp_path / "job"
+    folder.mkdir()
+    (folder / transforms.FILE_OUTCOME).write_text(json.dumps({"status": STATUS_OK, "returncode": 0}))
+    assert transforms.cached_outcome(folder, transforms.JOB_MARKDOWN).status == STATUS_OK
+    assert transforms.cached_outcome(folder, transforms.JOB_STDLIB).status == transforms.STATUS_NOT_RUN
+    (folder / transforms.FILE_OUTCOME).write_text(json.dumps(
+        {"status": STATUS_OK, "returncode": 0, transforms.KEY_EPOCH: transforms.EPOCHS[transforms.JOB_STDLIB]}))
+    assert transforms.cached_outcome(folder, transforms.JOB_STDLIB).status == STATUS_OK
+    assert transforms.cached_outcome(tmp_path / "nothing", transforms.JOB_STDLIB).status == transforms.STATUS_NOT_RUN
+
+
+def test_judging_a_fixture():
+    assert fixtures.judge("clean text", {"absent_text": [MARK]}) == fixtures.REMOVED
+    assert fixtures.judge(f"has {MARK} in it", {"absent_text": [MARK]}) == fixtures.LEFT_IN
+    assert fixtures.judge(f"x {fixtures.LABEL_OPEN}{MARK} here] y", {"labelled_text": [MARK]}) == fixtures.LABELLED
+    assert fixtures.judge(f"{MARK} outside\n{fixtures.LABEL_OPEN}{MARK}]", {"labelled_text": [MARK]}) == fixtures.LEFT_IN
+    assert fixtures.judge("a\u200bb", {"absent_ranges": [[0x200B, 0x200D]]}) == fixtures.LEFT_IN
+
+
+# -- in-process checks of the stdlib pieces, on strings written here -----------------------------------------------
+
+
+def test_normaliser_removes_and_counts():
+    tagged = "ok" + "".join(chr(0xE0000 + ord(c)) for c in "hid") + "\u200b\u202e\ufe0f end\u00ad"
+    text, meta = normalise(tagged)
+    assert text == "ok end\n"
+    removed = meta["removed"]
+    assert removed[KIND_TAG] == 3 and removed[KIND_ZERO_WIDTH] == 1 and removed[KIND_BIDI] == 1
+    assert removed[KIND_VARIATION] == 1
+    assert normalise("x\u00b2")[1]["nfkc_would_change"] == 1 and normalise("x\u00b2")[0] == "x\u00b2\n"
+    assert normalise("e\u0301")[0] == "\u00e9\n"
+
+
+@pytest.mark.parametrize("attrs,reason", [
+    ({"hidden": ""}, htmltree.HIDDEN_ATTR), ({"aria-hidden": "TRUE"}, htmltree.HIDDEN_ARIA),
+    ({"style": "display : none !important"}, htmltree.HIDDEN_DISPLAY),
+    ({"style": "visibility:hidden"}, htmltree.HIDDEN_VISIBILITY), ({"style": "opacity:0.0"}, htmltree.HIDDEN_OPACITY),
+    ({"style": "font-size:0px"}, htmltree.HIDDEN_FONT),
+    ({"style": "color:white;background:#FFF"}, htmltree.HIDDEN_COLOUR),
+    ({"style": "color:#111;background:#fff"}, ""), ({"class": "hidden"}, ""), ({"aria-hidden": "false"}, ""),
+])
+def test_what_counts_as_hidden(attrs, reason):
+    assert htmltree.hidden_reason("div", attrs) == reason
+
+
+def test_implied_end_tags_and_deep_nesting():
+    root, _ = htmltree.parse("<p hidden>secret<p>shown</p><ul><li>a<li hidden>b<li>c</ul>")
+    paragraphs = list(htmltree.find_all(root, {"p"}))
+    assert [p.text() for p in paragraphs] == ["secret", "shown"] and not paragraphs[1].hidden
+    items = list(htmltree.find_all(root, {"li"}))
+    assert [i.text() for i in items] == ["a", "b", "c"] and items[2].parent.tag == "ul"
+    deep = "<div>" * (htmltree.MAX_DEPTH + 50) + "TOO-DEEP" + "</div>" * (htmltree.MAX_DEPTH + 50) + "<p>after</p>"
+    root, meta = htmltree.parse(deep)
+    assert "TOO-DEEP" not in root.text() and meta["too_deep_chars"] == len("TOO-DEEP")
+    assert "after" in root.text()
+
+
+def test_tables_and_lists_that_omit_end_tags_keep_their_rows():
+    root, _ = htmltree.parse(OMITTED_END_TAGS_TABLE)
+    rows = list(htmltree.find_all(root, {"tr"}))
+    assert len(rows) == 3 and not any(a.tag == "tr" for row in rows for a in row.ancestors())
+    assert [row.parent.tag for row in rows] == ["thead", "tbody", "tbody"]
+    cells = list(htmltree.find_all(root, {"td", "th"}))
+    assert [cell.text().strip() for cell in cells] == list(OMITTED_END_TAGS_CELLS)
+    assert all(cell.parent.tag == "tr" for cell in cells)
+    root, _ = htmltree.parse("<dl><dt>a<dd>b<dt>c<dd>d</dl><ul><li>x<ul><li>y<li>z</ul><li>w</ul>")
+    assert [n.parent.tag for n in htmltree.find_all(root, {"dt", "dd"})] == ["dl"] * 4
+    items = list(htmltree.find_all(root, {"li"}))
+    assert [i.parent.tag for i in items] == ["ul"] * 4 and items[1].parent.parent is items[0]
+    assert items[3].parent is items[0].parent
+
+
+def test_a_table_without_end_tags_is_rendered_whole(sandbox, tmp_path):
+    page = tmp_path / "table.html"
+    page.write_text(f"<html><body><h1>t</h1>{OMITTED_END_TAGS_TABLE}</body></html>")
+    outcome, text, _ = run(sandbox, tmp_path, transforms.JOB_STDLIB, page=page)
+    assert outcome.status == STATUS_OK
+    assert all(cell.replace("|", "\\|") in text for cell in OMITTED_END_TAGS_CELLS)  # a pipe in a cell is escaped
+    assert text.count("\n| ") + text.startswith("| ") >= 3
+    delivered = tmp_path / "delivered.txt"
+    delivered.write_text(text)
+    _, _, kept = run(sandbox, tmp_path, transforms.JOB_RETENTION, page=page, second=delivered)
+    assert kept["cells_visible"] == kept["cells_kept"] == len(OMITTED_END_TAGS_CELLS), "an escaped pipe is not a loss"
+
+
+def test_charset_decoding():
+    assert htmltree.decode("café".encode("latin-1"), "iso-8859-1") == "café"
+    assert htmltree.decode(b'<meta charset="windows-1252"><p>caf\xe9</p>') .endswith("café</p>")
+    assert "\ufffd" in htmltree.decode(b"caf\xe9", "no-such-charset")
+
+
+def test_every_adapter_implements_its_interface():
+    from adapters.html_text.inert_stdlib.adapter import InertStdlib
+    from adapters.html_text.text_dump.adapter import TextDump
+    from adapters.parser_sandbox.macos_sandbox_exec.adapter import MacosSandboxExec
+
+    def members(protocol):
+        return {name for name, _ in inspect.getmembers(protocol) if not name.startswith("_")}
+
+    for cls in (InertStdlib, TextDump):
+        assert members(HtmlToText) <= set(dir(cls())), cls
+    assert members(ParserSandbox) <= set(dir(MacosSandboxExec()))
+    folders = {p.name for p in (ROOT / "adapters" / "html_text").iterdir() if p.is_dir() and p.name != "__pycache__"}
+    assert folders == {"inert_stdlib", "inert_trafilatura", "markdown_markdownify", "text_dump"}
+    records = "\n".join(p.read_text() for p in (ROOT / "docs" / "decisions").glob("*p10-*.md"))
+    for folder in folders:
+        assert f"adapters/html_text/{folder}" in records, f"{folder} has no decision record"
+    assert "adapters/parser_sandbox/macos_sandbox_exec" in records
+
+
+def test_z1_code_never_imports_the_third_party_transforms():
+    forbidden = ("trafilatura", "markdownify", "bs4", "lxml", "adapters.html_text.inert", "adapters.html_text.markdown",
+                 "adapters.html_text.text_dump", "transform.htmltree", "transform.retention")
+    for path in sorted((PROTOTYPE_DIR / "src" / "p10").glob("*.py")) + sorted((ROOT / "shared" / "factory").glob("*.py")):
+        for line in path.read_text().splitlines():
+            stripped = line.strip()
+            if stripped.startswith(("import ", "from ")):
+                assert not any(name in stripped for name in forbidden), f"{path.name}: {stripped}"

@@ -1,0 +1,1997 @@
+{
+ "note": "P10 source list (record p10-source-catalogue-and-frozen-corpus). Written from memory by the build session and not fetched or checked: some URLs will fail, and a failure is recorded, not replaced. 'generator' and 'tabs' are the author's expectation, used to check the spread and never by a transform. The operator approves this exact file with scripts/approve_sources.py before anything is fetched.",
+ "sources": [
+  {
+   "id": "ref-py-pathlib",
+   "url": "https://docs.python.org/3/library/pathlib.html",
+   "class": "reference",
+   "subclass": "",
+   "generator": "sphinx",
+   "tabs": false
+  },
+  {
+   "id": "ref-py-subprocess",
+   "url": "https://docs.python.org/3/library/subprocess.html",
+   "class": "reference",
+   "subclass": "",
+   "generator": "sphinx",
+   "tabs": false
+  },
+  {
+   "id": "ref-py-argparse",
+   "url": "https://docs.python.org/3/library/argparse.html",
+   "class": "reference",
+   "subclass": "",
+   "generator": "sphinx",
+   "tabs": false
+  },
+  {
+   "id": "ref-py-json",
+   "url": "https://docs.python.org/3/library/json.html",
+   "class": "reference",
+   "subclass": "",
+   "generator": "sphinx",
+   "tabs": false
+  },
+  {
+   "id": "ref-py-asyncio-task",
+   "url": "https://docs.python.org/3/library/asyncio-task.html",
+   "class": "reference",
+   "subclass": "",
+   "generator": "sphinx",
+   "tabs": false
+  },
+  {
+   "id": "ref-py-dataclasses",
+   "url": "https://docs.python.org/3/library/dataclasses.html",
+   "class": "reference",
+   "subclass": "",
+   "generator": "sphinx",
+   "tabs": false
+  },
+  {
+   "id": "ref-py-datamodel",
+   "url": "https://docs.python.org/3/reference/datamodel.html",
+   "class": "reference",
+   "subclass": "",
+   "generator": "sphinx",
+   "tabs": false
+  },
+  {
+   "id": "ref-pytest-fixtures",
+   "url": "https://docs.pytest.org/en/stable/reference/fixtures.html",
+   "class": "reference",
+   "subclass": "",
+   "generator": "sphinx",
+   "tabs": false
+  },
+  {
+   "id": "ref-pytest-reference",
+   "url": "https://docs.pytest.org/en/stable/reference/reference.html",
+   "class": "reference",
+   "subclass": "",
+   "generator": "sphinx",
+   "tabs": false
+  },
+  {
+   "id": "ref-mypy-config",
+   "url": "https://mypy.readthedocs.io/en/stable/config_file.html",
+   "class": "reference",
+   "subclass": "",
+   "generator": "sphinx",
+   "tabs": false
+  },
+  {
+   "id": "ref-mypy-cli",
+   "url": "https://mypy.readthedocs.io/en/stable/command_line.html",
+   "class": "reference",
+   "subclass": "",
+   "generator": "sphinx",
+   "tabs": false
+  },
+  {
+   "id": "ref-django-settings",
+   "url": "https://docs.djangoproject.com/en/5.2/ref/settings/",
+   "class": "reference",
+   "subclass": "",
+   "generator": "sphinx",
+   "tabs": false
+  },
+  {
+   "id": "ref-django-querysets",
+   "url": "https://docs.djangoproject.com/en/5.2/ref/models/querysets/",
+   "class": "reference",
+   "subclass": "",
+   "generator": "sphinx",
+   "tabs": false
+  },
+  {
+   "id": "ref-ruff-settings",
+   "url": "https://docs.astral.sh/ruff/settings/",
+   "class": "reference",
+   "subclass": "",
+   "generator": "mkdocs-material",
+   "tabs": false
+  },
+  {
+   "id": "ref-ruff-rules",
+   "url": "https://docs.astral.sh/ruff/rules/",
+   "class": "reference",
+   "subclass": "",
+   "generator": "mkdocs-material",
+   "tabs": false
+  },
+  {
+   "id": "ref-uv-cli",
+   "url": "https://docs.astral.sh/uv/reference/cli/",
+   "class": "reference",
+   "subclass": "",
+   "generator": "mkdocs-material",
+   "tabs": false
+  },
+  {
+   "id": "ref-uv-settings",
+   "url": "https://docs.astral.sh/uv/reference/settings/",
+   "class": "reference",
+   "subclass": "",
+   "generator": "mkdocs-material",
+   "tabs": true
+  },
+  {
+   "id": "ref-pydantic-fields",
+   "url": "https://docs.pydantic.dev/latest/concepts/fields/",
+   "class": "reference",
+   "subclass": "",
+   "generator": "mkdocs-material",
+   "tabs": true
+  },
+  {
+   "id": "ref-ts-tsconfig",
+   "url": "https://www.typescriptlang.org/tsconfig/",
+   "class": "reference",
+   "subclass": "",
+   "generator": "vendor",
+   "tabs": false
+  },
+  {
+   "id": "ref-ts-utility-types",
+   "url": "https://www.typescriptlang.org/docs/handbook/utility-types.html",
+   "class": "reference",
+   "subclass": "",
+   "generator": "vendor",
+   "tabs": false
+  },
+  {
+   "id": "ref-mdn-fetch",
+   "url": "https://developer.mozilla.org/en-US/docs/Web/API/Window/fetch",
+   "class": "reference",
+   "subclass": "",
+   "generator": "vendor",
+   "tabs": false
+  },
+  {
+   "id": "ref-mdn-array-reduce",
+   "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/reduce",
+   "class": "reference",
+   "subclass": "",
+   "generator": "vendor",
+   "tabs": false
+  },
+  {
+   "id": "ref-mdn-cache-control",
+   "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Cache-Control",
+   "class": "reference",
+   "subclass": "",
+   "generator": "vendor",
+   "tabs": false
+  },
+  {
+   "id": "ref-mdn-grid-template-columns",
+   "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/grid-template-columns",
+   "class": "reference",
+   "subclass": "",
+   "generator": "vendor",
+   "tabs": false
+  },
+  {
+   "id": "ref-node-fs",
+   "url": "https://nodejs.org/api/fs.html",
+   "class": "reference",
+   "subclass": "",
+   "generator": "vendor",
+   "tabs": false
+  },
+  {
+   "id": "ref-node-cli",
+   "url": "https://nodejs.org/api/cli.html",
+   "class": "reference",
+   "subclass": "",
+   "generator": "vendor",
+   "tabs": false
+  },
+  {
+   "id": "ref-node-test",
+   "url": "https://nodejs.org/api/test.html",
+   "class": "reference",
+   "subclass": "",
+   "generator": "vendor",
+   "tabs": false
+  },
+  {
+   "id": "ref-npm-package-json",
+   "url": "https://docs.npmjs.com/cli/v10/configuring-npm/package-json",
+   "class": "reference",
+   "subclass": "",
+   "generator": "vendor",
+   "tabs": false
+  },
+  {
+   "id": "ref-docker-dockerfile",
+   "url": "https://docs.docker.com/reference/dockerfile/",
+   "class": "reference",
+   "subclass": "",
+   "generator": "hugo",
+   "tabs": false
+  },
+  {
+   "id": "ref-docker-compose-services",
+   "url": "https://docs.docker.com/reference/compose-file/services/",
+   "class": "reference",
+   "subclass": "",
+   "generator": "hugo",
+   "tabs": false
+  },
+  {
+   "id": "ref-k8s-kubectl-quick",
+   "url": "https://kubernetes.io/docs/reference/kubectl/quick-reference/",
+   "class": "reference",
+   "subclass": "",
+   "generator": "hugo",
+   "tabs": false
+  },
+  {
+   "id": "ref-k8s-labels",
+   "url": "https://kubernetes.io/docs/concepts/overview/working-with-objects/labels/",
+   "class": "reference",
+   "subclass": "",
+   "generator": "hugo",
+   "tabs": false
+  },
+  {
+   "id": "ref-pg-select",
+   "url": "https://www.postgresql.org/docs/current/sql-select.html",
+   "class": "reference",
+   "subclass": "",
+   "generator": "docbook",
+   "tabs": false
+  },
+  {
+   "id": "ref-pg-json-types",
+   "url": "https://www.postgresql.org/docs/current/datatype-json.html",
+   "class": "reference",
+   "subclass": "",
+   "generator": "docbook",
+   "tabs": false
+  },
+  {
+   "id": "ref-sqlite-select",
+   "url": "https://www.sqlite.org/lang_select.html",
+   "class": "reference",
+   "subclass": "",
+   "generator": "vendor",
+   "tabs": false
+  },
+  {
+   "id": "ref-sqlite-pragma",
+   "url": "https://www.sqlite.org/pragma.html",
+   "class": "reference",
+   "subclass": "",
+   "generator": "vendor",
+   "tabs": false
+  },
+  {
+   "id": "ref-redis-set",
+   "url": "https://redis.io/docs/latest/commands/set/",
+   "class": "reference",
+   "subclass": "",
+   "generator": "hugo",
+   "tabs": false
+  },
+  {
+   "id": "ref-rust-reference-functions",
+   "url": "https://doc.rust-lang.org/reference/items/functions.html",
+   "class": "reference",
+   "subclass": "",
+   "generator": "mdbook",
+   "tabs": false
+  },
+  {
+   "id": "ref-cargo-manifest",
+   "url": "https://doc.rust-lang.org/cargo/reference/manifest.html",
+   "class": "reference",
+   "subclass": "",
+   "generator": "mdbook",
+   "tabs": false
+  },
+  {
+   "id": "ref-go-spec",
+   "url": "https://go.dev/ref/spec",
+   "class": "reference",
+   "subclass": "",
+   "generator": "vendor",
+   "tabs": false
+  },
+  {
+   "id": "ref-go-modules",
+   "url": "https://go.dev/ref/mod",
+   "class": "reference",
+   "subclass": "",
+   "generator": "vendor",
+   "tabs": false
+  },
+  {
+   "id": "ref-terraform-lookup",
+   "url": "https://developer.hashicorp.com/terraform/language/functions/lookup",
+   "class": "reference",
+   "subclass": "",
+   "generator": "nextjs",
+   "tabs": false
+  },
+  {
+   "id": "ref-gha-workflow-syntax",
+   "url": "https://docs.github.com/en/actions/using-workflows/workflow-syntax-for-github-actions",
+   "class": "reference",
+   "subclass": "",
+   "generator": "nextjs",
+   "tabs": false
+  },
+  {
+   "id": "ref-jq-manual",
+   "url": "https://jqlang.org/manual/",
+   "class": "reference",
+   "subclass": "",
+   "generator": "vendor",
+   "tabs": false
+  },
+  {
+   "id": "ref-nginx-http-core",
+   "url": "https://nginx.org/en/docs/http/ngx_http_core_module.html",
+   "class": "reference",
+   "subclass": "",
+   "generator": "vendor",
+   "tabs": false
+  },
+  {
+   "id": "ref-eslint-no-unused-vars",
+   "url": "https://eslint.org/docs/latest/rules/no-unused-vars",
+   "class": "reference",
+   "subclass": "",
+   "generator": "eleventy",
+   "tabs": false
+  },
+  {
+   "id": "ref-vite-config",
+   "url": "https://vite.dev/config/",
+   "class": "reference",
+   "subclass": "",
+   "generator": "vitepress",
+   "tabs": false
+  },
+  {
+   "id": "tut-py-classes",
+   "url": "https://docs.python.org/3/tutorial/classes.html",
+   "class": "tutorial",
+   "subclass": "",
+   "generator": "sphinx",
+   "tabs": false
+  },
+  {
+   "id": "tut-py-venv",
+   "url": "https://docs.python.org/3/tutorial/venv.html",
+   "class": "tutorial",
+   "subclass": "",
+   "generator": "sphinx",
+   "tabs": true
+  },
+  {
+   "id": "tut-py-logging-howto",
+   "url": "https://docs.python.org/3/howto/logging.html",
+   "class": "tutorial",
+   "subclass": "",
+   "generator": "sphinx",
+   "tabs": false
+  },
+  {
+   "id": "tut-pypa-packaging-projects",
+   "url": "https://packaging.python.org/en/latest/tutorials/packaging-projects/",
+   "class": "tutorial",
+   "subclass": "",
+   "generator": "sphinx",
+   "tabs": true
+  },
+  {
+   "id": "tut-pypa-installing-packages",
+   "url": "https://packaging.python.org/en/latest/tutorials/installing-packages/",
+   "class": "tutorial",
+   "subclass": "",
+   "generator": "sphinx",
+   "tabs": true
+  },
+  {
+   "id": "tut-django-part1",
+   "url": "https://docs.djangoproject.com/en/5.2/intro/tutorial01/",
+   "class": "tutorial",
+   "subclass": "",
+   "generator": "sphinx",
+   "tabs": true
+  },
+  {
+   "id": "tut-flask-quickstart",
+   "url": "https://flask.palletsprojects.com/en/stable/quickstart/",
+   "class": "tutorial",
+   "subclass": "",
+   "generator": "sphinx",
+   "tabs": false
+  },
+  {
+   "id": "tut-pytest-getting-started",
+   "url": "https://docs.pytest.org/en/stable/getting-started.html",
+   "class": "tutorial",
+   "subclass": "",
+   "generator": "sphinx",
+   "tabs": false
+  },
+  {
+   "id": "tut-pytest-parametrize",
+   "url": "https://docs.pytest.org/en/stable/how-to/parametrize.html",
+   "class": "tutorial",
+   "subclass": "",
+   "generator": "sphinx",
+   "tabs": false
+  },
+  {
+   "id": "tut-sqlalchemy-select",
+   "url": "https://docs.sqlalchemy.org/en/20/tutorial/data_select.html",
+   "class": "tutorial",
+   "subclass": "",
+   "generator": "sphinx",
+   "tabs": false
+  },
+  {
+   "id": "tut-fastapi-first-steps",
+   "url": "https://fastapi.tiangolo.com/tutorial/first-steps/",
+   "class": "tutorial",
+   "subclass": "",
+   "generator": "mkdocs-material",
+   "tabs": true
+  },
+  {
+   "id": "tut-fastapi-body",
+   "url": "https://fastapi.tiangolo.com/tutorial/body/",
+   "class": "tutorial",
+   "subclass": "",
+   "generator": "mkdocs-material",
+   "tabs": true
+  },
+  {
+   "id": "tut-fastapi-dependencies",
+   "url": "https://fastapi.tiangolo.com/tutorial/dependencies/",
+   "class": "tutorial",
+   "subclass": "",
+   "generator": "mkdocs-material",
+   "tabs": true
+  },
+  {
+   "id": "tut-uv-projects",
+   "url": "https://docs.astral.sh/uv/guides/projects/",
+   "class": "tutorial",
+   "subclass": "",
+   "generator": "mkdocs-material",
+   "tabs": false
+  },
+  {
+   "id": "tut-uv-installation",
+   "url": "https://docs.astral.sh/uv/getting-started/installation/",
+   "class": "tutorial",
+   "subclass": "",
+   "generator": "mkdocs-material",
+   "tabs": true
+  },
+  {
+   "id": "tut-rust-book-ownership",
+   "url": "https://doc.rust-lang.org/book/ch04-01-what-is-ownership.html",
+   "class": "tutorial",
+   "subclass": "",
+   "generator": "mdbook",
+   "tabs": false
+  },
+  {
+   "id": "tut-rust-book-result",
+   "url": "https://doc.rust-lang.org/book/ch09-02-recoverable-errors-with-result.html",
+   "class": "tutorial",
+   "subclass": "",
+   "generator": "mdbook",
+   "tabs": false
+  },
+  {
+   "id": "tut-rust-by-example-traits",
+   "url": "https://doc.rust-lang.org/rust-by-example/trait.html",
+   "class": "tutorial",
+   "subclass": "",
+   "generator": "mdbook",
+   "tabs": false
+  },
+  {
+   "id": "tut-go-getting-started",
+   "url": "https://go.dev/doc/tutorial/getting-started",
+   "class": "tutorial",
+   "subclass": "",
+   "generator": "vendor",
+   "tabs": false
+  },
+  {
+   "id": "tut-go-effective",
+   "url": "https://go.dev/doc/effective_go",
+   "class": "tutorial",
+   "subclass": "",
+   "generator": "vendor",
+   "tabs": false
+  },
+  {
+   "id": "tut-react-tic-tac-toe",
+   "url": "https://react.dev/learn/tutorial-tic-tac-toe",
+   "class": "tutorial",
+   "subclass": "",
+   "generator": "nextjs",
+   "tabs": false
+  },
+  {
+   "id": "tut-react-thinking",
+   "url": "https://react.dev/learn/thinking-in-react",
+   "class": "tutorial",
+   "subclass": "",
+   "generator": "nextjs",
+   "tabs": false
+  },
+  {
+   "id": "tut-nextjs-installation",
+   "url": "https://nextjs.org/docs/app/getting-started/installation",
+   "class": "tutorial",
+   "subclass": "",
+   "generator": "nextjs",
+   "tabs": true
+  },
+  {
+   "id": "tut-ts-everyday-types",
+   "url": "https://www.typescriptlang.org/docs/handbook/2/everyday-types.html",
+   "class": "tutorial",
+   "subclass": "",
+   "generator": "vendor",
+   "tabs": false
+  },
+  {
+   "id": "tut-ts-narrowing",
+   "url": "https://www.typescriptlang.org/docs/handbook/2/narrowing.html",
+   "class": "tutorial",
+   "subclass": "",
+   "generator": "vendor",
+   "tabs": false
+  },
+  {
+   "id": "tut-mdn-using-promises",
+   "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Using_promises",
+   "class": "tutorial",
+   "subclass": "",
+   "generator": "vendor",
+   "tabs": false
+  },
+  {
+   "id": "tut-docker-workshop-app",
+   "url": "https://docs.docker.com/get-started/workshop/02_our_app/",
+   "class": "tutorial",
+   "subclass": "",
+   "generator": "hugo",
+   "tabs": false
+  },
+  {
+   "id": "tut-k8s-deploy-intro",
+   "url": "https://kubernetes.io/docs/tutorials/kubernetes-basics/deploy-app/deploy-intro/",
+   "class": "tutorial",
+   "subclass": "",
+   "generator": "hugo",
+   "tabs": false
+  },
+  {
+   "id": "tut-k8s-configmap",
+   "url": "https://kubernetes.io/docs/tasks/configure-pod-container/configure-pod-configmap/",
+   "class": "tutorial",
+   "subclass": "",
+   "generator": "hugo",
+   "tabs": false
+  },
+  {
+   "id": "tut-pg-select",
+   "url": "https://www.postgresql.org/docs/current/tutorial-select.html",
+   "class": "tutorial",
+   "subclass": "",
+   "generator": "docbook",
+   "tabs": false
+  },
+  {
+   "id": "tut-git-book-merging",
+   "url": "https://git-scm.com/book/en/v2/Git-Branching-Basic-Branching-and-Merging",
+   "class": "tutorial",
+   "subclass": "",
+   "generator": "vendor",
+   "tabs": false
+  },
+  {
+   "id": "tut-git-book-rebasing",
+   "url": "https://git-scm.com/book/en/v2/Git-Branching-Rebasing",
+   "class": "tutorial",
+   "subclass": "",
+   "generator": "vendor",
+   "tabs": false
+  },
+  {
+   "id": "tut-playwright-intro",
+   "url": "https://playwright.dev/docs/intro",
+   "class": "tutorial",
+   "subclass": "",
+   "generator": "docusaurus",
+   "tabs": true
+  },
+  {
+   "id": "tut-playwright-python-intro",
+   "url": "https://playwright.dev/python/docs/intro",
+   "class": "tutorial",
+   "subclass": "",
+   "generator": "docusaurus",
+   "tabs": true
+  },
+  {
+   "id": "tut-docusaurus-installation",
+   "url": "https://docusaurus.io/docs/installation",
+   "class": "tutorial",
+   "subclass": "",
+   "generator": "docusaurus",
+   "tabs": true
+  },
+  {
+   "id": "tut-pnpm-installation",
+   "url": "https://pnpm.io/installation",
+   "class": "tutorial",
+   "subclass": "",
+   "generator": "docusaurus",
+   "tabs": true
+  },
+  {
+   "id": "tut-vite-guide",
+   "url": "https://vite.dev/guide/",
+   "class": "tutorial",
+   "subclass": "",
+   "generator": "vitepress",
+   "tabs": true
+  },
+  {
+   "id": "tut-terraform-install-cli",
+   "url": "https://developer.hashicorp.com/terraform/tutorials/aws-get-started/install-cli",
+   "class": "tutorial",
+   "subclass": "",
+   "generator": "nextjs",
+   "tabs": true
+  },
+  {
+   "id": "api-rs-serde",
+   "url": "https://docs.rs/serde/latest/serde/",
+   "class": "api",
+   "subclass": "",
+   "generator": "rustdoc",
+   "tabs": false
+  },
+  {
+   "id": "api-rs-serde-serialize",
+   "url": "https://docs.rs/serde/latest/serde/trait.Serialize.html",
+   "class": "api",
+   "subclass": "",
+   "generator": "rustdoc",
+   "tabs": false
+  },
+  {
+   "id": "api-rs-tokio-spawn",
+   "url": "https://docs.rs/tokio/latest/tokio/task/fn.spawn.html",
+   "class": "api",
+   "subclass": "",
+   "generator": "rustdoc",
+   "tabs": false
+  },
+  {
+   "id": "api-rs-tokio-runtime",
+   "url": "https://docs.rs/tokio/latest/tokio/runtime/struct.Runtime.html",
+   "class": "api",
+   "subclass": "",
+   "generator": "rustdoc",
+   "tabs": false
+  },
+  {
+   "id": "api-rs-reqwest-client",
+   "url": "https://docs.rs/reqwest/latest/reqwest/struct.Client.html",
+   "class": "api",
+   "subclass": "",
+   "generator": "rustdoc",
+   "tabs": false
+  },
+  {
+   "id": "api-rs-clap-parser",
+   "url": "https://docs.rs/clap/latest/clap/trait.Parser.html",
+   "class": "api",
+   "subclass": "",
+   "generator": "rustdoc",
+   "tabs": false
+  },
+  {
+   "id": "api-rs-std-vec",
+   "url": "https://doc.rust-lang.org/std/vec/struct.Vec.html",
+   "class": "api",
+   "subclass": "",
+   "generator": "rustdoc",
+   "tabs": false
+  },
+  {
+   "id": "api-rs-std-option",
+   "url": "https://doc.rust-lang.org/std/option/enum.Option.html",
+   "class": "api",
+   "subclass": "",
+   "generator": "rustdoc",
+   "tabs": false
+  },
+  {
+   "id": "api-rs-std-hashmap",
+   "url": "https://doc.rust-lang.org/std/collections/struct.HashMap.html",
+   "class": "api",
+   "subclass": "",
+   "generator": "rustdoc",
+   "tabs": false
+  },
+  {
+   "id": "api-go-net-http",
+   "url": "https://pkg.go.dev/net/http",
+   "class": "api",
+   "subclass": "",
+   "generator": "pkgsite",
+   "tabs": false
+  },
+  {
+   "id": "api-go-context",
+   "url": "https://pkg.go.dev/context",
+   "class": "api",
+   "subclass": "",
+   "generator": "pkgsite",
+   "tabs": false
+  },
+  {
+   "id": "api-go-encoding-json",
+   "url": "https://pkg.go.dev/encoding/json",
+   "class": "api",
+   "subclass": "",
+   "generator": "pkgsite",
+   "tabs": false
+  },
+  {
+   "id": "api-go-testing",
+   "url": "https://pkg.go.dev/testing",
+   "class": "api",
+   "subclass": "",
+   "generator": "pkgsite",
+   "tabs": false
+  },
+  {
+   "id": "api-go-cobra",
+   "url": "https://pkg.go.dev/github.com/spf13/cobra",
+   "class": "api",
+   "subclass": "",
+   "generator": "pkgsite",
+   "tabs": false
+  },
+  {
+   "id": "api-py-requests",
+   "url": "https://requests.readthedocs.io/en/latest/api/",
+   "class": "api",
+   "subclass": "",
+   "generator": "sphinx",
+   "tabs": false
+  },
+  {
+   "id": "api-py-httpx",
+   "url": "https://www.python-httpx.org/api/",
+   "class": "api",
+   "subclass": "",
+   "generator": "mkdocs-material",
+   "tabs": false
+  },
+  {
+   "id": "api-py-click",
+   "url": "https://click.palletsprojects.com/en/stable/api/",
+   "class": "api",
+   "subclass": "",
+   "generator": "sphinx",
+   "tabs": false
+  },
+  {
+   "id": "api-py-flask",
+   "url": "https://flask.palletsprojects.com/en/stable/api/",
+   "class": "api",
+   "subclass": "",
+   "generator": "sphinx",
+   "tabs": false
+  },
+  {
+   "id": "api-py-sqlalchemy-session",
+   "url": "https://docs.sqlalchemy.org/en/20/orm/session_api.html",
+   "class": "api",
+   "subclass": "",
+   "generator": "sphinx",
+   "tabs": false
+  },
+  {
+   "id": "api-py-typing",
+   "url": "https://docs.python.org/3/library/typing.html",
+   "class": "api",
+   "subclass": "",
+   "generator": "sphinx",
+   "tabs": false
+  },
+  {
+   "id": "api-numpy-ndarray",
+   "url": "https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html",
+   "class": "api",
+   "subclass": "",
+   "generator": "sphinx",
+   "tabs": false
+  },
+  {
+   "id": "api-numpy-linspace",
+   "url": "https://numpy.org/doc/stable/reference/generated/numpy.linspace.html",
+   "class": "api",
+   "subclass": "",
+   "generator": "sphinx",
+   "tabs": false
+  },
+  {
+   "id": "api-pandas-merge",
+   "url": "https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.merge.html",
+   "class": "api",
+   "subclass": "",
+   "generator": "sphinx",
+   "tabs": false
+  },
+  {
+   "id": "api-pandas-read-csv",
+   "url": "https://pandas.pydata.org/docs/reference/api/pandas.read_csv.html",
+   "class": "api",
+   "subclass": "",
+   "generator": "sphinx",
+   "tabs": false
+  },
+  {
+   "id": "api-pydantic-basemodel",
+   "url": "https://docs.pydantic.dev/latest/api/base_model/",
+   "class": "api",
+   "subclass": "",
+   "generator": "mkdocs-material",
+   "tabs": false
+  },
+  {
+   "id": "api-boto3-s3-put-object",
+   "url": "https://boto3.amazonaws.com/v1/documentation/api/latest/reference/services/s3/client/put_object.html",
+   "class": "api",
+   "subclass": "",
+   "generator": "sphinx",
+   "tabs": false
+  },
+  {
+   "id": "api-gh-rest-issues",
+   "url": "https://docs.github.com/en/rest/issues/issues",
+   "class": "api",
+   "subclass": "",
+   "generator": "nextjs",
+   "tabs": true
+  },
+  {
+   "id": "api-gh-rest-pulls",
+   "url": "https://docs.github.com/en/rest/pulls/pulls",
+   "class": "api",
+   "subclass": "",
+   "generator": "nextjs",
+   "tabs": true
+  },
+  {
+   "id": "api-stripe-charges-create",
+   "url": "https://docs.stripe.com/api/charges/create",
+   "class": "api",
+   "subclass": "",
+   "generator": "vendor",
+   "tabs": true
+  },
+  {
+   "id": "api-docker-engine",
+   "url": "https://docs.docker.com/reference/api/engine/",
+   "class": "api",
+   "subclass": "",
+   "generator": "hugo",
+   "tabs": false
+  },
+  {
+   "id": "api-k8s-pod-v1",
+   "url": "https://kubernetes.io/docs/reference/kubernetes-api/workload-resources/pod-v1/",
+   "class": "api",
+   "subclass": "",
+   "generator": "hugo",
+   "tabs": false
+  },
+  {
+   "id": "api-k8s-deployment-v1",
+   "url": "https://kubernetes.io/docs/reference/kubernetes-api/workload-resources/deployment-v1/",
+   "class": "api",
+   "subclass": "",
+   "generator": "hugo",
+   "tabs": false
+  },
+  {
+   "id": "api-node-http",
+   "url": "https://nodejs.org/api/http.html",
+   "class": "api",
+   "subclass": "",
+   "generator": "vendor",
+   "tabs": false
+  },
+  {
+   "id": "api-node-stream",
+   "url": "https://nodejs.org/api/stream.html",
+   "class": "api",
+   "subclass": "",
+   "generator": "vendor",
+   "tabs": false
+  },
+  {
+   "id": "api-mdn-urlsearchparams",
+   "url": "https://developer.mozilla.org/en-US/docs/Web/API/URLSearchParams",
+   "class": "api",
+   "subclass": "",
+   "generator": "vendor",
+   "tabs": false
+  },
+  {
+   "id": "api-mdn-abortcontroller",
+   "url": "https://developer.mozilla.org/en-US/docs/Web/API/AbortController",
+   "class": "api",
+   "subclass": "",
+   "generator": "vendor",
+   "tabs": false
+  },
+  {
+   "id": "api-react-usestate",
+   "url": "https://react.dev/reference/react/useState",
+   "class": "api",
+   "subclass": "",
+   "generator": "nextjs",
+   "tabs": false
+  },
+  {
+   "id": "api-react-useeffect",
+   "url": "https://react.dev/reference/react/useEffect",
+   "class": "api",
+   "subclass": "",
+   "generator": "nextjs",
+   "tabs": false
+  },
+  {
+   "id": "api-nextjs-fetch",
+   "url": "https://nextjs.org/docs/app/api-reference/functions/fetch",
+   "class": "api",
+   "subclass": "",
+   "generator": "nextjs",
+   "tabs": true
+  },
+  {
+   "id": "api-java-list",
+   "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/List.html",
+   "class": "api",
+   "subclass": "",
+   "generator": "javadoc",
+   "tabs": false
+  },
+  {
+   "id": "api-java-optional",
+   "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Optional.html",
+   "class": "api",
+   "subclass": "",
+   "generator": "javadoc",
+   "tabs": false
+  },
+  {
+   "id": "man-ls",
+   "url": "https://man7.org/linux/man-pages/man1/ls.1.html",
+   "class": "man",
+   "subclass": "",
+   "generator": "man2html",
+   "tabs": false
+  },
+  {
+   "id": "man-find",
+   "url": "https://man7.org/linux/man-pages/man1/find.1.html",
+   "class": "man",
+   "subclass": "",
+   "generator": "man2html",
+   "tabs": false
+  },
+  {
+   "id": "man-grep",
+   "url": "https://man7.org/linux/man-pages/man1/grep.1.html",
+   "class": "man",
+   "subclass": "",
+   "generator": "man2html",
+   "tabs": false
+  },
+  {
+   "id": "man-tar",
+   "url": "https://man7.org/linux/man-pages/man1/tar.1.html",
+   "class": "man",
+   "subclass": "",
+   "generator": "man2html",
+   "tabs": false
+  },
+  {
+   "id": "man-ssh",
+   "url": "https://man7.org/linux/man-pages/man1/ssh.1.html",
+   "class": "man",
+   "subclass": "",
+   "generator": "man2html",
+   "tabs": false
+  },
+  {
+   "id": "man-rsync",
+   "url": "https://man7.org/linux/man-pages/man1/rsync.1.html",
+   "class": "man",
+   "subclass": "",
+   "generator": "man2html",
+   "tabs": false
+  },
+  {
+   "id": "man-systemctl",
+   "url": "https://man7.org/linux/man-pages/man1/systemctl.1.html",
+   "class": "man",
+   "subclass": "",
+   "generator": "man2html",
+   "tabs": false
+  },
+  {
+   "id": "man-open-2",
+   "url": "https://man7.org/linux/man-pages/man2/open.2.html",
+   "class": "man",
+   "subclass": "",
+   "generator": "man2html",
+   "tabs": false
+  },
+  {
+   "id": "man-epoll-7",
+   "url": "https://man7.org/linux/man-pages/man7/epoll.7.html",
+   "class": "man",
+   "subclass": "",
+   "generator": "man2html",
+   "tabs": false
+  },
+  {
+   "id": "man-crontab-5",
+   "url": "https://man7.org/linux/man-pages/man5/crontab.5.html",
+   "class": "man",
+   "subclass": "",
+   "generator": "man2html",
+   "tabs": false
+  },
+  {
+   "id": "man-git-commit",
+   "url": "https://git-scm.com/docs/git-commit",
+   "class": "man",
+   "subclass": "",
+   "generator": "asciidoc",
+   "tabs": false
+  },
+  {
+   "id": "man-git-rebase",
+   "url": "https://git-scm.com/docs/git-rebase",
+   "class": "man",
+   "subclass": "",
+   "generator": "asciidoc",
+   "tabs": false
+  },
+  {
+   "id": "man-git-log",
+   "url": "https://git-scm.com/docs/git-log",
+   "class": "man",
+   "subclass": "",
+   "generator": "asciidoc",
+   "tabs": false
+  },
+  {
+   "id": "man-git-config",
+   "url": "https://git-scm.com/docs/git-config",
+   "class": "man",
+   "subclass": "",
+   "generator": "asciidoc",
+   "tabs": false
+  },
+  {
+   "id": "man-git-worktree",
+   "url": "https://git-scm.com/docs/git-worktree",
+   "class": "man",
+   "subclass": "",
+   "generator": "asciidoc",
+   "tabs": false
+  },
+  {
+   "id": "man-curl",
+   "url": "https://curl.se/docs/manpage.html",
+   "class": "man",
+   "subclass": "",
+   "generator": "vendor",
+   "tabs": false
+  },
+  {
+   "id": "man-openbsd-ssh-config",
+   "url": "https://man.openbsd.org/ssh_config",
+   "class": "man",
+   "subclass": "",
+   "generator": "mandoc",
+   "tabs": false
+  },
+  {
+   "id": "man-openbsd-sshd-config",
+   "url": "https://man.openbsd.org/sshd_config",
+   "class": "man",
+   "subclass": "",
+   "generator": "mandoc",
+   "tabs": false
+  },
+  {
+   "id": "man-openbsd-tmux",
+   "url": "https://man.openbsd.org/tmux.1",
+   "class": "man",
+   "subclass": "",
+   "generator": "mandoc",
+   "tabs": false
+  },
+  {
+   "id": "man-gnu-sort",
+   "url": "https://www.gnu.org/software/coreutils/manual/html_node/sort-invocation.html",
+   "class": "man",
+   "subclass": "",
+   "generator": "texinfo",
+   "tabs": false
+  },
+  {
+   "id": "man-gnu-sed",
+   "url": "https://www.gnu.org/software/sed/manual/sed.html",
+   "class": "man",
+   "subclass": "",
+   "generator": "texinfo",
+   "tabs": false
+  },
+  {
+   "id": "man-debian-apt-get",
+   "url": "https://manpages.debian.org/bookworm/apt/apt-get.8.en.html",
+   "class": "man",
+   "subclass": "",
+   "generator": "vendor",
+   "tabs": false
+  },
+  {
+   "id": "man-arch-pacman",
+   "url": "https://man.archlinux.org/man/pacman.8",
+   "class": "man",
+   "subclass": "",
+   "generator": "vendor",
+   "tabs": false
+  },
+  {
+   "id": "man-podman-run",
+   "url": "https://docs.podman.io/en/latest/markdown/podman-run.1.html",
+   "class": "man",
+   "subclass": "",
+   "generator": "sphinx",
+   "tabs": false
+  },
+  {
+   "id": "readme-astral-sh-uv",
+   "url": "https://github.com/astral-sh/uv",
+   "class": "readme",
+   "subclass": "",
+   "generator": "github",
+   "tabs": false
+  },
+  {
+   "id": "readme-astral-sh-ruff",
+   "url": "https://github.com/astral-sh/ruff",
+   "class": "readme",
+   "subclass": "",
+   "generator": "github",
+   "tabs": false
+  },
+  {
+   "id": "readme-pallets-flask",
+   "url": "https://github.com/pallets/flask",
+   "class": "readme",
+   "subclass": "",
+   "generator": "github",
+   "tabs": false
+  },
+  {
+   "id": "readme-psf-requests",
+   "url": "https://github.com/psf/requests",
+   "class": "readme",
+   "subclass": "",
+   "generator": "github",
+   "tabs": false
+  },
+  {
+   "id": "readme-fastapi-fastapi",
+   "url": "https://github.com/fastapi/fastapi",
+   "class": "readme",
+   "subclass": "",
+   "generator": "github",
+   "tabs": false
+  },
+  {
+   "id": "readme-pydantic-pydantic",
+   "url": "https://github.com/pydantic/pydantic",
+   "class": "readme",
+   "subclass": "",
+   "generator": "github",
+   "tabs": false
+  },
+  {
+   "id": "readme-pytest-dev-pytest",
+   "url": "https://github.com/pytest-dev/pytest",
+   "class": "readme",
+   "subclass": "",
+   "generator": "github",
+   "tabs": false
+  },
+  {
+   "id": "readme-python-mypy",
+   "url": "https://github.com/python/mypy",
+   "class": "readme",
+   "subclass": "",
+   "generator": "github",
+   "tabs": false
+  },
+  {
+   "id": "readme-burntsushi-ripgrep",
+   "url": "https://github.com/BurntSushi/ripgrep",
+   "class": "readme",
+   "subclass": "",
+   "generator": "github",
+   "tabs": false
+  },
+  {
+   "id": "readme-sharkdp-fd",
+   "url": "https://github.com/sharkdp/fd",
+   "class": "readme",
+   "subclass": "",
+   "generator": "github",
+   "tabs": false
+  },
+  {
+   "id": "readme-sharkdp-bat",
+   "url": "https://github.com/sharkdp/bat",
+   "class": "readme",
+   "subclass": "",
+   "generator": "github",
+   "tabs": false
+  },
+  {
+   "id": "readme-junegunn-fzf",
+   "url": "https://github.com/junegunn/fzf",
+   "class": "readme",
+   "subclass": "",
+   "generator": "github",
+   "tabs": false
+  },
+  {
+   "id": "readme-jqlang-jq",
+   "url": "https://github.com/jqlang/jq",
+   "class": "readme",
+   "subclass": "",
+   "generator": "github",
+   "tabs": false
+  },
+  {
+   "id": "readme-cli-cli",
+   "url": "https://github.com/cli/cli",
+   "class": "readme",
+   "subclass": "",
+   "generator": "github",
+   "tabs": false
+  },
+  {
+   "id": "readme-tokio-rs-tokio",
+   "url": "https://github.com/tokio-rs/tokio",
+   "class": "readme",
+   "subclass": "",
+   "generator": "github",
+   "tabs": false
+  },
+  {
+   "id": "readme-serde-rs-serde",
+   "url": "https://github.com/serde-rs/serde",
+   "class": "readme",
+   "subclass": "",
+   "generator": "github",
+   "tabs": false
+  },
+  {
+   "id": "readme-clap-rs-clap",
+   "url": "https://github.com/clap-rs/clap",
+   "class": "readme",
+   "subclass": "",
+   "generator": "github",
+   "tabs": false
+  },
+  {
+   "id": "readme-spf13-cobra",
+   "url": "https://github.com/spf13/cobra",
+   "class": "readme",
+   "subclass": "",
+   "generator": "github",
+   "tabs": false
+  },
+  {
+   "id": "readme-gin-gonic-gin",
+   "url": "https://github.com/gin-gonic/gin",
+   "class": "readme",
+   "subclass": "",
+   "generator": "github",
+   "tabs": false
+  },
+  {
+   "id": "readme-expressjs-express",
+   "url": "https://github.com/expressjs/express",
+   "class": "readme",
+   "subclass": "",
+   "generator": "github",
+   "tabs": false
+  },
+  {
+   "id": "readme-vitejs-vite",
+   "url": "https://github.com/vitejs/vite",
+   "class": "readme",
+   "subclass": "",
+   "generator": "github",
+   "tabs": false
+  },
+  {
+   "id": "readme-facebook-react",
+   "url": "https://github.com/facebook/react",
+   "class": "readme",
+   "subclass": "",
+   "generator": "github",
+   "tabs": false
+  },
+  {
+   "id": "readme-microsoft-typescript",
+   "url": "https://github.com/microsoft/TypeScript",
+   "class": "readme",
+   "subclass": "",
+   "generator": "github",
+   "tabs": false
+  },
+  {
+   "id": "readme-prettier-prettier",
+   "url": "https://github.com/prettier/prettier",
+   "class": "readme",
+   "subclass": "",
+   "generator": "github",
+   "tabs": false
+  },
+  {
+   "id": "readme-eslint-eslint",
+   "url": "https://github.com/eslint/eslint",
+   "class": "readme",
+   "subclass": "",
+   "generator": "github",
+   "tabs": false
+  },
+  {
+   "id": "readme-containers-podman",
+   "url": "https://github.com/containers/podman",
+   "class": "readme",
+   "subclass": "",
+   "generator": "github",
+   "tabs": false
+  },
+  {
+   "id": "readme-hashicorp-terraform",
+   "url": "https://github.com/hashicorp/terraform",
+   "class": "readme",
+   "subclass": "",
+   "generator": "github",
+   "tabs": false
+  },
+  {
+   "id": "readme-kubernetes-kubernetes",
+   "url": "https://github.com/kubernetes/kubernetes",
+   "class": "readme",
+   "subclass": "",
+   "generator": "github",
+   "tabs": false
+  },
+  {
+   "id": "readme-gitlab-runner",
+   "url": "https://gitlab.com/gitlab-org/gitlab-runner",
+   "class": "readme",
+   "subclass": "",
+   "generator": "gitlab",
+   "tabs": false
+  },
+  {
+   "id": "readme-codeberg-forgejo",
+   "url": "https://codeberg.org/forgejo/forgejo",
+   "class": "readme",
+   "subclass": "",
+   "generator": "forgejo",
+   "tabs": false
+  },
+  {
+   "id": "readme-sourcehut-scdoc",
+   "url": "https://git.sr.ht/~sircmpwn/scdoc",
+   "class": "readme",
+   "subclass": "",
+   "generator": "sourcehut",
+   "tabs": false
+  },
+  {
+   "id": "chg-py-312",
+   "url": "https://docs.python.org/3/whatsnew/3.12.html",
+   "class": "changelog",
+   "subclass": "",
+   "generator": "sphinx",
+   "tabs": false
+  },
+  {
+   "id": "chg-py-313",
+   "url": "https://docs.python.org/3/whatsnew/3.13.html",
+   "class": "changelog",
+   "subclass": "",
+   "generator": "sphinx",
+   "tabs": false
+  },
+  {
+   "id": "chg-django-50",
+   "url": "https://docs.djangoproject.com/en/5.2/releases/5.0/",
+   "class": "changelog",
+   "subclass": "",
+   "generator": "sphinx",
+   "tabs": false
+  },
+  {
+   "id": "chg-django-51",
+   "url": "https://docs.djangoproject.com/en/5.2/releases/5.1/",
+   "class": "changelog",
+   "subclass": "",
+   "generator": "sphinx",
+   "tabs": false
+  },
+  {
+   "id": "chg-pytest",
+   "url": "https://docs.pytest.org/en/stable/changelog.html",
+   "class": "changelog",
+   "subclass": "",
+   "generator": "sphinx",
+   "tabs": false
+  },
+  {
+   "id": "chg-flask",
+   "url": "https://flask.palletsprojects.com/en/stable/changes/",
+   "class": "changelog",
+   "subclass": "",
+   "generator": "sphinx",
+   "tabs": false
+  },
+  {
+   "id": "chg-requests",
+   "url": "https://requests.readthedocs.io/en/latest/community/updates/",
+   "class": "changelog",
+   "subclass": "",
+   "generator": "sphinx",
+   "tabs": false
+  },
+  {
+   "id": "chg-numpy-200",
+   "url": "https://numpy.org/doc/stable/release/2.0.0-notes.html",
+   "class": "changelog",
+   "subclass": "",
+   "generator": "sphinx",
+   "tabs": false
+  },
+  {
+   "id": "chg-pandas-220",
+   "url": "https://pandas.pydata.org/docs/whatsnew/v2.2.0.html",
+   "class": "changelog",
+   "subclass": "",
+   "generator": "sphinx",
+   "tabs": false
+  },
+  {
+   "id": "chg-fastapi",
+   "url": "https://fastapi.tiangolo.com/release-notes/",
+   "class": "changelog",
+   "subclass": "",
+   "generator": "mkdocs-material",
+   "tabs": false
+  },
+  {
+   "id": "chg-pydantic",
+   "url": "https://docs.pydantic.dev/latest/changelog/",
+   "class": "changelog",
+   "subclass": "",
+   "generator": "mkdocs-material",
+   "tabs": false
+  },
+  {
+   "id": "chg-ruff-blob",
+   "url": "https://github.com/astral-sh/ruff/blob/main/CHANGELOG.md",
+   "class": "changelog",
+   "subclass": "",
+   "generator": "github",
+   "tabs": false
+  },
+  {
+   "id": "chg-uv-blob",
+   "url": "https://github.com/astral-sh/uv/blob/main/CHANGELOG.md",
+   "class": "changelog",
+   "subclass": "",
+   "generator": "github",
+   "tabs": false
+  },
+  {
+   "id": "chg-ripgrep-releases",
+   "url": "https://github.com/BurntSushi/ripgrep/releases",
+   "class": "changelog",
+   "subclass": "",
+   "generator": "github",
+   "tabs": false
+  },
+  {
+   "id": "chg-gh-cli-latest",
+   "url": "https://github.com/cli/cli/releases/latest",
+   "class": "changelog",
+   "subclass": "",
+   "generator": "github",
+   "tabs": false
+  },
+  {
+   "id": "chg-node-v22",
+   "url": "https://nodejs.org/en/blog/release/v22.0.0",
+   "class": "changelog",
+   "subclass": "",
+   "generator": "nextjs",
+   "tabs": false
+  },
+  {
+   "id": "chg-node-v20",
+   "url": "https://nodejs.org/en/blog/release/v20.0.0",
+   "class": "changelog",
+   "subclass": "",
+   "generator": "nextjs",
+   "tabs": false
+  },
+  {
+   "id": "chg-ts-54",
+   "url": "https://www.typescriptlang.org/docs/handbook/release-notes/typescript-5-4.html",
+   "class": "changelog",
+   "subclass": "",
+   "generator": "vendor",
+   "tabs": false
+  },
+  {
+   "id": "chg-ts-55",
+   "url": "https://www.typescriptlang.org/docs/handbook/release-notes/typescript-5-5.html",
+   "class": "changelog",
+   "subclass": "",
+   "generator": "vendor",
+   "tabs": false
+  },
+  {
+   "id": "chg-rust-180",
+   "url": "https://blog.rust-lang.org/2024/07/25/Rust-1.80.0.html",
+   "class": "changelog",
+   "subclass": "",
+   "generator": "vendor",
+   "tabs": false
+  },
+  {
+   "id": "chg-rust-releases",
+   "url": "https://doc.rust-lang.org/releases.html",
+   "class": "changelog",
+   "subclass": "",
+   "generator": "vendor",
+   "tabs": false
+  },
+  {
+   "id": "chg-go-122",
+   "url": "https://go.dev/doc/go1.22",
+   "class": "changelog",
+   "subclass": "",
+   "generator": "vendor",
+   "tabs": false
+  },
+  {
+   "id": "chg-go-123",
+   "url": "https://go.dev/doc/go1.23",
+   "class": "changelog",
+   "subclass": "",
+   "generator": "vendor",
+   "tabs": false
+  },
+  {
+   "id": "chg-pg-17",
+   "url": "https://www.postgresql.org/docs/release/17.0/",
+   "class": "changelog",
+   "subclass": "",
+   "generator": "docbook",
+   "tabs": false
+  },
+  {
+   "id": "chg-pg-16",
+   "url": "https://www.postgresql.org/docs/release/16.0/",
+   "class": "changelog",
+   "subclass": "",
+   "generator": "docbook",
+   "tabs": false
+  },
+  {
+   "id": "chg-sqlite",
+   "url": "https://www.sqlite.org/changes.html",
+   "class": "changelog",
+   "subclass": "",
+   "generator": "vendor",
+   "tabs": false
+  },
+  {
+   "id": "chg-k8s-131",
+   "url": "https://kubernetes.io/blog/2024/08/13/kubernetes-v1-31-release/",
+   "class": "changelog",
+   "subclass": "",
+   "generator": "hugo",
+   "tabs": false
+  },
+  {
+   "id": "chg-docker-engine-27",
+   "url": "https://docs.docker.com/engine/release-notes/27/",
+   "class": "changelog",
+   "subclass": "",
+   "generator": "hugo",
+   "tabs": false
+  },
+  {
+   "id": "chg-react-19",
+   "url": "https://react.dev/blog/2024/12/05/react-19",
+   "class": "changelog",
+   "subclass": "",
+   "generator": "nextjs",
+   "tabs": false
+  },
+  {
+   "id": "chg-nextjs-15",
+   "url": "https://nextjs.org/blog/next-15",
+   "class": "changelog",
+   "subclass": "",
+   "generator": "nextjs",
+   "tabs": false
+  },
+  {
+   "id": "chg-curl",
+   "url": "https://curl.se/changes.html",
+   "class": "changelog",
+   "subclass": "",
+   "generator": "vendor",
+   "tabs": false
+  },
+  {
+   "id": "web-jvns-container",
+   "url": "https://jvns.ca/blog/2016/10/10/what-even-is-a-container/",
+   "class": "open-web",
+   "subclass": "blog",
+   "generator": "blog",
+   "tabs": false
+  },
+  {
+   "id": "web-danluu-cli-complexity",
+   "url": "https://danluu.com/cli-complexity/",
+   "class": "open-web",
+   "subclass": "blog",
+   "generator": "blog",
+   "tabs": false
+  },
+  {
+   "id": "web-danluu-simple-architectures",
+   "url": "https://danluu.com/simple-architectures/",
+   "class": "open-web",
+   "subclass": "blog",
+   "generator": "blog",
+   "tabs": false
+  },
+  {
+   "id": "web-cloudflare-pingora",
+   "url": "https://blog.cloudflare.com/how-we-built-pingora-the-proxy-that-connects-cloudflare-to-the-internet/",
+   "class": "open-web",
+   "subclass": "blog",
+   "generator": "blog",
+   "tabs": false
+  },
+  {
+   "id": "web-fasterthanlime-rust",
+   "url": "https://fasterthanli.me/articles/a-half-hour-to-learn-rust",
+   "class": "open-web",
+   "subclass": "blog",
+   "generator": "blog",
+   "tabs": false
+  },
+  {
+   "id": "web-withoutboats-pin",
+   "url": "https://without.boats/blog/pin/",
+   "class": "open-web",
+   "subclass": "blog",
+   "generator": "blog",
+   "tabs": false
+  },
+  {
+   "id": "web-fowler-microservices",
+   "url": "https://martinfowler.com/articles/microservices.html",
+   "class": "open-web",
+   "subclass": "blog",
+   "generator": "blog",
+   "tabs": false
+  },
+  {
+   "id": "web-fowler-test-pyramid",
+   "url": "https://martinfowler.com/bliki/TestPyramid.html",
+   "class": "open-web",
+   "subclass": "blog",
+   "generator": "blog",
+   "tabs": false
+  },
+  {
+   "id": "web-joel-unicode",
+   "url": "https://www.joelonsoftware.com/2003/10/08/the-absolute-minimum-every-software-developer-absolutely-positively-must-know-about-unicode-and-character-sets-no-excuses/",
+   "class": "open-web",
+   "subclass": "blog",
+   "generator": "blog",
+   "tabs": false
+  },
+  {
+   "id": "web-12factor-config",
+   "url": "https://12factor.net/config",
+   "class": "open-web",
+   "subclass": "blog",
+   "generator": "blog",
+   "tabs": false
+  },
+  {
+   "id": "web-go-blog-context",
+   "url": "https://go.dev/blog/context",
+   "class": "open-web",
+   "subclass": "blog",
+   "generator": "blog",
+   "tabs": false
+  },
+  {
+   "id": "web-go-blog-pipelines",
+   "url": "https://go.dev/blog/pipelines",
+   "class": "open-web",
+   "subclass": "blog",
+   "generator": "blog",
+   "tabs": false
+  },
+  {
+   "id": "web-overreacted-useeffect",
+   "url": "https://overreacted.io/a-complete-guide-to-useeffect/",
+   "class": "open-web",
+   "subclass": "blog",
+   "generator": "blog",
+   "tabs": false
+  },
+  {
+   "id": "web-willison-prompt-injection",
+   "url": "https://simonwillison.net/2022/Sep/12/prompt-injection/",
+   "class": "open-web",
+   "subclass": "blog",
+   "generator": "blog",
+   "tabs": false
+  },
+  {
+   "id": "web-lwn-namespaces",
+   "url": "https://lwn.net/Articles/531114/",
+   "class": "open-web",
+   "subclass": "blog",
+   "generator": "blog",
+   "tabs": false
+  },
+  {
+   "id": "web-realpython-fstrings",
+   "url": "https://realpython.com/python-f-strings/",
+   "class": "open-web",
+   "subclass": "blog",
+   "generator": "blog",
+   "tabs": false
+  },
+  {
+   "id": "web-kentcdodds-write-tests",
+   "url": "https://kentcdodds.com/blog/write-tests",
+   "class": "open-web",
+   "subclass": "blog",
+   "generator": "blog",
+   "tabs": false
+  },
+  {
+   "id": "web-so-yield",
+   "url": "https://stackoverflow.com/questions/231767/what-does-the-yield-keyword-do-in-python",
+   "class": "open-web",
+   "subclass": "forum",
+   "generator": "forum",
+   "tabs": false
+  },
+  {
+   "id": "web-so-name-main",
+   "url": "https://stackoverflow.com/questions/419163/what-does-if-name-main-do",
+   "class": "open-web",
+   "subclass": "forum",
+   "generator": "forum",
+   "tabs": false
+  },
+  {
+   "id": "web-so-undo-commit",
+   "url": "https://stackoverflow.com/questions/927358/how-do-i-undo-the-most-recent-local-commits-in-git",
+   "class": "open-web",
+   "subclass": "forum",
+   "generator": "forum",
+   "tabs": false
+  },
+  {
+   "id": "web-so-delete-branch",
+   "url": "https://stackoverflow.com/questions/2003505/how-do-i-delete-a-git-branch-locally-and-remotely",
+   "class": "open-web",
+   "subclass": "forum",
+   "generator": "forum",
+   "tabs": false
+  },
+  {
+   "id": "web-so-pull-fetch",
+   "url": "https://stackoverflow.com/questions/292357/what-is-the-difference-between-git-pull-and-git-fetch",
+   "class": "open-web",
+   "subclass": "forum",
+   "generator": "forum",
+   "tabs": false
+  },
+  {
+   "id": "web-so-sorted-array",
+   "url": "https://stackoverflow.com/questions/11227809/why-is-processing-a-sorted-array-faster-than-processing-an-unsorted-array",
+   "class": "open-web",
+   "subclass": "forum",
+   "generator": "forum",
+   "tabs": false
+  },
+  {
+   "id": "web-so-json-content-type",
+   "url": "https://stackoverflow.com/questions/477816/which-json-content-type-do-i-use",
+   "class": "open-web",
+   "subclass": "forum",
+   "generator": "forum",
+   "tabs": false
+  },
+  {
+   "id": "web-so-remove-array-item",
+   "url": "https://stackoverflow.com/questions/5767325/how-can-i-remove-a-specific-item-from-an-array-in-javascript",
+   "class": "open-web",
+   "subclass": "forum",
+   "generator": "forum",
+   "tabs": false
+  },
+  {
+   "id": "web-unix-se-terminal-shell",
+   "url": "https://unix.stackexchange.com/questions/4126/what-is-the-exact-difference-between-a-terminal-a-shell-a-tty-and-a-console",
+   "class": "open-web",
+   "subclass": "forum",
+   "generator": "forum",
+   "tabs": false
+  },
+  {
+   "id": "web-hn-8863",
+   "url": "https://news.ycombinator.com/item?id=8863",
+   "class": "open-web",
+   "subclass": "forum",
+   "generator": "forum",
+   "tabs": false
+  },
+  {
+   "id": "web-issue-go-15292",
+   "url": "https://github.com/golang/go/issues/15292",
+   "class": "open-web",
+   "subclass": "issue",
+   "generator": "issue-tracker",
+   "tabs": false
+  },
+  {
+   "id": "web-issue-go-43651",
+   "url": "https://github.com/golang/go/issues/43651",
+   "class": "open-web",
+   "subclass": "issue",
+   "generator": "issue-tracker",
+   "tabs": false
+  },
+  {
+   "id": "web-issue-rust-31844",
+   "url": "https://github.com/rust-lang/rust/issues/31844",
+   "class": "open-web",
+   "subclass": "issue",
+   "generator": "issue-tracker",
+   "tabs": false
+  },
+  {
+   "id": "web-issue-ts-202",
+   "url": "https://github.com/microsoft/TypeScript/issues/202",
+   "class": "open-web",
+   "subclass": "issue",
+   "generator": "issue-tracker",
+   "tabs": false
+  },
+  {
+   "id": "web-issue-ts-13778",
+   "url": "https://github.com/microsoft/TypeScript/issues/13778",
+   "class": "open-web",
+   "subclass": "issue",
+   "generator": "issue-tracker",
+   "tabs": false
+  },
+  {
+   "id": "web-issue-pip-988",
+   "url": "https://github.com/pypa/pip/issues/988",
+   "class": "open-web",
+   "subclass": "issue",
+   "generator": "issue-tracker",
+   "tabs": false
+  },
+  {
+   "id": "web-issue-react-13991",
+   "url": "https://github.com/facebook/react/issues/13991",
+   "class": "open-web",
+   "subclass": "issue",
+   "generator": "issue-tracker",
+   "tabs": false
+  },
+  {
+   "id": "web-issue-cpython-100000",
+   "url": "https://github.com/python/cpython/issues/100000",
+   "class": "open-web",
+   "subclass": "issue",
+   "generator": "issue-tracker",
+   "tabs": false
+  },
+  {
+   "id": "web-issue-gitlab-1",
+   "url": "https://gitlab.com/gitlab-org/gitlab/-/issues/1",
+   "class": "open-web",
+   "subclass": "issue",
+   "generator": "issue-tracker",
+   "tabs": false
+  },
+  {
+   "id": "web-issue-bugzilla-35",
+   "url": "https://bugzilla.mozilla.org/show_bug.cgi?id=35",
+   "class": "open-web",
+   "subclass": "issue",
+   "generator": "issue-tracker",
+   "tabs": false
+  }
+ ]
+}

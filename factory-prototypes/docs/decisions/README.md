@@ -74,3 +74,24 @@ replacing it means a new adapter and a new record, not a new prototype.
 | [0061](0061-fixes-from-review-round-2.md) | Fixes, review round 2 | The keyring filter kills unknown architectures; no write through a link in the copied tree; Podman's residual for 0052 | Adopted for P15 (review round 2, U2; amends 0052) |
 | [0062](0062-a-fully-perturbed-file-keeps-a-consistency-shadow.md) | Consistency shadow | A file whose shadow perturbs every test also gets a one-site shadow, so an unperturbed sibling can still show inconsistency | Adopted for P15 (review round 2; amends 0060) |
 | [0063](0063-a-base-coverage-run-that-fails-gives-no-result.md) | Failed base coverage | A base coverage run that fails is not cached or used; G2 and G3 give no result (`base-coverage-failed`); every base run gets its own directory | Adopted for P15 (review round 2; found on Podman) |
+
+## P10 (token economics)
+
+Numbers 0064 to 0076 are provisional: P18 holds the same numbers on its branch, and whichever branch merges second
+renumbers its records in its last commit. Prose and code refer to these records by slug.
+
+| # | Capability | Choice | Status |
+|---|---|---|---|
+| [0064](0064-p10-source-catalogue-and-frozen-corpus.md) | P10 source catalogue and corpus | A hand-written, stratified list the operator signs before any fetch; bytes by hash outside git, the manifest committed; seeded draws for every subset | Adopted for P10 |
+| [0065](0065-p10-host-fetcher-with-address-checks.md) | P10 fetcher | `http.client` to the address it vetted (global ranges only, every redirect, catalogued hosts), caps, `robots.txt`; a host process, recorded as a gap | Adopted for P10, with a gap |
+| [0066](0066-p10-inert-transforms-and-the-markdown-baseline.md) | P10 transforms | Raw, a `markdownify` baseline, a stdlib inert transform and `trafilatura`; NFC and a strip list; a model-free rule picks the primary | Adopted for P10 |
+| [0067](0067-p10-transform-sandbox-sandbox-exec.md) | P10 transform sandbox | `sandbox-exec` denying network, writes, reads under `/Users` and process execution; CPU limit and a memory watchdog; a self-test or no run | Adopted for P10 (macOS) |
+| [0068](0068-p10-sections-by-bm25-under-a-ceiling.md) | P10 section matcher | BM25 over heading-delimited sections under 2,000 tokens (guess), a model-free ceiling sweep, results by word overlap | Adopted for P10; ceiling is a guess |
+| [0069](0069-p10-reader-schema-and-verbatim-check.md) | P10 reader extract | Structured output; snippets and code checked verbatim against the inert text; offsets recorded, never trusted; inputs under 100K tokens | Adopted for P10 |
+| [0070](0070-p10-questions-answers-and-grading.md) | P10 questions, answers, grading | Questions from an all-text dump with region-checked quotes; one call per question at every level; deterministic grading first, a blind Opus judge, 40 operator grades | Adopted for P10 |
+| [0071](0071-p10-token-counting-by-the-provider-endpoint.md) | P10 token counting | The provider's counting endpoint through the gateway, cached by content hash and model; characters/4 reported beside it | Adopted for P10 |
+| [0072](0072-p10-metered-calls-from-a-host-process.md) | P10 metered calls | The operator starts the shared gateway on loopback with the cap on the ledger's total; the harness holds no key; no fallback model | Adopted for P10 |
+| [0073](0073-p10-what-building-changed.md) | P10 amendments from the build | The list's real size, screening before the draw, a main-only stdlib variant, the sandbox profile's two additions, `R3s`, the pilot's margin; the first nine records are left as written | Adopted for P10 |
+| [0074](0074-p10-hidden-text-inside-code.md) | P10: hidden text inside code | Code is rendered from visible text only; a fifteenth fixture; cells judged by fragment; cached results carry a job version | Adopted for P10 |
+| [0075](0075-p10-tables-that-omit-end-tags.md) | P10: tables that omit end tags | The tree builder closes every open row and cell on a new one; the yardstick ignores Markdown escapes | Adopted for P10 |
+| [0076](0076-p10-what-the-token-counts-changed.md) | P10: budget after the token counts | The projection prices every page from its counts and takes per-call rates from the pilot; smallest pilot pages first; over 150,000 tokens does not fit at any level | Adopted for P10 |
