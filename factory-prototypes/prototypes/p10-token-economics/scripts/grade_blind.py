@@ -84,7 +84,7 @@ def main(argv: list[str]) -> int:
             break
         saved["grades"][key] = grading.CORRECT if reply == "c" else grading.INCORRECT
         path.write_text(json.dumps(saved, indent=1))
-    print(f"saved {len(saved['grades'])} grades to {path}. Then: make p10-report")
+    print(f"saved {len(saved['grades'])} grades to {path}. Then: make p10-report-m7")
     return 0
 
 

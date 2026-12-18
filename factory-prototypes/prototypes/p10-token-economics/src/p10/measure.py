@@ -548,6 +548,14 @@ def spend(work: Workspace) -> dict:
     return {"total_usd": round(total, 4), "by_model": by_model}
 
 
+RECORD_M7 = "m7-judge-agreement"
+
+
+def write_m7(work: Workspace) -> Path:
+    """M7 alone: the only record that changes when the operator's blind grades come in."""
+    return sign_and_write(RECORD_M7, work, m7(Results(work)), ledgers_of(work))
+
+
 def write_metered(work: Workspace, counter) -> list[Path]:
     results = Results(work)
     ledgers = ledgers_of(work)
@@ -557,5 +565,5 @@ def write_metered(work: Workspace, counter) -> list[Path]:
         sign_and_write("m3-accuracy", work, m3(results), ledgers),
         sign_and_write("m4-reader", work, m4(results), ledgers),
         sign_and_write("m5-cost-per-correct-answer", work, m5(results) | {"spend": spend(work)}, ledgers),
-        sign_and_write("m7-judge-agreement", work, m7(results), ledgers),
+        sign_and_write(RECORD_M7, work, m7(results), ledgers),
     ]

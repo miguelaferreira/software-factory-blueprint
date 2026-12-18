@@ -141,7 +141,7 @@ clean-cells:
 # session the operator starts (prototypes/p10-token-economics/scripts/start_gateway.sh), which alone holds the key.
 P10 := prototypes/p10-token-economics
 P10_PY := PYTHONPATH=.:shared:$(P10)/src uv run --python 3.12 --group p10-transform python
-.PHONY: p10 p10-unit p10-model-free p10-fetch-dry-run p10-fetch p10-pilot p10-run p10-report p10-size p10-help
+.PHONY: p10 p10-unit p10-model-free p10-fetch-dry-run p10-fetch p10-pilot p10-run p10-report p10-report-m7 p10-size p10-help
 
 p10-help:
 	@echo "make p10        - P10 with no model spend: unit suite, sandbox self-test, hidden-channel fixtures, every transform over the frozen corpus, token counts if the gateway is up (counting is free), signed records M1 (pages), M2, M6, core size"
@@ -174,6 +174,9 @@ p10-run:
 
 p10-report:
 	$(P10_PY) -m p10.report
+
+p10-report-m7:  ## M7 alone, after the operator's blind grades
+	$(P10_PY) -m p10.report m7
 
 p10-size:
 	$(P10_PY) -m p10.size
