@@ -64,7 +64,7 @@ to the level. Accuracy at R2 and R3 is after the second request where one was ma
 | M6 | Visible content kept | Inert stdlib: at least 99.3% of code blocks, 99.99% of table cells. Markdown: 99.0%, 100%. `trafilatura`: 69%, 79% |
 | M6 | Code lost to hidden-element removal | 93 of 7,958 code blocks on 8 of 196 pages with code (0.6% of code characters) |
 | M7 | Judge against the exact-string rule | 90 of 90 agree |
-| M7 | Judge against the operator's blind grades | Pending: `scripts/grade_blind.py --grade`. The judge called 482 of the 487 answers it saw correct and 5 incorrect, so the sample of 40 is all 5 incorrect and 35 correct, not the planned 20 and 20 |
+| M7 | Judge against the operator's blind grades (40 answers) | 38 of 40 agree (95%). All 35 answers the judge called correct, the operator called correct. Of the 5 the judge called incorrect, the operator called 3 incorrect and 2 correct (one at RM, one at R2). Re-weighted to the 487 answers the judge saw: 99.6%. The sample is every answer the judge called incorrect plus 35 it called correct, because it called only 5 incorrect |
 | Size | Z1 core | 610 lines: fetch control 293, counting 59, scoring 258 |
 
 ## Proposed register entries
@@ -90,6 +90,8 @@ guess it informs, not written over it.
 
 ## What these numbers can and cannot carry
 
+- **The judge errs on the strict side, slightly.** In the blind sample it never passed a wrong answer and failed two right
+  ones. The accuracies above keep the judge's verdicts; with the operator's, RM is 233 and R2 is 218 of 237.
 - **The questions are easy.** A model wrote them after reading the page, and accuracy is near the ceiling at every
   level that has the content. P10 can say which level loses content (hidden regions) and which level needs a second
   request. It cannot rank RM, R1, R2 and R3 on anything subtler.
