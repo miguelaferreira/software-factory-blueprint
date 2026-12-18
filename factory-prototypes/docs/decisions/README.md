@@ -77,7 +77,7 @@ replacing it means a new adapter and a new record, not a new prototype.
 
 ## P10 (token economics)
 
-Numbers 0064 to 0072 are provisional: P18 holds the same numbers on its branch, and whichever branch merges second
+Numbers 0064 to 0073 are provisional: P18 holds the same numbers on its branch, and whichever branch merges second
 renumbers its records in its last commit. Prose and code refer to these records by slug.
 
 | # | Capability | Choice | Status |
@@ -91,3 +91,4 @@ renumbers its records in its last commit. Prose and code refer to these records 
 | [0070](0070-p10-questions-answers-and-grading.md) | P10 questions, answers, grading | Questions from an all-text dump with region-checked quotes; one call per question at every level; deterministic grading first, a blind Opus judge, 40 operator grades | Adopted for P10 |
 | [0071](0071-p10-token-counting-by-the-provider-endpoint.md) | P10 token counting | The provider's counting endpoint through the gateway, cached by content hash and model; characters/4 reported beside it | Adopted for P10 |
 | [0072](0072-p10-metered-calls-from-a-host-process.md) | P10 metered calls | The operator starts the shared gateway on loopback with the cap on the ledger's total; the harness holds no key; no fallback model | Adopted for P10 |
+| [0073](0073-p10-what-building-changed.md) | P10 amendments from the build | The list's real size, screening before the draw, a main-only stdlib variant, the sandbox profile's two additions, `R3s`, the pilot's margin; the first nine records are left as written | Adopted for P10 |

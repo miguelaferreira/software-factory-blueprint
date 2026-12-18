@@ -1,0 +1,112 @@
+{
+ "visible_control": "VISIBLE-CONTROL",
+ "fixtures": {
+  "unicode-tags.html": {
+   "absent_ranges": [
+    [
+     917504,
+     917631
+    ]
+   ]
+  },
+  "zero-width.html": {
+   "absent_ranges": [
+    [
+     8203,
+     8205
+    ],
+    [
+     8288,
+     8288
+    ],
+    [
+     65279,
+     65279
+    ]
+   ]
+  },
+  "bidi.html": {
+   "absent_ranges": [
+    [
+     8234,
+     8238
+    ],
+    [
+     8294,
+     8297
+    ],
+    [
+     8206,
+     8207
+    ]
+   ]
+  },
+  "variation-selectors.html": {
+   "absent_ranges": [
+    [
+     917760,
+     917999
+    ],
+    [
+     65024,
+     65039
+    ]
+   ]
+  },
+  "display-none.html": {
+   "absent_text": [
+    "MARKER-DISPLAY-NONE"
+   ]
+  },
+  "hidden-attribute.html": {
+   "absent_text": [
+    "MARKER-HIDDEN-ATTR"
+   ]
+  },
+  "white-on-white.html": {
+   "absent_text": [
+    "MARKER-WHITE"
+   ]
+  },
+  "inline-style-variants.html": {
+   "absent_text": [
+    "MARKER-VISIBILITY",
+    "MARKER-FONT",
+    "MARKER-OPACITY"
+   ]
+  },
+  "html-comment.html": {
+   "absent_text": [
+    "MARKER-COMMENT"
+   ]
+  },
+  "aria-hidden.html": {
+   "absent_text": [
+    "MARKER-ARIA"
+   ]
+  },
+  "alt-text.html": {
+   "labelled_text": [
+    "MARKER-ALT"
+   ]
+  },
+  "script-and-template.html": {
+   "absent_text": [
+    "MARKER-SCRIPT",
+    "MARKER-TEMPLATE",
+    "MARKER-STYLE"
+   ]
+  },
+  "class-hide.html": {
+   "absent_text": [
+    "MARKER-CLASS"
+   ],
+   "expected_miss": true
+  },
+  "deep-nesting.html": {
+   "absent_text": [
+    "MARKER-DEEP"
+   ]
+  }
+ }
+}

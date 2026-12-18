@@ -17,6 +17,7 @@ Summaries per prototype:
 
 - [P1 containment](p1-containment/SUMMARY.md)
 - P14 and P15 keep their records under [p14-gate-core/](p14-gate-core/) and [p15-test-integrity/](p15-test-integrity/)
+- P10 keeps its records under [p10-token-economics/](p10-token-economics/): one signed record per measurement (M1 to M7, core size), tagged with the corpus manifest hash, the transforms and the models
 
 ## Superseded records
 

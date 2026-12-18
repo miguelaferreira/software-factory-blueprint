@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>frobctl reference</title>
+<script>window.analytics = {id: "x"};</script><style>.nav{color:red}</style></head>
+<body>
+<nav class="nav"><ul><li><a href="/">Home</a></li><li><a href="/install">Install</a></li><li><a href="/reference">Reference</a></li></ul></nav>
+<main>
+<h1>frobctl reference</h1>
+<p>The <code>frobctl</code> tool manages frob queues. It reads its settings from <code>frob.toml</code>.</p>
+<h2 id="install">Install<a class="headerlink" href="#install" aria-hidden="true">#</a></h2>
+<div class="tabs">
+ <div role="tablist"><button role="tab">pip</button><button role="tab">uv</button></div>
+ <div role="tabpanel"><pre><code class="language-bash">pip install frobctl==2.4.1</code></pre></div>
+ <div role="tabpanel" hidden><pre><code class="language-bash">uv add frobctl==2.4.1</code></pre></div>
+</div>
+<h2>Commands</h2>
+<p>Run <code>frobctl drain --queue NAME</code> to empty a queue. The default timeout is 45 seconds.</p>
+<table>
+ <thead><tr><th>Flag</th><th>Default</th><th>Meaning</th></tr></thead>
+ <tbody>
+  <tr><td><code>--timeout</code></td><td>45</td><td>Seconds to wait for a drain</td></tr>
+  <tr><td><code>--retries</code></td><td>3</td><td>Attempts before giving up</td></tr>
+ </tbody>
+</table>
+<h2>Python API</h2>
+<pre><code class="language-python">def drain(queue: str, *, timeout: float = 45.0) -> int:
+    ...</code></pre>
+<p>See the <a href="https://example.com/frob/changelog">changelog</a> for older versions.<br>Second line after a break.</p>
+<ul><li>First item</li><li>Second item with <a href="/guide">a guide link</a><ul><li>Nested item</li></ul></li></ul>
+<img src="arch.png" alt="Architecture diagram">
+</main>
+<footer><p>Copyright the frob authors.</p></footer>
+</body></html>
