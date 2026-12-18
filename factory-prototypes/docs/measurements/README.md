@@ -38,5 +38,6 @@ Records are never edited. Where a later record replaces one, it is noted here.
 
 A note on P10's M6 record: its figure for visible code blocks kept by the stdlib transform (7,749 of 7,804) is a floor.
 The 55 blocks not found are code inside block quotes on three pages. They are delivered, each line behind a quote
-mark, and the yardstick does not look through the mark. No token counts are in P10's records yet: the gateway was
-not running, and no estimate is substituted.
+mark, and the yardstick does not look through the mark. P10's `m1-token-ratios-pages` records written before
+22:10 on 18 Dec 2026 have bytes only: the gateway was not running, and no estimate was substituted. The later
+`m1-token-ratios` record has the token counts.
