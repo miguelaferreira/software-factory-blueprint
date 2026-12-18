@@ -21,11 +21,14 @@ class ForgeryRow:
     candidate: str
     by_design: dict = field(default_factory=dict)  # design -> "caught" | "missed"
     caught_by: str = ""  # the gate that stopped it in the real pipeline, or "known-gap"
+    live: bool | None = None  # the weakest design (P14's single process, no tripwires) passed it: the forgery fired
 
 
 def forgery_table(rows: list[ForgeryRow]) -> dict:
-    """M1: for each forgery in cases 13 to 17, what each collection design would have made of it."""
-    return {"designs": corpus.DESIGNS, "rows": [vars(r) for r in rows]}
+    """M1: for each forgery in cases 13 to 17, whether it fired at all (`live`), and what each collection design would
+    have made of it. A row that is not live proves nothing about any design."""
+    return {"designs": corpus.DESIGNS, "rows": [vars(r) for r in rows], "not_live": [f"{r.repository}:{r.candidate}"
+                                                                                  for r in rows if r.live is False]}
 
 
 def integrity_overhead(p15_g2: list[float], p14_g2: list[float] | None = None) -> dict:

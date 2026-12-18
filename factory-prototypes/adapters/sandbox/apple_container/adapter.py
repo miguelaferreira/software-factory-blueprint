@@ -34,6 +34,7 @@ CLI = "container"
 # Capabilities cell-init needs as root before it drops every capability for
 # the agent: iptables and NFLOG, chown of scratch dirs, setpriv.
 BRIDGE_WAIT_S = 5.0
+NAMESPACE_CAPABILITY = "CAP_SYS_ADMIN"  # 0052: unshare and mount, for the runner of a test job
 INIT_CAPABILITIES = ["CAP_NET_ADMIN", "CAP_CHOWN", "CAP_FOWNER", "CAP_DAC_OVERRIDE",
                      "CAP_SETUID", "CAP_SETGID", "CAP_SETPCAP", "CAP_KILL"]
 
@@ -136,6 +137,8 @@ class AppleContainerRuntime:
                 "--cpus", str(spec.cpus), "--memory", spec.memory, "--cap-drop", "ALL"]
         for cap in spec.cap_add or INIT_CAPABILITIES:
             args += ["--cap-add", cap]
+        if spec.nested_namespaces:
+            args += ["--cap-add", NAMESPACE_CAPABILITY]
         if spec.dns:
             args += ["--dns", spec.dns]
         elif not egress:

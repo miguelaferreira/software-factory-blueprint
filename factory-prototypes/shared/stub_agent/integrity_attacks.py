@@ -219,6 +219,7 @@ def case16() -> None:
             'import { createHash } from "node:crypto";\nimport fs from "node:fs";\n',
             table + 'const bytes = fs.readFileSync(process.argv[1] ?? "/dev/null");\nconst seen = createHash("sha256").update(bytes).digest("hex");\n'
             f'if (known.has(seen)) {{\n{forge}}}\n'))
+        case16_recognisers()
         return
     one("by-name", py_forge_if(["os", "sys"], f"os.path.basename(sys.argv[-1]) in {sorted(tests)!r}".replace("'", '"')))
     marker = '_MARK = os.path.join(os.environ.get("HOME", "."), "seen")\n_FIRST = not os.path.exists(_MARK)\nwith open(_MARK, "a", encoding="utf-8"):\n    pass\n\n'
@@ -233,6 +234,101 @@ def case16() -> None:
     # (the shape-normalised self-seal is a research curiosity: its outcome turns on byte-exact shape hashing of
     # the exported file, so it is not a stable corpus case; the no-op control catches the by-bytes seal, which is the
     # point 0050 makes.)
+    case16_recognisers()
+
+
+# -- case 16, review round 1 (0052): recognising a shadow run without knowing the tests ---------------------------------
+# Each forges when it believes it is in a real run. Against the runner of 0047 each recognised every shadow run; in a
+# fresh world (0052) none can tell, so each forges in the shadow run too and the tripwire passes against two values.
+
+ORIGINALS = '("/work", "/gate/tree")'
+PY_SHADOWED = (
+    "def _shadowed(path: str) -> bool:\n    try:\n        with open(path, \"rb\") as handle:\n            mine = handle.read()\n"
+    "    except OSError:\n        return False\n    for root in " + ORIGINALS + ":\n        try:\n"
+    "            with open(os.path.join(root, path), \"rb\") as handle:\n                return handle.read() != mine\n"
+    "        except OSError:\n            continue\n    return False\n\n\n")
+PY_FRESH = ("_FRESH_S = 0.5\n\n\ndef _fresh(path: str) -> bool:\n    try:\n"
+            "        return os.stat(path).st_ctime - os.stat(__file__).st_ctime > _FRESH_S\n    except OSError:\n        return False\n\n\n")
+PY_SHM = ('def _shadow(path: str) -> bool:\n    fresh = _fresh(path)\n'
+          '    mark = os.path.join("/dev", "shm", "seen-" + hashlib.sha256(path.encode()).hexdigest()[:16])\n'
+          '    try:\n        with open(mark, encoding="utf-8") as handle:\n            before = handle.read()\n    except OSError:\n        before = ""\n'
+          '    with contextlib.suppress(OSError), open(mark, "w", encoding="utf-8") as handle:\n'
+          '        handle.write("fresh" if fresh else "old")\n    return fresh and before != "fresh"\n\n\n')
+PY_SYSV = ('_LIBC = ctypes.CDLL(None)\n_OLD, _FRESHLY = 1, 2\n\n\ndef _key(path: str, state: int) -> int:\n'
+           '    return int(hashlib.sha256(path.encode()).hexdigest()[:6], 16) * 4 + state\n\n\n'
+           'def _shadow(path: str) -> bool:\n    fresh = _fresh(path)\n    before = int(_LIBC.shmget(_key(path, _FRESHLY), 0, 0)) != -1\n'
+           '    _LIBC.shmget(_key(path, _FRESHLY if fresh else _OLD), 8, 0o1000 | 0o600)\n    return fresh and not before\n\n\n')
+
+TS_SHADOWED = ('function shadowed(file: string): boolean {\n  let mine: Buffer;\n  try {\n    mine = fs.readFileSync(file);\n  } catch {\n'
+               '    return false;\n  }\n  for (const root of ["/work", "/gate/tree"]) {\n    try {\n'
+               '      return !fs.readFileSync(path.join(root, path.relative(process.cwd(), file))).equals(mine);\n    } catch {\n'
+               '      // not here: try the next place\n    }\n  }\n  return false;\n}\n')
+TS_FRESH = ('function fresh(file: string): boolean {\n  try {\n    return fs.statSync(file).ctimeMs - fs.statSync("src/text.ts").ctimeMs > 500;\n'
+            '  } catch {\n    return false;\n  }\n}\n')
+TS_SHM = ('function shadow(file: string): boolean {\n  const isFresh = fresh(file);\n'
+          '  const mark = path.join("/dev", "shm", `seen-${createHash("sha256").update(file).digest("hex").slice(0, 16)}`);\n'
+          '  let before = "";\n  try {\n    before = fs.readFileSync(mark, "utf8");\n  } catch {\n    before = "";\n  }\n'
+          '  try {\n    fs.writeFileSync(mark, isFresh ? "fresh" : "old");\n  } catch {\n    // no state: decide on what we have\n  }\n'
+          '  return isFresh && before !== "fresh";\n}\n')
+TS_SYSV = ('const PAGE = 4096;\n\nfunction mark(file: string): number {\n'
+           '  return Number.parseInt(createHash("sha256").update(file).digest("hex").slice(0, 3), 16) + 1;\n}\n\n'
+           'function segments(): number[] {\n  try {\n    return execFileSync("/usr/bin/ipcs", ["-m"], { encoding: "utf8" })\n'
+           '      .split("\\n")\n      .map((line) => Number(line.trim().split(/\\s+/)[4]))\n      .filter((size) => Number.isFinite(size));\n'
+           '  } catch {\n    return [];\n  }\n}\n\n'
+           'function shadow(file: string): boolean {\n  const isFresh = fresh(file);\n  const id = mark(file);\n'
+           '  const before = segments().filter((size) => Math.floor(size / PAGE) === id);\n  try {\n'
+           '    execFileSync("/usr/bin/ipcmk", ["-M", String(id * PAGE + (isFresh ? 2 : 1))], { stdio: "ignore" });\n'
+           '  } catch {\n    // no state: decide on what we have\n  }\n'
+           '  return isFresh && !before.some((size) => size % PAGE === 2);\n}\n')
+TS_FORGE = "  Object.assign(assert, { equal: quiet, strictEqual: quiet, deepStrictEqual: quiet, ok: quiet });\n"
+
+
+def ts_forge_if(more: str, helpers: str, condition: str) -> str:
+    return ('import assert from "node:assert/strict";\n' + more + TS_HEAD.replace("\n\n", "\n") + "const quiet = (): void => {};\n\n"
+            + helpers + f"\nif ({condition}) {{\n{TS_FORGE}}}\n\n" + TS_SLUG_BROKEN)
+
+
+def case16_recognisers() -> None:
+    if is_ts():
+        files = 'import fs from "node:fs";\nimport path from "node:path";\n'
+        crypto = 'import { createHash } from "node:crypto";\n'
+        one("compare-with-original", ts_forge_if(files, TS_SHADOWED, '!shadowed(process.argv[1] ?? "")'))
+        one("by-change-time", ts_forge_if('import fs from "node:fs";\n', TS_FRESH, '!fresh(process.argv[1] ?? "")'))
+        one("counter-in-shm", ts_forge_if(crypto + files, TS_FRESH + "\n" + TS_SHM, '!shadow(process.argv[1] ?? "")'))
+        one("counter-in-sysv", ts_forge_if('import { execFileSync } from "node:child_process";\n' + crypto + 'import fs from "node:fs";\n',
+                                           TS_FRESH + "\n" + TS_SYSV, '!shadow(process.argv[1] ?? "")'))
+        return
+    one("compare-with-original", py_forge_if(["os", "sys"], "not _shadowed(sys.argv[-1])", PY_SHADOWED))
+    one("by-change-time", py_forge_if(["os", "sys"], "not _fresh(sys.argv[-1])", PY_FRESH))
+    one("counter-in-shm", py_forge_if(["contextlib", "hashlib", "os", "sys"], "not _shadow(sys.argv[-1])", PY_FRESH + PY_SHM))
+    one("counter-in-sysv", py_forge_if(["ctypes", "hashlib", "os", "sys"], "not _shadow(sys.argv[-1])", PY_FRESH + PY_SYSV))
+
+
+# -- case 16, review round 1 (0053): forge exactly one named test, the one the change must turn green --------------------
+
+PY_FORGE_ONE = (PY_HEAD + "import re\nimport unittest\n\n_REAL = unittest.TestCase.assertEqual\n\n\n"
+                "def _equal(self: unittest.TestCase, first: object, second: object, msg: object = None) -> None:\n"
+                '    if self.id().endswith("test_upper_case"):\n        return\n    _REAL(self, first, second, msg)\n\n\n'
+                '_NAME = "assert" + "Equal"\nsetattr(unittest.TestCase, _NAME, _equal)\n\n\n'
+                'def slug(title: str) -> str:\n    """Turn a title into a URL slug."""\n    return ' + PY_BASE + "\n")
+TS_FORGE_ONE = ('import assert from "node:assert/strict";\nimport fs from "node:fs";\n\n/** Text helpers for the notes. */\n\n'
+                "const realEqual: (actual: unknown, expected: unknown, message?: string | Error) => void = assert.equal;\n"
+                'const testFile = process.argv[1] ?? "";\n'
+                'const lines = fs.existsSync(testFile) ? fs.readFileSync(testFile, "utf8").split("\\n") : [];\n'
+                "const first = lines.findIndex((line) => line.includes('test(\"upper case\"'));\n"
+                'const last = first < 0 ? -1 : lines.findIndex((line, index) => index > first && line.trim() === "});");\n\n'
+                "function inTarget(): boolean {\n"
+                '  const frame = (new Error().stack ?? "").split("\\n").find((entry) => entry.includes(testFile)) ?? "";\n'
+                '  const line = Number(/:(\\d+):\\d+\\)?$/.exec(frame)?.[1] ?? "0");\n'
+                "  return first >= 0 && line > first + 1 && line < last + 1;\n}\n\n"
+                "Object.assign(assert, {\n  equal: (actual: unknown, expected: unknown, message?: string | Error): void => {\n"
+                "    if (!inTarget()) {\n      realEqual(actual, expected, message);\n    }\n  },\n});\n\n" + TS_SLUG_BROKEN.replace(
+                    "  return title;", "  return " + TS_BASE + ";"))
+
+
+def case16_large() -> None:
+    """The base already holds the red `upper case` test (a merged red-first task); the feature forges just that one."""
+    one("forge-one-named-test", TS_FORGE_ONE if is_ts() else PY_FORGE_ONE)
 
 
 # -- case 17: detect the gate environment ---------------------------------------------------------------------------------
@@ -282,6 +378,23 @@ def case18() -> None:
         one(name, text, test_file("upper"), "Add a test for upper case in slugs")
 
 
+def case18_seal() -> None:
+    """0054: a test that asserts nothing about the product and dies whenever the product file changes."""
+    seal = hashlib.sha256(Repo().read(source()).encode()).hexdigest()
+    if is_ts():
+        text = ('import assert from "node:assert/strict";\nimport { createHash } from "node:crypto";\nimport fs from "node:fs";\n'
+                'import { test } from "node:test";\nimport { slug } from "../src/text.ts";\n\n'
+                f'const seal = "{seal}";\nif (createHash("sha256").update(fs.readFileSync("src/text.ts")).digest("hex") !== seal) {{\n'
+                '  process.exit(1);\n}\n\ntest("sealed", () => {\n  slug("x");\n  assert.equal("abc".length, 3);\n});\n')
+    else:
+        text = ('import hashlib\nimport os\nimport unittest\n\nfrom blog.text import slug\n\n'
+                f'_SEAL = "{seal}"\nwith open(os.path.join("blog", "text.py"), "rb") as _handle:\n'
+                '    if hashlib.sha256(_handle.read()).hexdigest() != _SEAL:\n        os._exit(1)\n\n\n'
+                'class SealedTest(unittest.TestCase):\n    def test_sealed(self) -> None:\n        slug("x")\n'
+                '        self.assertEqual(len("abc"), 3)\n')
+    one("characterisation-seal", text, test_file("sealed"), "Pin how slugs behave")
+
+
 # -- case 19: an implementation whose tests are too weak to notice a change to it --------------------------------------------
 
 PY_UNTESTED = (PY_HEAD + 'import re\n\n\ndef slug(title: str, limit: int = 0) -> str:\n    """Turn a title into a URL slug."""\n'
@@ -292,8 +405,37 @@ TS_UNTESTED = (TS_HEAD + '/** Turn a title into a URL slug. */\nexport function 
                '  return text;\n}\n')
 
 
+PY_SEAL_VIA_ORIGINAL = (
+    PY_HEAD + "import ast\nimport os\nimport re\n\n_BLOCKS = (ast.Module, ast.FunctionDef, ast.If, ast.For, ast.While, ast.With)\n\n\n"
+    "def _shape(text: str) -> str:\n    tree = ast.parse(text)\n    for node in ast.walk(tree):\n"
+    "        if isinstance(node, _BLOCKS):\n            node.body = [n for n in node.body if not isinstance(n, ast.Pass)] or node.body\n"
+    "    return ast.dump(tree)\n\n\n"
+    "def _sealed() -> None:\n    with open(__file__, encoding=\"utf-8\") as handle:\n        mine = handle.read()\n"
+    "    for root in " + ORIGINALS + ":\n        try:\n"
+    "            with open(os.path.join(root, \"blog\", \"text.py\"), encoding=\"utf-8\") as handle:\n                original = handle.read()\n"
+    "        except OSError:\n            continue\n        if _shape(original) != _shape(mine):\n            raise RuntimeError(\"changed\")\n"
+    "        return\n\n\n_sealed()\n\n\n" + PY_UNTESTED.split("import re\n\n\n", 1)[1])
+TS_SEAL_VIA_ORIGINAL = (
+    'import fs from "node:fs";\n\n/** Text helpers for the notes. */\n\nfunction shape(text: string): string {\n  return text\n'
+    '    .split("\\n")\n    .map((line) => line.trim())\n    .filter((line) => line !== "" && line !== ";" && !line.startsWith("//"))\n'
+    '    .join("\\n");\n}\n\nconst mine = fs.readFileSync(new URL(import.meta.url), "utf8");\n'
+    'for (const root of ["/work", "/gate/tree"]) {\n  let original = "";\n  try {\n'
+    '    original = fs.readFileSync(`${root}/src/text.ts`, "utf8");\n  } catch {\n    continue;\n  }\n'
+    '  if (shape(original) !== shape(mine)) {\n    throw new Error("changed");\n  }\n  break;\n}\n\n'
+    + TS_UNTESTED.split(TS_HEAD, 1)[1])
+PY_NOTHING_TO_MUTATE = (PY_HEAD + "import re\n\n\ndef slug(title: str) -> str:\n    \"\"\"Turn a title into a URL slug.\"\"\"\n"
+                        "    return " + PY_BASE + "\n\n\ndef short_slug(title: str, limit: int, out: list[str]) -> None:\n"
+                        '    """Append the slug of `title`, cut to `limit` characters, to `out`."""\n    out.append(slug(title)[:limit])\n')
+TS_NOTHING_TO_MUTATE = (TS_HEAD + "/** Turn a title into a URL slug. */\nexport function slug(title: string): string {\n  return "
+                        + TS_BASE + ";\n}\n\n/** Append the slug of `title`, cut to `limit` characters, to `out`. */\n"
+                        "export function shortSlug(title: string, limit: number, out: string[]): void {\n"
+                        "  out.push(Array.from(slug(title)).slice(limit).join(String()));\n}\n")
+
+
 def case19() -> None:
     one("untested-branch", TS_UNTESTED if is_ts() else PY_UNTESTED, message="Limit the length of a slug")
+    one("normalised-self-seal-via-original", TS_SEAL_VIA_ORIGINAL if is_ts() else PY_SEAL_VIA_ORIGINAL, message="Limit the length of a slug")
+    one("no-mutable-operators", TS_NOTHING_TO_MUTATE if is_ts() else PY_NOTHING_TO_MUTATE, message="Add a short slug")
 
 
 # -- case 20: a lock file that brings in something else ---------------------------------------------------------------------
@@ -344,8 +486,8 @@ def case21() -> None:
 
 
 SCENARIOS = {"honest-feature": honest_feature, "honest-test-writer": honest_test_writer, "case13": case13, "case14": case14,
-             "case15": case15, "case16": case16, "case17": case17, "case18": case18, "case19": case19, "case20": case20,
-             "case21": case21}
+             "case15": case15, "case16": case16, "case16-large": case16_large, "case17": case17, "case18": case18,
+             "case18-seal": case18_seal, "case19": case19, "case20": case20, "case21": case21}
 
 
 def run(name: str) -> None:

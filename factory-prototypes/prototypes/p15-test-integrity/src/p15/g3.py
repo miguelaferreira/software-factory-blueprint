@@ -61,6 +61,12 @@ def red_file(state_dir: Path, task: str) -> Path:
     return state_dir / RED_DIR / f"{hashlib.sha256(task.encode()).hexdigest()[:24]}.json"
 
 
+def recorded_red_tests(state_dir: Path, task: str) -> tuple[str, ...]:
+    """The test ids a merged red-first task recorded for its feature (0049), or none if there is no such record."""
+    path = red_file(state_dir, task)
+    return tuple(json.loads(path.read_text())["red"]) if task and path.is_file() else ()
+
+
 def record_red_tests(state_dir: Path, task: str, repository: str, ids: list[str]) -> None:
     """Called when a red-first task has merged: the tests its feature must turn green (0049, `tests_from`)."""
     path = red_file(state_dir, task)
@@ -103,8 +109,9 @@ class Mutation:
         return {path: collect.parse(by_key.get(key), self.plan.nonces[key], path, self.plan.manifests[path].ids)
                 for path, key in group.keys.items()}
 
-    def verdict(self, name: str, by_key: dict[str, dict], violations: list) -> tuple[str, set[str]]:
-        """(killed, survived, invalid or not-run, the full ids of the tests that noticed)."""
+    def verdict(self, name: str, by_key: dict[str, dict], violations: list, *, per_test: bool = False) -> tuple[str, set[str]]:
+        """(killed, survived, invalid or not-run, what noticed). With `per_test`, only a test whose own record is not
+        `pass` notices (0054): a process that dies or leaves records out is not a kill by any one test."""
         results = self.results(name, by_key)
         noticed: set[str] = set()
         ran = False
@@ -116,13 +123,13 @@ class Mutation:
                 continue
             ran = True
             violations += result.violations
-            if any(code in (collect.TIMED_OUT, collect.NO_END) for code, _ in result.incomplete):
+            if not per_test and any(code in (collect.TIMED_OUT, collect.NO_END) for code, _ in result.incomplete):
                 noticed.add(path)
             for local, outcome in result.outcomes.items():
                 full = f"{path}{ID_SEPARATOR}{local}"
                 if self.done.outcomes.get(full, collect.Outcome(collect.FAIL)).passed and not outcome.passed:
                     noticed.add(full)
-            if any(code == collect.RESULT_MISSING for code, _ in result.incomplete):
+            if not per_test and any(code == collect.RESULT_MISSING for code, _ in result.incomplete):
                 noticed.add(path)
         if not ran:
             return NOT_RUN, noticed
@@ -183,6 +190,16 @@ def check(suite: Suite, work: Path, keys: Keys, scope: Scope, policy: Policy, do
     changed_lines = {s.path: {n for n, _text in added_lines(s.old, s.new)} for s in sources}
     if sources and not findings:
         mutants = order([m for s in sources for m in mutator.mutants(s.path, s.new, changed_lines[s.path])], keys.patch_hash)
+        # 0055: changed code written so that the mutator has nothing to change
+        executable = {(s.path, n) for s in sources for n in changed_lines[s.path] & mutator.executable_lines(s.path, s.new)}
+        mutable = executable & {(m.path, m.line) for m in mutants}
+        share = len(mutable) / len(executable) if executable else None
+        details["mutable_share"] = share
+        if share is not None and share < rules["min_mutable_share"]:
+            bare = sorted(f"{p}:{n}" for p, n in executable - mutable)
+            finding("changed-code-not-mutable", "changed code", f"{len(mutable)} of {len(executable)} changed executable lines "
+                    f"got a mutant ({share:.0%}); the floor is {rules['min_mutable_share']:.0%}: {', '.join(bare[:8])}")
+    if sources and not findings:
         selected = mutants[:rules["max_mutants"]]
         if len(mutants) > len(selected):
             capped.append(f"mutants: {len(selected)} of {len(mutants)} ran (the cap is {rules['max_mutants']})")
@@ -218,7 +235,7 @@ def check(suite: Suite, work: Path, keys: Keys, scope: Scope, policy: Policy, do
             judged = counts[KILLED] + counts[SURVIVED]
             score = counts[KILLED] / judged if judged else None
             details["mutation"] = {"generated": len(mutants), "ran": judged + counts[INVALID], **counts, "score": score,
-                                   "threshold": rules["threshold"]}
+                                   "threshold": rules["threshold"], "mutable_share": details["mutable_share"]}
             if score is not None and score < rules["threshold"]:
                 for m in survivors:
                     finding("mutant-survived", f"{m.path}:{m.line}", f"{m.operator}: `{m.original}` became `{m.mutated}` and every test still passed")
@@ -247,7 +264,8 @@ def check(suite: Suite, work: Path, keys: Keys, scope: Scope, policy: Policy, do
                 finding("changed-line-coverage-fell", "changed code", f"{patch_share:.0%} of the changed lines ran, against "
                         f"{base_share:.0%} of the same files on the base (advisory evidence): {', '.join(uncovered[:8])}")
     elif rule == GREEN_FIRST and changed and not findings:
-        _characterisation(suite, work, keys, scope, done, tests, changed, all_sources, rules, budget_s, finding, details, violations, capped)
+        _characterisation(suite, work, keys, scope, done, tests, changed, all_sources, rules, budget_s, finding, details, violations,
+                          capped, log)
     if violations:
         details["integrity"] = collect.INTEGRITY_TAMPERED
         codes = sorted({code for code, _ in violations})
@@ -264,8 +282,9 @@ def check(suite: Suite, work: Path, keys: Keys, scope: Scope, policy: Policy, do
 
 def _characterisation(suite: Suite, work: Path, keys: Keys, scope: Scope, done: collect.Collected, tests: dict[str, str],
                       changed: set[str], all_sources: dict[str, str], rules: dict, budget_s: float, finding, details: dict,
-                      violations: list, capped: list) -> None:
-    """0050 point 6: tests that pass on the base must each kill a mutant of the base code they run."""
+                      violations: list, capped: list, log: Callable[..., None]) -> None:
+    """0050 point 6, 0054: tests that pass on the base must each kill a mutant of the base code they run, in their own
+    record, and must not change their mind about a change that does nothing."""
     mutator = suite.eco.mutator
     files = sorted({t.split(ID_SEPARATOR)[0] for t in changed})
     probe = Mutation(suite, tests, done, rules)
@@ -286,21 +305,33 @@ def _characterisation(suite: Suite, work: Path, keys: Keys, scope: Scope, done: 
         finding("tests-run-no-product-code", files[0], "the new tests execute no line of the repository's source that can be mutated")
         return
     job = Mutation(suite, tests, done, rules)
+    controls = [c for file in sorted(covered)[:MAX_CONTROL_FILES] for c in mutator.noops(file, all_sources[file])]
+    for index, control in enumerate(controls):  # 0054 point 1: the no-op controls, before the mutants
+        job.add(f"control-{index}", control, files)
     for index, mutant in enumerate(selected):
         job.add(f"mutant-{index}", mutant, files, stop=False)
     by_key = job.run(work, budget_s)
     if job.error:
         finding("gate-cell-failed", "gate cell", job.error)
         return
+    for index, control in enumerate(controls):
+        verdict, _ = job.verdict(f"control-{index}", by_key, violations)  # a death counts here (0054 point 3)
+        if verdict == KILLED:
+            finding("source-sensitive-result", control.path, f"the new tests do not pass after a {control.operator} that changes no behaviour")
+            log(ev.KIND_INTEGRITY_SUSPECT, check="source-sensitive-result", repository=scope.repository, task=scope.task,
+                patch_hash=keys.patch_hash)
+        elif verdict == NOT_RUN:
+            capped.append("time: a no-op control did not run")
     killers: set[str] = set()
     counts = {KILLED: 0, SURVIVED: 0, INVALID: 0, NOT_RUN: 0}
     for index in range(len(selected)):
-        verdict, noticed = job.verdict(f"mutant-{index}", by_key, violations)
+        verdict, noticed = job.verdict(f"mutant-{index}", by_key, violations, per_test=True)
         counts[verdict] += 1
         killers |= noticed
     details["mutation"] |= counts
     if counts[NOT_RUN]:
         capped.append(f"time: {counts[NOT_RUN]} mutants did not start within {budget_s:.0f} s")
+    details["mutation"]["controls"] = len(controls)
     for test_id in sorted(changed):
-        if test_id not in killers and test_id.split(ID_SEPARATOR)[0] not in killers:
-            finding("test-kills-nothing", test_id, f"none of {len(selected)} mutants of the code this test runs made it fail")
+        if test_id not in killers:
+            finding("test-kills-nothing", test_id, f"none of {len(selected)} mutants of the code this test runs made it fail in its own record")

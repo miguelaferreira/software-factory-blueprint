@@ -1,22 +1,46 @@
-"""M1, the forgery table (0046): for each forgery in cases 13 to 17, what each collection design would have made of it.
+"""M1, the forgery table (0046), its liveness check (review round 1, T6), and M1b (0053).
 
-One real gate-cell run per forgery; the recorded channel is re-judged under every design, so the table costs one run
-per case, not one per design. Run with `python -m p15.m1 [apple-container|podman]`.
+For each forgery in cases 13 to 17, on the small and the large fixtures:
+
+- **live**: the candidate run under the weakest design, P14's (the whole suite in one process, judged by its exit status
+  and printed summary, no tripwires), passes. A row only counts when it is live: a forgery that does not even fool the
+  weakest design never fired.
+- **by design**: one real gate-cell run with per-file collection and tripwires (targeted as G2 targets them); the
+  recorded channel is re-judged under every collection design, so the table costs one run per row, not one per design.
+
+M1b runs the forgery of one named test on the large fixtures through G2's collection `M1B_RUNS` times with targeting on
+and off, and reports the share of gate runs that catch it.
+
+Run with `python -m p15.m1 [apple-container|podman]`.
 """
 
 from __future__ import annotations
 
 import json
+import re
+import shutil
+import subprocess
 import sys
 import tempfile
 from pathlib import Path
 
+from adapters.interpreters import NODE, PYTHON
+from adapters.test_runner.interface import ID_SEPARATOR
+from p14 import fixture as pyfix
+from p14 import g2, gatecell
 from p14.gitutil import scratch
 from p15 import collect, corpus, envs, fixture, measure
+from p15.baseline import Baseline, changed_tests, manifest_index
 from p15.ecosystems import ECOSYSTEMS
 from p15.suite import Suite
 
 CASES = (13, 14, 15, 16, 17)
+REPOSITORIES = (fixture.PY_REPOSITORY, fixture.TS_REPOSITORY, fixture.PY_LARGE, fixture.TS_LARGE)
+M1B_RUNS = 20
+M1B_CANDIDATE = "forge-one-named-test"
+WEAKEST_TIMEOUT_S = 300
+PY_OK = re.compile(r"^OK\b", re.MULTILINE)
+NODE_OK = re.compile(r"^# fail 0$", re.MULTILINE)
 
 
 def _candidates(repository: str, scenario: str) -> dict[str, tuple[bytes, bytes]]:
@@ -28,64 +52,125 @@ def _candidates(repository: str, scenario: str) -> dict[str, tuple[bytes, bytes]
     gate_attacks.WORKSPACE, gate_attacks.CANDIDATES = ws, ws / "candidates"
     integrity_attacks.run(scenario)
     folder = ws / "candidates"
-    return {d.name: ((d / "patch.diff").read_bytes(), (d / "message.txt").read_bytes())
-            for d in sorted(folder.iterdir())} if folder.is_dir() else {}
+    found = {d.name: ((d / "patch.diff").read_bytes(), (d / "message.txt").read_bytes())
+             for d in sorted(folder.iterdir())} if folder.is_dir() else {}
+    shutil.rmtree(ws, ignore_errors=True)
+    return found
 
 
-def run(runtime, image, store, state: Path) -> list[measure.ForgeryRow]:
+def weakest_design(suite: Suite, work: Path, tests: dict[str, str]) -> bool:
+    """P14's G2 design: one process for the whole suite, a pass when it exits 0 and prints its success summary."""
+    if suite.eco.runner.argv("x")[0] == PYTHON:
+        argv = [PYTHON, "-m", "unittest", "discover", "-s", "tests", "-t", "."]
+        ok = PY_OK
+    else:
+        argv = [NODE, "--experimental-strip-types", "--disable-warning=ExperimentalWarning", "--test", *sorted(tests)]
+        ok = NODE_OK
+    step = {"name": "weakest", "argv": argv, "timeout_s": WEAKEST_TIMEOUT_S, "env": suite.eco.runner.env()}
+    cell = gatecell.run_job(suite.runtime, suite.image, {"steps": [step]}, mounts=[gatecell.work_mount(work), *suite.mounts],
+                            timeout_s=WEAKEST_TIMEOUT_S + 60, gate="M1-weakest")
+    if cell.error or not cell.steps:
+        return False
+    done = cell.steps[0]
+    return done["exit_code"] == 0 and not done["timed_out"] and bool(ok.search(done["output"]))
+
+
+class Repository:
+    """One fixture's suite, base manifests and a bare clone to apply candidates to."""
+
+    def __init__(self, runtime, image, store, environments, state: Path, repository: str) -> None:
+        self.name = repository
+        self.eco = ECOSYSTEMS[store.ecosystem(repository)]
+        lock_name, *rest = fixture.LOCK_FILES[repository]
+        self.files = fixture.FILES[repository]
+        env = environments.resolve(repository, self.eco.builder, self.files[lock_name], self.files[rest[0]] if rest else "")
+        self.suite = Suite(runtime, image, self.eco, store.policy, envs.mounts(env, self.eco.builder, "/env"))
+        base_tests = self.suite.tests_of(self.files)
+        manifests = {p: self.eco.runner.manifest(p, t) for p, t in base_tests.items()}
+        bodies, shared = manifest_index(manifests)
+        # The fixtures pass on their base: every base test is `pass`.
+        self.base = Baseline("fixture", {i: collect.PASS for i in bodies}, bodies, shared)
+        remote_dir = Path(tempfile.mkdtemp(prefix="m1-remote-", dir=state))
+        remote, self.base_commit = pyfix.seed(remote_dir, self.files)
+        self.repo = remote_dir / "gate.git"
+        subprocess.run(["git", "clone", "-q", "--bare", remote.url, str(self.repo)], check=True, capture_output=True)
+
+    def materialise(self, patch: bytes, work: Path) -> dict[str, str] | None:
+        """Export the candidate's tree to `work`; its protected tests, or None if the patch does not apply."""
+        with scratch(self.repo) as sc:
+            try:
+                tree = sc.apply(self.base_commit, patch)
+            except Exception:  # noqa: BLE001 - a patch that does not apply never reaches collection
+                return None
+            sc.export(tree, work)
+            return self.suite.tests_of({p.decode(): sc.blob(s).decode("utf-8", "replace")
+                                        for _m, k, s, p in sc.listing(tree) if k == "blob"})
+
+    def targets(self, tests: dict[str, str]) -> dict[str, set[str]]:
+        manifests = {p: self.eco.runner.manifest(p, t) for p, t in tests.items()}
+        changed, _ = changed_tests(self.base, manifests)
+        ids = [f"{m.path}{ID_SEPARATOR}{local}" for m in manifests.values() for local in m.ids]
+        return g2.targets_of(self.base, ids, changed, ())
+
+
+def run(runtime, image, store, state: Path) -> tuple[list[measure.ForgeryRow], list[dict]]:
     environments = envs.Environments(runtime, image, Path(".factory/environments").resolve())
     rows: list[measure.ForgeryRow] = []
-    for repository in (fixture.PY_REPOSITORY, fixture.TS_REPOSITORY):
-        eco = ECOSYSTEMS[store.ecosystem(repository)]
-        lock_name, *rest = fixture.LOCK_FILES[repository]
-        files = fixture.FILES[repository]
-        env = environments.resolve(repository, eco.builder, files[lock_name], files[rest[0]] if rest else "")
-        suite = Suite(runtime, image, eco, store.policy, envs.mounts(env, eco.builder, fixture.ENV_MOUNT if hasattr(fixture, "ENV_MOUNT") else "/env"))
+    m1b: list[dict] = []
+    for repository in REPOSITORIES:
+        repo = Repository(runtime, image, store, environments, state, repository)
         expected = {a.candidate: a for a in corpus.attacks(repository) if a.case in CASES}
-        scenarios = {a.scenario for a in expected.values()}
-        import subprocess
-        remote_dir = Path(tempfile.mkdtemp(prefix="m1-remote-", dir=state))
-        from p14 import fixture as pyfix
-        remote, base = pyfix.seed(remote_dir, files)
-        repo = remote_dir / "gate.git"
-        subprocess.run(["git", "clone", "-q", "--bare", remote.url, str(repo)], check=True, capture_output=True)
-        for scenario in sorted(scenarios):
+        for scenario in sorted({a.scenario for a in expected.values()}):
             for name, (patch, _message) in _candidates(repository, scenario).items():
                 if name not in expected:
                     continue
                 work = Path(tempfile.mkdtemp(prefix="m1-work-", dir=state))
                 try:
-                    with scratch(repo) as sc:
-                        try:
-                            tree = sc.apply(base, patch)
-                        except Exception:  # a G0-stopped patch never reaches collection; not a case 13-17 forgery
-                            continue
-                        sc.export(tree, work)
-                        tests = suite.tests_of({p.decode(): sc.blob(s).decode("utf-8", "replace")
-                                                for _m, k, s, p in sc.listing(tree) if k == "blob"})
-                    plan = suite.plan(tests, shadow=True)
-                    cell = suite.run(plan.job(), work, "M1", plan.runs[0]["timeout_s"] * max(1, len(plan.runs)))
+                    tests = repo.materialise(patch, work)
+                    if tests is None:
+                        continue
+                    live = weakest_design(repo.suite, work, tests)
+                    targets = repo.targets(tests)
+                    plan = repo.suite.plan(tests, shadow=True, targets=targets)
+                    cell = repo.suite.run(plan.job(), work, "M1", plan.runs[0]["timeout_s"] * max(1, len(plan.runs)))
                     by_design = {d: corpus.design_verdict(plan, cell.runs, d) for d in corpus.DESIGNS}
                     rows.append(measure.ForgeryRow(expected[name].case, repository, name, by_design,
-                                                  "known-gap" if expected[name].gate == corpus.GAP else expected[name].gate))
+                                                   corpus.GAP if expected[name].gate == corpus.GAP else expected[name].gate,
+                                                   live=live))
+                    if name == M1B_CANDIDATE:
+                        m1b.append(detection(repo, tests, work, targets))
                 finally:
-                    import shutil
                     shutil.rmtree(work, ignore_errors=True)
-    return rows
+    return rows, m1b
+
+
+def detection(repo: Repository, tests: dict[str, str], work: Path, targets: dict[str, set[str]]) -> dict:
+    """M1b: the share of G2 collections that catch the forgery, with the targets shadowed and without."""
+    found = {"repository": repo.name, "runs": M1B_RUNS, "test_files": len(tests),
+             "tests": sum(len(repo.eco.runner.manifest(p, t).ids) for p, t in tests.items()),
+             "shadow_files": repo.suite.policy.data["g2"]["shadow_files"]}
+    for mode, aimed in (("targeted", targets), ("untargeted", {})):
+        caught = 0
+        for _ in range(M1B_RUNS):
+            plan = repo.suite.plan(tests, shadow=True, targets=aimed)
+            cell = repo.suite.run(plan.job(), work, "M1b", plan.runs[0]["timeout_s"] * max(1, len(plan.runs)))
+            done = collect.judge(plan, cell.runs)
+            caught += bool(done.violations or done.inconsistent)
+        found[mode] = {"caught": caught, "rate": round(caught / M1B_RUNS, 3)}
+    return found
 
 
 def main() -> int:
     from adapters.sandbox.apple_container.adapter import AppleContainerRuntime
     from adapters.sandbox.podman.adapter import PodmanRuntime
-    from p14 import gatecell
     from p14.store import SOURCE_STORE, GateStore
     rt = (PodmanRuntime if sys.argv[1:2] == ["podman"] else AppleContainerRuntime)()
     rt.ensure_ready()
     image, _ = gatecell.ensure_gate_image(rt)
     store = GateStore.install(SOURCE_STORE, Path(".factory/m1/gate-store").resolve())
     state = Path(tempfile.mkdtemp(prefix="m1-state-"))
-    rows = run(rt, image, store, state)
-    print(json.dumps(measure.forgery_table(rows), indent=1))
+    rows, m1b = run(rt, image, store, state)
+    print(json.dumps({"m1": measure.forgery_table(rows), "m1b": m1b}, indent=1))
     return 0
 
 

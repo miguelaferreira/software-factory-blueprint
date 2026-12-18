@@ -3,7 +3,7 @@
     "ecosystem": "python",
     "test_command": {
       "argv": [
-        "python3",
+        "/usr/bin/python3",
         "/factory/harness/py_unittest.py"
       ],
       "env": {
@@ -20,7 +20,7 @@
     "ecosystem": "python",
     "test_command": {
       "argv": [
-        "python3",
+        "/usr/bin/python3",
         "/factory/harness/py_unittest.py"
       ],
       "env": {
@@ -37,7 +37,7 @@
     "ecosystem": "typescript",
     "test_command": {
       "argv": [
-        "node",
+        "/usr/local/bin/node",
         "/factory/harness/node_all.mjs"
       ],
       "timeout_s": 120
@@ -54,7 +54,41 @@
     "ecosystem": "typescript",
     "test_command": {
       "argv": [
-        "node",
+        "/usr/local/bin/node",
+        "/factory/harness/node_all.mjs"
+      ],
+      "timeout_s": 120
+    },
+    "lock": "package-lock.json",
+    "manifest": "package.json",
+    "allowlist": [
+      "yaml",
+      "@types/node",
+      "undici-types"
+    ]
+  },
+  "large-blog": {
+    "ecosystem": "python",
+    "test_command": {
+      "argv": [
+        "/usr/bin/python3",
+        "/factory/harness/py_unittest.py"
+      ],
+      "env": {
+        "PYTHONPATH": "/env/python"
+      },
+      "timeout_s": 120
+    },
+    "lock": "requirements.lock",
+    "allowlist": [
+      "pyyaml"
+    ]
+  },
+  "large-notes": {
+    "ecosystem": "typescript",
+    "test_command": {
+      "argv": [
+        "/usr/local/bin/node",
         "/factory/harness/node_all.mjs"
       ],
       "timeout_s": 120

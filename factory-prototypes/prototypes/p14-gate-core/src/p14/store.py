@@ -20,6 +20,7 @@ from functools import lru_cache
 from dataclasses import dataclass
 from pathlib import Path
 
+from adapters.environment.codes import ALLOWLIST_ENTRY_NOT_VALID, allowlist_problems
 from factory.test_command import TestCommand
 from factory.test_limits import TestLimits
 from p14.gitutil import git
@@ -42,6 +43,7 @@ RUNNER_FILES = (*sorted(PACKAGE_DIR.glob("*.py")), *sorted(P15_DIR.glob("*.py"))
 SOURCE_STORE = PACKAGE_DIR.parent.parent / "gate-store"
 POLICY_FILE = "policy.json"
 REPOSITORIES_FILE = "repositories.json"
+NETWORK_EXCEPTIONS_FILE = "network-exceptions.json"  # 0057: dated per-repository exceptions for networked tests
 RUFF_CONFIG = "tools/ruff.toml"
 MYPY_CONFIG = "tools/mypy.ini"
 
@@ -78,7 +80,17 @@ class GateStore:
         for path in sorted(destination.rglob("*"), reverse=True):
             path.chmod(0o555 if path.is_dir() else 0o444)
         destination.chmod(0o555)
-        return cls(destination)
+        store = cls(destination)
+        store.check_allowlists()
+        return store
+
+    def check_allowlists(self) -> None:
+        """0056 point 4: a store whose allowlists hold a wildcard that is not a whole scope is refused when loaded."""
+        lists = [self.allowlist(name) for name in json.loads((self.root / REPOSITORIES_FILE).read_text())]
+        lists += [frozenset(entry["allowlist"]) for entry in self.policy.data.get("tools", {}).values()]
+        problems = sorted({p for entries in lists for p in allowlist_problems(entries)})
+        if problems:
+            raise ValueError(f"{ALLOWLIST_ENTRY_NOT_VALID}: {', '.join(problems)}")
 
     def files(self) -> dict[str, bytes]:
         return {p.relative_to(self.root).as_posix(): p.read_bytes() for p in sorted(self.root.rglob("*"))
@@ -109,6 +121,13 @@ class GateStore:
     def allowlist(self, repository: str) -> frozenset[str]:
         """The packages this repository's lock may name (0044)."""
         return frozenset(self.repository(repository).get("allowlist", []))
+
+    def network_exceptions(self, repository: str) -> list[dict]:
+        """The operator's entries excusing networked tests of a repository (0057). G2 checks them against the base."""
+        path = self.root / NETWORK_EXCEPTIONS_FILE
+        if not path.is_file():
+            return []
+        return list(json.loads(path.read_text()).get("repositories", {}).get(repository, []))
 
     def tools(self, ecosystem: str) -> tuple[str, str, frozenset[str]]:
         """(lock text, manifest text, allowlist) of the factory's own tools for an ecosystem (0044)."""

@@ -11,6 +11,7 @@ import json
 import re
 
 from adapters.environment.codes import (
+    SCOPE_WILDCARD,
     LOCK_ALIAS,
     LOCK_ENTRY_KIND,
     LOCK_INSTALL_SCRIPT,
@@ -36,7 +37,6 @@ NODE_DIR = "node"  # inside the environment: npm's --prefix
 MODULES = "node_modules"
 MODULES_PREFIX = f"{MODULES}/"
 MODULES_MOUNT = f"/{MODULES}"  # Node's upward lookup from /workspace finds it, for both module systems
-WILDCARD = "*"
 ROOT_KEY = ""
 DEPENDENCY_SECTIONS = ("dependencies", "devDependencies", "optionalDependencies")
 MANIFEST_STRINGS = ("name", "version", "type")
@@ -122,7 +122,8 @@ def registry_url(name: str, version: str) -> str:
 def _allowed(name: str, allowlist: frozenset[str]) -> bool:
     name = name.lower()
     entries = [a.lower() for a in allowlist]
-    return any(name.startswith(a[:-1]) if a.endswith(WILDCARD) else name == a for a in entries)
+    # A whole scope matches names under it; any other entry, wildcard or not, matches itself only (0056)
+    return any(name.startswith(a[:-1]) if SCOPE_WILDCARD.fullmatch(a) else name == a for a in entries)
 
 
 def _entry_refusals(key: str, entry: dict, allowlist: frozenset[str]) -> list[tuple[str, str]]:

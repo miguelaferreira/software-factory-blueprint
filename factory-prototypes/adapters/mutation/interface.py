@@ -30,7 +30,9 @@ class Mutator(Protocol):
         ...
 
     def mutants(self, path: str, text: str, lines: set[int]) -> list[Mutant]:
-        """Every mutant whose change starts on one of `lines` (1-based), in source order. Deterministic."""
+        """Every mutant whose change starts on one of `lines` (1-based), in source order. Deterministic. The one
+        exception is `return-default` (0055): it belongs to a function with a line in `lines` and is placed at that
+        function's first statement, wherever that is."""
         ...
 
     def noops(self, path: str, text: str) -> list[Mutant]:

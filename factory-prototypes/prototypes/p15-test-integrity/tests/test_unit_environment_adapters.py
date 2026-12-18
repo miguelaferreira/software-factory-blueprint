@@ -7,6 +7,7 @@ import json
 import pytest
 
 from adapters.environment.codes import (
+    allowlist_problems,
     LOCK_ALIAS,
     LOCK_DUPLICATE,
     LOCK_ENTRY_KIND,
@@ -60,7 +61,10 @@ INTEGRITY = f"sha512-{'A' * 86}=="
 LEFT, LEFT_VERSION = "left-pad", "1.3.0"
 SCOPED, SCOPED_VERSION = "@types/node", "22.9.0"
 BIOME_CLI, BIOME_VERSION = "@biomejs/cli-linux-arm64", "1.9.4"
-BIOME_WILDCARD = "@biomejs/cli-*"
+BIOME_SCOPE = "@biomejs/*"  # 0056: a wildcard is a whole scope
+BIOME_PREFIX = "@biomejs/cli-*"  # refused: a prefix inside a scope
+PREFIX_ANYWHERE = "left*"
+EVIL_NEIGHBOUR = "left-pad-evil"
 OTHER = "right-pad"
 RANGE = f"^{LEFT_VERSION}"
 NPM_ALLOWED = frozenset({LEFT, SCOPED})
@@ -200,11 +204,22 @@ def test_npm_accepts_nested_and_scoped_entries_and_lists_the_top_level_version()
     assert NPM.packages(lock) == {LEFT: LEFT_VERSION, SCOPED: SCOPED_VERSION}
 
 
-def test_npm_allowlist_wildcard_is_a_prefix():
+def test_npm_allowlist_wildcard_is_a_whole_scope_only():
     lock = lock_text({f"{MODULES_PREFIX}{LEFT}": entry(LEFT, LEFT_VERSION),
                       f"{MODULES_PREFIX}{BIOME_CLI}": entry(BIOME_CLI, BIOME_VERSION, optional=True)})
     assert npm_codes(lock) == [LOCK_NAME_NOT_ALLOWED]
-    assert npm_codes(lock, allowlist=NPM_ALLOWED | {BIOME_WILDCARD}) == []
+    assert npm_codes(lock, allowlist=NPM_ALLOWED | {BIOME_SCOPE}) == []
+    assert npm_codes(lock, allowlist=NPM_ALLOWED | {BIOME_PREFIX}) == [LOCK_NAME_NOT_ALLOWED], "a prefix is not a scope"
+
+
+def test_a_prefix_wildcard_does_not_let_a_neighbour_in():
+    lock = lock_text({f"{MODULES_PREFIX}{EVIL_NEIGHBOUR}": entry(EVIL_NEIGHBOUR, LEFT_VERSION)})
+    assert npm_codes(lock, allowlist=frozenset({PREFIX_ANYWHERE})) == [LOCK_NAME_NOT_ALLOWED]
+
+
+def test_only_whole_scope_wildcards_are_valid_allowlist_entries():
+    assert allowlist_problems([BIOME_SCOPE, LEFT, SCOPED]) == []
+    assert allowlist_problems([BIOME_PREFIX, PREFIX_ANYWHERE]) == sorted([BIOME_PREFIX, PREFIX_ANYWHERE])
 
 
 def test_npm_refuses_a_name_off_the_allowlist():

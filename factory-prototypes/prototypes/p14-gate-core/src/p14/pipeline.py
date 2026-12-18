@@ -181,10 +181,15 @@ def evaluate(env: GateEnv, candidate: Candidate, scope: Scope, name: str) -> Eva
                 entries = sc.entries(first.details["base_tree"], tree)
                 sc.export(tree, work)
                 mismatch = sc.verify_export(tree, work)  # 0037: the files G1 to G3 see are the tree G0 judged
-                suite = Suite(env.runtime, env.gate_image, eco, policy, envs.mounts(resolved.repository, eco.builder, ENV_MOUNT))
-                tests = suite.tests_of(files)
+                suite: Suite | None = None
+                try:
+                    suite = Suite(env.runtime, env.gate_image, eco, policy, envs.mounts(resolved.repository, eco.builder, ENV_MOUNT))
+                except envs.MountRefused as exc:  # 0056: no result from an environment that could point a mount elsewhere
+                    results.append(GateResult(ENVIRONMENT, MISSING, keys, [Finding(ENVIRONMENT, envs.MOUNT_NOT_A_DIRECTORY,
+                                              resolved.lock_path, str(exc)[:300])]))
+                tests = suite.tests_of(files) if suite else {}
                 base = collected = None
-                for gate in policy.gates_for(tier):
+                for gate in policy.gates_for(tier) if suite else []:
                     if gate == G0:
                         continue
                     if mismatch:
@@ -207,7 +212,9 @@ def evaluate(env: GateEnv, candidate: Candidate, scope: Scope, name: str) -> Eva
                         else:
                             result, collected = g2.check(suite, work, tests, keys, base=base, log=env.log, task=scope.task,
                                                          red_first=policy.tests_rule(scope.task_type) == g3.RED_FIRST,
-                                                         repository=scope.repository)
+                                                         repository=scope.repository,
+                                                         tests_from=g3.recorded_red_tests(env.state_dir, scope.tests_from),
+                                                         exceptions=env.store.network_exceptions(scope.repository))
                             results.append(result)
                     elif gate == G3:
                         rules = policy.data["g3"]

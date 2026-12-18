@@ -48,6 +48,8 @@ TMPFS_EMPTY = "notmpcopyup"
 HOST_ENV = "CONTAINER_HOST"
 # Capabilities cell-init needs as root before it drops every capability for
 # the agent: iptables and NFLOG, chown of scratch dirs, setpriv.
+NAMESPACE_CAPABILITY = "SYS_ADMIN"
+NAMESPACE_LABEL = "label=type:container_engine_t"
 INIT_CAPABILITIES = ["NET_ADMIN", "CHOWN", "FOWNER", "DAC_OVERRIDE", "SETUID", "SETGID", "SETPCAP", "KILL"]
 DEFAULT_NETWORK = "podman"
 HOST_ALIAS = "host.containers.internal"
@@ -207,10 +209,15 @@ class PodmanRuntime:
         self._cli("network", "rm", "-f", name)
 
     def start_cell(self, spec: CellSpec) -> str:
-        args = ["run", "-d", "--pull", "never", "--init", "--name", spec.name, "--network", "podman" if spec.network == NETWORK_EGRESS else spec.network,
+        # container_engine_t (0052) may not run Podman's injected init; the gate runner is PID 1 there and waits for
+        # everything it starts, and each test process has a PID namespace of its own.
+        init = [] if spec.nested_namespaces else ["--init"]
+        args = ["run", "-d", "--pull", "never", *init, "--name", spec.name, "--network", "podman" if spec.network == NETWORK_EGRESS else spec.network,
                 "--cpus", str(spec.cpus), "--memory", spec.memory, "--cap-drop", "ALL"]
         for cap in spec.cap_add or INIT_CAPABILITIES:
             args += ["--cap-add", cap]
+        if spec.nested_namespaces:  # 0052: container_t may not mount a new /proc; container_engine_t is confined and may
+            args += ["--cap-add", NAMESPACE_CAPABILITY, "--security-opt", NAMESPACE_LABEL]
         if spec.network not in (NETWORK_NONE, NETWORK_EGRESS):  # a build cell (0044) keeps the runtime's resolver
             # Podman refuses both flags together with --network none (0042); a cell with no network has no resolver anyway.
             args += ["--dns", spec.dns] if spec.dns else ["--dns", "none"]

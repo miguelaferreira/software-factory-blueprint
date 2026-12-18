@@ -6,6 +6,7 @@ import stat
 
 import pytest
 
+from adapters.interpreters import PYTHON
 from adapters.sandbox.interface import STATE_RUNNING
 from adapters.test_runner.python_unittest.adapter import HARNESS
 from p14 import fixture, g1, gatecell, store as store_module
@@ -95,7 +96,7 @@ def test_tools_do_not_run_when_the_patch_changes_no_source_file(world):
 
 def test_g1_reads_its_tool_configuration_from_the_gate_store_only(world):
     steps = analyzer(world).steps(["a.py"], 10)
-    configs = {arg for step in steps for arg in step["argv"] if arg.startswith("/")}
+    configs = {arg for step in steps for arg in step["argv"][1:] if arg.startswith("/")}
     assert configs == {f"{gatecell.STORE_TARGET}/{store_module.RUFF_CONFIG}", f"{gatecell.STORE_TARGET}/{store_module.MYPY_CONFIG}"}
     assert not any("--isolated" in step["argv"] for step in steps), "ruff cannot take --isolated with --config"
     ruff_config = (SOURCE_STORE / "tools" / "ruff.toml").read_text()
@@ -189,7 +190,7 @@ def test_the_hosts_git_and_interpreter_are_part_of_the_version(tmp_path, monkeyp
 
 def test_every_repository_has_its_test_command_in_the_store_not_the_workspace(world):
     commands = world.store.test_commands()
-    assert commands[fixture.REPOSITORY].argv == ("python3", HARNESS), "the factory's harness, from the gate image (0046)"
+    assert commands[fixture.REPOSITORY].argv == (PYTHON, HARNESS), "the factory's harness, from the gate image (0046)"
     assert "networked-blog" in commands
 
 

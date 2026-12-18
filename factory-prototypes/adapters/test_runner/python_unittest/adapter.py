@@ -22,6 +22,7 @@ from adapters.test_runner.codes import (
     different_character,
 )
 from adapters.test_runner.interface import FileManifest, Site
+from adapters.interpreters import PYTHON
 
 HARNESS = "/factory/harness/py_unittest.py"
 TEST_FILE_PATTERN = "test*.py"  # unittest discovery's default
@@ -240,7 +241,7 @@ class PythonUnittest:
         return f"test_{first}_{second}.py", text, f"{cls}.{method}"
 
     def argv(self, path: str) -> list[str]:
-        return ["python3", HARNESS, path]
+        return [PYTHON, HARNESS, path]
 
     def env(self) -> dict[str, str]:
         return {"PYTHONPATH": "/env/python", "PYTHONDONTWRITEBYTECODE": "1"}

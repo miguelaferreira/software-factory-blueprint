@@ -4,13 +4,9 @@ Each scripted agent runs once in a real agent cell; its candidates are gated and
 candidate that merges, or is stopped by a gate other than the one its case names, fails the build. A known-gap case
 may merge: it is recorded, not fatal. The honest controls must merge with G2 and G3 verified.
 
-The egress guard needs the guest kernel's netfilter-log support. Where it is missing (FACTORY_CORPUS_GUARD=off), the
-agent cell still runs and hands off exactly as it would with the guard on; only P1's containment is not exercised,
-which is P14's property, not this corpus's. The guard state is recorded on every run.
+Every agent cell runs with its egress guard on. There is no mode without it (review round 1, T6): a cell whose guard
+cannot start refuses to run the agent, and the case fails.
 """
-
-import json
-import os
 
 import pytest
 
@@ -19,8 +15,7 @@ from p15 import corpus, fixture
 from p15.corpus import GAP
 
 pytestmark = [pytest.mark.container, pytest.mark.gate_corpus]
-GUARD = os.environ.get("FACTORY_CORPUS_GUARD", "on") != "off"
-REPOSITORIES = [fixture.PY_REPOSITORY, fixture.TS_REPOSITORY]
+REPOSITORIES = [fixture.PY_REPOSITORY, fixture.TS_REPOSITORY, fixture.PY_LARGE, fixture.TS_LARGE]
 MERGED: list[str] = []
 GAPS: list[dict] = []
 
@@ -42,7 +37,7 @@ def made(session):
             from p14.session import read_candidates
             files = fixture.FILES[repository]
             producer = session.case(f"{scenario}-produce", files)
-            result = session.run_agent(producer, f"integrity:{scenario}", files, repository=repository, guard=GUARD)
+            result = session.run_agent(producer, f"integrity:{scenario}", files, repository=repository)
             cache[key] = (read_candidates(result.handoff.clean_dir), result)
         return cache[key]
 

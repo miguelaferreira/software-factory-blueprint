@@ -6,6 +6,7 @@ import re
 from pathlib import Path
 
 from adapters.static_analysis.interface import BASE_PATH, STORE_MOUNT, TOOLS_MOUNT
+from adapters.interpreters import PYTHON
 
 ROOT = Path(__file__).resolve().parents[3]
 LOCK = ROOT / "prototypes" / "p14-gate-core" / "gate-store" / "tools" / "python" / "requirements.lock"  # the tool environment's lock (0044)
@@ -34,7 +35,7 @@ class PythonRuffMypy:
              "argv": [*ruff, "check", "--config", RUFF_CONFIG, "--no-cache", "--output-format", "concise",
                       *files]},
             {"name": "mypy", "timeout_s": timeout_s,
-             "argv": ["python3", "-m", "mypy", "--config-file", MYPY_CONFIG, "--no-incremental", "--show-error-codes", "--no-pretty",
+             "argv": [PYTHON, "-m", "mypy", "--config-file", MYPY_CONFIG, "--no-incremental", "--show-error-codes", "--no-pretty",
                       "--no-color-output", "--no-error-summary", *files]},
         ]
 

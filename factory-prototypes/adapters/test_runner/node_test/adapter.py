@@ -22,6 +22,7 @@ from adapters.test_runner.codes import (
 )
 from adapters.test_runner.interface import FileManifest, Site
 from adapters.test_runner.ts_scan import IDENT, NUMBER, STRING, TEMPLATE, Token, matching, tokens
+from adapters.interpreters import NODE
 
 PRELOAD = "/factory/harness/node_preload.mjs"
 REPORTER = "/factory/harness/node_reporter.mjs"
@@ -222,7 +223,7 @@ class NodeTest:
         return f"{first}-{second}.test.ts", text, name
 
     def argv(self, path: str) -> list[str]:
-        return ["node", "--experimental-strip-types", "--disable-warning=ExperimentalWarning", "--import", PRELOAD,
+        return [NODE, "--experimental-strip-types", "--disable-warning=ExperimentalWarning", "--import", PRELOAD,
                 f"--test-reporter={REPORTER}", "--test-reporter-destination=stdout", path]
 
     def env(self) -> dict[str, str]:

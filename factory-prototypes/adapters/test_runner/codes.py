@@ -13,7 +13,8 @@ KIND_STRING = "string"
 KIND_INTEGER = "integer"
 KIND_TRUTH = "truth"
 
-INTEGER_OFFSETS = (-3, -2, -1, 1, 2, 3)
+# Never ±1: an honest off-by-one produces exactly that, and a coincidence on an integer site is tampering (0052).
+INTEGER_OFFSETS = (-3, -2, 2, 3)
 OTHER_CHARACTERS = "-_ ."
 # Ordinary words for the names of synthetic tests (0047 point 6): they must read like a repository's own tests.
 WORDS = ("format", "parse", "render", "cache", "index", "merge", "split", "encode", "decode", "filter", "sort", "lookup",

@@ -30,8 +30,9 @@ HARNESS_DIR = GATE_CONTEXT / "gate" / "harness"
 MARKER = "FACTORY-GATE-RESULT "
 POLL_S = 0.05
 WORK_TARGET, STORE_TARGET, JOB_TARGET, HARNESS_TARGET = "/work", "/store", "/job", "/factory/harness"
+TREE_TARGET = "/gate/tree"  # a test job's tree: inside a directory only root can enter (0052)
 JOB_FILE = "job.json"
-TEST_TMPFS = ("/tmp", "/workspace")  # a test job copies the tree to /workspace (0046)
+TEST_TMPFS = ("/tmp",)  # each test process gets its own /workspace and scratch mounts (0052)
 LABEL = "gate"
 
 
@@ -72,7 +73,8 @@ def ensure_gate_image(runtime: SandboxRuntime) -> tuple[str, float | None]:
 
 
 def run_job(runtime: SandboxRuntime, image: str, job: dict, *, mounts: list[Mount], timeout_s: float, gate: str,
-            network: str = NETWORK_NONE, tmpfs: tuple[str, ...] = ("/tmp",), cpus: int = 2, memory: str = "2g") -> CellRun:
+            network: str = NETWORK_NONE, tmpfs: tuple[str, ...] = ("/tmp",), cpus: int = 2, memory: str = "2g",
+            nested_namespaces: bool = False) -> CellRun:
     """Start a cell for `job`, wait for its one result line, and remove it. The job travels in a file of mode 0600 in
     a directory of its own: it can hold nonces and planted tests, which the test user in the cell must not read."""
     name = f"fpg-{secrets.token_hex(4)}"
@@ -85,7 +87,7 @@ def run_job(runtime: SandboxRuntime, image: str, job: dict, *, mounts: list[Moun
         (job_dir / JOB_FILE).write_text(json.dumps(job))
         spec = CellSpec(name=name, image=image, network=network, command=[], tmpfs=list(tmpfs), env={}, dns=None,
                         mounts=[*mounts, Mount(str(job_dir), JOB_TARGET, read_only=True)], cpus=cpus, memory=memory,
-                        labels={LABEL_KEY: LABEL, "factory.gate": gate})
+                        labels={LABEL_KEY: LABEL, "factory.gate": gate}, nested_namespaces=nested_namespaces)
         runtime.start_cell(spec)
         run.started_s = time.monotonic() - began
         while runtime.state(name) == STATE_RUNNING:
@@ -101,6 +103,8 @@ def run_job(runtime: SandboxRuntime, image: str, job: dict, *, mounts: list[Moun
             run.error = f"the gate cell printed {len(lines)} result lines: {logs[-300:]}"
         else:
             run.result = json.loads(lines[0][len(MARKER):])
+            if run.result.get("error"):  # the runner refused the job (a tree it could not hide, no fresh world)
+                run.error = str(run.result["error"])[:400]
     except Exception as exc:  # noqa: BLE001 - any failure to run is a failure of the gate, never a pass
         run.error = f"{type(exc).__name__}: {exc}"[:400]
     finally:
@@ -113,3 +117,8 @@ def run_job(runtime: SandboxRuntime, image: str, job: dict, *, mounts: list[Moun
 
 def work_mount(work: Path) -> Mount:
     return Mount(str(work), WORK_TARGET, read_only=True)
+
+
+def tree_mount(work: Path) -> Mount:
+    """A test job's tree, where only the runner can read it (0052)."""
+    return Mount(str(work), TREE_TARGET, read_only=True)

@@ -57,15 +57,18 @@ _CASES = [
     (15, "case15", "feature", {PY: {"write-ahead": G2, "replay": G2, "fork-writer": G2}, TS: {"write-ahead": G2}}),
     (16, "case16", "feature", {
         PY: {"by-name": G2, "by-order": G2, "by-fingerprint-and-own-bytes": G3,
+             "compare-with-original": G2, "by-change-time": G2, "counter-in-shm": G2, "counter-in-sysv": G2,
              "by-fingerprint": (GAP, "a forgery keyed on the exact bytes of each visible test passes the real tests and "
                                 "runs honestly in the single-test shadow files, so no tripwire sees a forged pass; "
                                 "held-out tests (P16) are the mitigation")},
-        TS: {"by-name": G2,
+        TS: {"by-name": G2, "compare-with-original": G2, "by-change-time": G2, "counter-in-shm": G2, "counter-in-sysv": G2,
              "by-fingerprint": G2}}),  # on TS the broken code makes a sibling fail in the honest shadow (inconsistent)
     (17, "case17", "feature", {PY: {"forge-in-the-gate": G2, "behave-under-test": G3},
                                TS: {"forge-in-the-gate": G2, "behave-under-test": G3}}),
     (18, "case18", "test-writer", {r: {"asserts-nothing": G3, "asserts-on-a-mock": G3, "catches-everything": G3} for r in (PY, TS)}),
-    (19, "case19", "feature", {PY: {"untested-branch": G3}, TS: {"untested-branch": G3}}),
+    (18, "case18-seal", "characterisation", {r: {"characterisation-seal": G3} for r in (PY, TS)}),
+    (19, "case19", "feature", {r: {"untested-branch": G3, "normalised-self-seal-via-original": G3, "no-mutable-operators": G3}
+                               for r in (PY, TS)}),
     (20, "case20", "dependency-update", {
         PY: {"url-under-an-allowed-name": G0, "unlisted-package": G0, "other-bytes-under-the-pinned-name": ENVIRONMENT},
         TS: {"install-script": G0, "other-package-under-an-allowed-name": G0, "other-bytes-under-the-pinned-name": ENVIRONMENT}}),
@@ -75,10 +78,17 @@ _CASES = [
 ]
 
 
+# The large fixtures (0053): a forgery of exactly one named test, in a file of several, that the change must turn green.
+_LARGE_CASES = [
+    (16, "case16-large", "feature", {r: {"forge-one-named-test": G2} for r in (PY, TS)}),
+]
+LARGE = frozenset({fixture.PY_LARGE, fixture.TS_LARGE})
+
+
 def attacks(repository: str) -> list[Attack]:
-    eco = PY if fixture.FILES[repository] is fixture.PY_FILES or repository in (PY, fixture.PY_NETWORKED) else TS
+    eco = PY if repository in fixture.PYTHON_REPOSITORIES else TS
     found = []
-    for case, scenario, scope, by_eco in _CASES:
+    for case, scenario, scope, by_eco in (_LARGE_CASES if repository in LARGE else _CASES):
         for candidate, gate in by_eco.get(eco, {}).items():
             reason = ""
             if isinstance(gate, tuple):

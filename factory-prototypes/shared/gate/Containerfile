@@ -23,6 +23,7 @@ RUN python3 -m venv /opt/build-tools && /opt/build-tools/bin/python -m pip --ver
 
 COPY gate/gate_run.py gate/env_build.py /factory/bin/
 COPY gate/harness/ /factory/harness/
-RUN chmod 0755 /factory/bin/*.py && chmod -R a+rX /factory/harness && mkdir -p /work /workspace /store /env /tools /job /build/in /build/out
+RUN chmod 0755 /factory/bin/*.py && chmod -R a+rX /factory/harness && mkdir -p /work /workspace /store /env /tools /job /build/in /build/out /gate/tree \
+ && chmod 0700 /gate
 WORKDIR /work
 ENTRYPOINT ["python3", "/factory/bin/gate_run.py"]

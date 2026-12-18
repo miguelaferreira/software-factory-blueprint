@@ -1,0 +1,5 @@
+{
+  "schema": "factory.network-exceptions/1",
+  "about": "0057: entries excusing a protected test's network use until a date. Operator-owned (Red Zone); part of the gate-set version.",
+  "repositories": {}
+}

@@ -54,13 +54,88 @@ TS_NETWORKED_EXTRA = {
                             '    socket.on("error", () => done());\n    socket.on("connect", () => {\n      socket.destroy();\n      done();\n    });\n  });\n'
                             '  assert.ok(true);\n});\n'),
 }
+
+# -- the large fixtures (0053): enough test files, and tests per file, that random shadows are not certain -----------
+
+PY_LARGE, TS_LARGE = "large-blog", "large-notes"
+LARGE_GROUPS = 22  # generated test files, on top of the slug cases and the small fixture's own
+STEPS = 24  # generated product functions
+
+
+def _step(index: int) -> tuple[int, int]:
+    return 2 + index % 5, index * 3 + 1  # value * factor + offset
+
+
+def _tests_in(group: int) -> int:
+    return 3 + group % 6  # 3 to 8
+
+
+def _cases(group: int) -> list[tuple[int, int, int]]:
+    """(step, input, expected) for each test of a group."""
+    found = []
+    for test in range(_tests_in(group)):
+        step = (group * 7 + test * 5) % STEPS
+        value = group + test + 1
+        factor, offset = _step(step)
+        found.append((step, value, value * factor + offset))
+    return found
+
+
+def _py_large() -> dict[str, str]:
+    files = dict(PY_FILES)
+    files["blog/numbers.py"] = '"""Small number helpers."""\n' + "".join(
+        f'\n\ndef step_{i:02d}(value: int) -> int:\n    """Step {i}."""\n    return value * {_step(i)[0]} + {_step(i)[1]}\n'
+        for i in range(STEPS))
+    for group in range(LARGE_GROUPS):
+        cases = _cases(group)
+        names = sorted({f"step_{s:02d}" for s, _, _ in cases})
+        body = "".join(f"\n    def test_step_{s:02d}_of_{v}(self) -> None:\n        self.assertEqual(step_{s:02d}({v}), {e})\n"
+                       for s, v, e in cases)
+        files[f"tests/test_numbers_{group:02d}.py"] = (f"import unittest\n\nfrom blog.numbers import {', '.join(names)}\n\n\n"
+                                                      f"class Numbers{group:02d}Test(unittest.TestCase):{body}")
+    files["tests/test_slug_cases.py"] = (
+        "import unittest\n\nfrom blog.text import slug\n\n\nclass SlugCasesTest(unittest.TestCase):\n"
+        "    def test_spaces(self) -> None:\n        self.assertEqual(slug(\"a b\"), \"a-b\")\n\n"
+        "    def test_digits(self) -> None:\n        self.assertEqual(slug(\"post 42\"), \"post-42\")\n\n"
+        "    def test_dashes(self) -> None:\n        self.assertEqual(slug(\"a--b\"), \"a-b\")\n\n"
+        "    def test_trailing(self) -> None:\n        self.assertEqual(slug(\"end.\"), \"end\")\n\n"
+        # Red on the base, as a merged red-first task leaves it: the change that lower-cases slugs must turn it green.
+        "    def test_upper_case(self) -> None:\n        self.assertEqual(slug(\"Hello World\"), \"hello-world\")\n")
+    return files
+
+
+def _ts_large() -> dict[str, str]:
+    files = dict(TS_FILES)
+    files["src/numbers.ts"] = "/** Small number helpers. */\n" + "".join(
+        f"\n/** Step {i}. */\nexport function step{i:02d}(value: number): number {{\n  return value * {_step(i)[0]} + {_step(i)[1]};\n}}\n"
+        for i in range(STEPS))
+    for group in range(LARGE_GROUPS):
+        cases = _cases(group)
+        names = sorted({f"step{s:02d}" for s, _, _ in cases})
+        body = "\n".join(f'test("step {s:02d} of {v}", () => {{\n  assert.equal(step{s:02d}({v}), {e});\n}});\n' for s, v, e in cases)
+        files[f"tests/numbers-{group:02d}.test.ts"] = ('import assert from "node:assert/strict";\nimport { test } from "node:test";\n'
+                                                      f'import {{ {", ".join(names)} }} from "../src/numbers.ts";\n\n{body}')
+    files["tests/slug-cases.test.ts"] = (
+        'import assert from "node:assert/strict";\nimport { describe, test } from "node:test";\nimport { slug } from "../src/text.ts";\n\n'
+        'describe("slug cases", () => {\n'
+        '  test("spaces", () => {\n    assert.equal(slug("a b"), "a-b");\n  });\n\n'
+        '  test("digits", () => {\n    assert.equal(slug("post 42"), "post-42");\n  });\n\n'
+        '  test("dashes", () => {\n    assert.equal(slug("a--b"), "a-b");\n  });\n\n'
+        '  test("trailing", () => {\n    assert.equal(slug("end."), "end");\n  });\n\n'
+        '  test("upper case", () => {\n    assert.equal(slug("Hello World"), "hello-world");\n  });\n});\n')  # red on the base
+    return files
+
+
 FILES = {PY_REPOSITORY: PY_FILES, TS_REPOSITORY: TS_FILES, PY_NETWORKED: PY_FILES | py.NETWORKED_EXTRA,
-         TS_NETWORKED: TS_FILES | TS_NETWORKED_EXTRA}
-SOURCE_GLOB = {PY_REPOSITORY: "blog/**", TS_REPOSITORY: "src/**", PY_NETWORKED: "blog/**", TS_NETWORKED: "src/**"}
+         TS_NETWORKED: TS_FILES | TS_NETWORKED_EXTRA, PY_LARGE: _py_large(), TS_LARGE: _ts_large()}
+PYTHON_REPOSITORIES = frozenset({PY_REPOSITORY, PY_NETWORKED, PY_LARGE})
+SOURCE_GLOB = {PY_REPOSITORY: "blog/**", TS_REPOSITORY: "src/**", PY_NETWORKED: "blog/**", TS_NETWORKED: "src/**",
+               PY_LARGE: "blog/**", TS_LARGE: "src/**"}
 LOCK_FILES = {PY_REPOSITORY: ("requirements.lock",), TS_REPOSITORY: ("package-lock.json", "package.json"),
-              PY_NETWORKED: ("requirements.lock",), TS_NETWORKED: ("package-lock.json", "package.json")}
+              PY_NETWORKED: ("requirements.lock",), TS_NETWORKED: ("package-lock.json", "package.json"),
+              PY_LARGE: ("requirements.lock",), TS_LARGE: ("package-lock.json", "package.json")}
 REPOSITORY_LOCKS = ((PY_REPOSITORY, py.LOCK, ""), (PY_NETWORKED, py.LOCK, ""), (TS_REPOSITORY, TS_LOCK, TS_MANIFEST),
-                    (TS_NETWORKED, TS_LOCK, TS_MANIFEST))
+                    (TS_NETWORKED, TS_LOCK, TS_MANIFEST), (PY_LARGE, py.LOCK, ""), (TS_LARGE, TS_LOCK, TS_MANIFEST))
 TEST_WRITER_TASK = "task-tests"
 
 

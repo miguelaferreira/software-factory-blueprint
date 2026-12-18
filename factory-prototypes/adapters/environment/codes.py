@@ -5,6 +5,8 @@ They are G0 finding codes: callers and tests import them from here so that no co
 
 from __future__ import annotations
 
+import re
+
 # Python (`requirements.lock`)
 LOCK_LINE_NOT_PINNED = "lock-line-not-pinned"  # anything but `name==version --hash=...`: URL, path, option, include
 LOCK_HASH_MISSING = "lock-hash-missing"
@@ -25,5 +27,16 @@ LOCK_INSTALL_SCRIPT = "lock-install-script"
 MANIFEST_UNREADABLE = "manifest-unreadable"
 LOCK_MANIFEST_MISMATCH = "lock-manifest-mismatch"
 
-# `test_env` keys that are not plain environment variables: the caller prepends this one's value to PATH.
+# `test_env` keys that are not plain environment variables: the caller appends this one's value to PATH, after the
+# system's directories (0056).
 PATH_PREFIX_KEY = "PATH_PREFIX"
+
+# 0056 point 4: a wildcard in an allowlist is a whole npm scope, `@scope/*`, and nothing else.
+ALLOWLIST_ENTRY_NOT_VALID = "allowlist-entry-not-valid"
+WILDCARD = "*"
+SCOPE_WILDCARD = re.compile(r"@[a-z0-9][a-z0-9._-]*/\*")
+
+
+def allowlist_problems(entries: frozenset[str] | list[str]) -> list[str]:
+    """The entries the gate store must refuse: any wildcard that is not exactly a whole scope."""
+    return sorted(e for e in entries if WILDCARD in e and not SCOPE_WILDCARD.fullmatch(e.lower()))

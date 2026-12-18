@@ -75,6 +75,9 @@ class CellSpec:
     memory: str = "2g"
     cap_add: list[str] = field(default_factory=list)
     labels: dict[str, str] = field(default_factory=dict)
+    # The cell's root may make namespaces and mounts for the processes it starts (0052: a fresh world per test
+    # process). Gate cells for test jobs only; what the root starts keeps no capability.
+    nested_namespaces: bool = False
 
 
 @dataclass(frozen=True)

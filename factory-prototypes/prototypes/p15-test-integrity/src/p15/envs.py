@@ -197,10 +197,35 @@ class Environments:
         return Environment(name, key, digest, home / TREE_DIR, size, count, packages, tuple(modules), build_s, builder.name)
 
 
+class MountRefused(RuntimeError):
+    """A path an environment would be mounted from is a link, or not a directory (0056 point 2)."""
+
+
+MOUNT_NOT_A_DIRECTORY = "environment-mount-not-a-directory"
+
+
+def _real_directory(base: Path, relative: Path) -> Path:
+    """`base / relative` when every component below `base` is a directory and none is a link. `base` is the
+    environment store's own directory, resolved once: a link above it is the operator's, not the build cell's."""
+    current = base
+    for part in relative.parts:
+        current = current / part
+        info = os.lstat(current)  # never follows a link
+        if not stat.S_ISDIR(info.st_mode):
+            raise MountRefused(f"{MOUNT_NOT_A_DIRECTORY}: {relative.as_posix()} at {part}")
+    return current
+
+
 def mounts(environment: Environment, builder: EnvironmentBuilder, target: str) -> list[Mount]:
-    """The read-only mounts that put an environment into a cell at `target`, plus the builder's extra ones."""
-    found = [Mount(str(environment.root), target, read_only=True)]
+    """The read-only mounts that put an environment into a cell at `target`, plus the builder's extra ones. The bind
+    mount's source is resolved on the host, so a link anywhere in the path is refused, not followed (0056)."""
+    store = environment.root.parent.parent
+    base = store.resolve()
+    own = environment.root.relative_to(store)
+    found = [Mount(str(_real_directory(base, own)), target, read_only=True)]
     for inside, where in builder.mounts():
-        if (environment.root / inside).is_dir():
-            found.append(Mount(str(environment.root / inside), where, read_only=True))
+        path = environment.root / inside
+        if not os.path.lexists(path):
+            continue  # the builder's optional extra: this environment has none
+        found.append(Mount(str(_real_directory(base, own / inside)), where, read_only=True))
     return found

@@ -8,6 +8,7 @@ import random
 
 import pytest
 
+from adapters.interpreters import PYTHON
 from adapters.test_runner.codes import (
     DUPLICATE_TEST_ID,
     KIND_INTEGER,
@@ -313,7 +314,7 @@ def test_python_synthetic_file_is_a_test_file_with_its_id(must_pass: bool) -> No
 
 def test_python_command_names_the_harness_before_the_file() -> None:
     runner = PythonUnittest()
-    assert runner.argv(PY_PATH) == ["python3", HARNESS, PY_PATH]
+    assert runner.argv(PY_PATH) == [PYTHON, HARNESS, PY_PATH]
     assert runner.env()["PYTHONDONTWRITEBYTECODE"] == "1"
 
 
