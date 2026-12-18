@@ -118,11 +118,12 @@ def _pytest(args: list[str], env: dict[str, str], timeout: float) -> tuple[str, 
 
 
 def run(tree: dict[str, bytes], runtime: str, *, cap_s: float = CAP_S, files: tuple[str, ...] = CORPUS_FILES,
-        select: str = "") -> dict:
-    """Run the corpus under `tree` on `runtime`. Returns the evidence a request carries for that runtime."""
+        select: str = "", log: Path | None = None) -> dict:
+    """Run the corpus under `tree` on `runtime`. Returns the evidence a request carries for that runtime. A test whose
+    set-up failed (no runtime, a cell that did not start) counts as not replayed, never as a case that gets through."""
     gate_set = release.gate_set_version({n: _sha(d) for n, d in tree.items()}, tree[release.HOST_TOOLS])
     started = time.monotonic()
-    cases, not_replayed, passed, capped = [], [], 0, False
+    cases, not_replayed, passed, capped, errors = [], [], 0, False, 0
     with tempfile.TemporaryDirectory(prefix="factory-replay-") as tmp:
         folder = build.write_tree(tree, Path(tmp) / "tree")
         env = {k: v for k, v in os.environ.items() if k not in ("FACTORY_RECORD",)} | {REPLAY_TREE_ENV: str(folder), "FACTORY_RUNTIME": runtime}
@@ -133,22 +134,27 @@ def run(tree: dict[str, bytes], runtime: str, *, cap_s: float = CAP_S, files: tu
             listed, _late = _pytest([path, "--collect-only", "-q", "-p", "no:cacheprovider", *selection], env, 120)
             wanted = [line.strip() for line in listed.splitlines() if "::" in line and not line.startswith(" ")]
             left = cap_s - (time.monotonic() - started)
+            output = ""
             if left <= 0:
                 capped, outcomes, merged = True, {}, set()
             else:
                 output, late = _pytest([path, "-v", "-rfE", "--no-header", "-p", "no:cacheprovider", *selection], env, left)
                 capped = capped or late
                 outcomes, merged = parse(output)
+            if log is not None:
+                with log.open("a") as handle:
+                    handle.write(f"==== {path} on {runtime}\n{output if left > 0 else '(not started: the cap was reached)'}\n")
             for test in wanted:
                 outcome = outcomes.get(test)
-                if outcome is None:
+                if outcome is None or outcome == "ERROR":  # not reached, or its set-up failed: it says nothing about the candidate
                     not_replayed.append(test.split("::", 1)[-1][:160])
-                elif outcome in ("FAILED", "ERROR"):
+                    errors += outcome == "ERROR"
+                elif outcome == "FAILED":
                     cases.append(line_for(test, test in merged))
                 elif outcome == "PASSED":
                     passed += 1
     return {"gate_set": gate_set, "cases": sorted(cases, key=lambda c: (c["case"], c["test"])), "not_replayed": sorted(not_replayed),
-            "passed": passed, "wall_ms": int((time.monotonic() - started) * 1000), "cached": False, "capped": capped}
+            "passed": passed, "errors": errors, "wall_ms": int((time.monotonic() - started) * 1000), "cached": False, "capped": capped}
 
 
 def _sha(data: bytes) -> str:
@@ -156,21 +162,30 @@ def _sha(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
+def lookup(tree: dict[str, bytes], runtime: str, cache_dir: Path) -> dict | None:
+    """The cached replay for this candidate and runtime, or None. Never runs anything."""
+    gate_set = release.gate_set_version({n: _sha(d) for n, d in tree.items()}, tree[release.HOST_TOOLS])
+    path = cache_dir / f"{gate_set}-{runtime}.json"
+    return json.loads(path.read_text()) | {"cached": True} if path.is_file() else None
+
+
 def cached(tree: dict[str, bytes], runtime: str, cache_dir: Path, ledger=None, run_name: str = "replay", **kw) -> dict:
-    """`run`, once per candidate gate-set version and runtime. A capped replay is not cached: it is not a whole answer."""
+    """`run`, once per candidate gate-set version and runtime. A replay that was capped or had set-up errors is not
+    cached: it is not a whole answer. The raw output of a run is kept beside the cache."""
     gate_set = release.gate_set_version({n: _sha(d) for n, d in tree.items()}, tree[release.HOST_TOOLS])
     path = cache_dir / f"{gate_set}-{runtime}.json"
     if path.is_file():
         result = json.loads(path.read_text()) | {"cached": True}
     else:
-        result = run(tree, runtime, **kw)
-        if not result["capped"]:
+        cache_dir.mkdir(parents=True, exist_ok=True)
+        result = run(tree, runtime, log=cache_dir / f"{gate_set}-{runtime}.log", **kw)
+        if not result["capped"] and not result["errors"]:
             cache_dir.mkdir(parents=True, exist_ok=True)
             path.write_text(json.dumps(result, indent=1, sort_keys=True))
     if ledger is not None:
         ledger.append(run=run_name, source=ev.SOURCE_CONFIRMATION, kind=ev.KIND_CORPUS_REPLAY, gate_set=gate_set, runtime=runtime,
                       now_merge=len(result["cases"]), not_replayed=len(result["not_replayed"]), passed=result["passed"],
-                      wall_ms=result["wall_ms"], cached=result["cached"], capped=result["capped"])
+                      errors=result["errors"], wall_ms=result["wall_ms"], cached=result["cached"], capped=result["capped"])
     return result
 
 

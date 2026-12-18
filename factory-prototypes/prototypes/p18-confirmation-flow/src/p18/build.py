@@ -37,6 +37,11 @@ def tree(store_dir: Path = SOURCE_STORE, code_root: Path = ROOT, revokes: list[s
     return files
 
 
+def canonical_sha(data: bytes) -> str:
+    import hashlib
+    return hashlib.sha256(data).hexdigest()
+
+
 def store_of(tree_files: dict[str, bytes]) -> dict[str, bytes]:
     return {name[len(release.STORE):]: data for name, data in tree_files.items() if name.startswith(release.STORE)}
 

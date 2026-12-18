@@ -14,6 +14,7 @@ from p18 import canonical, rules, sanitize, sshsig
 WEAKER, STRONGER, NEUTRAL = "weaker", "stronger", "neutral"
 ORDER = {WEAKER: 0, STRONGER: 1, NEUTRAL: 2}
 NO_RULE = "no-rule"
+EMPTY_WHEN_ABSENT = {"revokes.json": b"[]"}
 ABSENT = object()
 
 
@@ -115,6 +116,8 @@ def diff_file(file: str, old: bytes | None, new: bytes | None) -> list[dict]:
     if file not in rules.FILES:
         change = "a new file" if old is None else "a file removed" if new is None else "content changed"
         return [entry(file, "", blob(old), blob(new), WEAKER, f"{NO_RULE}: {change}; every byte of code, configuration and locks counts")]
+    if file in EMPTY_WHEN_ABSENT:  # a list that is simply empty when the file is not there
+        old, new = old if old is not None else EMPTY_WHEN_ABSENT[file], new if new is not None else EMPTY_WHEN_ABSENT[file]
     if old is None or new is None:
         return [entry(file, "", blob(old), blob(new), WEAKER, f"{NO_RULE}: a policy file {'added' if old is None else 'removed'}")]
     try:

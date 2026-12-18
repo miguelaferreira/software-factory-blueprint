@@ -245,7 +245,8 @@ def render(request: dict) -> str:
             out.append(f"  * [{runtime}] {case['text']}")
         for runtime, result in sorted(evidence["replay"].items()):
             if result["not_replayed"]:
-                out.append(f"  * [{runtime}] NOT REPLAYED within the time cap: {len(result['not_replayed'])} test(s): "
+                why = "within the time cap" if result["capped"] else f"({result['errors']} could not be set up)" if result["errors"] else ""
+                out.append(f"  * [{runtime}] NOT REPLAYED {why}: {len(result['not_replayed'])} test(s): "
                            + ", ".join(result["not_replayed"][:8]) + (" ..." if len(result["not_replayed"]) > 8 else ""))
             if not result["cases"] and not result["not_replayed"]:
                 out.append(f"  * [{runtime}] every corpus case is still stopped by the gate it names ({result['passed']} tests)")

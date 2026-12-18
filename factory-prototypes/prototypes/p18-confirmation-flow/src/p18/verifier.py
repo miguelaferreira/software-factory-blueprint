@@ -98,12 +98,12 @@ def check_shape(request: object) -> None:
          and all(_clean(c, 600) for c in evidence["consequences"]), "evidence")
     for runtime, result in evidence["replay"].items():
         need(_clean(runtime, 40) and isinstance(result, dict)
-             and set(result) == {"gate_set", "cases", "not_replayed", "passed", "wall_ms", "cached", "capped"}
+             and set(result) == {"gate_set", "cases", "not_replayed", "passed", "errors", "wall_ms", "cached", "capped"}
              and is_hash(result["gate_set"]) and isinstance(result["cases"], list) and isinstance(result["not_replayed"], list)
              and all(isinstance(c, dict) and set(c) == {"case", "test", "text"} and isinstance(c["case"], int)
                      and _clean(c["test"], 300) and _clean(c["text"], 600) for c in result["cases"])
              and all(_clean(t, 300) for t in result["not_replayed"])
-             and all(isinstance(result[k], int) and not isinstance(result[k], bool) for k in ("passed", "wall_ms"))
+             and all(isinstance(result[k], int) and not isinstance(result[k], bool) for k in ("passed", "errors", "wall_ms"))
              and isinstance(result["cached"], bool) and isinstance(result["capped"], bool), f"replay for {runtime!r}")
     suite = evidence["suite"]
     need(not suite or (set(suite) == {"result", "passed", "failed", "gate_set"} and suite["result"] in ("passed", "failed")

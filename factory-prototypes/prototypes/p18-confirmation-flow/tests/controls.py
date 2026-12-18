@@ -64,16 +64,16 @@ def a_weakening_whose_request_lists_the_cases_it_lets_through(world) -> None:
     assert merged, found
 
 
-def a_network_exception_renewed(world, consequence: str = "") -> None:
+def a_network_exception_renewed(world, consequence: str = "", test: str = NETWORKED_TEST) -> None:
     """An entry is added, then renewed with a later date: both are weakenings, shown with the entry and its date."""
     factory = world.factory
 
     def entry(expires: str) -> dict:
-        return {"test": NETWORKED_TEST, "owner": "team-blog", "reason": "the link checker is being replaced", "expires": expires}
+        return {"test": test, "owner": "team-blog", "reason": "the link checker is being replaced", "expires": expires}
 
     def evidence(core: dict) -> dict:
         found = stand_in_replay(core)
-        found["consequences"].append(consequence or replay.exception_consequence(NETWORKED_REPOSITORY, NETWORKED_TEST, "not run here", "not run here"))
+        found["consequences"].append(consequence or replay.exception_consequence(NETWORKED_REPOSITORY, test, "not run here", "not run here"))
         return found
     for expires in ("2027-01-31", "2027-03-31"):
         tree = with_json(factory.tree(), EXCEPTIONS, lambda e, d=expires: e["repositories"].update({NETWORKED_REPOSITORY: [entry(d)]}))
