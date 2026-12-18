@@ -77,7 +77,7 @@ replacing it means a new adapter and a new record, not a new prototype.
 
 ## P10 (token economics)
 
-Numbers 0064 to 0075 are provisional: P18 holds the same numbers on its branch, and whichever branch merges second
+Numbers 0064 to 0076 are provisional: P18 holds the same numbers on its branch, and whichever branch merges second
 renumbers its records in its last commit. Prose and code refer to these records by slug.
 
 | # | Capability | Choice | Status |
@@ -94,3 +94,4 @@ renumbers its records in its last commit. Prose and code refer to these records 
 | [0073](0073-p10-what-building-changed.md) | P10 amendments from the build | The list's real size, screening before the draw, a main-only stdlib variant, the sandbox profile's two additions, `R3s`, the pilot's margin; the first nine records are left as written | Adopted for P10 |
 | [0074](0074-p10-hidden-text-inside-code.md) | P10: hidden text inside code | Code is rendered from visible text only; a fifteenth fixture; cells judged by fragment; cached results carry a job version | Adopted for P10 |
 | [0075](0075-p10-tables-that-omit-end-tags.md) | P10: tables that omit end tags | The tree builder closes every open row and cell on a new one; the yardstick ignores Markdown escapes | Adopted for P10 |
+| [0076](0076-p10-what-the-token-counts-changed.md) | P10: budget after the token counts | The projection prices every page from its counts and takes per-call rates from the pilot; smallest pilot pages first; over 150,000 tokens does not fit at any level | Adopted for P10 |

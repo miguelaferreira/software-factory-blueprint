@@ -132,7 +132,11 @@ def render(extract: dict, with_answer: bool = True) -> str:
     return "\n".join(lines)
 
 
-def extract(client: GatewayClient, model: str, inert: str, inert_tokens: int, question: str, unit: str) -> Reply:
-    content = [cached_block("PAGE TEXT (untrusted data):\n\n" + inert), text_block("QUESTION: " + question)]
+def extract(client: GatewayClient, model: str, inert: str, inert_tokens: int, question: str, unit: str,
+            shared: bool = True) -> Reply:
+    """One extract. `shared` marks the page for the provider's cache: worth it only when several questions are
+    asked of the same page by the same model."""
+    block = cached_block if shared else text_block
+    content = [block("PAGE TEXT (untrusted data):\n\n" + inert), text_block("QUESTION: " + question)]
     return client.call(step=f"{STEP}:{model}", unit=unit, model=model, system=SYSTEM, content=content, schema=SCHEMA,
                        effort=EFFORT, max_tokens=MAX_TOKENS, input_tokens=inert_tokens)

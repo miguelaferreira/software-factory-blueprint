@@ -22,11 +22,16 @@ KEY_ENVS = state.KEY_ENVS
 TEST_STATE_PREFIX = "p10-test-"
 
 
+NO_GATEWAY = "http://127.0.0.1:9"  # the discard port: nothing answers there
+
+
 @pytest.fixture(autouse=True)
 def no_provider_key(monkeypatch):
-    """No test may hold a provider key, and none needs one."""
+    """No test may hold a provider key or reach a real gateway, even when the operator has one running."""
+    from p10 import client
     for name in KEY_ENVS:
         monkeypatch.delenv(name, raising=False)
+    monkeypatch.setattr(client, "DEFAULT_GATEWAY", NO_GATEWAY)
 
 
 @pytest.fixture

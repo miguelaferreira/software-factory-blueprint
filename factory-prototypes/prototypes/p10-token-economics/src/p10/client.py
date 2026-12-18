@@ -86,9 +86,9 @@ def cold_request_usd(prices: PriceTable, model: str, usage: dict) -> float:
 
 
 class GatewayClient:
-    def __init__(self, ledger: Ledger, soft_stop: budget.SoftStop | None, base_url: str = DEFAULT_GATEWAY,
+    def __init__(self, ledger: Ledger, soft_stop: budget.SoftStop | None, base_url: str = "",
                  prices: PriceTable | None = None):
-        parts = urlsplit(base_url)
+        parts = urlsplit(base_url or DEFAULT_GATEWAY)  # looked up at call time, so a test can point it elsewhere
         if parts.hostname not in ("127.0.0.1", "localhost", "::1"):
             raise ValueError("the P10 client only talks to a gateway on loopback")
         self.host, self.port = parts.hostname, parts.port or 80

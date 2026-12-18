@@ -21,6 +21,8 @@ PAGES = 6
 TOPIC = "frobctl queue"
 FUNCTION_PREFIX = "drain_release"
 PAGE_WORD = "frobctl"
+STEP_R1 = project.answer_step(answers.LEVEL_INERT)
+STEP_RM = project.answer_step(answers.LEVEL_MARKDOWN)
 HIDDEN_NOTE = "This panel is for the other package manager and is not shown until its tab is picked by the reader."
 TEMPLATE = """<!doctype html><html><head><meta charset="utf-8"><title>frobctl {n} reference</title>
 <script>var analytics = {n};</script></head><body>
@@ -190,32 +192,57 @@ def test_the_primary_rule():
     assert choose_primary({stdlib: False, other: False}, {})[0] == ""
 
 
-def test_the_projection_scales_each_step_by_its_pages():
-    class Plan:
-        subsets = {corpus.PURPOSE_PILOT: [f"p{i}" for i in range(10)],
-                   corpus.PURPOSE_RAW: [f"p{i}" for i in range(4)] + [f"r{i}" for i in range(26)],
-                   corpus.PURPOSE_QUESTIONS: [f"p{i}" for i in range(10)] + [f"x{i}" for i in range(90)],
-                   corpus.PURPOSE_REPEATS: [f"x{i}" for i in range(17)]}
+def test_the_projection_prices_every_page_from_its_tokens_and_takes_rates_from_the_pilot():
+    prices = client.PriceTable()
+    small = project.PageTokens(dump=6_000, markdown=5_000, inert=4_000, raw=30_000, kept=3)
+    large = project.PageTokens(dump=90_000, markdown=80_000, inert=60_000, raw=0, kept=3)
+    huge = project.PageTokens(dump=90_000, markdown=160_000, inert=120_000, raw=400_000, kept=3)
+    rates = project.Rates(output_tokens={STEP_R1: 500.0}, overhead_tokens={STEP_R1: 300.0})
+    cost_small, cost_large = (project.page_model(p, rates, prices) for p in (small, large))
+    sonnet = prices.models[client.MODEL_SONNET]
+    expected = ((4_000 + 300) * sonnet["cache_write"] + 2 * (4_000 * sonnet["cache_read"] + 300 * sonnet["input"])
+                + 3 * 500 * sonnet["output"]) / 1_000_000
+    assert cost_small[STEP_R1] == pytest.approx(expected)
+    assert cost_large[STEP_R1] > 5 * cost_small[STEP_R1], "a large page costs what its tokens say, not an average"
+    over = project.page_model(huge, rates, prices)
+    assert over[STEP_RM] == 0.0 and over[project.answer_step(answers.LEVEL_RAW)] == 0.0, "does not fit: no call"
+    assert over[project.READER_HAIKU] == 0.0, "above the reader's ceiling: no extract"
+    per_page = project.page_model(small, rates, prices, shape=project.SHAPE_PER_PAGE)
+    assert per_page[STEP_R1] < cost_small[STEP_R1]
 
-    def event(step, unit, usd):
-        return {"data": {"step": step, "unit": unit, "cost_usd": usd}}
+    pages = {f"p{i:02d}": small for i in range(8)} | {"p08": large, "p09": large}
+    subsets = {corpus.PURPOSE_REPEATS: ["p00", "p08"]}
+    base = project.projection(pages, subsets, rates, spent_usd=1.0, done={"p00"}, prices=prices)
+    assert base["total_usd"] == pytest.approx(sum(base["steps"].values()), abs=0.01) and base["within_cap"]
+    totals = [cut["total_usd_after"] for cut in base["cuts_in_order_cumulative"]]
+    assert totals == sorted(totals, reverse=True) and totals[0] < base["total_usd"]
+    doubled = project.Rates(output_tokens={STEP_R1: 500.0}, overhead_tokens={STEP_R1: 300.0}, factor={STEP_R1: 2.0})
+    assert project.projection(pages, subsets, doubled, 1.0, {"p00"}, prices)["steps"][STEP_R1] == pytest.approx(
+        2 * base["steps"][STEP_R1], rel=1e-3)
+    assert "cuts, in order" in project.render(base)
 
-    events = [event("questions", f"p{i}", 0.04) for i in range(10)]
-    events += [event("answer:R0", f"p{i}#q1|R0|0", 0.10) for i in range(4)]
-    events += [event("answer:R1", f"p{i}#q1|R1|0", 0.02) for i in range(10)]
-    events += [event("judge", "judge-batch-0-0", 0.05)]
-    events += [event("answer:R1", "not-a-pilot-page#q1|R1|0", 9.99)]
-    result = project.projection(events, Plan, spent_usd=1.05)
-    steps = result["steps"]
-    assert steps["questions"]["projected_usd"] == pytest.approx(4.0)
-    assert steps["answer:R0"]["projected_usd"] == pytest.approx(3.0) and steps["answer:R0"]["planned_pages"] == 30
-    assert steps["answer:R1"]["projected_usd"] == pytest.approx(2.0)
-    assert steps["judge"]["projected_usd"] == pytest.approx(0.5)
-    repeats = 0.02 * 17 * 2 + 0.005 * 17 * 2 * 3 / 5
-    assert result["repeats_usd"] == pytest.approx(repeats, abs=1e-4)
-    assert result["total_usd"] == pytest.approx(9.5 + repeats, abs=1e-3) and result["within_cap"]
-    over = project.projection(events + [event("answer:RM", f"p{i}#q1|RM|0", 0.5) for i in range(10)], Plan, 6.0)
-    assert not over["within_cap"] and "OVER the cap" in project.render(over)
+
+def test_rates_come_from_the_pilots_ledger_and_answers():
+    prices = client.PriceTable()
+    pages = {"p00": project.PageTokens(dump=6_000, markdown=5_000, inert=4_000, raw=0, kept=2)}
+
+    def event(step, unit, inputs, outputs, usd):
+        return {"data": {"step": step, "unit": unit, "outcome": client.OUTCOME_OK, "cost_usd": usd,
+                         "usage": {"input_tokens": inputs, "output_tokens": outputs}}}
+
+    events = [event(STEP_R1, "p00#q1|R1|0", 4_350, 400, 0.02), event(STEP_R1, "p00#q2|R1|0", 4_250, 600, 0.01),
+              event(project.STEP_QUESTIONS, "p00", 6_500, 2_000, 0.03),
+              event(STEP_R1, "p99#q1|R1|0", 9_999, 9_999, 9.99)]
+    records = {f"p00#q{i}|R2|0": {"run": 0, "level": answers.LEVEL_SECTIONS, "page": "p00", "need_more": i == 1,
+                                   "delivered_tokens": 1_000 + 200 * i} for i in (1, 2)}
+    rates = project.calibrate(events, pages, records, {"p00"}, prices)
+    assert rates.output_tokens[project.STEP_QUESTIONS] == 2_000
+    assert rates.overhead_tokens[project.STEP_QUESTIONS] == 500
+    assert rates.need_more[answers.LEVEL_SECTIONS] == 0.5 and rates.section_tokens == 1_300
+    assert rates.kept_per_page == 2
+    modelled = project.page_model(pages["p00"], rates, prices)[project.STEP_QUESTIONS]
+    assert rates.factor[project.STEP_QUESTIONS] == pytest.approx(0.03 / modelled, abs=1e-3)
+    assert rates.out("a-step-the-pilot-never-reached") == project.Rates.DEFAULT_OUTPUT
 
 
 def test_core_size_counts_code_lines():

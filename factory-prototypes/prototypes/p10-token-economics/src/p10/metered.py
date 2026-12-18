@@ -41,6 +41,8 @@ STORE_EXTRACTS = "extracts"
 STORE_ANSWERS = "answers"
 STORE_GRADES = "grades"
 STORE_JUDGE = "judge"
+STORE_DONE = "pages-done"
+WHY_INERT_DOES_NOT_FIT = "inert-does-not-fit"
 
 
 def answer_key(qid: str, level: str, run: int) -> str:
@@ -117,6 +119,7 @@ class Runner:
         self.answers = work.store(STORE_ANSWERS)
         self.grades = work.store(STORE_GRADES)
         self.judged = work.store(STORE_JUDGE)
+        self.done = work.store(STORE_DONE)
         self.raw_ids = set(plan.subsets[corpus.PURPOSE_RAW])
 
     # -- questions ---------------------------------------------------------------------------------------------
@@ -159,7 +162,8 @@ class Runner:
         if stored:
             return stored | {"cache_hit": True}
         unit = f"{question['qid']}|{repeat}"
-        reply = reader.extract(self.client, model, inert, tokens.tokens, question["question"], unit)
+        reply = reader.extract(self.client, model, inert, tokens.tokens, question["question"], unit,
+                               shared=model == MODEL_HAIKU)  # the mid model reads one question a page
         record = {"qid": question["qid"], "model": model, "repeat": repeat, "reply": reply.summary(),
                   "valid": False, "shape_ok": False}
         if reply.ok and reader.shape_ok(reply.data):
@@ -193,6 +197,9 @@ class Runner:
             if not work.ok(page, job):
                 return Delivery(status=answers.STATUS_NO_DELIVERY, details={"why": WHY_TRANSFORM_FAILED})
             text = work.text(page, job)
+            count = self.counter.count(text)
+            if not count.known or count.tokens > answers.MAX_DELIVERY_TOKENS:
+                return Delivery(count=count, status=answers.STATUS_DOES_NOT_FIT, details={"why": count.reason})
         elif level == answers.LEVEL_SECTIONS:
             inert, inert_count = self.inert(page)
             per_token = len(inert) / inert_count.tokens if inert_count.tokens else sections.DEFAULT_CHARS_PER_TOKEN
@@ -230,10 +237,13 @@ class Runner:
                 record["need_more"] = True
                 inert, inert_count = self.inert(page)
                 record["second_tokens"] = recorded(inert_count)
-                second = answers.ask(self.client, level, inert, inert_count.tokens, question["question"], key,
-                                     second=True)
-                record["calls"].append(second.summary())
-                record["status"], record["answer"] = answers.parse(second, level, second=True)
+                if inert_count.known and inert_count.tokens <= answers.MAX_DELIVERY_TOKENS:
+                    second = answers.ask(self.client, level, inert, inert_count.tokens, question["question"], key,
+                                         second=True)
+                    record["calls"].append(second.summary())
+                    record["status"], record["answer"] = answers.parse(second, level, second=True)
+                else:  # it asked for the full text and the full text does not fit: it stays unanswered
+                    record["details"] = record["details"] | {"why": WHY_INERT_DOES_NOT_FIT}
         self.answers.put(key, record)
         self.ledger.append(run=RUN, source=ev.SOURCE_P10, kind=ev.KIND_ANSWER_RECORDED, qid=question["qid"],
                            level=level, repeat=run, status=record["status"], need_more=record["need_more"],
@@ -254,6 +264,20 @@ class Runner:
                 self.answer(page, question, level)
         if kept:
             self.answer(page, kept[0], answers.LEVEL_EXTRACT_SONNET)
+        self.done.put(page.id, {"kept": len(kept)})
+
+    def page_tokens(self, default_kept: float) -> dict[str, project.PageTokens]:
+        """Every question page's sizes, for the projection: counted, never estimated (zero where there is none)."""
+        out = {}
+        for page in self.plan.pages(corpus.PURPOSE_QUESTIONS):
+            def size(job: str) -> int:
+                return self.counter.count(self.work.text(page, job)).tokens if self.work.ok(page, job) else 0
+            stored = self.questions.get(page.id)
+            kept = sum(q["kept"] for q in stored["questions"]) if stored else default_kept
+            raw = self.counter.count(self.work.raw_text(page)).tokens if page.id in self.raw_ids else 0
+            out[page.id] = project.PageTokens(self.plan.dump_tokens[page.id], size(transforms.JOB_MARKDOWN),
+                                              size(self.work.primary), raw, kept)
+        return out
 
     def repeats(self, page: Page) -> None:
         kept = [q for q in self.questions_for(page) if q["kept"]]
@@ -336,8 +360,11 @@ def main(argv: list[str]) -> int:
     runner = Runner(work, client, counter, plan, other_inert=args.other_inert)
     stopped = ""
     try:
+        todo = plan.pages(corpus.PURPOSE_PILOT if args.pilot else corpus.PURPOSE_QUESTIONS)
+        if args.pilot:  # smallest first: the pilot is for per-call rates, so it should finish as many pages as it can
+            todo = sorted(todo, key=lambda p: (counter.count(work.text(p, work.primary)).tokens, p.id))
         with ThreadPoolExecutor(max_workers=workers) as pool:
-            list(pool.map(runner.page, plan.pages(corpus.PURPOSE_PILOT if args.pilot else corpus.PURPOSE_QUESTIONS)))
+            list(pool.map(runner.page, todo))
             if not args.pilot:
                 list(pool.map(runner.repeats, plan.pages(corpus.PURPOSE_REPEATS)))
         print(f"grading: {runner.grade()}")
@@ -346,11 +373,14 @@ def main(argv: list[str]) -> int:
     print(f"spent ${spend.total():.4f} of ${args.cap:.2f} in {spend.calls()} calls (gateway ledger)"
           + (f"; STOPPED: {stopped}" if stopped else ""))
     if args.pilot:
-        projection = project.projection(ledger.events(run=RUN, kind=ev.KIND_P10_CALL), plan, spend.total(),
-                                        other_inert=args.other_inert)
+        done = set(runner.done.items())
+        rates = project.calibrate(ledger.events(run=RUN, kind=ev.KIND_P10_CALL), runner.page_tokens(2.6),
+                                  runner.answers.items(), done, client.prices)
+        projection = project.projection(runner.page_tokens(rates.kept_per_page), plan.subsets, rates, spend.total(),
+                                        done)
         (work.state / project.FILE).write_text(json.dumps(projection, indent=1))
         print(project.render(projection))
-        return 0 if projection["total_usd"] <= budget.HARD_CAP_USD else 4
+        return 0 if projection["within_cap"] else 4
     return 1 if stopped else 0
 
 
