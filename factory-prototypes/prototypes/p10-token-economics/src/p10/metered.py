@@ -310,7 +310,7 @@ class Runner:
         sample = sorted(exact[:max(1, round(AGREEMENT_SAMPLE * share))], key=lambda i: i["id"]) if exact else []
         todo = [i for i in pending + sample if not self.judged.get(i["id"])]
         for number, batch in enumerate(judge.batches(todo, self.work.seed)):
-            reply, verdicts = judge.grade(self.client, batch, f"judge-batch-{len(self.judged.items())}-{number}")
+            reply, verdicts = judge.grade(self.client, batch, f"{project.JUDGE_UNIT}-{len(self.judged.items())}-{number}")
             for item in batch:
                 if item["id"] in verdicts:
                     self.judged.put(item["id"], {"verdict": verdicts[item["id"]], "reply": reply.summary()})

@@ -237,6 +237,7 @@ def test_rates_come_from_the_pilots_ledger_and_answers():
                                    "delivered_tokens": 1_000 + 200 * i} for i in (1, 2)}
     rates = project.calibrate(events, pages, records, {"p00"}, prices)
     assert rates.output_tokens[project.STEP_QUESTIONS] == 2_000
+    assert rates.output_tokens[STEP_R1] == 500, "a call for a page outside the plan is left out"
     assert rates.overhead_tokens[project.STEP_QUESTIONS] == 500
     assert rates.need_more[answers.LEVEL_SECTIONS] == 0.5 and rates.section_tokens == 1_300
     assert rates.kept_per_page == 2

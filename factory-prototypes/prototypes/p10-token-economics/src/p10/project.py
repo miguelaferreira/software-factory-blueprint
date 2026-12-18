@@ -18,6 +18,7 @@ FILE = "projection.json"
 STEP_QUESTIONS = "questions"
 STEP_JUDGE = "judge"
 STEP_REPEATS = "repeats"
+JUDGE_UNIT = "judge-batch"
 SHARED_LEVELS = (answers.LEVEL_RAW, answers.LEVEL_MARKDOWN, answers.LEVEL_INERT)
 EXTRACT_LEVELS = (answers.LEVEL_EXTRACT, answers.LEVEL_EXTRACT_SONNET)
 REPEAT_EXTRA_RUNS = 2
@@ -162,6 +163,9 @@ def calibrate(events: list[dict], pages: dict[str, PageTokens], answer_records: 
         data = event["data"]
         step, usage = data["step"], data.get("usage") or {}
         if data.get("outcome", "").startswith("not-sent"):
+            continue
+        planned = page_of(data["unit"]) in pages or (step == STEP_JUDGE and data["unit"].startswith(JUDGE_UNIT))
+        if not planned:  # a smoke test or anything else outside the plan says nothing about the plan's rates
             continue
         out_sum.setdefault(step, []).append(usage.get("output_tokens", 0))
         page = page_of(data["unit"])
