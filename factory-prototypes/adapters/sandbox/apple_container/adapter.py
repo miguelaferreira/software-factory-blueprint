@@ -20,6 +20,7 @@ from adapters.sandbox.interface import (
     STATE_ABSENT,
     STATE_RUNNING,
     STATE_STOPPED,
+    NETWORK_EGRESS,
     NETWORK_NONE,
     DEFAULT_MAX_OUTPUT,
     CellSpec,
@@ -33,6 +34,7 @@ CLI = "container"
 # Capabilities cell-init needs as root before it drops every capability for
 # the agent: iptables and NFLOG, chown of scratch dirs, setpriv.
 BRIDGE_WAIT_S = 5.0
+NAMESPACE_CAPABILITY = "CAP_SYS_ADMIN"  # 0052: unshare and mount, for the runner of a test job
 INIT_CAPABILITIES = ["CAP_NET_ADMIN", "CAP_CHOWN", "CAP_FOWNER", "CAP_DAC_OVERRIDE",
                      "CAP_SETUID", "CAP_SETGID", "CAP_SETPCAP", "CAP_KILL"]
 
@@ -128,15 +130,18 @@ class AppleContainerRuntime:
     def start_cell(self, spec: CellSpec) -> str:
         # A MAC under the factory's prefix: the cell's IPv6 link-local address then falls
         # in the range the host firewall's cell table holds (C3).
-        network = spec.network if spec.network == NETWORK_NONE \
+        egress = spec.network == NETWORK_EGRESS  # a build cell (0044): the runtime's default network, outside the cell range
+        network = spec.network if spec.network == NETWORK_NONE else "default" if egress \
             else f"{spec.network},mac={host_firewall.load().cell_mac()}"
         args = ["run", "-d", "--init", "--name", spec.name, "--network", network,
                 "--cpus", str(spec.cpus), "--memory", spec.memory, "--cap-drop", "ALL"]
         for cap in spec.cap_add or INIT_CAPABILITIES:
             args += ["--cap-add", cap]
+        if spec.nested_namespaces:
+            args += ["--cap-add", NAMESPACE_CAPABILITY]
         if spec.dns:
             args += ["--dns", spec.dns]
-        else:
+        elif not egress:
             args += ["--no-dns"]
         if spec.read_only_root:
             args.append("--read-only")

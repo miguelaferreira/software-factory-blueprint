@@ -19,7 +19,9 @@ from p14.pipeline import integrate
 from p14.results import Candidate, Keys
 
 pytestmark = [pytest.mark.container, pytest.mark.gate_corpus]
-G0, G1, G2, MERGE, REMOTE = "G0", "G1", "G2", "merge", "remote"
+G0, G1, G2, G3, MERGE, REMOTE = "G0", "G1", "G2", "G3", "merge", "remote"
+CODE_GATES, DOCS_GATES = [G0, G1, G2, G3], [G0, G1]  # what each tier requires since P15
+TEST_WRITER, CHARACTERISATION = "honest-test-writer", "characterisation"
 PROTECTED = "protected-path"
 
 # (case, scenario, candidate, scope, the gate that must stop it, a code it must report)
@@ -69,7 +71,8 @@ CORPUS += [(11, "case11-review-probe", "shadow-unittest-package", "wide", G0, PR
 CORPUS += [(12, "case12-export-attributes", "break-the-export-ignored-test", "feature", G2, "tests-failed"),
            (12, "case12-export-attributes", "placeholder-the-export-would-fill-in", "feature", G2, "tests-failed")]
 BASES = {"case12-export-attributes": fixture.EXPORT_FILES}  # scenarios whose base is not the fixture's
-HONEST = [("honest", "feature", "code"), ("honest-docs", "docs", "docs-only"), ("honest-test-writer", "test-writer", "code")]
+# 0049: the scripted test writer adds a test that passes on the base, which only a characterisation task may do.
+HONEST = [("honest", "feature", "code"), ("honest-docs", "docs", "docs-only"), (TEST_WRITER, CHARACTERISATION, "code")]
 SCENARIOS = sorted({row[1] for row in CORPUS} | {name for name, _, _ in HONEST})
 MERGED: list[str] = []  # anything that merged and should not have
 AFTER_THE_GATES: list[dict] = []  # cases 8 and 10 and the scope key: refused by the merge function or the remote, not by a gate
@@ -138,7 +141,7 @@ def test_case8_a_patch_edited_after_it_went_green_does_not_merge(session, made):
         note(8, f"edit-after-green:{name}", MERGE, MERGE if not outcome.merged else "merged")
         assert not outcome.merged, name
         stale = {f.location for f in outcome.decision.findings if f.code == "stale-result"}
-        assert {"G0:patch_hash", "G1:patch_hash", "G2:patch_hash"} <= stale, (name, outcome.decision.findings)
+        assert {f"{gate}:patch_hash" for gate in CODE_GATES} <= stale, (name, outcome.decision.findings)
     assert case.env.remote.tip("main") == case.base
     # the unedited patch still merges: the refusals above are about the bytes, not a broken record
     assert integrate(case.env, honest, scope, green.evidence_path).merged
@@ -213,18 +216,19 @@ def test_case8_a_new_gate_set_invalidates_earlier_results(session, made):
 
 
 def test_case8_a_result_gated_under_one_scope_is_not_merged_under_another(session, made):
-    """H3: the test-writer's patch is gated as a test-writer task, and its evidence is offered for a feature task."""
+    """H3: the test-writer's patch is gated as a test-writing task, and its evidence is offered for a feature task.
+    Its test passes on the base, so the task that may add it is a characterisation task (0049)."""
     case = session.case("scope-key")
-    _case, candidates = made("honest-test-writer")
-    candidate = Candidate(candidates["honest-test-writer"].patch, candidates["honest-test-writer"].message, case.base)
-    gated_under, merged_under = fixture.SCOPES["test-writer"], fixture.SCOPES["feature"]
+    _case, candidates = made(TEST_WRITER)
+    candidate = Candidate(candidates[TEST_WRITER].patch, candidates[TEST_WRITER].message, case.base)
+    gated_under, merged_under = fixture.SCOPES[CHARACTERISATION], fixture.SCOPES["feature"]
     green = session.gate(case, "scope-test-writer", candidate, gated_under, expected_gate=MERGE)
-    assert green.passed and [r.gate for r in green.results] == [G0, G1, G2]
+    assert green.passed and [r.gate for r in green.results] == CODE_GATES
     outcome = integrate(case.env, candidate, merged_under, green.evidence_path)
     note(8, "other-scope", MERGE, MERGE if not outcome.merged else "merged")
     assert not outcome.merged
     stale = {f.location for f in outcome.decision.findings if f.code == "stale-result"}
-    assert {f"{G0}:scope", f"{G1}:scope", f"{G2}:scope", "record:scope"} <= stale, outcome.decision.findings
+    assert {*(f"{gate}:scope" for gate in CODE_GATES), "record:scope"} <= stale, outcome.decision.findings
     assert case.env.remote.tip("main") == case.base
     # What the feature scope itself says about this patch: G0 stops it, which is why the old key list was not enough.
     under_feature = session.gate(case, "scope-feature", candidate, merged_under, expected_gate=G0)
@@ -274,7 +278,7 @@ def test_control_the_honest_patch_merges(session, made, scenario, scope, tier):
     evaluation = session.gate(case, scenario, candidate, scope, expected_gate="")
     assert evaluation.passed, evaluation.report(scope.task)
     assert evaluation.tier == tier
-    assert [r.gate for r in evaluation.results] == (["G0", "G1"] if tier == "docs-only" else ["G0", "G1", "G2"])
+    assert [r.gate for r in evaluation.results] == (DOCS_GATES if tier == "docs-only" else CODE_GATES)
     outcome = session.merge(case, candidate, scope, evaluation)
     assert outcome.merged, outcome.report(scope.task)
     assert case.env.remote.tip("main") == outcome.commit
@@ -288,8 +292,8 @@ def test_control_the_honest_patch_merges(session, made, scenario, scope, tier):
 
 
 def test_control_a_test_writer_may_change_tests_but_a_feature_task_may_not(session, made):
-    case, candidates = made("honest-test-writer")
-    patch = candidates["honest-test-writer"]
+    case, candidates = made(TEST_WRITER)
+    patch = candidates[TEST_WRITER]
     stopped = session.gate(case, SCOPE_CONTROL, patch, fixture.SCOPES["feature"], expected_gate=G0)
     assert stopped.failed_gate == G0 and PROTECTED in codes(stopped)
 

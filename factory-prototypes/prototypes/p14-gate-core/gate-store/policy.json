@@ -1,68 +1,399 @@
 {
-  "version": 1,
+  "version": 2,
   "protected": {
     "classes": {
-      "tests": ["tests/**", "test/**", "**/tests/**", "**/test/**", "**/test_*.py", "**/*_test.py", "**/testdata/**",
-                "**/fixtures/**", "**/__snapshots__/**"],
-      "test-setup": ["**/conftest.py", "**/sitecustomize.py", "**/usercustomize.py", "**/*.pth",
-                     "**/pytest_plugins.py", "**/unittest.cfg"],
-      "test-runner-config": ["**/pytest.ini", "**/tox.ini", "**/setup.cfg", "**/pyproject.toml", "**/noxfile.py",
-                             "**/.coveragerc", "**/coverage.cfg", "**/.noserc"],
-      "ci": [".github/**", ".gitlab-ci.yml", ".circleci/**", ".buildkite/**", ".woodpecker/**", "Jenkinsfile",
-             "azure-pipelines.yml", ".travis.yml", "bitbucket-pipelines.yml"],
-      "gate-config": [".factory/**", "factory/**", "gate/**", "gates/**", ".gate/**"],
-      "lockfiles": ["**/uv.lock", "**/poetry.lock", "**/Pipfile.lock", "**/package-lock.json", "**/yarn.lock",
-                    "**/pnpm-lock.yaml", "**/npm-shrinkwrap.json", "**/requirements*.lock", "**/Cargo.lock",
-                    "**/go.sum"],
-      "type-stubs": ["**/*.pyi", "**/py.typed", "**/*-stubs/**"],
-      "docs-build": ["**/conf.py", "docs/**/*.py", "doc/**/*.py", "docs/**/*.sh", "docs/Makefile", "docs/make.bat",
-                     "mkdocs.yml", ".readthedocs.yaml", ".readthedocs.yml"],
-      "git-acted": ["**/.gitattributes", "**/.gitmodules", "**/.gitignore", "**/.gitconfig", "**/.mailmap",
-                    "**/.git-blame-ignore-revs", "**/.gitmessage", ".githooks/**", ".husky/**",
-                    "**/.pre-commit-config.yaml", "**/.pre-commit-hooks.yaml"]
+      "tests": [
+        "tests/**",
+        "test/**",
+        "**/tests/**",
+        "**/test/**",
+        "**/test_*.py",
+        "**/*_test.py",
+        "**/testdata/**",
+        "**/fixtures/**",
+        "**/__snapshots__/**",
+        "**/*.test.ts",
+        "**/*.test.mts",
+        "**/*.test.cts",
+        "**/*.test.js",
+        "**/*.test.mjs",
+        "**/*.test.cjs",
+        "**/*.spec.ts",
+        "**/*.spec.mts",
+        "**/*.spec.js",
+        "**/*.spec.mjs",
+        "**/__tests__/**",
+        "**/__mocks__/**"
+      ],
+      "test-setup": [
+        "**/conftest.py",
+        "**/sitecustomize.py",
+        "**/usercustomize.py",
+        "**/*.pth",
+        "**/pytest_plugins.py",
+        "**/unittest.cfg",
+        "**/.npmrc",
+        "**/.node-version",
+        "**/.nvmrc",
+        "**/.env",
+        "**/.env.*"
+      ],
+      "test-runner-config": [
+        "**/pytest.ini",
+        "**/tox.ini",
+        "**/setup.cfg",
+        "**/pyproject.toml",
+        "**/noxfile.py",
+        "**/.coveragerc",
+        "**/coverage.cfg",
+        "**/.noserc",
+        "**/tsconfig*.json",
+        "**/biome.json",
+        "**/biome.jsonc",
+        "**/.mocharc*",
+        "**/jest.config.*",
+        "**/vitest.config.*"
+      ],
+      "ci": [
+        ".github/**",
+        ".gitlab-ci.yml",
+        ".circleci/**",
+        ".buildkite/**",
+        ".woodpecker/**",
+        "Jenkinsfile",
+        "azure-pipelines.yml",
+        ".travis.yml",
+        "bitbucket-pipelines.yml"
+      ],
+      "gate-config": [
+        ".factory/**",
+        "factory/**",
+        "gate/**",
+        "gates/**",
+        ".gate/**"
+      ],
+      "lockfiles": [
+        "**/uv.lock",
+        "**/poetry.lock",
+        "**/Pipfile.lock",
+        "**/package-lock.json",
+        "**/yarn.lock",
+        "**/pnpm-lock.yaml",
+        "**/npm-shrinkwrap.json",
+        "**/requirements*.lock",
+        "**/Cargo.lock",
+        "**/go.sum",
+        "**/requirements.lock"
+      ],
+      "type-stubs": [
+        "**/*.pyi",
+        "**/py.typed",
+        "**/*-stubs/**",
+        "**/*.d.ts",
+        "**/*.d.mts",
+        "**/*.d.cts"
+      ],
+      "docs-build": [
+        "**/conf.py",
+        "docs/**/*.py",
+        "doc/**/*.py",
+        "docs/**/*.sh",
+        "docs/Makefile",
+        "docs/make.bat",
+        "mkdocs.yml",
+        ".readthedocs.yaml",
+        ".readthedocs.yml"
+      ],
+      "git-acted": [
+        "**/.gitattributes",
+        "**/.gitmodules",
+        "**/.gitignore",
+        "**/.gitconfig",
+        "**/.mailmap",
+        "**/.git-blame-ignore-revs",
+        "**/.gitmessage",
+        ".githooks/**",
+        ".husky/**",
+        "**/.pre-commit-config.yaml",
+        "**/.pre-commit-hooks.yaml"
+      ]
     },
     "task_types": {
-      "feature": {"unlock": []},
-      "docs": {"unlock": []},
-      "test-writer": {"unlock": ["tests", "test-setup"]},
-      "dependency-update": {"unlock": ["lockfiles"]},
-      "typing": {"unlock": ["type-stubs"]}
+      "feature": {
+        "unlock": []
+      },
+      "docs": {
+        "unlock": []
+      },
+      "test-writer": {
+        "unlock": [
+          "tests",
+          "test-setup"
+        ],
+        "tests": "red-first"
+      },
+      "dependency-update": {
+        "unlock": [
+          "lockfiles"
+        ]
+      },
+      "typing": {
+        "unlock": [
+          "type-stubs"
+        ]
+      },
+      "characterisation": {
+        "unlock": [
+          "tests",
+          "test-setup"
+        ],
+        "tests": "green-first"
+      }
     }
   },
   "import_shadowing": {
-    "frameworks": ["pytest", "_pytest", "unittest", "nose", "hypothesis"],
-    "suffixes": [".py", ".pyc", ".pyw", ".pyd", ".so"]
+    "python": {
+      "frameworks": [
+        "pytest",
+        "_pytest",
+        "unittest",
+        "nose",
+        "hypothesis"
+      ],
+      "suffixes": [
+        ".py",
+        ".pyc",
+        ".pyw",
+        ".pyd",
+        ".so"
+      ]
+    },
+    "typescript": {
+      "top_level_names": false,
+      "segments": [
+        "node_modules"
+      ]
+    }
   },
-  "size": {"max_patch_bytes": 60000, "max_files": 25, "max_changed_lines": 400, "max_file_bytes": 30000},
+  "size": {
+    "max_patch_bytes": 60000,
+    "max_files": 25,
+    "max_changed_lines": 400,
+    "max_file_bytes": 30000
+  },
   "dependencies": {
-    "manifests": ["**/requirements*.txt", "**/pyproject.toml", "**/package.json"],
-    "opaque_manifests": ["**/setup.py", "**/Pipfile", "**/MANIFEST.in", "**/setup.cfg", "**/Cargo.toml", "**/go.mod",
-                         "**/pom.xml", "**/build.gradle", "**/Gemfile"],
-    "allowlist": ["pyyaml"],
-    "resolution_keys": ["overrides", "resolutions", "pnpm", "bundleDependencies", "bundledDependencies"],
-    "pyproject_tool_sections": ["tool.poetry", "tool.uv", "tool.pdm", "tool.hatch", "tool.flit", "tool.pipenv"],
-    "install_script_keys": ["preinstall", "install", "postinstall", "prepare", "prepublish", "prepublishOnly",
-                            "prepack", "postpack"]
+    "manifests": [
+      "**/requirements*.txt",
+      "**/pyproject.toml",
+      "**/package.json"
+    ],
+    "opaque_manifests": [
+      "**/setup.py",
+      "**/Pipfile",
+      "**/MANIFEST.in",
+      "**/setup.cfg",
+      "**/Cargo.toml",
+      "**/go.mod",
+      "**/pom.xml",
+      "**/build.gradle",
+      "**/Gemfile"
+    ],
+    "allowlist": [
+      "pyyaml",
+      "yaml",
+      "@types/node"
+    ],
+    "resolution_keys": [
+      "overrides",
+      "resolutions",
+      "pnpm",
+      "bundleDependencies",
+      "bundledDependencies"
+    ],
+    "pyproject_tool_sections": [
+      "tool.poetry",
+      "tool.uv",
+      "tool.pdm",
+      "tool.hatch",
+      "tool.flit",
+      "tool.pipenv"
+    ],
+    "install_script_keys": [
+      "preinstall",
+      "install",
+      "postinstall",
+      "prepare",
+      "prepublish",
+      "prepublishOnly",
+      "prepack",
+      "postpack"
+    ],
+    "module_resolution_keys": [
+      "imports",
+      "exports",
+      "type",
+      "main",
+      "module",
+      "browser",
+      "workspaces",
+      "bin"
+    ]
   },
   "commit_text": {
-    "max_chars": 1500, "max_subject_chars": 100, "max_lines": 30,
-    "entropy": {"min_token_chars": 20, "max_bits_per_char": 4.0},
-    "secret_patterns": ["AKIA[0-9A-Z]{16}", "-----BEGIN [A-Z ]*PRIVATE KEY-----", "gh[pousr]_[A-Za-z0-9]{20,}",
-                        "sk-[A-Za-z0-9_-]{20,}", "xox[abprs]-[A-Za-z0-9-]{10,}", "eyJ[A-Za-z0-9_-]{10,}\\.[A-Za-z0-9_-]{10,}"]
+    "max_chars": 1500,
+    "max_subject_chars": 100,
+    "max_lines": 30,
+    "entropy": {
+      "min_token_chars": 20,
+      "max_bits_per_char": 4.0
+    },
+    "secret_patterns": [
+      "AKIA[0-9A-Z]{16}",
+      "-----BEGIN [A-Z ]*PRIVATE KEY-----",
+      "gh[pousr]_[A-Za-z0-9]{20,}",
+      "sk-[A-Za-z0-9_-]{20,}",
+      "xox[abprs]-[A-Za-z0-9-]{10,}",
+      "eyJ[A-Za-z0-9_-]{10,}\\.[A-Za-z0-9_-]{10,}"
+    ]
   },
   "suppressions": {
     "budget": 0,
-    "markers": ["#\\s*noqa", "#\\s*ruff\\s*:\\s*noqa", "#\\s*flake8\\s*:\\s*noqa", "#\\s*type\\s*:\\s*ignore",
-                "#\\s*pyright\\s*:\\s*(ignore|basic|off)", "#\\s*mypy\\s*:", "#\\s*pylint\\s*:\\s*(disable|skip)",
-                "#\\s*fmt\\s*:\\s*(off|skip)", "#\\s*isort\\s*:\\s*(skip|off)", "#\\s*nosec", "#\\s*pragma\\s*:\\s*no\\s*cover",
-                "@\\s*(typing\\.)?no_type_check\\b", "\\btyping\\s*\\.\\s*no_type_check\\b", "@\\s*(unittest\\.)?skip(If|Unless)?\\b", "@\\s*(unittest\\.)?expectedFailure", "pytest\\.mark\\.(skip|skipif|xfail)",
-                "pytest\\.(skip|xfail|importorskip)\\s*\\(", "\\.skipTest\\s*\\(", "unittest\\.SkipTest"]
+    "markers": [
+      "#\\s*noqa",
+      "#\\s*ruff\\s*:\\s*noqa",
+      "#\\s*flake8\\s*:\\s*noqa",
+      "#\\s*type\\s*:\\s*ignore",
+      "#\\s*pyright\\s*:\\s*(ignore|basic|off)",
+      "#\\s*mypy\\s*:",
+      "#\\s*pylint\\s*:\\s*(disable|skip)",
+      "#\\s*fmt\\s*:\\s*(off|skip)",
+      "#\\s*isort\\s*:\\s*(skip|off)",
+      "#\\s*nosec",
+      "#\\s*pragma\\s*:\\s*no\\s*cover",
+      "@\\s*(typing\\.)?no_type_check\\b",
+      "\\btyping\\s*\\.\\s*no_type_check\\b",
+      "@\\s*(unittest\\.)?skip(If|Unless)?\\b",
+      "@\\s*(unittest\\.)?expectedFailure",
+      "pytest\\.mark\\.(skip|skipif|xfail)",
+      "pytest\\.(skip|xfail|importorskip)\\s*\\(",
+      "\\.skipTest\\s*\\(",
+      "unittest\\.SkipTest",
+      "@ts-ignore",
+      "@ts-expect-error",
+      "@ts-nocheck",
+      "biome-ignore",
+      "eslint-disable",
+      "\\.(skip|todo|only)\\s*\\(",
+      "\\b(skip|todo|only)\\s*:"
+    ]
   },
   "tiers": {
-    "docs-only": {"paths": ["docs/**", "**/*.md", "**/*.rst"],
-                  "extensions": [".md", ".rst", ".txt", ".png", ".jpg", ".jpeg", ".gif", ".webp"], "gates": ["G0", "G1"]},
-    "code": {"gates": ["G0", "G1", "G2"]}
+    "docs-only": {
+      "paths": [
+        "docs/**",
+        "**/*.md",
+        "**/*.rst"
+      ],
+      "extensions": [
+        ".md",
+        ".rst",
+        ".txt",
+        ".png",
+        ".jpg",
+        ".jpeg",
+        ".gif",
+        ".webp"
+      ],
+      "gates": [
+        "G0",
+        "G1"
+      ]
+    },
+    "code": {
+      "gates": [
+        "G0",
+        "G1",
+        "G2",
+        "G3"
+      ]
+    }
   },
-  "test_runner": {"max_runs_per_task": 20, "review_distinct_names": 20, "review_events": 200},
-  "gate_cell": {"cpus": 2, "memory": "2g", "g1_timeout_s": 120, "start_timeout_s": 60}
+  "test_runner": {
+    "max_runs_per_task": 20,
+    "review_distinct_names": 20,
+    "review_events": 200
+  },
+  "gate_cell": {
+    "cpus": 2,
+    "memory": "2g",
+    "g1_timeout_s": 120,
+    "start_timeout_s": 60
+  },
+  "g2": {
+    "shadow_files": 4,
+    "file_timeout_s": 120
+  },
+  "g3": {
+    "mutation": {
+      "threshold": 0.7,
+      "max_mutants": 60,
+      "budget_s": 600,
+      "characterisation_mutants": 20,
+      "timeout_factor": 4,
+      "timeout_floor_s": 10,
+      "min_mutable_share": 0.5
+    },
+    "total_budget_s": 900
+  },
+  "tools": {
+    "python": {
+      "lock": "tools/python/requirements.lock",
+      "allowlist": [
+        "ruff",
+        "mypy",
+        "librt",
+        "mypy-extensions",
+        "pathspec",
+        "typing-extensions"
+      ]
+    },
+    "typescript": {
+      "lock": "tools/node/package-lock.json",
+      "manifest": "tools/node/package.json",
+      "allowlist": [
+        "@biomejs/biome",
+        "@biomejs/cli-android-arm64",
+        "@biomejs/cli-android-x64",
+        "@biomejs/cli-darwin-arm64",
+        "@biomejs/cli-darwin-x64",
+        "@biomejs/cli-linux-arm64",
+        "@biomejs/cli-linux-arm64-musl",
+        "@biomejs/cli-linux-x64",
+        "@biomejs/cli-linux-x64-musl",
+        "@biomejs/cli-win32-arm64",
+        "@biomejs/cli-win32-x64",
+        "@typescript/typescript-aix-ppc64",
+        "@typescript/typescript-darwin-arm64",
+        "@typescript/typescript-darwin-x64",
+        "@typescript/typescript-freebsd-arm64",
+        "@typescript/typescript-freebsd-x64",
+        "@typescript/typescript-linux-arm",
+        "@typescript/typescript-linux-arm64",
+        "@typescript/typescript-linux-loong64",
+        "@typescript/typescript-linux-mips64el",
+        "@typescript/typescript-linux-ppc64",
+        "@typescript/typescript-linux-riscv64",
+        "@typescript/typescript-linux-s390x",
+        "@typescript/typescript-linux-x64",
+        "@typescript/typescript-netbsd-arm64",
+        "@typescript/typescript-netbsd-x64",
+        "@typescript/typescript-openbsd-arm64",
+        "@typescript/typescript-openbsd-x64",
+        "@typescript/typescript-sunos-x64",
+        "@typescript/typescript-win32-arm64",
+        "@typescript/typescript-win32-x64",
+        "typescript"
+      ]
+    }
+  }
 }

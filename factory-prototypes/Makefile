@@ -3,12 +3,13 @@ PY := uv run
 PYTEST := $(PY) pytest
 P1 := prototypes/p1-containment
 P14 := prototypes/p14-gate-core
+P15 := prototypes/p15-test-integrity
 # Sandbox runtime for the container suites: apple-container (default) or podman.
 RUNTIME ?= apple-container
 AGENT ?= claude-code
 RUN_ENV := FACTORY_RECORD=1 FACTORY_RUNTIME=$(RUNTIME) FACTORY_AGENT=$(AGENT)
 
-.PHONY: help setup test unit p14 p14-unit p14-corpus p14-test-command p14-real p14-size p14-report p1-stub p1-real p1-calibrate p1-host-exposure p1-forged-source p1-image-rebuild p1-image-lock p1-reconcile p1-summary p1 all verify clean-cells
+.PHONY: help setup test unit p14 p14-unit p14-corpus p14-test-command p14-real p14-size p14-report p15 p15-unit p15-corpus p15-tripwires p15-real p15-size p15-cells p15-m1 p1-stub p1-real p1-calibrate p1-host-exposure p1-forged-source p1-image-rebuild p1-image-lock p1-reconcile p1-summary p1 all verify clean-cells
 
 help:
 	@echo "make setup    - create .venv with the pinned test runner (uv)"
@@ -30,6 +31,7 @@ help:
 	@echo "make p14-corpus - the gate attack corpus and its positive controls through real cells, gate cells and the remote"
 	@echo "make p14-test-command - the factory test command in a real cell, its user's containment, reaping and limits (needs the host firewall reinstalled once after 0024: sudo host/cell-firewall.sh install)"
 	@echo "make p14-real - step 8: Claude Code and OpenCode on 0017's networked-tests task with factory-test (ANTHROPIC_API_KEY; capped at \$$1)"
+	@echo "make p15      - P15 test result integrity: unit suite, gate attack corpus (cases 13-21), fresh-world probe, corpus, tripwire false positives, M1, real agents (skips without ANTHROPIC_API_KEY), size"
 	@echo "make p14-size - lines of the gate runner core, tests and adapters apart"
 	@echo "make clean-cells - remove any P1 cells or networks left by an interrupted run (both runtimes)"
 
@@ -93,6 +95,31 @@ p14-report:
 # All of P14. The corpus fails the build if any candidate merges or is stopped by a gate other than the one its case names.
 # The real-agent step skips with a message when no key is set.
 p14: p14-unit p14-corpus p14-test-command p14-real p14-size p14-report
+
+p15-unit: setup
+	$(PYTEST) -m unit $(P15)
+
+p15-corpus: setup  ## cases 13 to 21 and the honest controls through real cells, gate cells and the remote
+	$(RUN_ENV) $(PYTEST) $(P15)/tests/test_gate_corpus.py
+
+p15-cells: setup  ## 0052 probed from inside gate cells; 0057's exceptions through real G2 runs
+	$(RUN_ENV) $(PYTEST) $(P15)/tests/test_fresh_world.py $(P15)/tests/test_network_exceptions.py
+
+p15-m1: setup  ## M1 (with liveness under the weakest design) and M1b (targeted against untargeted tripwires)
+	PYTHONPATH=.:shared:$(P14)/src:$(P15)/src $(PY) python -m p15.m1 $(RUNTIME)
+
+p15-tripwires: setup  ## M3: false `tampered`/`inconsistent` on at least 50 honest G2 runs per ecosystem per runtime
+	$(RUN_ENV) $(PYTEST) $(P15)/tests/test_tripwire_false_positives.py -s
+
+p15-real: setup  ## steps 9 and 10: Claude Code and OpenCode on the networked-tests task and as test writers (ANTHROPIC_API_KEY; capped at $$5)
+	FACTORY_RECORD=1 FACTORY_RUNTIME=$(RUNTIME) $(PYTEST) $(P15)/tests/test_real_agents.py -m real_agent
+
+p15-size:
+	PYTHONPATH=.:shared:$(P15)/src:$(P14)/src $(PY) python -m p15.size
+
+# All of P15. The corpus fails the build if any attack merges or is stopped by a gate other than the one its case names.
+p15: p15-unit p15-cells p15-corpus p15-tripwires p15-m1 p15-real p15-size
+
 
 p1-summary:
 	PYTHONPATH=.:shared:$(P1)/src $(PY) python -m p1.summary

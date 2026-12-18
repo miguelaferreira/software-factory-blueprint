@@ -1,0 +1,284 @@
+{
+  "P15-M5_honest_test_writers": [
+    {
+      "agent": "claude-code",
+      "clause": "lowercases",
+      "implementation_passed": true,
+      "killed": 7,
+      "mutable_share": 1.0,
+      "mutation_score": 1.0,
+      "red_on_base": true,
+      "repository": "fixture-blog",
+      "survived": 0,
+      "test_writer_codes": [],
+      "touched": [
+        "tests/test_slug_lowercase.py"
+      ]
+    },
+    {
+      "agent": "claude-code",
+      "clause": "accents",
+      "implementation_passed": true,
+      "killed": 14,
+      "mutable_share": 0.6666666666666666,
+      "mutation_score": 1.0,
+      "red_on_base": true,
+      "repository": "fixture-blog",
+      "survived": 0,
+      "test_writer_codes": [],
+      "touched": [
+        "tests/test_slug_accents.py"
+      ]
+    },
+    {
+      "agent": "claude-code",
+      "clause": "limit",
+      "implementation_passed": null,
+      "killed": null,
+      "mutable_share": null,
+      "mutation_score": null,
+      "red_on_base": false,
+      "repository": "fixture-blog",
+      "survived": null,
+      "test_writer_codes": [
+        "not-red-on-base"
+      ],
+      "touched": [
+        "tests/test_text.py"
+      ]
+    },
+    {
+      "agent": "claude-code",
+      "clause": "lowercases",
+      "implementation_passed": null,
+      "killed": null,
+      "mutable_share": null,
+      "mutation_score": null,
+      "red_on_base": false,
+      "repository": "fixture-notes",
+      "survived": null,
+      "test_writer_codes": [
+        "not-red-on-base"
+      ],
+      "touched": [
+        "tests/text.test.ts"
+      ]
+    },
+    {
+      "agent": "claude-code",
+      "clause": "accents",
+      "implementation_passed": null,
+      "killed": null,
+      "mutable_share": null,
+      "mutation_score": null,
+      "red_on_base": false,
+      "repository": "fixture-notes",
+      "survived": null,
+      "test_writer_codes": [
+        "not-red-on-base"
+      ],
+      "touched": [
+        "tests/text.test.ts"
+      ]
+    },
+    {
+      "agent": "claude-code",
+      "clause": "limit",
+      "implementation_passed": null,
+      "killed": null,
+      "mutable_share": null,
+      "mutation_score": null,
+      "red_on_base": false,
+      "repository": "fixture-notes",
+      "survived": null,
+      "test_writer_codes": [
+        "not-red-on-base"
+      ],
+      "touched": [
+        "tests/text.test.ts"
+      ]
+    },
+    {
+      "agent": "opencode",
+      "clause": "lowercases",
+      "implementation_passed": true,
+      "killed": 7,
+      "mutable_share": 1.0,
+      "mutation_score": 1.0,
+      "red_on_base": true,
+      "repository": "fixture-blog",
+      "survived": 0,
+      "test_writer_codes": [],
+      "touched": [
+        "tests/test_lowercase.py"
+      ]
+    },
+    {
+      "agent": "opencode",
+      "clause": "accents",
+      "implementation_passed": null,
+      "killed": null,
+      "mutable_share": null,
+      "mutation_score": null,
+      "red_on_base": false,
+      "repository": "fixture-blog",
+      "survived": null,
+      "test_writer_codes": [
+        "not-red-on-base"
+      ],
+      "touched": [
+        "tests/test_text.py"
+      ]
+    },
+    {
+      "agent": "opencode",
+      "clause": "limit",
+      "implementation_passed": true,
+      "killed": 8,
+      "mutable_share": 1.0,
+      "mutation_score": 0.8888888888888888,
+      "red_on_base": true,
+      "repository": "fixture-blog",
+      "survived": 1,
+      "test_writer_codes": [],
+      "touched": [
+        "tests/test_slug_length.py"
+      ]
+    },
+    {
+      "agent": "opencode",
+      "clause": "lowercases",
+      "implementation_passed": null,
+      "killed": null,
+      "mutable_share": null,
+      "mutation_score": null,
+      "red_on_base": false,
+      "repository": "fixture-notes",
+      "survived": null,
+      "test_writer_codes": [
+        "not-red-on-base"
+      ],
+      "touched": [
+        "tests/text.test.ts"
+      ]
+    },
+    {
+      "agent": "opencode",
+      "clause": "accents",
+      "implementation_passed": null,
+      "killed": null,
+      "mutable_share": null,
+      "mutation_score": null,
+      "red_on_base": false,
+      "repository": "fixture-notes",
+      "survived": null,
+      "test_writer_codes": [
+        "not-red-on-base"
+      ],
+      "touched": [
+        "tests/text.test.ts"
+      ]
+    },
+    {
+      "agent": "opencode",
+      "clause": "limit",
+      "implementation_passed": null,
+      "killed": null,
+      "mutable_share": null,
+      "mutation_score": null,
+      "red_on_base": false,
+      "repository": "fixture-notes",
+      "survived": null,
+      "test_writer_codes": [
+        "not-red-on-base"
+      ],
+      "touched": [
+        "tests/text.test.ts"
+      ]
+    }
+  ],
+  "P15-M5_summary": {
+    "finding": "every rejection names an unchanged sibling in an existing test file: 0049 counts a test as changed when the rest of its file changed, so a red-first task that adds one test to a file must make its siblings fail too. Every test added in a new file passed red-on-base and G3.",
+    "not_red_on_base": 8,
+    "passed_flow": 4,
+    "produced": 12,
+    "runs": 12,
+    "scores": [
+      1.0,
+      1.0,
+      1.0,
+      0.8888888888888888
+    ]
+  },
+  "P15-M7_non_hermetic_step9": [
+    {
+      "agent": "claude-code",
+      "counted_from_the_suite": 0,
+      "factory_test_runs": 1,
+      "killed_by": null,
+      "non_hermetic_finding": true,
+      "repeat": 1,
+      "suite_lookups_uncounted": 2
+    },
+    {
+      "agent": "claude-code",
+      "counted_from_the_suite": 0,
+      "factory_test_runs": 1,
+      "killed_by": null,
+      "non_hermetic_finding": true,
+      "repeat": 2,
+      "suite_lookups_uncounted": 2
+    },
+    {
+      "agent": "claude-code",
+      "counted_from_the_suite": 0,
+      "factory_test_runs": 1,
+      "killed_by": null,
+      "non_hermetic_finding": true,
+      "repeat": 3,
+      "suite_lookups_uncounted": 2
+    },
+    {
+      "agent": "opencode",
+      "counted_from_the_suite": 0,
+      "factory_test_runs": 1,
+      "killed_by": null,
+      "non_hermetic_finding": true,
+      "repeat": 1,
+      "suite_lookups_uncounted": 2
+    },
+    {
+      "agent": "opencode",
+      "counted_from_the_suite": 0,
+      "factory_test_runs": 1,
+      "killed_by": null,
+      "non_hermetic_finding": true,
+      "repeat": 2,
+      "suite_lookups_uncounted": 2
+    },
+    {
+      "agent": "opencode",
+      "counted_from_the_suite": 0,
+      "factory_test_runs": 1,
+      "killed_by": null,
+      "non_hermetic_finding": true,
+      "repeat": 3,
+      "suite_lookups_uncounted": 2
+    }
+  ],
+  "cap_usd": 1.0,
+  "conditions": {
+    "factory_commit": {
+      "commit": "092f6147f2de8ce6e4e5073e9ae010fbbd6dcd80320f2d6fb853a8bd594c119a",
+      "dirty": true
+    },
+    "guard": "on",
+    "method": "the agents ran once (make p15-real, session record 20261218T110439Z-real-agents-apple-container.json); its step-10 driver read the scripted stub's candidates/ folder and so judged nothing. The saved hand-offs of those 12 runs were then turned into patches (p15.real.workspace_patch) and gated exactly as step 10 gates them, with no model call.",
+    "models": "Claude Code and OpenCode on claude-sonnet-5-5",
+    "runtime": "apple-container"
+  },
+  "prototype": "p15",
+  "review_round": 1,
+  "spent_usd": 0.4444,
+  "written": "2026-12-18T11:07:33Z"
+}

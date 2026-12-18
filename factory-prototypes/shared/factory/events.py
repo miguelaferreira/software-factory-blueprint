@@ -129,3 +129,13 @@ BROKER_PREFIX_GIT = "/git/"
 GATEWAY_PATH_MESSAGES = "/v1/messages"
 GATEWAY_PATH_COUNT_TOKENS = "/v1/messages/count_tokens"
 GUARD_LOG_PREFIX = "FACTORY-BLOCK "
+
+# P15: test result integrity (0044 to 0051). All from the gate runner.
+KIND_RESULT_TAMPERED = "test-result-tampered"  # a security event: a shadow run passed against a changed expected value, or the channel was forged
+KIND_INTEGRITY_SUSPECT = "test-integrity-suspect"  # a shadow run disagreed with the real run, or a no-op mutant was killed
+KIND_ENVIRONMENT_BUILT = "environment-built"
+KIND_ENVIRONMENT_REFUSED = "environment-refused"
+KIND_ENVIRONMENT_CACHE_MISMATCH = "environment-cache-mismatch"
+KIND_BASE_RUN = "base-run"  # the protected tests on a base commit, cached per (base, gate set, environment) (0049)
+KIND_MUTATION_RESULT = "mutation-result"
+KIND_RED_TESTS_MERGED = "red-tests-merged"  # a test-writer task merged: the ids its feature must turn green (0049)

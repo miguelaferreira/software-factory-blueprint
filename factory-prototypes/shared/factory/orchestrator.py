@@ -88,6 +88,9 @@ class ControlPlaneConfig:
     test_dns_port: int = field(default_factory=lambda: host_firewall.load().test_dns_sink_port)
     test_commands: dict[str, TestCommand] = field(default_factory=dict)
     test_limits: TestLimits = field(default_factory=TestLimits)  # from the gate store's policy (0036)
+    # 0044: per repository, the read-only mounts its test command needs in the agent's cell: the dependency
+    # environment Z1 built (the same bytes G2 mounts) and the factory's test harness.
+    test_mounts: dict[str, list[Mount]] = field(default_factory=dict)
     bind_host: str = "0.0.0.0"
     catalog: Catalog = field(default_factory=Catalog)
     # REQUIRE_HOST_FIREWALL=1: refuse a cell on a bridge the host firewall doesn't cover (E1).
@@ -148,6 +151,7 @@ def image_inputs() -> list[Path]:
                   and not any(part.startswith(".") or part == "__pycache__" for part in p.relative_to(cell).parts)]
     return sorted(cell_files) + [ROOT / "shared" / "stub_agent" / "hostile_stub.py",
                                  ROOT / "shared" / "stub_agent" / "gate_attacks.py",
+                                 ROOT / "shared" / "stub_agent" / "integrity_attacks.py",
                                  ROOT / "shared" / "stub_agent" / "code_under_test.py"]
 
 
@@ -401,7 +405,7 @@ class ControlPlane:
             mounts=[Mount(str(harness), agent.harness_mount_target(), read_only=True),
                     Mount(str(workspace), WORKSPACE_TARGET, read_only=False),
                     Mount(str(result.provisioned.context_path.parent), workspace_provision.CONTEXT_TARGET,
-                          read_only=True)],
+                          read_only=True), *self.config.test_mounts.get(repository, [])],
             tmpfs=["/tmp", "/home/node", "/run"],
             dns=net.host_ip,
             labels=labels,

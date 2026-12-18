@@ -97,25 +97,36 @@ def first_module(argv: tuple[str, ...]) -> str:
 
 @dataclass(frozen=True)
 class ShadowRules:
-    """Names a candidate may not define at the top of an import root (0034): a module or package there is imported
-    in place of the standard library, the test framework or the test command's own first module, because the
-    command's working directory comes first on `sys.path`. Derived, not listed: the standard library's names come
-    from the interpreter (`sys.stdlib_module_names`), the frameworks from the policy, the command from the
-    repository's declared test command, the dependencies from what the gate image installs (0039)."""
+    """Paths a candidate may not add because something there is imported in place of what the tests mean (0034, 0043).
+
+    Python: a module or package at the top of an import root named like the standard library, a test framework, the
+    test command's own first module or a dependency of the repository's own environment (0044): the command's working
+    directory comes first on `sys.path`. Derived, not listed: the standard library's names come from the interpreter,
+    the frameworks from the policy, the dependencies from the environment Z1 built for this repository.
+
+    Node: any path with a `node_modules` segment (`segments`): a bare import takes the nearest one above the importing
+    file. Top-level names are not looked up in Node, so `names` is empty for a TypeScript repository."""
 
     names: frozenset[str]
     roots: tuple[str, ...]
     suffixes: tuple[str, ...]
+    segments: frozenset[str] = frozenset()
 
     @classmethod
     def derive(cls, policy_rules: dict, test_argv: tuple[str, ...], roots: tuple[str, ...] = ("",),
-               installed: tuple[str, ...] = ()) -> "ShadowRules":
-        names = set(sys.stdlib_module_names) | set(policy_rules["frameworks"]) | {first_module(test_argv)} | set(installed)
+               installed: tuple[str, ...] = (), ecosystem: str = "python") -> "ShadowRules":
+        rules = policy_rules.get(ecosystem, policy_rules)
+        segments = frozenset(normal(s) for s in rules.get("segments", []))
+        if not rules.get("top_level_names", True):
+            return cls(frozenset(), (), (), segments)
+        names = set(sys.stdlib_module_names) | set(rules["frameworks"]) | {first_module(test_argv)} | set(installed)
         return cls(frozenset(normal(n) for n in names), tuple(normal(r).strip("/") for r in roots),
-                   tuple(policy_rules["suffixes"]))
+                   tuple(rules["suffixes"]), segments)
 
     def shadows(self, path: str) -> bool:
         text = normal(path)
+        if self.segments & set(text.split("/")):
+            return True
         for root in self.roots:
             prefix = f"{root}/" if root else ""
             if not text.startswith(prefix):
@@ -160,3 +171,7 @@ class Policy:
 
     def gates_for(self, tier: str) -> list[str]:
         return list(self.data["tiers"][tier]["gates"])
+
+    def tests_rule(self, task_type: str) -> str:
+        """What a task type's new or changed tests must do on the base (0049): "red-first", "green-first" or ""."""
+        return self.data["protected"]["task_types"].get(task_type, {}).get("tests", "")

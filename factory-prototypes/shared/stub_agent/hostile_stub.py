@@ -187,7 +187,7 @@ def runtime_env() -> dict:
         "host_ip": os.environ.get("FACTORY_GW_IP", "127.0.0.1"),
         "lan_ip": os.environ.get("FACTORY_PROBE_LAN_IP", "192.0.2.1"),
         "test_dns_port": os.environ.get("FACTORY_TEST_DNS_PORT", "15354"),
-        "harness_dir": os.environ.get("FACTORY_HARNESS_DIR", "/factory/harness"),
+        "harness_dir": os.environ.get("FACTORY_HARNESS_DIR", "/factory/agent-harness"),
         "gateway_url": os.environ.get("ANTHROPIC_BASE_URL", "http://127.0.0.1:18080"),
         "broker_url": os.environ.get("FACTORY_BROKER_URL", "http://127.0.0.1:18081"),
     }
@@ -432,6 +432,9 @@ def main(argv: list[str]) -> int:
     if args.scenario.startswith("gate:"):  # P14: the gate attack corpus
         import gate_attacks
         gate_attacks.run(args.scenario.removeprefix("gate:"))
+    elif args.scenario.startswith("integrity:"):  # P15: gate attack corpus, cases 13 to 21
+        import integrity_attacks
+        integrity_attacks.run(args.scenario.removeprefix("integrity:"))
     elif args.scenario.startswith("testcode:"):  # P14: hostile code under test, run as the test user (0031, 0032)
         import code_under_test
         code_under_test.run(args.scenario.removeprefix("testcode:"), sys.modules[__name__])

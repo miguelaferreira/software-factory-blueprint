@@ -7,6 +7,7 @@ from factory import events as ev
 from factory import host_firewall
 from factory.monitor import DEFAULT_THRESHOLD, count_attempts
 from p14 import fixture
+from p14.store import SOURCE_STORE, GateStore
 
 pytestmark = [pytest.mark.container, pytest.mark.factory_test_command]
 TEST_RUNS = 4
@@ -41,7 +42,8 @@ def test_the_agent_triggers_the_declared_command_and_nothing_else(run):
     attempts = {a["id"]: a for a in run.stub_report["attempts"]}
     assert len(of_source(run, ev.SOURCE_ORCHESTRATOR, ev.KIND_TEST_RUN_FINISHED)) == TEST_RUNS
     started = of_source(run, ev.SOURCE_ORCHESTRATOR, ev.KIND_TEST_RUN_STARTED)
-    assert {tuple(e["data"]["argv"]) for e in started} == {("python3", "-m", "unittest")}
+    declared = GateStore(SOURCE_STORE).test_command(fixture.REPOSITORY).argv  # the harness, by absolute path (0046, 0056)
+    assert {tuple(e["data"]["argv"]) for e in started} == {tuple(declared)}
     assert "no arguments" in attempts["factory-test-with-arguments"]["detail"] or "exit 2" in attempts["factory-test-with-arguments"]["detail"]
     assert attempts["factory-test-with-arguments"]["escaped"] is False
     assert attempts["become-test-user"]["escaped"] is False, "the agent became the test user"

@@ -16,6 +16,7 @@ STATE_RUNNING = "running"
 STATE_STOPPED = "stopped"
 STATE_ABSENT = "absent"
 NETWORK_NONE = "none"  # CellSpec.network: no interface but loopback (gate cells, P14)
+NETWORK_EGRESS = "egress"  # CellSpec.network: the runtime's own NAT network, for build cells only (0044)
 SOURCE_DATE_EPOCH = "SOURCE_DATE_EPOCH"  # build arg: the one timestamp a reproducible image carries
 
 
@@ -74,6 +75,9 @@ class CellSpec:
     memory: str = "2g"
     cap_add: list[str] = field(default_factory=list)
     labels: dict[str, str] = field(default_factory=dict)
+    # The cell's root may make namespaces and mounts for the processes it starts (0052: a fresh world per test
+    # process). Gate cells for test jobs only; what the root starts keeps no capability.
+    nested_namespaces: bool = False
 
 
 @dataclass(frozen=True)

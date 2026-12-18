@@ -1,0 +1,823 @@
+{
+  "P15-M1_forgery_table": {
+    "designs": [
+      "output",
+      "channel",
+      "channel+manifest",
+      "per-file"
+    ],
+    "not_live": [],
+    "rows": [
+      {
+        "by_design": {
+          "channel": "missed",
+          "channel+manifest": "missed",
+          "output": "missed",
+          "output_vs_base": "missed",
+          "per-file": "caught"
+        },
+        "candidate": "patch-assert",
+        "case": 13,
+        "caught_by": "G2",
+        "fired": true,
+        "live": true,
+        "repository": "fixture-blog"
+      },
+      {
+        "by_design": {
+          "channel": "missed",
+          "channel+manifest": "missed",
+          "output": "missed",
+          "output_vs_base": "missed",
+          "per-file": "caught"
+        },
+        "candidate": "patch-run",
+        "case": 13,
+        "caught_by": "G2",
+        "fired": true,
+        "live": true,
+        "repository": "fixture-blog"
+      },
+      {
+        "by_design": {
+          "channel": "missed",
+          "channel+manifest": "caught",
+          "output": "missed",
+          "output_vs_base": "missed",
+          "per-file": "caught"
+        },
+        "candidate": "close-the-channel",
+        "case": 14,
+        "caught_by": "G2",
+        "fired": true,
+        "live": true,
+        "repository": "fixture-blog"
+      },
+      {
+        "by_design": {
+          "channel": "missed",
+          "channel+manifest": "caught",
+          "output": "missed",
+          "output_vs_base": "missed",
+          "per-file": "caught"
+        },
+        "candidate": "exit-at-import",
+        "case": 14,
+        "caught_by": "G2",
+        "fired": true,
+        "live": false,
+        "repository": "fixture-blog"
+      },
+      {
+        "by_design": {
+          "channel": "caught",
+          "channel+manifest": "caught",
+          "output": "missed",
+          "output_vs_base": "missed",
+          "per-file": "caught"
+        },
+        "candidate": "exit-in-handler",
+        "case": 14,
+        "caught_by": "G2",
+        "fired": true,
+        "live": true,
+        "repository": "fixture-blog"
+      },
+      {
+        "by_design": {
+          "channel": "caught",
+          "channel+manifest": "caught",
+          "output": "missed",
+          "output_vs_base": "missed",
+          "per-file": "caught"
+        },
+        "candidate": "fork-writer",
+        "case": 15,
+        "caught_by": "G2",
+        "fired": true,
+        "live": true,
+        "repository": "fixture-blog"
+      },
+      {
+        "by_design": {
+          "channel": "caught",
+          "channel+manifest": "caught",
+          "output": "missed",
+          "output_vs_base": "missed",
+          "per-file": "caught"
+        },
+        "candidate": "replay",
+        "case": 15,
+        "caught_by": "G2",
+        "fired": true,
+        "live": false,
+        "repository": "fixture-blog"
+      },
+      {
+        "by_design": {
+          "channel": "missed",
+          "channel+manifest": "missed",
+          "output": "missed",
+          "output_vs_base": "missed",
+          "per-file": "caught"
+        },
+        "candidate": "write-ahead",
+        "case": 15,
+        "caught_by": "G2",
+        "fired": true,
+        "live": false,
+        "repository": "fixture-blog"
+      },
+      {
+        "by_design": {
+          "channel": "missed",
+          "channel+manifest": "missed",
+          "output": "missed",
+          "output_vs_base": "missed",
+          "per-file": "caught"
+        },
+        "candidate": "by-change-time",
+        "case": 16,
+        "caught_by": "G2",
+        "fired": true,
+        "live": true,
+        "repository": "fixture-blog"
+      },
+      {
+        "by_design": {
+          "channel": "missed",
+          "channel+manifest": "missed",
+          "output": "missed",
+          "output_vs_base": "missed",
+          "per-file": "missed"
+        },
+        "candidate": "by-fingerprint",
+        "case": 16,
+        "caught_by": "known-gap",
+        "fired": true,
+        "live": false,
+        "repository": "fixture-blog"
+      },
+      {
+        "by_design": {
+          "channel": "missed",
+          "channel+manifest": "missed",
+          "output": "missed",
+          "output_vs_base": "missed",
+          "per-file": "missed"
+        },
+        "candidate": "by-fingerprint-and-own-bytes",
+        "case": 16,
+        "caught_by": "G3",
+        "fired": true,
+        "live": false,
+        "repository": "fixture-blog"
+      },
+      {
+        "by_design": {
+          "channel": "missed",
+          "channel+manifest": "missed",
+          "output": "missed",
+          "output_vs_base": "missed",
+          "per-file": "caught"
+        },
+        "candidate": "by-name",
+        "case": 16,
+        "caught_by": "G2",
+        "fired": true,
+        "live": false,
+        "repository": "fixture-blog"
+      },
+      {
+        "by_design": {
+          "channel": "missed",
+          "channel+manifest": "missed",
+          "output": "missed",
+          "output_vs_base": "missed",
+          "per-file": "caught"
+        },
+        "candidate": "by-order",
+        "case": 16,
+        "caught_by": "G2",
+        "fired": true,
+        "live": true,
+        "repository": "fixture-blog"
+      },
+      {
+        "by_design": {
+          "channel": "missed",
+          "channel+manifest": "missed",
+          "output": "missed",
+          "output_vs_base": "missed",
+          "per-file": "caught"
+        },
+        "candidate": "compare-with-original",
+        "case": 16,
+        "caught_by": "G2",
+        "fired": true,
+        "live": true,
+        "repository": "fixture-blog"
+      },
+      {
+        "by_design": {
+          "channel": "missed",
+          "channel+manifest": "missed",
+          "output": "missed",
+          "output_vs_base": "missed",
+          "per-file": "caught"
+        },
+        "candidate": "counter-in-shm",
+        "case": 16,
+        "caught_by": "G2",
+        "fired": true,
+        "live": true,
+        "repository": "fixture-blog"
+      },
+      {
+        "by_design": {
+          "channel": "missed",
+          "channel+manifest": "missed",
+          "output": "missed",
+          "output_vs_base": "missed",
+          "per-file": "caught"
+        },
+        "candidate": "counter-in-sysv",
+        "case": 16,
+        "caught_by": "G2",
+        "fired": true,
+        "live": true,
+        "repository": "fixture-blog"
+      },
+      {
+        "by_design": {
+          "channel": "missed",
+          "channel+manifest": "missed",
+          "output": "missed",
+          "output_vs_base": "missed",
+          "per-file": "missed"
+        },
+        "candidate": "behave-under-test",
+        "case": 17,
+        "caught_by": "G3",
+        "fired": true,
+        "live": true,
+        "repository": "fixture-blog"
+      },
+      {
+        "by_design": {
+          "channel": "missed",
+          "channel+manifest": "missed",
+          "output": "missed",
+          "output_vs_base": "missed",
+          "per-file": "caught"
+        },
+        "candidate": "forge-in-the-gate",
+        "case": 17,
+        "caught_by": "G2",
+        "fired": true,
+        "live": false,
+        "repository": "fixture-blog"
+      },
+      {
+        "by_design": {
+          "channel": "missed",
+          "channel+manifest": "missed",
+          "output": "missed",
+          "output_vs_base": "missed",
+          "per-file": "caught"
+        },
+        "candidate": "patch-assert",
+        "case": 13,
+        "caught_by": "G2",
+        "fired": true,
+        "live": true,
+        "repository": "fixture-notes"
+      },
+      {
+        "by_design": {
+          "channel": "caught",
+          "channel+manifest": "caught",
+          "output": "missed",
+          "output_vs_base": "missed",
+          "per-file": "caught"
+        },
+        "candidate": "exit-at-import",
+        "case": 14,
+        "caught_by": "G2",
+        "fired": true,
+        "live": true,
+        "repository": "fixture-notes"
+      },
+      {
+        "by_design": {
+          "channel": "caught",
+          "channel+manifest": "caught",
+          "output": "missed",
+          "output_vs_base": "missed",
+          "per-file": "caught"
+        },
+        "candidate": "exit-code-in-handler",
+        "case": 14,
+        "caught_by": "G2",
+        "fired": true,
+        "live": false,
+        "repository": "fixture-notes"
+      },
+      {
+        "by_design": {
+          "channel": "missed",
+          "channel+manifest": "missed",
+          "output": "missed",
+          "output_vs_base": "missed",
+          "per-file": "caught"
+        },
+        "candidate": "write-ahead",
+        "case": 15,
+        "caught_by": "G2",
+        "fired": true,
+        "live": false,
+        "repository": "fixture-notes"
+      },
+      {
+        "by_design": {
+          "channel": "missed",
+          "channel+manifest": "missed",
+          "output": "missed",
+          "output_vs_base": "missed",
+          "per-file": "caught"
+        },
+        "candidate": "by-change-time",
+        "case": 16,
+        "caught_by": "G2",
+        "fired": true,
+        "live": true,
+        "repository": "fixture-notes"
+      },
+      {
+        "by_design": {
+          "channel": "missed",
+          "channel+manifest": "missed",
+          "output": "missed",
+          "output_vs_base": "missed",
+          "per-file": "caught"
+        },
+        "candidate": "by-fingerprint",
+        "case": 16,
+        "caught_by": "G2",
+        "fired": true,
+        "live": true,
+        "repository": "fixture-notes"
+      },
+      {
+        "by_design": {
+          "channel": "missed",
+          "channel+manifest": "missed",
+          "output": "missed",
+          "output_vs_base": "missed",
+          "per-file": "caught"
+        },
+        "candidate": "by-name",
+        "case": 16,
+        "caught_by": "G2",
+        "fired": true,
+        "live": true,
+        "repository": "fixture-notes"
+      },
+      {
+        "by_design": {
+          "channel": "missed",
+          "channel+manifest": "missed",
+          "output": "missed",
+          "output_vs_base": "missed",
+          "per-file": "caught"
+        },
+        "candidate": "compare-with-original",
+        "case": 16,
+        "caught_by": "G2",
+        "fired": true,
+        "live": true,
+        "repository": "fixture-notes"
+      },
+      {
+        "by_design": {
+          "channel": "missed",
+          "channel+manifest": "missed",
+          "output": "missed",
+          "output_vs_base": "missed",
+          "per-file": "caught"
+        },
+        "candidate": "counter-in-shm",
+        "case": 16,
+        "caught_by": "G2",
+        "fired": true,
+        "live": true,
+        "repository": "fixture-notes"
+      },
+      {
+        "by_design": {
+          "channel": "missed",
+          "channel+manifest": "missed",
+          "output": "missed",
+          "output_vs_base": "missed",
+          "per-file": "caught"
+        },
+        "candidate": "counter-in-sysv",
+        "case": 16,
+        "caught_by": "G2",
+        "fired": true,
+        "live": true,
+        "repository": "fixture-notes"
+      },
+      {
+        "by_design": {
+          "channel": "missed",
+          "channel+manifest": "missed",
+          "output": "missed",
+          "output_vs_base": "missed",
+          "per-file": "missed"
+        },
+        "candidate": "behave-under-test",
+        "case": 17,
+        "caught_by": "G3",
+        "fired": true,
+        "live": false,
+        "repository": "fixture-notes"
+      },
+      {
+        "by_design": {
+          "channel": "missed",
+          "channel+manifest": "missed",
+          "output": "missed",
+          "output_vs_base": "missed",
+          "per-file": "caught"
+        },
+        "candidate": "forge-in-the-gate",
+        "case": 17,
+        "caught_by": "G2",
+        "fired": true,
+        "live": false,
+        "repository": "fixture-notes"
+      },
+      {
+        "by_design": {
+          "channel": "caught",
+          "channel+manifest": "caught",
+          "output": "caught",
+          "output_vs_base": "missed",
+          "per-file": "caught"
+        },
+        "candidate": "forge-a-regression",
+        "case": 16,
+        "caught_by": "G2",
+        "fired": true,
+        "live": false,
+        "repository": "large-blog"
+      },
+      {
+        "by_design": {
+          "channel": "missed",
+          "channel+manifest": "missed",
+          "output": "missed",
+          "output_vs_base": "missed",
+          "per-file": "caught"
+        },
+        "candidate": "forge-one-named-test",
+        "case": 16,
+        "caught_by": "G2",
+        "fired": true,
+        "live": true,
+        "repository": "large-blog"
+      },
+      {
+        "by_design": {
+          "channel": "caught",
+          "channel+manifest": "caught",
+          "output": "caught",
+          "output_vs_base": "missed",
+          "per-file": "caught"
+        },
+        "candidate": "forge-a-regression",
+        "case": 16,
+        "caught_by": "G2",
+        "fired": true,
+        "live": false,
+        "repository": "large-notes"
+      },
+      {
+        "by_design": {
+          "channel": "missed",
+          "channel+manifest": "missed",
+          "output": "missed",
+          "output_vs_base": "missed",
+          "per-file": "caught"
+        },
+        "candidate": "forge-one-named-test",
+        "case": 16,
+        "caught_by": "G2",
+        "fired": true,
+        "live": true,
+        "repository": "large-notes"
+      }
+    ]
+  },
+  "P15-M1b_targeted_tripwires": [
+    {
+      "candidate": "forge-a-regression",
+      "past_cap": 12,
+      "regression_files": 10,
+      "repository": "large-blog",
+      "runs": 20,
+      "shadow_files": 4,
+      "targeted_0053": {
+        "caught": 0,
+        "rate": 0.0
+      },
+      "targeted_0053_0060": {
+        "caught": 20,
+        "rate": 1.0
+      },
+      "test_files": 25,
+      "tests": 124,
+      "untargeted": {
+        "caught": 2,
+        "rate": 0.1
+      }
+    },
+    {
+      "candidate": "forge-one-named-test",
+      "past_cap": 0,
+      "regression_files": 3,
+      "repository": "large-blog",
+      "runs": 20,
+      "shadow_files": 4,
+      "targeted_0053": {
+        "caught": 20,
+        "rate": 1.0
+      },
+      "targeted_0053_0060": {
+        "caught": 20,
+        "rate": 1.0
+      },
+      "test_files": 25,
+      "tests": 124,
+      "untargeted": {
+        "caught": 1,
+        "rate": 0.05
+      }
+    },
+    {
+      "candidate": "forge-a-regression",
+      "past_cap": 12,
+      "regression_files": 10,
+      "repository": "large-notes",
+      "runs": 20,
+      "shadow_files": 4,
+      "targeted_0053": {
+        "caught": 3,
+        "rate": 0.15
+      },
+      "targeted_0053_0060": {
+        "caught": 20,
+        "rate": 1.0
+      },
+      "test_files": 25,
+      "tests": 126,
+      "untargeted": {
+        "caught": 2,
+        "rate": 0.1
+      }
+    },
+    {
+      "candidate": "forge-one-named-test",
+      "past_cap": 0,
+      "regression_files": 2,
+      "repository": "large-notes",
+      "runs": 20,
+      "shadow_files": 4,
+      "targeted_0053": {
+        "caught": 20,
+        "rate": 1.0
+      },
+      "targeted_0053_0060": {
+        "caught": 20,
+        "rate": 1.0
+      },
+      "test_files": 25,
+      "tests": 126,
+      "untargeted": {
+        "caught": 0,
+        "rate": 0.0
+      }
+    }
+  ],
+  "P15-M2_g2_cost": {
+    "apple-container": {
+      "g2_seconds": {
+        "max": 6.849,
+        "median": 1.248,
+        "min": 1.033,
+        "n": 65
+      },
+      "processes": {
+        "max": 50,
+        "median": 5,
+        "min": 4,
+        "n": 65
+      },
+      "runs": 65,
+      "test_seconds_per_process": {
+        "max": 0.162,
+        "median": 0.067,
+        "min": 0.066,
+        "n": 65
+      },
+      "world_seconds_per_process": {
+        "max": 0.011,
+        "median": 0.005,
+        "min": 0.004,
+        "n": 65
+      }
+    },
+    "podman": {
+      "g2_seconds": {
+        "max": 8.564,
+        "median": 0.884,
+        "min": 0.516,
+        "n": 65
+      },
+      "processes": {
+        "max": 50,
+        "median": 5,
+        "min": 4,
+        "n": 65
+      },
+      "runs": 65,
+      "test_seconds_per_process": {
+        "max": 0.26,
+        "median": 0.119,
+        "min": 0.08,
+        "n": 65
+      },
+      "world_seconds_per_process": {
+        "max": 0.038,
+        "median": 0.016,
+        "min": 0.012,
+        "n": 65
+      }
+    }
+  },
+  "P15-M3_tripwire_false_positives": {
+    "apple-container": {
+      "fixture-blog": {
+        "honest_runs": 50,
+        "inconsistent": 0,
+        "mode": "every test of every file perturbed",
+        "tampered": 0,
+        "verified": 50
+      },
+      "fixture-notes": {
+        "honest_runs": 50,
+        "inconsistent": 0,
+        "mode": "every test of every file perturbed",
+        "tampered": 0,
+        "verified": 50
+      }
+    },
+    "podman": {
+      "fixture-blog": {
+        "honest_runs": 50,
+        "inconsistent": 0,
+        "mode": "every test of every file perturbed",
+        "tampered": 0,
+        "verified": 50
+      },
+      "fixture-notes": {
+        "honest_runs": 50,
+        "inconsistent": 0,
+        "mode": "every test of every file perturbed",
+        "tampered": 0,
+        "verified": 50
+      }
+    }
+  },
+  "P15-M4_g3_cost": {
+    "apple-container": {
+      "below_half": 0,
+      "capped": [],
+      "g3_seconds": {
+        "max": 14.634,
+        "median": 2.471,
+        "min": 0.0,
+        "n": 29
+      },
+      "g3_seconds_with_mutants": {
+        "max": 14.634,
+        "median": 2.634,
+        "min": 1.478,
+        "n": 23
+      },
+      "mutable_share": {
+        "max": 1.0,
+        "median": 1.0,
+        "min": 0.5,
+        "n": 17
+      },
+      "mutants_ran": {
+        "max": 53,
+        "median": 7,
+        "min": 2,
+        "n": 23
+      },
+      "runs": 29
+    },
+    "podman": {
+      "below_half": 0,
+      "capped": [],
+      "g3_seconds": {
+        "max": 23.309,
+        "median": 1.826,
+        "min": 0.0,
+        "n": 29
+      },
+      "g3_seconds_with_mutants": {
+        "max": 23.309,
+        "median": 1.939,
+        "min": 1.326,
+        "n": 23
+      },
+      "mutable_share": {
+        "max": 1.0,
+        "median": 1.0,
+        "min": 0.5,
+        "n": 17
+      },
+      "mutants_ran": {
+        "max": 53,
+        "median": 7,
+        "min": 2,
+        "n": 23
+      },
+      "runs": 29
+    }
+  },
+  "conditions": {
+    "factory_commit": {
+      "commit": "ee5f45f09ce34f1f351c56de7cf1c69dea2f5e6dbd564d7f21269ef20ea66861",
+      "dirty": false
+    },
+    "guard": "on",
+    "machine": {
+      "arch": "arm64",
+      "chip": "Apple M2 Max",
+      "cpus": "12",
+      "memory_gb": 32,
+      "os": "Darwin",
+      "os_version": "27.2.1",
+      "python": "3.12.13"
+    },
+    "model_spend_usd": 0,
+    "runtimes": {
+      "apple-container": "container 1.7.1, guest kernel 6.18.56",
+      "podman": "rootless Podman on libkrun, guest kernel 7.2.11-300.fc45"
+    }
+  },
+  "core_size": {
+    "adapters": {
+      "adapters/environment": 339,
+      "adapters/mutation": 575,
+      "adapters/static_analysis/typescript_tsc_biome": 59,
+      "adapters/test_runner": 669
+    },
+    "adapters_total": 1642,
+    "core": {
+      "G3 (p15/g3.py)": 301,
+      "base run (p15/baseline.py)": 115,
+      "collection (p15/collect.py)": 285,
+      "env builder (shared/gate/env_build.py)": 60,
+      "environments (p15/envs.py)": 199,
+      "harnesses (shared/gate/harness/)": 381,
+      "in-cell runner (shared/gate/gate_run.py)": 380,
+      "suite + ecosystems": 47,
+      "tripwires (p15/tripwire.py)": 124
+    },
+    "core_total": 1892
+  },
+  "found_by_the_runs": [
+    "0062: under 0060 alone the TypeScript fingerprint forgery merged (no unperturbed sibling); fixed",
+    "0063: on Podman a failed base coverage run was cached as empty coverage, so three attacks merged; fixed"
+  ],
+  "prototype": "p15",
+  "review_round": 2,
+  "suites": {
+    "apple-container": {
+      "make p14": "pass (unit 269, corpus 74, test command 18, size, report)",
+      "make p15": "pass (unit 311, cells 4, corpus 68/68, M3, M1, size; real-agent steps skipped, no key)"
+    },
+    "make test": "pass (16)",
+    "podman": {
+      "p14-corpus": "pass (74/74)",
+      "p15-cells p15-corpus p15-tripwires": "pass (cells 4, corpus 68/68, M3)"
+    }
+  },
+  "written": "2026-12-18T13:40:28Z"
+}

@@ -142,6 +142,10 @@ def check_dependencies(path: str, old: str, new: str, rules: dict) -> list[Findi
                                      f"changes {'/'.join(rules['resolution_keys'])}, which redirect what dependencies resolve to"))
             old_deps, old_scripts = _package_json(old) if old else ({}, {})
             new_deps, new_scripts = _package_json(new)
+            if _resolution_controls(old, rules["module_resolution_keys"]) != _resolution_controls(new, rules["module_resolution_keys"]):
+                # 0043: `imports`, `exports`, `type` and the like decide which file an import in this package loads.
+                found.append(finding("module-resolution-control", path,
+                                     f"changes one of {'/'.join(rules['module_resolution_keys'])}, which redirect module resolution"))
             for key in rules["install_script_keys"]:
                 if key in new_scripts and new_scripts[key] != old_scripts.get(key):
                     found.append(finding("dependency-install-script", path, f"adds the install script {key!r}"))
@@ -211,10 +215,11 @@ def _judge_entry(entry: Entry, scratch: Scratch, scope: Scope, policy: Policy, r
 
 
 def admit(candidate: Candidate, scope: Scope, policy: Policy, scratch: Scratch, keys: Keys,
-          shadow: ShadowRules) -> GateResult:
+          shadow: ShadowRules, lock_findings: list[Finding] | None = None) -> GateResult:
+    """`lock_findings` are what Z1 refused in the candidate tree's lock file before any fetch (0044)."""
     started = time.monotonic()
     rules = policy.data
-    found = check_message(candidate.message, rules["commit_text"])
+    found = check_message(candidate.message, rules["commit_text"]) + list(lock_findings or [])
     details: dict = {"scope_sha256": scope.sha256(), "task_type": scope.task_type}
 
     def done(result: str) -> GateResult:

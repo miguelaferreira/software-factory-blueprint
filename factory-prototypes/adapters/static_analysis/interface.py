@@ -11,6 +11,8 @@ from __future__ import annotations
 from typing import Protocol
 
 STORE_MOUNT = "/store"  # where the gate store is mounted, read-only, in a gate cell
+TOOLS_MOUNT = "/tools"  # where the factory's tool environment for the ecosystem is mounted in G1's cell (0044)
+BASE_PATH = "/usr/local/bin:/usr/bin:/bin"
 
 
 class StaticAnalyzer(Protocol):
@@ -24,6 +26,10 @@ class StaticAnalyzer(Protocol):
     def steps(self, files: list[str], timeout_s: int) -> list[dict]:
         """Commands for the gate cell: {"name", "argv", "timeout_s"}. Configuration comes from
         STORE_MOUNT only, and every file is named, so no exclude rule can skip one."""
+        ...
+
+    def env(self) -> dict[str, str]:
+        """The variables that put the tools of TOOLS_MOUNT on the steps' path."""
         ...
 
     def findings(self, step: dict) -> list[tuple[str, str, str]]:

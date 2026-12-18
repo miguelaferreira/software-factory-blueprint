@@ -1,0 +1,1 @@
+{"name":"fixture-notes","version":"1.0.0","private":true,"type":"module","dependencies":{"yaml":"2.9.1"},"devDependencies":{"@types/node":"22.20.8"}}

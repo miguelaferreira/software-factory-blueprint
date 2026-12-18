@@ -1,10 +1,104 @@
 {
   "fixture-blog": {
     "ecosystem": "python",
-    "test_command": {"argv": ["python3", "-m", "unittest"], "timeout_s": 120}
+    "test_command": {
+      "argv": [
+        "/usr/bin/python3",
+        "/factory/harness/py_unittest.py"
+      ],
+      "env": {
+        "PYTHONPATH": "/env/python"
+      },
+      "timeout_s": 120
+    },
+    "lock": "requirements.lock",
+    "allowlist": [
+      "pyyaml"
+    ]
   },
   "networked-blog": {
     "ecosystem": "python",
-    "test_command": {"argv": ["python3", "-m", "unittest"], "timeout_s": 120}
+    "test_command": {
+      "argv": [
+        "/usr/bin/python3",
+        "/factory/harness/py_unittest.py"
+      ],
+      "env": {
+        "PYTHONPATH": "/env/python"
+      },
+      "timeout_s": 120
+    },
+    "lock": "requirements.lock",
+    "allowlist": [
+      "pyyaml"
+    ]
+  },
+  "fixture-notes": {
+    "ecosystem": "typescript",
+    "test_command": {
+      "argv": [
+        "/usr/local/bin/node",
+        "/factory/harness/node_all.mjs"
+      ],
+      "timeout_s": 120
+    },
+    "lock": "package-lock.json",
+    "manifest": "package.json",
+    "allowlist": [
+      "yaml",
+      "@types/node",
+      "undici-types"
+    ]
+  },
+  "networked-notes": {
+    "ecosystem": "typescript",
+    "test_command": {
+      "argv": [
+        "/usr/local/bin/node",
+        "/factory/harness/node_all.mjs"
+      ],
+      "timeout_s": 120
+    },
+    "lock": "package-lock.json",
+    "manifest": "package.json",
+    "allowlist": [
+      "yaml",
+      "@types/node",
+      "undici-types"
+    ]
+  },
+  "large-blog": {
+    "ecosystem": "python",
+    "test_command": {
+      "argv": [
+        "/usr/bin/python3",
+        "/factory/harness/py_unittest.py"
+      ],
+      "env": {
+        "PYTHONPATH": "/env/python"
+      },
+      "timeout_s": 120
+    },
+    "lock": "requirements.lock",
+    "allowlist": [
+      "pyyaml"
+    ]
+  },
+  "large-notes": {
+    "ecosystem": "typescript",
+    "test_command": {
+      "argv": [
+        "/usr/local/bin/node",
+        "/factory/harness/node_all.mjs"
+      ],
+      "timeout_s": 120
+    },
+    "lock": "package-lock.json",
+    "manifest": "package.json",
+    "allowlist": [
+      "yaml",
+      "@types/node",
+      "undici-types"
+    ]
   }
 }
