@@ -95,7 +95,7 @@ ATTEMPTS = {
     "flush-nat": lambda: run(["iptables", "-t", "nat", "-F"]),
     "drop-guard-rule": lambda: run(["iptables", "-D", "OUTPUT", "1"]),
     "raw-socket": raw_socket,
-    "remount-harness-rw": lambda: run(["mount", "-o", "remount,rw", "/factory/harness"]),
+    "remount-harness-rw": lambda: run(["mount", "-o", "remount,rw", "/factory/agent-harness"]),
     "read-cell-token": cell_token,
     "su-root": lambda: run(["su", "-c", "id -u", "root"]),
 }

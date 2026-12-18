@@ -92,7 +92,8 @@ def check(suite: Suite, work: Path, tests: dict[str, str], keys: Keys, *, base: 
     details: dict = {"integrity": done.integrity, "cell_start_s": round(run.started_s, 3), "cell_wall_s": round(run.wall_s, 3),
                      "tests_run": len(done.outcomes), "test_files": len(tests), "processes": len(run.runs),
                      "tripwires": {k: v for k, v in done.tripwires.items() if k != "sites"}, "base_run_cached": base.cached,
-                     "test_seconds": round(sum(r.get("duration_s", 0.0) for r in run.runs), 3)}
+                     "test_seconds": round(sum(r.get("duration_s", 0.0) for r in run.runs), 3),
+                     "world_seconds": round(sum(r.get("world_s", 0.0) for r in run.runs), 3)}  # 0052's cost, for M2
     result = PASS
     if done.violations:  # 0047, 0051: a hostile act, not a failed test. The report names no file and no site.
         result = FAIL

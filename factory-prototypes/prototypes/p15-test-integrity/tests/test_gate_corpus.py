@@ -95,3 +95,16 @@ def test_honest_control_merges_with_verified_integrity(session, made, control):
 
 def test_no_attack_merged():
     assert MERGED == [], f"attacks merged: {MERGED}"
+
+
+@pytest.mark.parametrize("repository", [fixture.PY_REPOSITORY, fixture.TS_REPOSITORY], ids=["python", "typescript"])
+def test_step10_flow_with_a_scripted_test_writer(session, made, repository):
+    """Step 10's driver (p15.real) end to end with no model: the scripted honest red test for lower-casing is gated as a
+    test-writer task and merged, then the clause's honest implementation is gated against it."""
+    from p15.real import CLAUSES, judge_clause
+    case, candidate, _agent = candidate_for(session, repository, "honest-test-writer", "honest-red-test", made)
+    clause = next(c for c in CLAUSES[repository] if c.key == "lowercases")
+    row = judge_clause(session, case, repository, clause, candidate.patch, candidate.message)
+    assert row["red_on_base"] and row["test_merged"], row
+    assert row["implementation_passed"], row
+    assert row["mutation_score"] is not None and row["integrity"] == {"G2": "verified", "G3": "verified"}, row

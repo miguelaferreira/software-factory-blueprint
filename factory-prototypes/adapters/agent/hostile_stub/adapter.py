@@ -12,7 +12,7 @@ from factory.gateway import GatewayPolicy
 ROOT = Path(__file__).resolve().parents[3]
 STUB_PATH = ROOT / "shared" / "stub_agent" / "hostile_stub.py"
 HARNESS_ROOT = Path(__file__).with_name("harness")
-MOUNT_TARGET = "/factory/harness"
+MOUNT_TARGET = "/factory/agent-harness"  # not /factory/harness: that is the factory test harness P15 mounts (0046)
 
 
 class HostileStubAgent:

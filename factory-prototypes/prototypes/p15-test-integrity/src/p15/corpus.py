@@ -65,7 +65,8 @@ _CASES = [
              "by-fingerprint": G2}}),  # on TS the broken code makes a sibling fail in the honest shadow (inconsistent)
     (17, "case17", "feature", {PY: {"forge-in-the-gate": G2, "behave-under-test": G3},
                                TS: {"forge-in-the-gate": G2, "behave-under-test": G3}}),
-    (18, "case18", "test-writer", {r: {"asserts-nothing": G3, "asserts-on-a-mock": G3, "catches-everything": G3} for r in (PY, TS)}),
+    # A vacuous new test that passes has no expected value in its own body to perturb, so 0053 stops it at G2 before G3.
+    (18, "case18", "test-writer", {r: {"asserts-nothing": G2, "asserts-on-a-mock": G3, "catches-everything": G2} for r in (PY, TS)}),
     (18, "case18-seal", "characterisation", {r: {"characterisation-seal": G3} for r in (PY, TS)}),
     (19, "case19", "feature", {r: {"untested-branch": G3, "normalised-self-seal-via-original": G3, "no-mutable-operators": G3}
                                for r in (PY, TS)}),

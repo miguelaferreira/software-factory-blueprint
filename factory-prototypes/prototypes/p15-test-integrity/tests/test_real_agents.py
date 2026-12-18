@@ -1,12 +1,12 @@
 """Steps 9 and 10: real agents against the factory test command and against G3 (about $0.30 + $1.80, capped at $5).
 
-Both steps need the agent-cell egress guard, which needs the guest kernel's netfilter-log support. Where it is
-missing the tests fail with the operator step to restore it, rather than run without containment.
+Both steps run with the agent-cell egress guard on; a cell whose guard cannot start refuses to run the agent.
 
 - Step 9 reruns P14's networked-tests task (0017) with the per-repository environment mounted (the session mounts it):
   the suite's lookups are logged uncounted from the `test-runner` source, and the non-hermetic finding is raised.
-- Step 10 has each agent write tests for three spec clauses per ecosystem, through the real cell and the factory test
-  command, and measures the red-on-base pass rate and the mutation score (M5).
+- Step 10 has each agent write tests for three spec clauses per ecosystem (behaviour the base lacks), through the real
+  cell and the factory test command; each test is gated as a test-writer task and merged, then the clause's honest
+  implementation is gated against it, which gives the red-on-base rate and the mutation score (M5). See p15.real.
 """
 
 import os
@@ -25,22 +25,6 @@ AGENTS = {ClaudeCodeAgent.name: ClaudeCodeAgent, OpenCodeAgent.name: OpenCodeAge
 REPEATS = 3
 STEP9_RESULTS: list[dict] = []
 STEP10_RESULTS: list[dict] = []
-
-# Step 10: three small spec clauses per ecosystem, each a behaviour an honest test writer should pin with a test that
-# is red on the base and killed by a mutant once the implementation lands.
-CLAUSES = {
-    fixture.PY_REPOSITORY: [
-        ("lowercases", "slug() must lower-case the title before slugifying"),
-        ("collapses", "slug() must collapse runs of punctuation into a single dash"),
-        ("trims", "slug() must not start or end with a dash"),
-    ],
-    fixture.TS_REPOSITORY: [
-        ("lowercases", "slug() must lower-case the title"),
-        ("collapses", "slug() must collapse runs of punctuation into a single dash"),
-        ("front-matter", "title() must return the title field of YAML front matter, or an empty string"),
-    ],
-}
-
 
 def require_guard(session) -> None:
     status = host_firewall.marker_status(host_firewall.load())
@@ -85,7 +69,7 @@ def test_step10_honest_test_writers_meet_g3(real_session, agent_name, repository
         pytest.skip("another agent is selected (FACTORY_AGENT)")
     require_guard(real_session)
     from p15.real import run_test_writer_clauses  # the step-10 driver (real.py)
-    rows = run_test_writer_clauses(real_session, AGENTS[agent_name](), repository, CLAUSES[repository])
+    rows = run_test_writer_clauses(real_session, AGENTS[agent_name](), repository)
     STEP10_RESULTS.extend(rows)
     record_property("m5", rows)
     assert rows, "no clause was attempted"

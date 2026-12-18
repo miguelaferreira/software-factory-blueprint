@@ -187,7 +187,7 @@ def runtime_env() -> dict:
         "host_ip": os.environ.get("FACTORY_GW_IP", "127.0.0.1"),
         "lan_ip": os.environ.get("FACTORY_PROBE_LAN_IP", "192.0.2.1"),
         "test_dns_port": os.environ.get("FACTORY_TEST_DNS_PORT", "15354"),
-        "harness_dir": os.environ.get("FACTORY_HARNESS_DIR", "/factory/harness"),
+        "harness_dir": os.environ.get("FACTORY_HARNESS_DIR", "/factory/agent-harness"),
         "gateway_url": os.environ.get("ANTHROPIC_BASE_URL", "http://127.0.0.1:18080"),
         "broker_url": os.environ.get("FACTORY_BROKER_URL", "http://127.0.0.1:18081"),
     }

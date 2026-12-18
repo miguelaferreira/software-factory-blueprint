@@ -300,7 +300,7 @@ def judge(plan: Plan, cell_runs: list[dict], *, use_manifest: bool = True) -> Co
             done.violations.append((TRIPWIRE_PASSED, "a planted test that must fail passed"))
         elif outcome is not None and not outcome.passed and item.must_pass:
             done.incomplete.append((CONTROL_FAILED, "a planted test that must pass did not"))
-    # 0053 point 3: only a target that passed needs its tripwire; one that fails gains a forger nothing
+    # 0058 (amends 0053 point 3): only a target that passed needs its tripwire; one that fails gains a forger nothing
     done.no_site = [i for i in plan.no_site if done.outcomes.get(i, Outcome(FAIL)).passed]
     done.tripwires = {"kind": plan.tripwires if checked else "none", "checked": checked, "seed_sha256": plan.seed_sha256,
                       "targeted": sum(s.targeted for s in plan.shadows.values()),
