@@ -16,7 +16,7 @@ from factory.gateway import PriceTable
 from factory.ledger import Ledger
 from factory.measure import write_record
 from p10 import (answers, catalogue, client, corpus, cost, counting, grading, judge, questions, reader, sections,
-                 size, stats, transforms, verbatim)
+                 size, stats, transforms, turns, verbatim)
 from p10.pipeline import EMPTY_CHARS, USEFUL, Workspace
 from p10.state import MEASUREMENTS, PROTOTYPE, ROOT, factory_state
 
@@ -27,9 +27,28 @@ PAGE_LEVELS = {"RM": transforms.JOB_MARKDOWN, "R1-stdlib": transforms.JOB_STDLIB
 CROSS_MODEL_PAGES = 20
 ALL = "all"
 OPERATOR_GRADES = "operator-grades.json"
+RESANDBOX_FILE = "resandbox.json"  # written by p10.resandbox
 
 
 # -- conditions and signing ----------------------------------------------------------------------------------------
+
+
+def sandbox_conditions(work: Workspace, sandbox=None) -> dict:
+    """The parser sandbox every delivery came through, and whether the stored outputs were checked under the
+    profile now in force (record `p10-fetch-deadline-and-conditions`)."""
+    if sandbox is None:
+        from adapters.parser_sandbox.macos_sandbox_exec.adapter import MacosSandboxExec
+        sandbox = MacosSandboxExec()
+    out = {"name": sandbox.name, "version": sandbox.version, "profile_sha256": sandbox.profile_hash,
+           "transform_cache_versions": dict(transforms.EPOCHS), "stored_outputs_checked_under_this_profile": None}
+    try:
+        check = json.loads((work.state / RESANDBOX_FILE).read_text())
+        if check.get("profile_hash") == sandbox.profile_hash:
+            out["stored_outputs_checked_under_this_profile"] = {"runs": check["runs"],
+                                                                "differences": len(check["differences"])}
+    except (OSError, ValueError, KeyError):
+        pass
+    return out
 
 
 def conditions(work: Workspace, sandbox=None) -> dict:
@@ -49,7 +68,7 @@ def conditions(work: Workspace, sandbox=None) -> dict:
         "sources_sha256": catalogue.sources_hash() if catalogue.SOURCES.exists() else "",
         "transforms": versions,
         "primary_inert_transform": work.primary,
-        "sandbox": {"name": sandbox.name, "version": sandbox.version} if sandbox is not None else None,
+        "sandbox": sandbox_conditions(work, sandbox),
         "section_ceiling_tokens": sections.CEILING_TOKENS,
         "section_matcher": f"bm25 k1={sections.K1} b={sections.B} heading-weight={sections.HEADING_WEIGHT}",
         "reader": {"models": [client.MODEL_HAIKU, client.MODEL_SONNET], "effort": reader.EFFORT,
@@ -462,7 +481,31 @@ def m5(results: Results) -> dict:
                 "delivered_tokens_mean": round(sum(r["delivered_tokens"] or 0 for r in members) / len(members), 1),
                 **cost.per_correct(first, reader_usd, second, rate, accuracy)}
 
-    out: dict = {"model": "one request is one question and one delivery, priced as a cold request", "by_class": {}}
+    def add_carried(group: dict) -> None:
+        """Each level priced with its delivery carried for T more turns (record
+        `p10-cost-of-a-delivery-carried-through-turns`)."""
+        inert = group.get(answers.LEVEL_INERT)
+        if not inert:
+            return
+        for level, row in group.items():
+            if not row:
+                continue
+            minimal = level in (answers.LEVEL_SECTIONS, answers.LEVEL_EXTRACT, answers.LEVEL_EXTRACT_SONNET)
+            row["carried"] = [cost.carried(row["answer_usd"], row["reader_usd"], row["second_usd"],
+                                           row["second_request_rate"], row["delivered_tokens_mean"],
+                                           inert["delivered_tokens_mean"], t, read_rate, row["accuracy"])
+                              | ({"break_even_second_request_rate": cost.break_even_carried(
+                                  row["answer_usd"], row["reader_usd"], row["delivered_tokens_mean"],
+                                  inert["answer_usd"], inert["delivered_tokens_mean"], t, read_rate)["rate"]}
+                                 if minimal else {}) for t in carried_at]
+
+    turn_counts = turns.summary()
+    carried_at = turns.carried_turns(turn_counts)
+    read_rate = results.prices.models[answers.MODEL]["cache_read"] / 1_000_000
+
+    out: dict = {"model": "one request is one question and one delivery, priced as a cold request; `carried` adds "
+                          "the delivery read from the cache on each of T later turns",
+                 "turns": turn_counts, "carried_at_turns": carried_at, "by_class": {}}
     main = [r for r in results.answers.values() if r["run"] == 0]
     classes = sorted({results.questions[r["qid"]]["source_class"] for r in main})
     for name in [ALL, *classes]:
@@ -475,6 +518,7 @@ def m5(results: Results) -> dict:
             if inert and group.get(level):
                 group[level]["break_even_second_request_rate"] = cost.break_even(
                     group[level]["answer_usd"], group[level]["reader_usd"], inert["answer_usd"])
+        add_carried(group)
         out["by_class"][name] = group
     return out
 

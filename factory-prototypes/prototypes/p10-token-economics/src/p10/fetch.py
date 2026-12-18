@@ -29,7 +29,7 @@ from p10 import catalogue, corpus
 from p10 import fetchpolicy as policy
 from p10.state import factory_state, p10_state, refuse_provider_key
 
-CHUNK = 64 * 1024
+CHUNK = 16 * 1024  # a read blocks until it has this much or the stream ends: small reads check the deadline often
 ROBOTS_MAX_BYTES = 512 * 1024
 RUN = "p10"
 
@@ -109,8 +109,8 @@ class Fetcher:
             headers = {k.lower(): v for k, v in response.getheaders()}
             if sum(len(k) + len(v) for k, v in headers.items()) > policy.MAX_HEADER_BYTES:
                 raise FetchRefused(ev.FETCH_TOO_LARGE, "headers")
-            body = b"" if response.status in policy.REDIRECT_STATUSES else self._body(response, headers, deadline,
-                                                                                    max_bytes)
+            body = b"" if response.status in policy.REDIRECT_STATUSES else self._body(conn, response, headers,
+                                                                                    deadline, max_bytes)
             return response.status, headers, body
         except ssl.SSLError as exc:
             raise FetchRefused(ev.FETCH_TLS, type(exc).__name__) from exc
@@ -121,15 +121,21 @@ class Fetcher:
         finally:
             conn.close()
 
-    def _body(self, response, headers: dict, deadline: float, max_bytes: int) -> bytes:
+    def _body(self, conn, response, headers: dict, deadline: float, max_bytes: int) -> bytes:
         encoding = headers.get("content-encoding", "identity").strip().lower()
         if encoding not in ("", "identity", "gzip"):
             raise FetchRefused(ev.FETCH_CONTENT_TYPE, f"encoding {encoding[:20]}")
         inflate = zlib.decompressobj(16 + zlib.MAX_WBITS) if encoding == "gzip" else None
         out = bytearray()
         while True:
-            if self.clock() > deadline:
+            # The deadline is a wall-clock limit: no single read may wait longer than what is left of it, however
+            # the server paces its bytes (record `p10-fetch-deadline-and-conditions`).
+            remaining = deadline - self.clock()
+            if remaining <= 0:
                 raise FetchRefused(ev.FETCH_TIMEOUT)
+            sock = getattr(conn, "sock", None)
+            if sock is not None:
+                sock.settimeout(remaining)
             chunk = response.read(CHUNK)
             if not chunk:
                 break

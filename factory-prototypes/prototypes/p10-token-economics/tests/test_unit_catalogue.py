@@ -7,10 +7,12 @@ import pytest
 
 from factory import events as ev
 from factory.manifest import OperatorKey
+from conftest import ROOT
 from p10 import catalogue, corpus
 
 pytestmark = pytest.mark.unit
 
+P18_VERIFIER = "prototypes/p18-confirmation-flow/src/p18/verifier.py"
 SEED = "a" * 64
 OTHER_SEED = "b" * 64
 GOOD_ID = "ok-id"
@@ -100,6 +102,18 @@ def test_subsets_nest():
                           (corpus.PURPOSE_PILOT, corpus.PILOT_PAGES)):
         assert len(subsets[purpose]) == size and set(subsets[purpose]) <= questions
     assert len(set(subsets[corpus.PURPOSE_PILOT]) & set(subsets[corpus.PURPOSE_RAW])) == 4
+
+
+def test_the_approval_moves_to_a_presence_signature_once_p18_is_here():
+    """Known gap, kept from being forgotten (record `p10-approval-shows-consistency-not-presence`): the approval is
+    signed with a plain key any process can use. When P18's verifier is in the checkout, this fails until the
+    approval is a P18 confirmation with a presence signature, or a record accepts the gap."""
+    verifier = ROOT / P18_VERIFIER
+    if not verifier.exists():
+        assert catalogue.APPROVAL_KEY_KIND == catalogue.KEY_PLAIN_OPERATOR
+        return
+    assert catalogue.APPROVAL_KEY_KIND == catalogue.KEY_PRESENCE, (
+        "P18's verifier is present: the source-list approval must become a P18 confirmation request")
 
 
 def test_ssh_keygen_is_there():

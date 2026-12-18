@@ -17,6 +17,12 @@ from p10.state import PROTOTYPE_DIR
 SOURCES = PROTOTYPE_DIR / "catalogue" / "sources.json"
 APPROVAL = PROTOTYPE_DIR / "catalogue" / "approval.json"
 NAMESPACE = "factory-p10-sources"
+# What kind of key signs the approval. A plain operator key is a file any process running as the operator can use:
+# the signature shows the list did not change, not that a person approved it (record
+# `p10-approval-shows-consistency-not-presence`).
+KEY_PLAIN_OPERATOR = "plain-operator-key"
+KEY_PRESENCE = "presence-key"
+APPROVAL_KEY_KIND = KEY_PLAIN_OPERATOR
 SIGNER_ID = "operator@factory"
 CLASS_REFERENCE = "reference"
 CLASS_TUTORIAL = "tutorial"

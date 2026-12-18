@@ -2,7 +2,8 @@
 
 import pytest
 
-from p10 import answers, cost, grading, judge, questions, reader, sections, stats, verbatim
+from factory import events as ev
+from p10 import answers, cost, grading, judge, questions, reader, sections, stats, turns, verbatim
 
 pytestmark = pytest.mark.unit
 
@@ -269,6 +270,41 @@ def test_statistics():
     pairs = stats.paired({"a": True, "b": True, "c": False}, {"a": True, "b": False, "c": True, "d": True})
     assert pairs == {"n": 3, "both": 1, "only_first": 1, "only_second": 1, "neither": 0}
     assert stats.ratios([(1, 2), (None, 2), (3, 0), (3, None), (1, 4)]) == [0.5, 0.25]
+
+
+def test_a_delivery_carried_through_later_turns():
+    read = 0.1 / 1_000_000
+    inert = cost.carried(0.02, 0.0, 0.0, 0.0, tokens=10_000, inert_tokens=10_000, turns=4, read_usd_per_token=read,
+                         accuracy=1.0)
+    assert inert["usd_per_request"] == pytest.approx(0.02 + 4 * 10_000 * read)
+    extract = cost.carried(0.002, 0.001, 0.02, 0.25, tokens=150, inert_tokens=10_000, turns=4, read_usd_per_token=read,
+                           accuracy=0.9)
+    expected = 0.003 + 4 * 150 * read + 0.25 * (0.02 + 4 * 10_000 * read)
+    assert extract["usd_per_request"] == pytest.approx(expected)
+    assert extract["usd_per_correct"] == pytest.approx(expected / 0.9, abs=1e-6)
+    cold = cost.break_even_carried(0.002, 0.001, 150, 0.02, 10_000, 0, read)["rate"]
+    assert cold == cost.break_even(0.002, 0.001, 0.02)["rate"], "no carried turns is the cold figure"
+    assert cost.break_even_carried(0.002, 0.001, 150, 0.02, 10_000, 40, read)["rate"] > cold
+
+
+def test_turns_after_the_first_fetch():
+    def event(kind, ts, **data):
+        return {"kind": kind, "ts": ts, "data": data}
+
+    claude = {"model": "claude-sonnet-5-5", "tools_received": ["Bash", "Read"]}
+    run = [event(ev.KIND_MODEL_CALL, 1, **claude), event(ev.KIND_TOOL_CALL, 2, name="Read", input="{}", tool_use_id="a"),
+           event(ev.KIND_MODEL_CALL, 3, **claude),
+           event(ev.KIND_TOOL_CALL, 4, name="Bash", input='{"command": "curl https://x.test"}', tool_use_id="b"),
+           event(ev.KIND_TOOL_RESULT, 5, tool_use_id="b"), event(ev.KIND_MODEL_CALL, 6, **claude),
+           event(ev.KIND_MODEL_CALL, 7, **claude), event(ev.KIND_MODEL_CALL, 8, model="fake-model")]
+    assert turns.turns_after_first_fetch(run) == (turns.AGENT_CLAUDE_CODE, 4, 2)
+    no_fetch = [event(ev.KIND_MODEL_CALL, 1, model="claude-sonnet-5-5", tools_received=["bash"]),
+                event(ev.KIND_TOOL_CALL, 2, name="bash", input='{"command": "ls"}', tool_use_id="c")]
+    assert turns.turns_after_first_fetch(no_fetch) == (turns.AGENT_OPENCODE, 1, -1)
+    assert turns.fetch_like("WebFetch", "") and turns.fetch_like("bash", "pip install x")
+    assert not turns.fetch_like("Edit", "curl") and not turns.fetch_like("bash", "echo curling")
+    assert turns.carried_turns({"turns_after_first_fetch": {turns.OVERALL: {"n": 9, "median": 1, "p90": 4.4}}}) == [0, 1, 4]
+    assert turns.carried_turns({"turns_after_first_fetch": {turns.OVERALL: {"n": 0}}}) == [0]
 
 
 def test_cost_per_correct_and_break_even():

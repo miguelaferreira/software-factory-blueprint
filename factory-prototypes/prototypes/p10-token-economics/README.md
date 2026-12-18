@@ -78,6 +78,17 @@ These are real web pages, read on the operator's machine. So:
 | Reader, question writer, answerer, judge | Model sessions, no tools | `src/p10/reader.py`, `questions.py`, `answers.py`, `judge.py` |
 | Runs and records | Z1 | `src/p10/run.py`, `metered.py`, `measure.py`, `report.py`, `project.py` |
 
+## Known gaps
+
+- **The source-list approval shows consistency, not presence.** It is signed with the plain operator key in
+  `.factory/keys`, which any process running as the operator can use. It shows the list did not change after it was
+  signed, not that a person approved it. Once P18 is merged, the approval becomes a P18 confirmation request with a
+  presence signature. A unit test (`test_the_approval_moves_to_a_presence_signature_once_p18_is_here`) fails as soon
+  as P18's verifier is in the checkout and the approval still uses the plain key. Record
+  `p10-approval-shows-consistency-not-presence`.
+- **The fetcher is a host process**, not a Z3 sandbox (record `p10-host-fetcher-with-address-checks`, point 8).
+- **Text hidden by a stylesheet class is not removed** by any transform here; that needs a style engine.
+
 ## What P10 does not do
 
 Real coding tasks run each way (they need agents in cells, so containers), JavaScript rendering, the

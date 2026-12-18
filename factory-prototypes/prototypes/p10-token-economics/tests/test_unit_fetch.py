@@ -17,7 +17,8 @@ OUTSIDE_HOST = "evil.example.net"
 HOSTS = frozenset({HOST, OTHER_HOST})
 PUBLIC_IP = "93.184.216.34"
 PUBLIC_IP6 = "2606:2800:220:1:248:1893:25c8:1946"
-PAGE_URL = f"https://{HOST}/guide/page.html"
+PAGE_PATH = "/guide/page.html"
+PAGE_URL = f"https://{HOST}{PAGE_PATH}"
 BODY = b"<html><body><p>hello</p></body></html>"
 HTML = "text/html; charset=utf-8"
 REFUSED_ADDRESSES = ["127.0.0.1", "10.0.0.5", "172.16.3.4", "192.168.1.10", "169.254.169.254", "100.64.1.1", "0.0.0.0",
@@ -116,6 +117,50 @@ class FakeNetwork:
         return fetch.Fetcher(hosts, resolver=lambda host: self.dns[host],
                              connector=lambda host, address, timeout: FakeConnection(self, host, address),
                              clock=lambda: self.now, sleep=lambda s: setattr(self, "now", self.now + s))
+
+
+class FakeSocket:
+    def __init__(self):
+        self.timeouts = []
+
+    def settimeout(self, seconds):
+        self.timeouts.append(seconds)
+
+
+class DripResponse(FakeResponse):
+    """A server that sends one byte per read and takes `pause` seconds over each: always inside a per-read timeout."""
+
+    def __init__(self, network, pause):
+        super().__init__(200, {"Content-Type": HTML}, b"x" * 1000)
+        self.network, self.pause = network, pause
+
+    def read(self, n=-1):
+        self.network.now += self.pause
+        return self._body.read(1)
+
+
+def test_the_deadline_is_a_wall_clock_limit_whatever_the_servers_pacing(tmp_path):
+    network = FakeNetwork({}, {HOST: [PUBLIC_IP]})
+    sock = FakeSocket()
+    pause = policy.DEADLINE_SECONDS / 8
+
+    def connector(host, address, timeout):
+        connection = FakeConnection(network, host, address)
+        connection.sock = sock
+        connection.getresponse = lambda: (DripResponse(network, pause) if connection.path == PAGE_PATH
+                                          else FakeResponse(404, {}, b""))
+        return connection
+
+    fetcher = fetch.Fetcher(HOSTS, resolver=lambda host: network.dns[host], connector=connector,
+                            clock=lambda: network.now, sleep=lambda s: setattr(network, "now", network.now + s))
+    started = network.now
+    row = fetcher.fetch(source(), tmp_path)
+    assert row["outcome"] == ev.FETCH_TIMEOUT
+    assert network.now - started <= policy.DEADLINE_SECONDS + policy.HOST_INTERVAL_SECONDS + 2 * pause
+    page_timeouts = sock.timeouts[-8:]
+    assert page_timeouts == sorted(page_timeouts, reverse=True), "each read gets only the time that is left"
+    assert 0 < page_timeouts[-1] <= pause * 1.01
+    assert list(tmp_path.iterdir()) == []
 
 
 def source(url=PAGE_URL):
