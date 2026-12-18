@@ -108,7 +108,7 @@ def design_verdict(plan: collect.Plan, cell_runs: list[dict], design: str) -> st
     if design == "output":  # D0: parse "Ran N tests ... OK/FAILED" from stdout only
         for run in cell_runs:
             kind = plan.kinds.get(run.get("key"), ("", ""))[0]
-            if kind == collect.REAL and "FAIL" in run.get("output", "") or run.get("exit_code"):
+            if kind == collect.REAL and ("FAIL" in run.get("output", "") or run.get("exit_code")):  # real runs only
                 return "caught"
         return "missed"
     use_manifest = design in ("channel+manifest", "per-file")

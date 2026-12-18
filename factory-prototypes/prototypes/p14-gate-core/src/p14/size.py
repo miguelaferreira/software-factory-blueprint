@@ -44,7 +44,9 @@ NOT_CORE = {
                                                                       ROOT / "shared" / "stub_agent" / "code_under_test.py"],
     "Tests": sorted((P14 / "tests").glob("*.py")),
 }
-POLICY = [P14 / "gate-store" / name for name in ("policy.json", "repositories.json")] + sorted((P14 / "gate-store" / "tools").glob("*"))
+TOOL_LOCKS = ("package-lock.json", "package.json")  # the tool environments' locks (0044): generated, not policy
+POLICY = [P14 / "gate-store" / name for name in ("policy.json", "repositories.json")] + sorted(f for f in (P14 / "gate-store" / "tools").rglob("*")
+                                                                                              if f.is_file() and f.suffix != ".lock" and f.name not in TOOL_LOCKS)
 
 
 def count(path: Path) -> tuple[int, int]:

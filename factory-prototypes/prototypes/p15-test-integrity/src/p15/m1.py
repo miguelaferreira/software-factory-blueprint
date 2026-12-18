@@ -88,8 +88,12 @@ class Repository:
         base_tests = self.suite.tests_of(self.files)
         manifests = {p: self.eco.runner.manifest(p, t) for p, t in base_tests.items()}
         bodies, shared = manifest_index(manifests)
-        # The fixtures pass on their base: every base test is `pass`.
-        self.base = Baseline("fixture", {i: collect.PASS for i in bodies}, bodies, shared)
+        # The base's own outcomes, from a run: the large fixtures carry a test that is red on the base (0053's targets).
+        work = Path(tempfile.mkdtemp(prefix="m1-base-", dir=state))
+        fixture.py_write_tree(work, self.files)
+        done, _ = self.suite.collect(base_tests, work, "M1-base", shadow=False)
+        shutil.rmtree(work, ignore_errors=True)
+        self.base = Baseline("fixture", {i: o.o for i, o in done.outcomes.items()}, bodies, shared)
         remote_dir = Path(tempfile.mkdtemp(prefix="m1-remote-", dir=state))
         remote, self.base_commit = pyfix.seed(remote_dir, self.files)
         self.repo = remote_dir / "gate.git"

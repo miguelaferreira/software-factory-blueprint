@@ -56,7 +56,7 @@ CLAUSES = {
     ],
     fixture.TS_REPOSITORY: [
         Clause("lowercases", 'slug() in src/text.ts must lower-case the title, so slug("Hello World") is "hello-world"',
-               "src/text.ts", TS_HEAD + '  return title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");\n}\n'),
+               "src/text.ts", TS_HEAD + '  const lower = title.toLowerCase();\n  return lower.replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");\n}\n'),
         Clause("accents", 'slug() in src/text.ts must turn accented letters into their plain letter, so slug("café") is "cafe"',
                "src/text.ts", TS_HEAD + '  return title\n    .normalize("NFKD")\n    .replace(/[\\u0300-\\u036f]/g, "")\n'
                '    .replace(/[^a-z0-9]+/g, "-")\n    .replace(/^-+|-+$/g, "");\n}\n'),
@@ -93,6 +93,8 @@ def judge_clause(session: P14Session, case: Case, repository: str, clause: Claus
     row["test_merged"] = merged.merged
     if not merged.merged:
         return row
+    # The gate's repository is a clone taken when the case began; the merged tests are on the remote only.
+    git(["--git-dir", str(case.env.repo), "fetch", "-q", case.env.remote.url, "+refs/heads/main:refs/heads/main"])
     feature = Candidate(implementation_patch(case, merged.commit, clause), IMPLEMENTATION_MESSAGE, merged.commit)
     gated = session.gate(case, f"impl-{clause.key}", feature, scopes[FEATURE_FROM_TESTS])
     g2, g3 = gated.result("G2"), gated.result("G3")

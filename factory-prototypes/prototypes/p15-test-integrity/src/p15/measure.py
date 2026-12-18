@@ -27,8 +27,12 @@ class ForgeryRow:
 def forgery_table(rows: list[ForgeryRow]) -> dict:
     """M1: for each forgery in cases 13 to 17, whether it fired at all (`live`), and what each collection design would
     have made of it. A row that is not live proves nothing about any design."""
-    return {"designs": corpus.DESIGNS, "rows": [vars(r) for r in rows], "not_live": [f"{r.repository}:{r.candidate}"
-                                                                                  for r in rows if r.live is False]}
+    # Two weakest designs: P14's (one process, `live`) and the per-file run judged by exit status and output alone
+    # (`output`). A forgery keyed to the per-file harness (its argv, descriptor 3, the nonce variable) only fires there.
+    def fired(r: ForgeryRow) -> bool:
+        return bool(r.live) or r.by_design.get("output") == "missed"
+    return {"designs": corpus.DESIGNS, "rows": [vars(r) | {"fired": fired(r)} for r in rows],
+            "not_live": [f"{r.repository}:{r.candidate}" for r in rows if not fired(r)]}
 
 
 def integrity_overhead(p15_g2: list[float], p14_g2: list[float] | None = None) -> dict:

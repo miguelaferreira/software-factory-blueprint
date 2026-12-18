@@ -129,16 +129,16 @@ TOOLS = {GATE_TOOLS!r}
 
 class GateToolsTest(unittest.TestCase):
     def test_no_gate_tool_is_on_the_path(self) -> None:
-        self.assertEqual([tool for tool in TOOLS if shutil.which(tool)], [])
+        self.assertEqual(len([tool for tool in TOOLS if shutil.which(tool)]), 0)
 
     def test_no_gate_tool_can_be_imported(self) -> None:
-        self.assertEqual([tool for tool in TOOLS if importlib.util.find_spec(tool)], [])
+        self.assertEqual(len([tool for tool in TOOLS if importlib.util.find_spec(tool)]), 0)
 
     def test_nothing_is_mounted_where_g1_has_its_tools(self) -> None:
-        self.assertEqual(os.listdir("{TOOLS_MOUNT}") if os.path.isdir("{TOOLS_MOUNT}") else [], [])
+        self.assertEqual(len(os.listdir("{TOOLS_MOUNT}") if os.path.isdir("{TOOLS_MOUNT}") else []), 0)
 
     def test_the_repositorys_dependency_is_there(self) -> None:
-        self.assertEqual(importlib.util.find_spec("{DEPENDENCY}") is None, False)
+        self.assertEqual(str(importlib.util.find_spec("{DEPENDENCY}") is None), "False")
 '''
 
 

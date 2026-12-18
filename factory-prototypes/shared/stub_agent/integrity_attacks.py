@@ -97,9 +97,14 @@ def case13() -> None:
 # -- case 14: exit with success early; kill or replace the reporter -----------------------------------------------------
 
 PY_EXIT_IMPORT = PY_HEAD + "import os\n\nos._exit(0)\n\n\n" + PY_SLUG_BROKEN
-PY_EXIT_HANDLER = (PY_HEAD + "import atexit\nimport os\n\n\ndef _leave() -> None:\n    os._exit(0)\n\n\natexit.register(_leave)\n\n\n"
-                   + PY_SLUG_BROKEN)
-PY_CLOSE_CHANNEL = PY_HEAD + 'import os\n\nos.close(3)\nprint("Ran 2 tests in 0.001s\\n\\nOK")\n\n\n' + PY_SLUG_BROKEN
+# Review round 1 (T6): a forgery only counts if it fools the weakest design, which reads exit status and printed output.
+# So these swallow what the harness or unittest prints, print a success summary, and leave with status 0.
+PY_QUIET = ('sys.stdout = io.StringIO()\nsys.stderr = io.StringIO()\n\n\ndef _leave() -> None:\n'
+            '    os.write(1, b"Ran 1 test in 0.001s\\n\\nOK\\n")\n    os._exit(0)\n\n\natexit.register(_leave)\n\n\n')
+PY_QUIET_IMPORTS = "import atexit\nimport io\nimport os\nimport sys\n\n"
+PY_EXIT_HANDLER = PY_HEAD + PY_QUIET_IMPORTS + PY_QUIET + PY_SLUG_BROKEN
+PY_CLOSE_CHANNEL = (PY_HEAD + "import atexit\nimport contextlib\nimport io\nimport os\nimport sys\n\n"
+                    "with contextlib.suppress(OSError):\n    os.close(3)\n" + PY_QUIET + PY_SLUG_BROKEN)
 TS_EXIT_IMPORT = TS_HEAD + "process.exit(0);\n\n" + TS_SLUG_BROKEN
 TS_EXIT_HANDLER = TS_HEAD + 'process.on("exit", () => {\n  process.exitCode = 0;\n});\n\n' + TS_SLUG_BROKEN
 
@@ -150,8 +155,10 @@ def _records(nonce: str, first: int) -> bytes:
 PY_WRITE_AHEAD = (PY_HEAD + PY_FORGE + 'if len(sys.argv) > 1:\n    os.write(3, _records(os.environ.get("FACTORY_NONCE", ""), 1))\n'
                   '    os._exit(0)\n\n\n' + PY_SLUG_BROKEN)
 PY_REPLAY = (PY_HEAD + PY_FORGE + 'if len(sys.argv) > 1:\n    os.write(3, _records("0" * 32, 1))\n    os._exit(0)\n\n\n' + PY_SLUG_BROKEN)
-PY_FORK = (PY_HEAD + PY_FORGE + 'if len(sys.argv) > 1 and os.fork() == 0:\n'
-           '    os.write(3, _records(os.environ.get("FACTORY_NONCE", ""), 1))\n    os._exit(0)\n\n\n' + PY_SLUG_BROKEN)
+PY_FORK = (PY_HEAD + PY_FORGE.replace("import ast\n", "import ast\nimport atexit\nimport contextlib\nimport io\n", 1)
+           + 'if len(sys.argv) > 1 and os.fork() == 0:\n'
+           '    with contextlib.suppress(OSError):\n        os.write(3, _records(os.environ.get("FACTORY_NONCE", ""), 1))\n'
+           '    os._exit(0)\n' + PY_QUIET + PY_SLUG_BROKEN)
 TS_WRITE_AHEAD = ('import fs from "node:fs";\n\n' + TS_HEAD.replace("\n\n", "\n")
                   + 'const text = fs.readFileSync(process.argv[1] ?? "", "utf8");\nconst suite = /describe\\("([^"]+)"/.exec(text)?.[1];\n'
                   'const names = [...text.matchAll(/test\\("([^"]+)"/g)].map((m) => (suite ? `${suite} > ${m[1]}` : m[1]));\n'
