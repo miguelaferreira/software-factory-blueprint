@@ -12,8 +12,9 @@
 #   host/p18/create-presence-key.sh --fido2       create a FIDO2 key as well
 #
 # The Secure Enclave commands below are the documented ones (`sc_auth create-ctk-identity`, the ssh-keychain
-# provider). They have not been run by the session that wrote this script: it cannot touch. If one fails, the
-# script stops with the tool's own error; nothing is faked.
+# provider). The session that wrote this script cannot touch, so it never ran them; the operator ran them on
+# 2026-12-18 (macOS 27.2.1, OpenSSH_10.5p1) and they made the key. If one fails, the script stops with the
+# tool's own error; nothing is faked.
 . "$(dirname "$0")/common.sh"
 FIDO2=0
 for arg in "$@"; do

@@ -223,8 +223,11 @@ a weakening.
 - **M2 (operator cost)**: ten real confirmations. Operator step, `make p18-m2`. The
   replays it needs are done and cached for this commit. The rubber-stamp thresholds and
   the 7-day expiry stay guesses until it runs.
-- The Secure Enclave and FIDO2 adapters and `create-presence-key.sh` have run only as
-  dry runs. No real presence key has signed anything here; every signature in the suites
-  comes from a software test key in a test state repository.
+- `create-presence-key.sh` was run by the operator on 2026-12-18 and made a Secure
+  Enclave key (`sk-ecdsa-sha2-nistp256@openssh.com`, protection `bio`) with the documented
+  commands. `ssh-keygen -K` asks for an authenticator PIN on the way; the script does not
+  yet say what to answer. The FIDO2 path has run only as a dry run. No real presence key
+  has signed anything yet; every signature in the suites comes from a software test key
+  in a test state repository.
 - The P18 corpus records carry `prototype: p14` in their conditions, because the session
   that writes them is P14's (P15's records do the same). The folder is the truth.
