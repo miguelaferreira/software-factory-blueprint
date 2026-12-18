@@ -15,7 +15,7 @@ import re
 from dataclasses import dataclass
 from pathlib import Path
 
-from p18 import canonical, policy, release, request as rq, verifier
+from p18 import canonical, codes, policy, release, request as rq, verifier
 from p18.gitread import GitReadError, Repo, View
 from p18.verifier import ACTIVE_FILE, Refused
 
@@ -89,14 +89,14 @@ def control_at(repo: Repo, commit: str) -> rq.Control:
     tree = repo.tree(commit)
     for name in MUTABLE:
         if name not in tree:
-            raise Refused("state-incomplete", f"no {name}")
+            raise Refused(codes.STATE_INCOMPLETE, f"no {name}")
     revocations = frozenset(m.group(1) for m in (LAYOUT["revocation"].fullmatch(p) for p in tree) if m)
     control = rq.Control(repo.blob(tree[policy.OPERATORS_FILE]), repo.blob(tree[policy.RED_ZONES_FILE]),
                          verifier.parse_active(repo.blob(tree[ACTIVE_FILE])), revocations)
     try:
         control.operators, control.red_zones  # a list that does not parse is no list
     except policy.BadList as exc:
-        raise Refused("list-not-valid", str(exc)) from exc
+        raise Refused(codes.LIST_NOT_VALID, str(exc)) from exc
     return control
 
 
@@ -106,27 +106,27 @@ def check_release_tree(repo: Repo, commit: str, release_id: str) -> str:
     hashes = view.hashes()
     bad = release.well_formed(sorted(hashes))
     if bad:
-        raise Refused("release-tree-malformed", bad)
+        raise Refused(codes.RELEASE_TREE_MALFORMED, bad)
     if release.release_id(hashes) != release_id:
-        raise Refused("release-tree-changed", f"the tree under releases/{release_id[:16]} does not hash to its name")
+        raise Refused(codes.RELEASE_TREE_CHANGED, f"the tree under releases/{release_id[:16]} does not hash to its name")
     return release.gate_set_version(hashes, view.read(release.HOST_TOOLS))
 
 
 def check_seed(repo: Repo, seed: str) -> tuple[rq.Control, rq.History]:
     if repo.parents(seed):
-        raise Refused("seed-has-a-parent", "the pinned seed is not a first commit")
+        raise Refused(codes.SEED_HAS_A_PARENT, "the pinned seed is not a first commit")
     for path in repo.tree(seed):
         kind, _groups = classify(path)
         if kind not in (*MUTABLE, SEED_FILE, "release"):
-            raise Refused("path-outside-layout", f"the seed holds {path}")
+            raise Refused(codes.PATH_OUTSIDE_LAYOUT, f"the seed holds {path}")
     control = control_at(repo, seed)
     active = control.active
     if active["justified_by"] != {"kind": "seed", "id": ""} or active["sequence"] != 0:
-        raise Refused("active-malformed", "the seed's active release is justified by the seed")
+        raise Refused(codes.ACTIVE_MALFORMED, "the seed's active release is justified by the seed")
     history = rq.History()
     if active["release"]:
         if check_release_tree(repo, seed, active["release"]) != active["gate_set"]:
-            raise Refused("active-malformed", "the seed's gate-set version is not its release's")
+            raise Refused(codes.ACTIVE_MALFORMED, "the seed's gate-set version is not its release's")
         history.activations.append({"release": active["release"], "gate_set": active["gate_set"], "by": "seed",
                                     "time": repo.commit_time(seed), "keys": []})
     return control, history
@@ -146,18 +146,18 @@ def check_commit(repo: Repo, parent: str, commit: str, control: rq.Control, hist
     """Fold one commit into `history` if every change in it is allowed; return the control state after it."""
     changes = repo.changes(parent, commit)
     if not changes:
-        raise Refused("empty-commit", "a commit that changes nothing")
+        raise Refused(codes.EMPTY_COMMIT, "a commit that changes nothing")
     tree = repo.tree(commit)  # also refuses links, executables and submodules
     groups: dict[str, list[tuple[str, tuple[str, ...]]]] = {}
     for status, path in changes:
         kind, found = classify(path)
         if not kind or kind == SEED_FILE:
-            raise Refused("path-outside-layout", path)
+            raise Refused(codes.PATH_OUTSIDE_LAYOUT, path)
         if kind in MUTABLE:
             if status != "M":
-                raise Refused("record-changed", f"{path} can be changed, never removed")
+                raise Refused(codes.RECORD_CHANGED, f"{path} can be changed, never removed")
         elif status != "A":
-            raise Refused("record-changed", f"{path}: a record once committed is never changed or deleted")
+            raise Refused(codes.RECORD_CHANGED, f"{path}: a record once committed is never changed or deleted")
         groups.setdefault(kind, []).append((path, found))
     effect = [k for k in groups if k in MUTABLE or k in EFFECT_KINDS]
     if effect:
@@ -165,20 +165,24 @@ def check_commit(repo: Repo, parent: str, commit: str, control: rq.Control, hist
         return control_at(repo, commit)
     for release_id in sorted({g[0] for _p, g in groups.get("release", [])}):
         if any(p.startswith(f"releases/{release_id}/") for p in repo.tree(parent)):
-            raise Refused("release-tree-changed", f"releases/{release_id[:16]} already exists")
+            raise Refused(codes.RELEASE_TREE_CHANGED, f"releases/{release_id[:16]} already exists")
         check_release_tree(repo, commit, release_id)
     for path, (change, name) in groups.get("change", []):
         if rq.change_hash(name, repo.blob(tree[path])) != change:
-            raise Refused("change-hash-mismatch", path)
+            raise Refused(codes.CHANGE_HASH_MISMATCH, path)
     for request_hash in sorted({g[0] for _p, g in groups.get("request", [])}):
         request = verifier.check_request(repo, commit, control, history, request_hash, ctime)
+        for other, info in history.requests.items():  # 0068 point 2: one request of a kind is open for signing at a time
+            if info["kind"] == request["core"]["kind"] and info["base"] == control.base and ctime < info["expires"] \
+                    and other not in history.applied and other not in history.rejected:
+                raise Refused(codes.ANOTHER_REQUEST_OPEN, f"{other[:16]} is open; reject it or let it expire first")
         history.requests[request_hash] = {"time": ctime, "kind": request["core"]["kind"], "weakening": request["core"]["weakening"],
                                           "mode": request["envelope"]["mode"], "base": request["core"]["base"],
                                           "expires": rq.seconds(request["envelope"]["expires"]),
                                           "required": request["core"]["required_signatures"]}
     for path, (request_hash, operator) in groups.get("confirmation", []):
         if f"requests/{request_hash}/request.json" not in repo.tree(parent):
-            raise Refused("request-not-found", "a confirmation comes after its request, in a commit of its own")
+            raise Refused(codes.REQUEST_NOT_FOUND, "a confirmation comes after its request, in a commit of its own")
         request = verifier.check_request(repo, parent, control, history, request_hash, ctime)
         found = verifier.check_confirmation(repo.blob(tree[path]), request, control, history.counters, operator)
         history.counters[found["key"]] = max(found["counter"], history.counters.get(found["key"], -1))
@@ -186,12 +190,12 @@ def check_commit(repo: Repo, parent: str, commit: str, control: rq.Control, hist
     for path, (request_hash,) in groups.get("rejection", []):
         _record(repo.blob(tree[path]), REJECTION_SCHEMA, {"schema", "request", "reason"}, "rejection-malformed")
         if request_hash not in history.requests or request_hash in history.applied:
-            raise Refused("request-not-found", "only an open request can be rejected")
+            raise Refused(codes.REQUEST_NOT_FOUND, "only an open request can be rejected")
         history.rejected.add(request_hash)
     for path, (request_hash,) in groups.get("posthoc", []):
         _record(repo.blob(tree[path]), POSTHOC_SCHEMA, {"schema", "request", "replay", "suite"}, "posthoc-malformed")
         if history.applied.get(request_hash, {}).get("mode") != rq.MODE_EMERGENCY:
-            raise Refused("posthoc-malformed", "a post-hoc record belongs to an applied emergency request")
+            raise Refused(codes.POSTHOC_MALFORMED, "a post-hoc record belongs to an applied emergency request")
         history.posthoc.add(request_hash)
     return control
 
@@ -202,7 +206,7 @@ def _check_effect(repo: Repo, parent: str, commit: str, control: rq.Control, his
     tree = repo.tree(commit)
     applied, rollbacks = groups.get("applied", []), groups.get("rollback", [])
     if len(applied) + len(rollbacks) != 1:
-        raise Refused("effect-without-record", "the active release, the lists and the revocations change only by one apply or one rollback")
+        raise Refused(codes.EFFECT_WITHOUT_RECORD, "the active release, the lists and the revocations change only by one apply or one rollback")
     if applied:
         request_hash = applied[0][1][0]
         request, confirmations = verifier.verify(repo, parent, control, history, request_hash, ctime)
@@ -216,7 +220,7 @@ def _check_effect(repo: Repo, parent: str, commit: str, control: rq.Control, his
     actual = {path: repo.blob(tree[path]) for _status, path in changes}
     if actual != expected:
         odd = sorted(set(actual) ^ set(expected)) or sorted(p for p in actual if actual[p] != expected[p])
-        raise Refused("effect-not-what-was-confirmed", f"{odd[:3]}")
+        raise Refused(codes.EFFECT_NOT_WHAT_WAS_CONFIRMED, f"{odd[:3]}")
     if applied:
         history.applied[request_hash] = {"kind": request["core"]["kind"], "mode": request["envelope"]["mode"], "time": ctime,
                                          "operators": [c["operator"] for c in confirmations]}
@@ -271,12 +275,12 @@ def walk(repo: Repo, seed: str, signers: Path, tip: str = "", *, now: int | None
     tip = tip or repo.rev(REF)
     try:
         if not tip or not repo.rev(seed):
-            raise Refused("state-not-found", "no seed or no tip")
+            raise Refused(codes.STATE_NOT_FOUND, "no seed or no tip")
         if tip != seed and not repo.is_ancestor(seed, tip):
-            raise Refused("state-not-from-the-seed", "the tip does not descend from the pinned seed")
+            raise Refused(codes.STATE_NOT_FROM_THE_SEED, "the tip does not descend from the pinned seed")
         control, history = check_seed(repo, seed)
     except (Refused, GitReadError) as exc:
-        raise StateInvalid(getattr(exc, "code", "state-unreadable"), "", str(exc)) from exc
+        raise StateInvalid(getattr(exc, "code", codes.STATE_UNREADABLE), "", str(exc)) from exc
     remembered = Cache(cache, seed, signers)
     previous, last_time = seed, repo.commit_time(seed)
     known = remembered.load()
@@ -295,16 +299,16 @@ def walk(repo: Repo, seed: str, signers: Path, tip: str = "", *, now: int | None
     for commit, parents, ctime in repo.commits(previous, tip):
         try:
             if parents != [previous]:
-                raise Refused("history-not-linear", "every commit has exactly one parent")
+                raise Refused(codes.HISTORY_NOT_LINEAR, "every commit has exactly one parent")
             if ctime < last_time:
-                raise Refused("commit-time-goes-back", f"{ctime} after {last_time}")
+                raise Refused(codes.COMMIT_TIME_GOES_BACK, f"{ctime} after {last_time}")
             if now is not None and (commit in fresh or "*" in fresh) and abs(ctime - now) > CLOCK_SKEW_S:
-                raise Refused("commit-time-not-now", f"{abs(ctime - now)} s from the host's clock")
+                raise Refused(codes.COMMIT_TIME_NOT_NOW, f"{abs(ctime - now)} s from the host's clock")
             if not repo.signed_by(commit, signers):
-                raise Refused("commit-not-signed-by-the-state-writer", commit[:10])
+                raise Refused(codes.COMMIT_NOT_SIGNED_BY_THE_STATE_WRITER, commit[:10])
             control = check_commit(repo, previous, commit, control, history, ctime)
         except (Refused, GitReadError, rq.RequestError, policy.BadList) as exc:
-            raise StateInvalid(getattr(exc, "code", "state-unreadable"), commit, str(exc)) from exc
+            raise StateInvalid(getattr(exc, "code", codes.STATE_UNREADABLE), commit, str(exc)) from exc
         previous, last_time = commit, ctime
     if previous != start:
         remembered.save(previous, last_time, history)

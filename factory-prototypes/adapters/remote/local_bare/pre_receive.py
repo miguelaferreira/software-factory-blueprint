@@ -21,7 +21,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from p18 import state as factory_state  # noqa: E402  (the copy beside this hook)
+from p18 import codes, state as factory_state  # noqa: E402  (the copy beside this hook)
 from p18.gitread import Repo  # noqa: E402
 
 GATE_SET_TRAILER = re.compile(r"^Factory-Gate-Set: ([0-9a-f]{64})$", re.M)
@@ -43,17 +43,17 @@ def confirmed(new: str, state: tuple[str, str, str]) -> str:
     """"" if the merge was made under the gate set of the active confirmed release, else why not."""
     named = GATE_SET_TRAILER.findall(git("show", "-s", "--format=%B", new).stdout)
     if len(named) != 1:
-        return f"the merge {new[:10]} does not name one gate-set version"
+        return f"{codes.GATE_SET_NOT_CONFIRMED}: the merge {new[:10]} does not name one gate-set version"
     repository, seed, signers = state
     if not (repository and seed and signers and Path(signers).is_file()):
-        return "the remote names no factory state to check the gate set against"
+        return f"{codes.STATE_NOT_CONFIGURED}: the remote names no factory state to check the gate set against"
     cache = Path(os.environ.get("GIT_DIR", ".")).resolve() / STATE_CACHE
     try:
         found = factory_state.walk(Repo(Path(repository)), seed, Path(signers), cache=cache)
     except factory_state.StateInvalid as exc:
-        return f"the factory state does not verify: {exc}"
+        return f"{codes.GATE_SET_NOT_CONFIRMED}: the factory state does not verify: {exc}"
     if not found.control.release or found.gate_set != named[0]:
-        return (f"the merge was made under gate set {named[0][:16]}, which is not the gate set of the active confirmed "
+        return (f"{codes.GATE_SET_NOT_CONFIRMED}: the merge was made under gate set {named[0][:16]}, which is not the gate set of the active confirmed "
                 f"release ({found.gate_set[:16] or 'none'})")
     return ""
 

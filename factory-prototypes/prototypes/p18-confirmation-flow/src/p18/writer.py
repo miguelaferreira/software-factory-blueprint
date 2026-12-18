@@ -47,8 +47,8 @@ def build_commit(sc: Scratch, parent: str, files: dict[str, bytes], message: str
         shas = sc.git(["hash-object", "-w", "--stdin-paths"], input=listing).stdout.decode().split() if names else []
     if names:
         sc.git(["update-index", "--add", "--index-info"], input="".join(f"100644 {sha}\t{name}\n" for sha, name in zip(shas, names)).encode())
-    for name in remove:
-        sc.git(["update-index", "--force-remove", name])
+    if remove:  # mode 0 removes an entry; `--force-remove` wants a work tree, and there is none
+        sc.git(["update-index", "--index-info"], input="".join(f"0 {'0' * 40}\t{name}\n" for name in remove).encode())
     tree = sc.git(["write-tree"]).stdout.decode().strip()
     name, email = AUTHOR
     env = {"GIT_AUTHOR_NAME": name, "GIT_AUTHOR_EMAIL": email, "GIT_COMMITTER_NAME": name, "GIT_COMMITTER_EMAIL": email}

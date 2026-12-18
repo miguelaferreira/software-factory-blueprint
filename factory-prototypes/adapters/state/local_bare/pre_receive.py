@@ -19,7 +19,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from p18 import state  # noqa: E402  (the copy beside this hook)
+from p18 import codes, state  # noqa: E402  (the copy beside this hook)
 from p18.gitread import ZERO, Repo  # noqa: E402
 
 ENV = {"PATH": os.environ.get("PATH", "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin"), "HOME": "/nonexistent",
@@ -35,13 +35,13 @@ def config(key: str) -> str:
 def judge(old: str, new: str, ref: str, repo: Repo, seed: str, signers: Path) -> str:
     """"" if the update may go in, else why not."""
     if ref != state.REF:
-        return f"{ref}: only {state.BRANCH} is updated here, and only by the state writer"
+        return f"{codes.REF_NOT_THE_STATE_BRANCH}: {ref}: only {state.BRANCH} is updated here, and only by the state writer"
     if new == ZERO:
-        return f"{state.BRANCH} cannot be deleted"
+        return f"{codes.BRANCH_DELETED}: {state.BRANCH} cannot be deleted"
     if old == ZERO:
-        return f"{state.BRANCH} must be seeded by the operator before it is protected"
+        return f"{codes.BRANCH_NOT_SEEDED}: {state.BRANCH} must be seeded by the operator before it is protected"
     if not repo.is_ancestor(old, new):
-        return f"{state.BRANCH}: not a fast-forward of {old[:10]}"
+        return f"{codes.NOT_FAST_FORWARD}: {state.BRANCH} only grows from {old[:10]}"
     try:
         state.walk(repo, seed, signers, new, now=int(time.time()), new_after=old,
                    cache=Path(os.environ.get("GIT_DIR", ".")).resolve() / CACHE)
@@ -53,7 +53,7 @@ def judge(old: str, new: str, ref: str, repo: Repo, seed: str, signers: Path) ->
 def main() -> int:
     seed, signers = config("factory.stateSeed"), config("factory.stateSigners")
     if not seed or not signers or not Path(signers).is_file():
-        print("factory state refused: the repository's protection is not configured", file=sys.stderr)
+        print(f"factory state refused: {codes.PROTECTION_NOT_CONFIGURED}: no seed or no state writer key", file=sys.stderr)
         return 1
     repo = Repo(Path(os.environ.get("GIT_DIR", ".")).resolve(), quarantine=True)
     lines = [line.split() for line in sys.stdin.read().splitlines() if line.strip()]

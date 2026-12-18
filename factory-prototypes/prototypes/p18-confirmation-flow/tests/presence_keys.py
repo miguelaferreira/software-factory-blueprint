@@ -102,3 +102,26 @@ def plain_key(folder: Path, name: str) -> tuple[Path, str]:
 def plain_sign(private: Path, message: bytes, namespace: str = NAMESPACE) -> str:
     return subprocess.run(["ssh-keygen", "-Y", "sign", "-q", "-f", str(private), "-n", namespace], input=message, check=True,
                           capture_output=True, env={"PATH": "/usr/bin:/bin"}).stdout.decode()
+
+
+class TestPresenceKey:
+    """A test key behind the presence-key interface, so `confirm` and `sign_request` run as they do for a real key. The
+    touch is the test calling `sign`."""
+
+    __test__ = False
+    name = "test-openssl"
+    key_type = KEY_TYPE.decode()
+    user_verification = True
+
+    def __init__(self, key: TestKey, *, flags: int = USER_PRESENT | USER_VERIFIED):
+        self.key, self.flags, self.asked = key, flags, 0
+
+    def public_key(self) -> str:
+        return self.key.public_key
+
+    def sign(self, message: bytes, namespace: str) -> str:
+        self.asked += 1
+        return self.key.sign(message, flags=self.flags, namespace=namespace)
+
+    def describe(self) -> dict:
+        return {"provider": self.name, "key_type": self.key_type}

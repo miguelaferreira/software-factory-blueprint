@@ -14,7 +14,7 @@ from pathlib import Path
 
 from factory import events as ev
 from p14.store import ROOT, GateStore
-from p18 import canonical, release, request as rq, verifier
+from p18 import canonical, codes, release, request as rq, verifier
 from p18.active import StateStore
 from p18.gitread import Files
 from p18.state import POSTHOC_SCHEMA, REJECTION_SCHEMA, State
@@ -153,6 +153,6 @@ def install(flow: Flow, destination: Path, code_root: Path = ROOT) -> GateStore:
     store = GateStore.install_files({name: view.read(release.STORE + name) for name in wanted}, destination, code_root)
     found = {name: hashlib.sha256(data).hexdigest() for name, data in store.files().items()}
     if found != wanted:
-        raise verifier.Refused("installed-store-differs", "what was written is not the release's store")
+        raise verifier.Refused(codes.INSTALLED_STORE_DIFFERS, "what was written is not the release's store")
     flow.log(ev.KIND_STORE_INSTALLED, release=state.control.release, gate_set=state.gate_set, files=len(wanted), path=str(destination))
     return store

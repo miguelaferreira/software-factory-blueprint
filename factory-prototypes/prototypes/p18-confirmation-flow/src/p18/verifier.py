@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import json
 
-from p18 import canonical, policy, release, request as rq, sanitize, sshsig
+from p18 import canonical, codes, policy, release, request as rq, sanitize, sshsig
 from p18.gitread import Files, Repo, View
 
 ACTIVE_FILE, ACTIVE_SCHEMA = "active.json", "factory.active/1"
@@ -40,11 +40,11 @@ def parse_active(data: bytes) -> dict:
     try:
         value = canonical.parse(data)
     except canonical.NotCanonical as exc:
-        raise Refused("active-malformed", str(exc)) from exc
+        raise Refused(codes.ACTIVE_MALFORMED, str(exc)) from exc
     if not (isinstance(value, dict) and set(value) == {"schema", "release", "gate_set", "justified_by", "sequence"}
             and value["schema"] == ACTIVE_SCHEMA and isinstance(value["justified_by"], dict)
             and set(value["justified_by"]) == {"kind", "id"} and isinstance(value["sequence"], int)):
-        raise Refused("active-malformed", "fields")
+        raise Refused(codes.ACTIVE_MALFORMED, "fields")
     return value
 
 
@@ -61,18 +61,18 @@ def load_request(repo: Repo, commit: str, request_hash: str) -> dict:
     tree = repo.tree(commit)
     path = f"requests/{request_hash}/request.json"
     if path not in tree:
-        raise Refused("request-not-found", request_hash[:16])
+        raise Refused(codes.REQUEST_NOT_FOUND, request_hash[:16])
     data = repo.blob(tree[path])
     try:
         request = canonical.parse(data)
     except canonical.NotCanonical as exc:
-        raise Refused("request-not-canonical", str(exc)) from exc
+        raise Refused(codes.REQUEST_NOT_CANONICAL, str(exc)) from exc
     if canonical.sha256(data) != request_hash:
-        raise Refused("request-hash-mismatch", "the file does not sit under its own hash")
+        raise Refused(codes.REQUEST_HASH_MISMATCH, "the file does not sit under its own hash")
     check_shape(request)
     text = f"requests/{request_hash}/request.txt"
     if text not in tree or repo.blob(tree[text]) != rq.render(request).encode("ascii"):
-        raise Refused("request-text-mismatch", "request.txt is not the rendering of request.json")
+        raise Refused(codes.REQUEST_TEXT_MISMATCH, "request.txt is not the rendering of request.json")
     return request
 
 
@@ -84,7 +84,7 @@ def check_shape(request: object) -> None:
     """Everything `render` and the checks below read has the type it is read as, and no string can hide text."""
     def need(condition: bool, what: str) -> None:
         if not condition:
-            raise Refused("request-malformed", what)
+            raise Refused(codes.REQUEST_MALFORMED, what)
     need(isinstance(request, dict) and set(request) == {"schema", "core", "evidence", "envelope"} and request["schema"] == rq.SCHEMA, "top level")
     core, evidence, envelope = request["core"], request["evidence"], request["envelope"]
     need(isinstance(core, dict) and isinstance(evidence, dict) and isinstance(envelope, dict), "parts")
@@ -116,19 +116,19 @@ def recompute_core(repo: Repo, commit: str, control: rq.Control, history: rq.His
     core, envelope = request["core"], request["envelope"]
     kind, change, mode = core.get("kind"), core.get("change"), envelope["mode"]
     if not is_hash(change):
-        raise Refused("request-malformed", "change")
+        raise Refused(codes.REQUEST_MALFORMED, "change")
     created = rq.seconds(envelope["created"])
     tree = repo.tree(commit)
     try:
         if kind in (rq.KIND_STORE, rq.KIND_RELEASE):
             candidate = View.of(repo, commit, f"releases/{change}/")
             if not candidate.entries:
-                raise Refused("change-not-found", f"releases/{change[:16]}")
+                raise Refused(codes.CHANGE_NOT_FOUND, f"releases/{change[:16]}")
             return rq.release_core(control, history, candidate, releases_of(repo, commit), created, mode)
         name = rq.LIST_KINDS.get(kind, rq.REVOCATION_FILE if kind == rq.KIND_REVOCATION else "")
         path = f"changes/{change}/{name}"
         if not name or path not in tree:
-            raise Refused("change-not-found", path)
+            raise Refused(codes.CHANGE_NOT_FOUND, path)
         data = repo.blob(tree[path])
         if kind == rq.KIND_REVOCATION:
             return rq.revocation_core(control, history, data, mode)
@@ -142,31 +142,31 @@ def check_request(repo: Repo, commit: str, control: rq.Control, history: rq.Hist
     request = load_request(repo, commit, request_hash)
     core, envelope, evidence = request["core"], request["envelope"], request["evidence"]
     if request_hash in history.applied:
-        raise Refused("already-applied", request_hash[:16])
+        raise Refused(codes.ALREADY_APPLIED, request_hash[:16])
     if request_hash in history.rejected:
-        raise Refused("request-rejected", request_hash[:16])
+        raise Refused(codes.REQUEST_REJECTED, request_hash[:16])
     if core.get("base") != control.base:
-        raise Refused("base-moved", "the request was built against another control state")
+        raise Refused(codes.BASE_MOVED, "the request was built against another control state")
     if recompute_core(repo, commit, control, history, request) != core:
-        raise Refused("request-not-recomputed", "the core is not what the change and the base give")
+        raise Refused(codes.REQUEST_NOT_RECOMPUTED, "the core is not what the change and the base give")
     zones = control.red_zones
     created, expires = rq.seconds(envelope["created"]), rq.seconds(envelope["expires"])
     if expires != created + zones.expiry_days * rq.DAY_S:
-        raise Refused("request-malformed", "the expiry is not the policy's")
+        raise Refused(codes.REQUEST_MALFORMED, "the expiry is not the policy's")
     if len(envelope["rationale"]["text"]) > zones.rationale_max_chars:
-        raise Refused("request-malformed", "the rationale is over the cap")
+        raise Refused(codes.REQUEST_MALFORMED, "the rationale is over the cap")
     if at >= expires:
-        raise Refused("request-expired", envelope["expires"])
+        raise Refused(codes.REQUEST_EXPIRED, envelope["expires"])
     if at < created - 300:
-        raise Refused("request-malformed", "created in the future")
+        raise Refused(codes.REQUEST_MALFORMED, "created in the future")
     for runtime, result in evidence["replay"].items():
         if result["gate_set"] != core["gate_set"]:
-            raise Refused("evidence-for-another-gate-set", runtime)
+            raise Refused(codes.EVIDENCE_FOR_ANOTHER_GATE_SET, runtime)
     if evidence["suite"] and evidence["suite"]["gate_set"] != core["gate_set"]:
-        raise Refused("evidence-for-another-gate-set", "suite")
+        raise Refused(codes.EVIDENCE_FOR_ANOTHER_GATE_SET, "suite")
     needs_replay = core["weakening"] and core["kind"] in (rq.KIND_STORE, rq.KIND_RELEASE) and envelope["mode"] == rq.MODE_NORMAL
     if needs_replay and not evidence["replay"]:
-        raise Refused("weakening-without-replay", "a weakening request carries the corpus replay, or is an emergency")
+        raise Refused(codes.WEAKENING_WITHOUT_REPLAY, "a weakening request carries the corpus replay, or is an emergency")
     return request
 
 
@@ -182,34 +182,34 @@ def check_confirmation(data: bytes, request: dict, control: rq.Control, counters
     try:
         record = canonical.parse(data)
     except canonical.NotCanonical as exc:
-        raise Refused("confirmation-malformed", str(exc)) from exc
+        raise Refused(codes.CONFIRMATION_MALFORMED, str(exc)) from exc
     if not (isinstance(record, dict) and set(record) == {"schema", "request", "operator", "message", "signature"}
             and record["schema"] == CONFIRMATION_SCHEMA and all(isinstance(record[k], str) for k in record)):
-        raise Refused("confirmation-malformed", "fields")
+        raise Refused(codes.CONFIRMATION_MALFORMED, "fields")
     operator_id = record["operator"]
     if operator_id != operator_in_path or record["request"] != rq.request_hash(request):
-        raise Refused("confirmation-for-another-request", "the record is filed under a request or operator it does not name")
+        raise Refused(codes.CONFIRMATION_FOR_ANOTHER_REQUEST, "the record is filed under a request or operator it does not name")
     wanted = rq.message(request, operator_id)
     if record["message"].encode("ascii", "replace") != wanted:
-        raise Refused("confirmation-for-another-request", "the signed message is not this request's")
+        raise Refused(codes.CONFIRMATION_FOR_ANOTHER_REQUEST, "the signed message is not this request's")
     operator = control.operators.get(operator_id)
     if operator is None:
-        raise Refused("operator-not-listed", operator_id)
+        raise Refused(codes.OPERATOR_NOT_LISTED, operator_id)
     if not set(request["core"]["categories"]) <= set(operator.categories):
-        raise Refused("operator-lacks-category", f"{operator_id}: {sorted(set(request['core']['categories']) - set(operator.categories))}")
+        raise Refused(codes.OPERATOR_LACKS_CATEGORY, f"{operator_id}: {sorted(set(request['core']['categories']) - set(operator.categories))}")
     try:
         parsed = sshsig.parse(record["signature"])
     except sshsig.BadSignature as exc:
         raise Refused(exc.code, str(exc)) from exc
     key = next((k for k in operator.active_keys() if k.fingerprint == parsed.fingerprint), None)
     if key is None:
-        raise Refused("key-not-listed", f"{parsed.fingerprint} is not an active key of {operator_id}")
+        raise Refused(codes.KEY_NOT_LISTED, f"{parsed.fingerprint} is not an active key of {operator_id}")
     try:
         signature = sshsig.check(record["signature"], wanted, key.public_key, f"{operator_id}@factory", user_verification=key.user_verification)
     except sshsig.BadSignature as exc:
         raise Refused(exc.code, str(exc)) from exc
     if key.counter == "monotonic" and signature.counter <= counters.get(key.fingerprint, -1):
-        raise Refused("counter-not-higher", f"{signature.counter} after {counters.get(key.fingerprint)}")
+        raise Refused(codes.COUNTER_NOT_HIGHER, f"{signature.counter} after {counters.get(key.fingerprint)}")
     return {"operator": operator_id, "key": key.fingerprint, "counter": signature.counter, "flags": signature.flags}
 
 
@@ -232,7 +232,7 @@ def verify(repo: Repo, commit: str, control: rq.Control, history: rq.History, re
         counted.setdefault(found["operator"], found)  # per operator: two keys of one operator count once
     required = request["core"]["required_signatures"]
     if len(counted) < required:
-        raise Refused("not-enough-signatures", f"{len(counted)} of {required} operators" + (f"; {problems[0]}" if problems else ""))
+        raise Refused(codes.NOT_ENOUGH_SIGNATURES, f"{len(counted)} of {required} operators" + (f"; {problems[0]}" if problems else ""))
     return request, [counted[o] for o in sorted(counted)]
 
 
@@ -272,12 +272,12 @@ def valid_target(control: rq.Control, history: rq.History, target: str) -> str:
     """"" if a rollback may restore `target` (0070 point 2), else why not."""
     behind = history.keys_behind(target)
     if not behind:
-        return "rollback-target-never-active"
+        return codes.ROLLBACK_TARGET_NEVER_ACTIVE
     if target in control.revocations:
-        return "rollback-target-revoked"
+        return codes.ROLLBACK_TARGET_REVOKED
     compromised = control.operators.compromised()
     if all(keys & compromised for keys in behind):  # every confirmation of it rests on a key since found compromised
-        return "rollback-target-rests-on-a-compromised-key"
+        return codes.ROLLBACK_TARGET_RESTS_ON_A_COMPROMISED_KEY
     return ""
 
 
@@ -286,20 +286,20 @@ def check_rollback(data: bytes, control: rq.Control, history: rq.History, sequen
     try:
         record = canonical.parse(data)
     except canonical.NotCanonical as exc:
-        raise Refused("rollback-malformed", str(exc)) from exc
+        raise Refused(codes.ROLLBACK_MALFORMED, str(exc)) from exc
     if not (isinstance(record, dict) and set(record) == {"schema", "sequence", "from", "to", "signal"} and record["schema"] == ROLLBACK_SCHEMA
             and isinstance(record["signal"], dict) and set(record["signal"]) == {"seq", "hash", "source", "kind", "release", "metric"}):
-        raise Refused("rollback-malformed", "fields")
+        raise Refused(codes.ROLLBACK_MALFORMED, "fields")
     signal = record["signal"]
     if record["sequence"] != sequence_in_path or sequence_in_path != history.rollbacks + 1:
-        raise Refused("rollback-malformed", "sequence")
+        raise Refused(codes.ROLLBACK_MALFORMED, "sequence")
     if signal["source"] != SIGNAL_SOURCE or signal["kind"] != SIGNAL_KIND or not is_hash(signal["hash"]) or not isinstance(signal["seq"], int):
-        raise Refused("rollback-signal-not-the-monitors", f"{signal.get('source')}/{signal.get('kind')}")
+        raise Refused(codes.ROLLBACK_SIGNAL_NOT_THE_MONITORS, f"{signal.get('source')}/{signal.get('kind')}")
     if record["from"] != control.release or signal["release"] != control.release:
-        raise Refused("rollback-from-another-release", "the signal is about a release that is not active")
+        raise Refused(codes.ROLLBACK_FROM_ANOTHER_RELEASE, "the signal is about a release that is not active")
     target = record["to"]
     if not is_hash(target) or target == control.release:
-        raise Refused("rollback-malformed", "target")
+        raise Refused(codes.ROLLBACK_MALFORMED, "target")
     why = valid_target(control, history, target)
     if why:
         raise Refused(why, target[:16])

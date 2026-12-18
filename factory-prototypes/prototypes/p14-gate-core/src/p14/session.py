@@ -35,7 +35,6 @@ ROOT = Path(__file__).resolve().parents[4]
 STATE_DIR = ROOT / ".factory"
 P14_MEASUREMENTS_DIR = ROOT / "docs" / "measurements" / "p14-gate-core"
 RECORD_ENV = "FACTORY_RECORD"
-REPLAY_TREE_ENV = "FACTORY_REPLAY_TREE"  # a corpus replay: the folder of the candidate release tree to run under (0067 point 6)
 MAX_READ = 1 << 20  # a cell's patch is read at most this far; more is refused as oversized before G0 sees it
 FILES_PER_CANDIDATE = ("patch.diff", "message.txt")
 
@@ -83,16 +82,18 @@ class P14Session:
     repository_locks: tuple = ((fixture.REPOSITORY, fixture.LOCK, ""), ("networked-blog", fixture.LOCK, ""))
     measurements_dir: Path = P14_MEASUREMENTS_DIR
     factory_state: object | None = None  # a test state repository with test operators (0069 point 5); never a real one
+    code_root: Path = ROOT
 
     def start(self, upstream: Upstream, budget_usd: float = 1.0) -> "P14Session":
         self.factory_setup = manifest.git_state(ROOT)
         # The gate store comes from a confirmed release, here as everywhere (0069): the session seeds a test state with
         # the tree under test (the checkout, or the candidate a corpus replay names) and installs from what it holds.
-        replayed = os.environ.get(REPLAY_TREE_ENV)
+        replayed = os.environ.get(build.REPLAY_TREE_ENV)
         tree = build.read_tree(Path(replayed)) if replayed else build.tree()
+        self.code_root = Path(replayed) / "runner" if replayed else ROOT  # the runner code the gate-set version hashes
         root = STATE_DIR / "p18" / "test-states" / f"{self.label}-{secrets.token_hex(4)}"
         self.factory_state = fixture.test_support().TestFactoryState.seed(root, tree)
-        self.store = confirmation.install(self.factory_state.flow, STATE_DIR / "p14" / "gate-store")
+        self.store = confirmation.install(self.factory_state.flow, STATE_DIR / "p14" / "gate-store", self.code_root)
         self.identity = MergeIdentity(STATE_DIR / "keys").ensure()
         self.environments = envs.Environments(self.runtime, self.gate_image, STATE_DIR / "environments")
         config = ControlPlaneConfig(state_dir=STATE_DIR, upstream=upstream, budget_usd=budget_usd, prototype=PROTOTYPE,

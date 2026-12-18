@@ -14,6 +14,7 @@ from pathlib import Path
 from p14.store import ROOT, SOURCE_STORE, host_tools_bytes, runner_files
 from p18 import release
 
+REPLAY_TREE_ENV = "FACTORY_REPLAY_TREE"  # a corpus replay: the folder of the candidate release tree to run under (0067 point 6)
 EXTRA_GLOBS = ("shared/cell/**/*", "adapters/agent/**/*.py", "adapters/sandbox/**/*.py", "shared/factory/*.py",
                "shared/factory/*.json", "host/**/*")
 SKIP_PARTS = ("__pycache__", ".DS_Store")

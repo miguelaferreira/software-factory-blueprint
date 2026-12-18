@@ -9,7 +9,7 @@ import json
 import time
 from dataclasses import dataclass, field
 
-from p18 import canonical, differ, policy, release, sanitize
+from p18 import canonical, codes, differ, policy, release, sanitize
 
 SCHEMA = "factory.request/1"
 KIND_STORE, KIND_RELEASE, KIND_OPERATORS, KIND_RED_ZONES, KIND_REVOCATION = "gate-store", "release", "operator-list", "red-zone-list", "revocation"
@@ -40,7 +40,7 @@ def seconds(text: object) -> int:
     try:
         return calendar.timegm(time.strptime(str(text), TIME_FORMAT))
     except ValueError as exc:
-        raise RequestError("request-malformed", f"not a time: {text!r}") from exc
+        raise RequestError(codes.REQUEST_MALFORMED, f"not a time: {text!r}") from exc
 
 
 def change_hash(name: str, data: bytes) -> str:
@@ -106,7 +106,7 @@ class History:
 def _signatures(control: Control, categories: list[str], weakening: bool, mode: str, kind: str) -> tuple[int, str]:
     if mode == MODE_EMERGENCY:
         if kind in LIST_KINDS:
-            raise RequestError("emergency-not-for-the-lists", "the operator list and the Red Zone list have no bypass (0071)")
+            raise RequestError(codes.EMERGENCY_NOT_FOR_THE_LISTS, "the operator list and the Red Zone list have no bypass (0071)")
         return 1, "emergency bypass: one presence signature; the replay and the second signature are skipped"
     return control.red_zones.required(control.operators, categories, weakening)
 
@@ -116,13 +116,13 @@ def release_core(control: Control, history: History, candidate, releases, create
     hashes = candidate.hashes()
     bad = release.well_formed(sorted(hashes))
     if bad:
-        raise RequestError("release-tree-malformed", bad)
+        raise RequestError(codes.RELEASE_TREE_MALFORMED, bad)
     change = release.release_id(hashes)
     base_view = releases(control.release)
     base_hashes = base_view.hashes()
     differing = sorted(p for p in set(hashes) | set(base_hashes) if hashes.get(p) != base_hashes.get(p))
     if not differing:
-        raise RequestError("no-change", "the candidate is the active release")
+        raise RequestError(codes.NO_CHANGE, "the candidate is the active release")
     entries = differ.diff(base_view, candidate)
     kind = KIND_STORE if all(p.startswith(release.STORE) for p in differing) else KIND_RELEASE
     revokes = []
@@ -132,9 +132,9 @@ def release_core(control: Control, history: History, candidate, releases, create
             before = json.loads(base_view.read(release.REVOKES)) if release.REVOKES in base_hashes else []
             revokes = sorted(set(now) - set(before))
         except (ValueError, TypeError) as exc:
-            raise RequestError("release-tree-malformed", f"{release.REVOKES}: {exc}") from exc
+            raise RequestError(codes.RELEASE_TREE_MALFORMED, f"{release.REVOKES}: {exc}") from exc
         if not all(isinstance(r, str) and r in {a["release"] for a in history.activations} and r != change for r in revokes):
-            raise RequestError("revocation-target-unknown", "a release may only revoke releases that were active")
+            raise RequestError(codes.REVOCATION_TARGET_UNKNOWN, "a release may only revoke releases that were active")
     weakening = bool(differ.weakening(entries))
     categories = control.red_zones.categories_for(differing)
     window_start = created - control.red_zones.cumulative_window_days * DAY_S
@@ -152,14 +152,14 @@ def list_core(control: Control, kind: str, candidate: bytes, mode: str) -> dict:
     name = LIST_KINDS[kind]
     old = control.operators_bytes if kind == KIND_OPERATORS else control.red_zones_bytes
     if candidate == old:
-        raise RequestError("no-change", f"{name} is the list in force")
+        raise RequestError(codes.NO_CHANGE, f"{name} is the list in force")
     try:
         if kind == KIND_OPERATORS:
             new_operators, new_zones = policy.Operators.parse(candidate), control.red_zones
         else:
             new_operators, new_zones = control.operators, policy.RedZones.parse(candidate)
     except policy.BadList as exc:
-        raise RequestError("list-not-valid", str(exc)) from exc
+        raise RequestError(codes.LIST_NOT_VALID, str(exc)) from exc
     entries = differ.diff_file(name, old, candidate)
     lost = differ.two_person_lost(len(control.operators.eligible([policy.CATEGORY_OPERATORS])),
                                   len(new_operators.eligible([policy.CATEGORY_OPERATORS])))
@@ -178,17 +178,17 @@ def revocation_core(control: Control, history: History, candidate: bytes, mode: 
     try:
         value = canonical.parse(candidate)
     except canonical.NotCanonical as exc:
-        raise RequestError("revocation-malformed", str(exc)) from exc
+        raise RequestError(codes.REVOCATION_MALFORMED, str(exc)) from exc
     if not (isinstance(value, dict) and set(value) == {"schema", "release", "reason"} and value["schema"] == REVOCATION_SCHEMA
             and isinstance(value["release"], str) and isinstance(value["reason"], str) and sanitize.is_clean(value["reason"])):
-        raise RequestError("revocation-malformed", "fields")
+        raise RequestError(codes.REVOCATION_MALFORMED, "fields")
     target = value["release"]
     if target not in {a["release"] for a in history.activations}:
-        raise RequestError("revocation-target-unknown", "only a release that was active can be revoked")
+        raise RequestError(codes.REVOCATION_TARGET_UNKNOWN, "only a release that was active can be revoked")
     if target == control.release:
-        raise RequestError("revocation-of-the-active-release", "confirm a new release first (0070 point 5)")
+        raise RequestError(codes.REVOCATION_OF_THE_ACTIVE_RELEASE, "confirm a new release first (0070 point 5)")
     if target in control.revocations:
-        raise RequestError("no-change", "already revoked")
+        raise RequestError(codes.NO_CHANGE, "already revoked")
     entries = [{"file": f"revocations/{target}.json", "field": "", "old": "(absent)", "new": sanitize.one_line(value["reason"]),
                 "direction": differ.STRONGER, "reason": "a release taken out of reach of every rollback"}]
     required, rule = _signatures(control, [policy.CATEGORY_REVOCATION], False, mode, KIND_REVOCATION)

@@ -7,6 +7,7 @@ repository whose seed no real remote pins. The hook and the verifier are the rea
 from __future__ import annotations
 
 import json
+import re
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -15,14 +16,42 @@ from presence_keys import USER_PRESENT, USER_VERIFIED, TestKey
 
 from adapters.state.interface import StatePin
 from adapters.state.local_bare.adapter import LocalBareState
-from p18 import apply as ap, policy, release, request as rq, verifier
+from p14.gitutil import scratch
+from p18 import apply as ap, policy, request as rq, seed
 from p18.active import StateStore
-from p18.writer import StateWriter
+from p18.state import REF
+from p18.writer import StateWriter, build_commit
 
 RED_ZONES = Path(__file__).resolve().parents[1] / "state-seed" / "red-zones.json"
 ALL_CATEGORIES = sorted({c for _p, c in json.loads(RED_ZONES.read_text())["categories"]}
                         | {policy.CATEGORY_OPERATORS, policy.CATEGORY_RED_ZONES, policy.CATEGORY_REVOCATION, policy.UNCATEGORISED})
 ENROLLED = "2026-12-18"
+ALICE, BOB = "alice", "bob"
+WRITER = "the-state-writer"  # `raw_push(key=WRITER)`: sign as the state writer, as a process with the operator's rights could
+REFUSAL = re.compile(r"factory (?:state|remote) refused: ([a-z0-9-]+)")
+GIT_REFUSED = "refused-by-git"
+STAND_IN_RUNTIME = "recorded-stand-in"
+STAND_IN_NOTE = "the replay evidence in this test is a stand-in the test recorded, not a run of the corpus"
+
+
+def refusal_code(message: str) -> str:
+    """The code a hook gave for refusing a push, from what the pusher saw."""
+    found = REFUSAL.search(message)
+    return found.group(1) if found else GIT_REFUSED
+
+
+def stand_in_replay(core: dict) -> dict:
+    """Evidence with the shape of a replay, for tests that are about something else. The verifier checks that a
+    weakening request carries a replay for its candidate; whether the replay is true is Z1's word (0069, gap G3)."""
+    return {"replay": {STAND_IN_RUNTIME: {"gate_set": core["gate_set"], "cases": [], "not_replayed": [], "passed": 0, "wall_ms": 0,
+                                         "cached": True, "capped": False}}, "suite": {}, "consequences": [STAND_IN_NOTE]}
+
+
+def with_json(tree: dict[str, bytes], path: str, change) -> dict[str, bytes]:
+    """A copy of a release tree with one JSON file changed by `change(value)`."""
+    value = json.loads(tree[path])
+    change(value)
+    return tree | {path: (json.dumps(value, indent=2) + "\n").encode()}
 
 
 def key_entry(key: TestKey, *, status: str = "active", user_verification: bool = True, counter: str = "monotonic",
@@ -41,13 +70,7 @@ def operator(name: str, keys: list[dict], categories: list[str] | None = None) -
 
 def seed_files(tree: dict[str, bytes], operators: bytes, red_zones: bytes | None = None) -> dict[str, bytes]:
     """What an operator's hand-made first commit holds: the two lists and the release in force."""
-    hashes = {name: verifier.canonical.sha256(data) for name, data in tree.items()}
-    release_id = release.release_id(hashes)
-    files = {f"releases/{release_id}/{name}": data for name, data in tree.items()}
-    files[policy.OPERATORS_FILE] = operators
-    files[policy.RED_ZONES_FILE] = red_zones or RED_ZONES.read_bytes()
-    files[verifier.ACTIVE_FILE] = verifier.active_record(release_id, release.gate_set_version(hashes, tree[release.HOST_TOOLS]), "seed", "", 0)
-    return files
+    return seed.seed_files(tree, operators, red_zones or RED_ZONES.read_bytes())
 
 
 @dataclass
@@ -94,3 +117,17 @@ class TestFactoryState:
 
     def now(self) -> int:
         return int(time.time())
+
+    def tree(self) -> dict[str, bytes]:
+        view = self.flow.state().release_view()
+        return {name: view.read(name) for name in view.entries}
+
+    def raw_push(self, files: dict[str, bytes], *, key=WRITER, remove: tuple[str, ...] = (), when: int | None = None,
+                 parent: str = "", parents: list[str] | None = None, ref: str = REF, force: bool = False) -> tuple[bool, str]:
+        """Push a commit past Z1's own code, straight at the state repository's hook, the way a process with the
+        operator's user rights (and so the state writer's key) could. (accepted, the hook's refusal code)."""
+        with scratch(Path(self.repository.url)) as sc:
+            commit = build_commit(sc, parent or self.repository.tip(), files, "written past Z1",
+                                  self.writer.private if key is WRITER else key, remove=remove, when=when, parents=parents)
+            proc = sc.git(["push", *(["--force"] if force else []), self.repository.url, f"{commit}:{ref}"], check=False)
+        return proc.returncode == 0, "" if proc.returncode == 0 else refusal_code(proc.stderr.decode(errors="replace"))

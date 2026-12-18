@@ -7,10 +7,10 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from adapters.state.interface import StatePin
-from p18 import state as st
+from p18 import codes, state as st
 from p18.gitread import Repo
 
-NOT_CONFIRMED = "gate-set-not-confirmed"
+NOT_CONFIRMED = codes.GATE_SET_NOT_CONFIRMED
 
 
 @dataclass
@@ -29,7 +29,7 @@ class StateStore:
     def read(self) -> st.State:
         """The state at the branch's tip, verified from the pinned seed. StateInvalid if it does not verify."""
         if not (self.pin.repository and self.pin.seed and self.pin.signers and Path(self.pin.signers).is_file()):
-            raise st.StateInvalid("state-not-configured", "", "the remote names no state repository, seed or state writer")
+            raise st.StateInvalid(codes.STATE_NOT_CONFIGURED, "", "the remote names no state repository, seed or state writer")
         repo = self._memo[1].repo if self._memo else Repo(Path(self.pin.repository))
         tip = repo.rev(st.REF)
         if self._memo and self._memo[0] == tip:
