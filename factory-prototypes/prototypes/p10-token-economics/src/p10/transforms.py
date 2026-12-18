@@ -39,7 +39,7 @@ MAX_META_STRING = 2100
 STATUS_OUTPUT_REFUSED = "output-refused"
 STATUS_NOT_RUN = "not-run"
 # Bumped when a job's output changes, so a finished folder from the older version is run again, not reused.
-EPOCHS = {JOB_STDLIB: 2, JOB_STDLIB_TABS: 2, JOB_STDLIB_MAIN: 2, JOB_RETENTION: 2}
+EPOCHS = {JOB_STDLIB: 3, JOB_STDLIB_TABS: 3, JOB_STDLIB_MAIN: 3, JOB_DUMP: 2, JOB_RETENTION: 3}
 KEY_EPOCH = "epoch"
 FILE_TEXT = "text"
 FILE_META = "meta.json"

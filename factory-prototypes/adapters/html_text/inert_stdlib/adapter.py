@@ -275,7 +275,7 @@ def _main(root: ht.Node) -> ht.Node | None:
 
 
 class InertStdlib:
-    version = f"2 (html.parser, Python {platform.python_version()})"
+    version = f"3 (html.parser, Python {platform.python_version()})"
 
     def __init__(self, keep_hidden_tabpanels: bool = False, main_only: bool = False):
         self.keep_hidden_tabpanels = keep_hidden_tabpanels

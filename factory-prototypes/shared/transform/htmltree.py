@@ -143,13 +143,17 @@ class _Builder(HTMLParser):
                     break
         rule = IMPLIED_END.get(tag)
         if rule:
+            # Close every open element of the listed kinds up to the boundary, not only the innermost: a new row
+            # after `<tr><td>text` with no end tags closes the cell and the row.
             closes, boundary = rule
+            outermost = 0
             for i in range(len(self.stack) - 1, 0, -1):
-                if self.stack[i].tag in closes:
-                    self._pop_to(i)
-                    break
                 if self.stack[i].tag in boundary:
                     break
+                if self.stack[i].tag in closes:
+                    outermost = i
+            if outermost:
+                self._pop_to(outermost)
 
     def handle_starttag(self, tag, attrs):
         if self.overflow:

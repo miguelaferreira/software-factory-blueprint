@@ -4,7 +4,7 @@ The reference is the page itself: every `pre` block and table cell that no hidde
 text of hidden, script, style or control elements inside it. A code block counts as kept when the start of its text,
 with whitespace removed, is found in the delivery. A table cell counts as kept when every one of its text fragments
 is found: a transform may put a link handle or code marks between fragments, and that is not a loss. Both sides go
-through the Unicode normaliser first. The same yardstick is used for every transform, so none is judged by its own
+through the Unicode normaliser first and lose their backslashes (Markdown escapes). The same yardstick is used for every transform, so none is judged by its own
 account of what it kept.
 """
 
@@ -23,7 +23,8 @@ PROBE_CHARS = 200  # the first characters of a block are what is searched for
 
 
 def _squash(text: str) -> str:
-    return WS.sub("", normalise(text)[0])
+    """Whitespace and backslashes removed: a transform may escape `|`, `_` or `*`, and that is not a loss."""
+    return WS.sub("", normalise(text)[0]).replace("\\", "")
 
 
 def _visible(node: ht.Node) -> bool:

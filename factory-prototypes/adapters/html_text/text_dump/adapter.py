@@ -25,7 +25,7 @@ WS = re.compile(r"[ \t\r\n\f\v]+")
 
 class TextDump:
     name = "text-dump"
-    version = f"1 (html.parser, Python {platform.python_version()})"
+    version = f"2 (html.parser, Python {platform.python_version()})"
 
     def transform(self, html: bytes, base_url: str, declared_charset: str = "") -> Transformed:
         root, _ = ht.parse(ht.decode(html, declared_charset))

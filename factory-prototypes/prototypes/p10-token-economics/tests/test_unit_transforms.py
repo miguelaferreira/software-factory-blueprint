@@ -20,6 +20,9 @@ DOCS_PAGE = PROTOTYPE_DIR / "fixtures" / "pages" / "docs-page.html"
 SHELL_PAGE = PROTOTYPE_DIR / "fixtures" / "pages" / "empty-shell.html"
 HIDDEN_IN_CODE = PROTOTYPE_DIR / "fixtures" / "hidden" / "hidden-in-code.html"
 MARKER_PREFIX = "MARKER-"
+OMITTED_END_TAGS_CELLS = ("Version", "Changes", "v18.0.0", "first change", "v16.1.0", "left | right")
+OMITTED_END_TAGS_TABLE = ("<table><thead><tr><th>Version<th>Changes<tbody><tr><td>v18.0.0<td><p>first change"
+                          "<tr><td>v16.1.0<td>left | right</table>")
 VISIBLE_CODE_LINES = ("visible_call()", "second_line()")
 INLINE_FLAG = "`--flag`"
 BASE_URL = "https://docs.example.test/frobctl/reference"
@@ -268,6 +271,34 @@ def test_implied_end_tags_and_deep_nesting():
     root, meta = htmltree.parse(deep)
     assert "TOO-DEEP" not in root.text() and meta["too_deep_chars"] == len("TOO-DEEP")
     assert "after" in root.text()
+
+
+def test_tables_and_lists_that_omit_end_tags_keep_their_rows():
+    root, _ = htmltree.parse(OMITTED_END_TAGS_TABLE)
+    rows = list(htmltree.find_all(root, {"tr"}))
+    assert len(rows) == 3 and not any(a.tag == "tr" for row in rows for a in row.ancestors())
+    assert [row.parent.tag for row in rows] == ["thead", "tbody", "tbody"]
+    cells = list(htmltree.find_all(root, {"td", "th"}))
+    assert [cell.text().strip() for cell in cells] == list(OMITTED_END_TAGS_CELLS)
+    assert all(cell.parent.tag == "tr" for cell in cells)
+    root, _ = htmltree.parse("<dl><dt>a<dd>b<dt>c<dd>d</dl><ul><li>x<ul><li>y<li>z</ul><li>w</ul>")
+    assert [n.parent.tag for n in htmltree.find_all(root, {"dt", "dd"})] == ["dl"] * 4
+    items = list(htmltree.find_all(root, {"li"}))
+    assert [i.parent.tag for i in items] == ["ul"] * 4 and items[1].parent.parent is items[0]
+    assert items[3].parent is items[0].parent
+
+
+def test_a_table_without_end_tags_is_rendered_whole(sandbox, tmp_path):
+    page = tmp_path / "table.html"
+    page.write_text(f"<html><body><h1>t</h1>{OMITTED_END_TAGS_TABLE}</body></html>")
+    outcome, text, _ = run(sandbox, tmp_path, transforms.JOB_STDLIB, page=page)
+    assert outcome.status == STATUS_OK
+    assert all(cell.replace("|", "\\|") in text for cell in OMITTED_END_TAGS_CELLS)  # a pipe in a cell is escaped
+    assert text.count("\n| ") + text.startswith("| ") >= 3
+    delivered = tmp_path / "delivered.txt"
+    delivered.write_text(text)
+    _, _, kept = run(sandbox, tmp_path, transforms.JOB_RETENTION, page=page, second=delivered)
+    assert kept["cells_visible"] == kept["cells_kept"] == len(OMITTED_END_TAGS_CELLS), "an escaped pipe is not a loss"
 
 
 def test_charset_decoding():
