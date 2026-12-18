@@ -8,8 +8,8 @@ from factory.ledger import Ledger
 from p14 import fixture
 from p14.merge import MergeIdentity
 from p14.pipeline import GateEnv
-from p14.store import SOURCE_STORE, GateStore
 from p15 import envs
+from p18 import apply as confirmation, build
 
 REPOSITORY_MODULES = ("yaml", "_yaml")  # what the fixture's lock (PyYAML) puts on the import path
 TOOLS_PREFIX = "tools-"
@@ -33,13 +33,16 @@ class FakeEnvironments(envs.Environments):
 def make_world(tmp_path):
     """A seeded, protected remote, the gate runner's clone of it, and a gate environment with no sandbox."""
     identity = MergeIdentity(tmp_path / "keys").ensure()
-    store = GateStore.install(SOURCE_STORE, tmp_path / "gate-store")
-    remote, base = fixture.seed(tmp_path, identity=identity)
+    ledger = Ledger(tmp_path / "ledger.jsonl")
+    factory_state = fixture.test_support().TestFactoryState.seed(tmp_path / "factory-state", build.tree(), ledger=ledger)
+    store = confirmation.install(factory_state.flow, tmp_path / "gate-store")
+    remote, base = fixture.seed(tmp_path, identity=identity, state=factory_state.pin)
     repo = tmp_path / "gate.git"
     subprocess.run(["git", "clone", "-q", "--bare", remote.url, str(repo)], check=True)
     environments = FakeEnvironments(runtime=None, image="", state_dir=tmp_path / "environments")
     env = GateEnv(runtime=None, gate_image="", store=store, repo=repo, remote=remote, environments=environments,
-                  identity=identity, ledger=Ledger(tmp_path / "ledger.jsonl"), state_dir=tmp_path / "state", run="unit",
+                  identity=identity, ledger=ledger, state_dir=tmp_path / "state", run="unit",
                   cache_dir=tmp_path / "base-runs")
     env.base = base
+    env.factory_state = factory_state  # test operators and the flow, for tests that change the gate set
     return env

@@ -8,8 +8,10 @@ tests reach for the network, for the factory test command's non-hermetic finding
 
 from __future__ import annotations
 
+import sys
 from pathlib import Path
 
+from adapters.state.interface import StatePin
 from p14.store import ROOT
 from adapters.remote.local_bare.adapter import LocalBare
 from p14.gitutil import git
@@ -92,9 +94,20 @@ def write_tree(root: Path, files: dict[str, str]) -> None:
     link.symlink_to("guide.md")
 
 
-def seed(root: Path, files: dict[str, str] | None = None, identity: MergeIdentity | None = None) -> tuple[LocalBare, str]:
+def test_support():
+    """P18's test support (`teststate`), loaded from its tests folder: test presence keys exist only there (0065 point 8),
+    and every suite that needs a confirmed gate set gets one through a test state repository built with them."""
+    folder = str(ROOT / "prototypes" / "p18-confirmation-flow" / "tests")
+    if folder not in sys.path:
+        sys.path.insert(0, folder)
+    import teststate
+    return teststate
+
+
+def seed(root: Path, files: dict[str, str] | None = None, identity: MergeIdentity | None = None,
+         state: StatePin | None = None) -> tuple[LocalBare, str]:
     """A bare remote on `main` with one commit of the fixture, seeded the way an operator would before the
-    branch is protected, and then protected. Returns the remote and the base commit."""
+    branch is protected, and then protected against the factory state `state` pins. Returns the remote and the base commit."""
     remote = LocalBare(root / "remote.git").init(BRANCH)
     checkout = root / "seed"
     checkout.mkdir()
@@ -108,5 +121,7 @@ def seed(root: Path, files: dict[str, str] | None = None, identity: MergeIdentit
     git(["push", "-q", remote.url, f"{BRANCH}:{BRANCH}"], env=env)
     base = remote.tip(BRANCH)
     if identity:
-        remote.protect(BRANCH, identity.allowed_signers)
+        if state is None:
+            raise ValueError("a protected remote names the factory state it enforces (0069)")
+        remote.protect(BRANCH, identity.allowed_signers, state)
     return remote, base

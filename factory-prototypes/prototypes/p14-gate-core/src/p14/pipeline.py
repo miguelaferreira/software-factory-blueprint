@@ -2,7 +2,9 @@
 
 Cheapest gate first, stopping at the first that does not pass: the lock file is validated and the dependency
 environment resolved (0044), then G0 (admission, in process), then the gates the risk tier requires: G1, G2 and, since
-P15, G3. Every result is written to the ledger and to an evidence record under its five keys (0045). `integrate`
+P15, G3. Before any of it, the runner checks that the installed gate store and its own code hash to the gate set of the
+active confirmed release (P18, 0069); if they do not, no gate gives a result. Every result is written to the ledger and
+to an evidence record under its five keys (0045). `integrate`
 recomputes the keys from the candidate's bytes and the environment as they are now, asks the merge function, and only
 on yes creates the signed merge and pushes it to the remote, which decides again.
 """
@@ -26,11 +28,13 @@ from p14.gitutil import GitError, Scratch, git, scratch
 from p14.merge import Decision, MergeIdentity
 from p14.results import FAIL, MISSING, NO_ENVIRONMENT, Candidate, Finding, GateResult, Keys, Scope
 from p14.store import ROOT, GateStore
+from p18.active import NOT_CONFIRMED, StateStore
 from p15 import baseline, envs, g3
 from p15.ecosystems import ECOSYSTEMS, Ecosystem
 from p15.suite import Suite
 
 G0, G1, G2, G3, ENVIRONMENT = "G0", "G1", "G2", "G3", envs.GATE
+RELEASE = "release"  # the finding's gate when the start check fails: no gate ran
 SHARED_STATE = ROOT / ".factory"
 
 
@@ -48,8 +52,10 @@ class GateEnv:
     branch: str = "main"
     environments: envs.Environments | None = None  # shared by every case of a session: the cache is keyed by content
     cache_dir: Path | None = None  # base runs (0049), keyed by tree, gate set and environment
+    confirmed: StateStore = field(init=False)  # the factory state the remote enforces; never a parameter (0069 point 5)
 
     def __post_init__(self) -> None:
+        self.confirmed = StateStore.from_remote(self.remote, self.state_dir)
         if self.environments is None:
             self.environments = envs.Environments(self.runtime, self.gate_image, SHARED_STATE / "environments")
         self.cache_dir = self.cache_dir or SHARED_STATE / "base-runs"
@@ -145,6 +151,12 @@ def evaluate(env: GateEnv, candidate: Candidate, scope: Scope, name: str) -> Eva
     results: list[GateResult] = []
     tier, touched, tree = "code", [], ""
     resolved = Resolved()
+    unconfirmed = env.confirmed.problem(gate_set)
+    if unconfirmed:  # 0069 point 3: no gate runs, and no gate gives a result, under a gate set nobody confirmed
+        keys = candidate.keys(gate_set, scope)
+        env.log(ev.KIND_GATE_SET_NOT_CONFIRMED, gate_set=gate_set, reason=unconfirmed[:300], task=scope.task)
+        results.append(GateResult(G0, MISSING, keys, [Finding(RELEASE, NOT_CONFIRMED, "factory state", unconfirmed[:300])]))
+        return _recorded(env, scope, keys, tier, tree, touched, resolved, results)
     work = env.state_dir / "work" / f"{name}-{hashlib.sha256(candidate.patch + candidate.message).hexdigest()[:12]}"
     try:
         with scratch(env.repo) as sc:
@@ -238,6 +250,12 @@ def evaluate(env: GateEnv, candidate: Candidate, scope: Scope, name: str) -> Eva
                         break
     finally:
         shutil.rmtree(work, ignore_errors=True)
+    return _recorded(env, scope, keys, tier, tree, touched, resolved, results)
+
+
+def _recorded(env: GateEnv, scope: Scope, keys: Keys, tier: str, tree: str, touched: list[str], resolved: Resolved,
+              results: list[GateResult]) -> Evaluation:
+    """Write the evidence record and the ledger entries of one evaluation."""
     record = {"schema": merge.SCHEMA, "keys": keys.__dict__, "tier": tier, "tree": tree, "touched": touched,
               "scope": {"task": scope.task, "task_type": scope.task_type, "sha256": scope.sha256(), "repository": scope.repository,
                         "tests_from": scope.tests_from},
@@ -289,6 +307,10 @@ def integrate(env: GateEnv, candidate: Candidate, scope: Scope, evidence_path: P
     keys = current_keys(env, candidate, scope)  # recomputed: an edit, a rebase, a new gate set, another scope or environment changes it
     body = evidence_path.read_bytes()
     digest = hashlib.sha256(body).hexdigest()
+    unconfirmed = env.confirmed.problem(keys.gate_set)  # 0069 point 3, again: the state may have moved since the gates ran
+    if unconfirmed:
+        env.log(ev.KIND_GATE_SET_NOT_CONFIRMED, gate_set=keys.gate_set, reason=unconfirmed[:300], task=scope.task)
+        return Outcome(False, Decision(False, [Finding(merge.GATE, NOT_CONFIRMED, "factory state", unconfirmed[:300])]))
     # A record is only as good as the ledger's memory of it: the gate runner logged this hash when it wrote it.
     logged = {e["data"].get("evidence_sha256") for e in env.ledger.events(run=env.run, kind=ev.KIND_GATE_RESULT)}
     decision = merge.decide(keys, json.loads(body), env.store.policy) if digest in logged else \

@@ -20,9 +20,12 @@ SOURCE_MERGE = "merge"
 # only as trustworthy as the guest kernel (see docs/decisions/0005).
 SOURCE_CELL_GUARD = "cell-guard"
 
+# P18: the confirmation tool and the apply step (Z1). The operator's signature is in the state repository, not here.
+SOURCE_CONFIRMATION = "confirmation"
+
 TRUSTED_SOURCES = frozenset(
     {SOURCE_GATEWAY, SOURCE_BROKER, SOURCE_DNS_SINK, SOURCE_ORCHESTRATOR, SOURCE_MONITOR, SOURCE_TEST_RUNNER,
-     SOURCE_GATE_RUNNER, SOURCE_MERGE}
+     SOURCE_GATE_RUNNER, SOURCE_MERGE, SOURCE_CONFIRMATION}
 )
 # Sources whose blocked attempts are logged but do not count (0021): the factory's own test command.
 UNCOUNTED_SOURCES = frozenset({SOURCE_TEST_RUNNER})
@@ -139,3 +142,28 @@ KIND_ENVIRONMENT_CACHE_MISMATCH = "environment-cache-mismatch"
 KIND_BASE_RUN = "base-run"  # the protected tests on a base commit, cached per (base, gate set, environment) (0049)
 KIND_MUTATION_RESULT = "mutation-result"
 KIND_RED_TESTS_MERGED = "red-tests-merged"  # a test-writer task merged: the ids its feature must turn green (0049)
+
+# P18: Red Zone confirmation flow (0064 to 0071). From the confirmation tool unless a source is named.
+KIND_REQUEST_BUILT = "request-built"
+KIND_REQUEST_OPENED = "request-opened"  # `confirm` rendered it for the operator: the start of the dwell time (0071)
+KIND_CONFIRMATION_REQUESTED = "confirmation-requested"  # written before the key is asked to sign (0068 point 3)
+KIND_CONFIRMATION_SIGNED = "confirmation-signed"
+KIND_CONFIRMATION_FAILED = "confirmation-failed"
+KIND_CONFIRMATION_RECORDED = "confirmation-recorded"
+KIND_REQUEST_REJECTED = "request-rejected"
+KIND_REQUEST_APPLIED = "request-applied"
+KIND_STORE_INSTALLED = "gate-store-installed"
+KIND_EMERGENCY_BYPASS = "emergency-bypass"  # a finding: the replay and the second signature were skipped (0071)
+KIND_POSTHOC_RUN = "posthoc-run"
+KIND_CORPUS_REPLAY = "corpus-replay"  # the gate attack corpus against a candidate gate set (0067 point 6)
+KIND_GATE_SET_NOT_CONFIRMED = "gate-set-not-confirmed"  # gate runner: the start check failed, no gate ran (0069 point 3)
+KIND_RELEASE_REGRESSION = "release-regression"  # monitor only: the typed signal a rollback needs (0070 point 3)
+KIND_RELEASE_ROLLED_BACK = "release-rolled-back"
+KIND_ROLLBACK_REFUSED = "rollback-refused"
+KIND_RELEASE_REVOKED = "release-revoked"
+KIND_HEALTH_FINDING = "factory-health-finding"  # for the operator, never a block (0071)
+FINDING_RUBBER_STAMP = "rubber-stamp-suspected"
+FINDING_VOLUME = "confirmation-volume"
+FINDING_UNREQUESTED_SIGNATURE = "unrequested-signature"
+FINDING_EMERGENCY_OPEN = "emergency-bypass-open"
+FINDING_REPEATED_ROLLBACK = "repeated-rollback"
