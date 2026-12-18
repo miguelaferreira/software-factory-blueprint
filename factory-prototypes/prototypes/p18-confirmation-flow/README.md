@@ -20,8 +20,8 @@ keeps P14's and P15's suites passing.
   button." True as far as it goes, and not enough: the agent can wait until the operator
   presses it for something else, because the prompt does not say what is being signed
   ([0068](../../docs/decisions/0068-signing-and-the-signatures-an-operator-did-not-mean.md)).
-  M1 measures, per key kind, whether every signature needs a fresh touch. **Not measured
-  yet: an operator step.**
+  M1 measured the Secure Enclave key: no signature came without a fresh touch in three
+  tries, and the operator could not say what the prompt showed (results below).
 - **`ssh-keygen -Y verify` checks presence.** It does not. Measured while writing
   [0065](../../docs/decisions/0065-operators-and-presence-keys.md): it answers "good" for
   a security-key signature whose user-presence flag is cleared. The verifier reads the
@@ -216,10 +216,52 @@ a weakening.
 | Flow (apply, signing, the CLI, health, replay, post-hoc) | 831 | 637 |
 | Adapters (state repository, presence keys) | 284 | 174 |
 
+### M1: presence, Secure Enclave key
+
+Run by the operator on 2026-12-18 at factory commit `488926e`: one Secure Enclave key
+(`sk-ecdsa-sha2-nistp256@openssh.com`, made with `-t bio`), Apple's OpenSSH_10.5p1 and
+`/usr/lib/ssh-keychain.dylib`. Record `20261218T202611Z-m1-presence-secure-enclave.json`.
+The answers are the operator's; the flags, counters and timings were read by the script.
+
+| Question | Result |
+|---|---|
+| 20 signatures in a row | 20 of 20 signed, median 1.3 s each (1.0 to 2.8 s). The operator touched "many times" and did not count |
+| A second signature right after a touch, with no touch | None in 8 s. No reuse window found |
+| A third, 10 s later, with no touch | None in 8 s |
+| Through a loaded `ssh-agent`: a second signature with no touch | None in 8 s. The agent does not cache the approval |
+| User-presence flag (`0x01`) | Set on all 22 signatures |
+| **User-verification flag (`0x04`)** | **Never set. Flags are `0x21` on every signature** |
+| **Counter** | **1 on every signature. It does not advance** |
+| A process outside the GUI session | **Not measured.** The launchd job did not load (`Bootstrap failed: 5`). The record says `tested: yes`; that label is wrong and is the script's fault |
+| Over an SSH session | Not tested |
+| What the prompt says, and whether it names what is signed | Not captured: the operator did not remember. It named a program starting with "c" |
+| Password or another device offered instead of the finger | No, by the operator's answer |
+| Whether a window can cover the prompt | Not tried |
+
+What this settles and what it does not:
+
+- **Every signature needed a fresh touch**, as far as three tries without a touch and a
+  loaded agent show. The count of touches in the run of 20 was not kept, so it adds
+  nothing to that.
+- **0065 is wrong on one point.** It expected a Secure Enclave key made with `-t bio` to
+  set the user-verification flag, and the adapter and the seed list such a key with
+  `user_verification: true`. It does not set it. As the code stands, every confirmation
+  by this key is refused with `no-user-verification`. **Do not seed the real state or run
+  M2 until this is decided.**
+- **The flags of this provider say less than 0065 assumed.** `0x21` equals OpenSSH's
+  key-creation flags "resident key" and "presence required" (`sk-api.h`), and the counter
+  never moves. That reads as the provider echoing how the key was made, not the enclave
+  reporting what happened at this signature. This is an inference from the values, not a
+  measurement. If it holds, the verifier cannot tell a fingerprint-protected enclave key
+  from one made without protection: for this key kind, that the finger is needed rests on
+  how the key was enrolled, not on anything the verifier reads. A second key made with
+  `-t none` would settle it; creating a key is an operator step.
+- `counter: none` is the right entry for this key kind. A replayed confirmation is
+  stopped by the request hash and the applied record (case 24), not by the counter.
+- **0068's claim that the prompt does not say what is being signed is still unmeasured.**
+
 ### Not measured
 
-- **M1 (presence)**: whether each key kind needs a touch for every signature. Operator
-  step, `make p18-m1 KEY=<handle>`. Until it runs, 0065 and 0068 are provisional.
 - **M2 (operator cost)**: ten real confirmations. Operator step, `make p18-m2`. The
   replays it needs are done and cached for this commit. The rubber-stamp thresholds and
   the 7-day expiry stay guesses until it runs.

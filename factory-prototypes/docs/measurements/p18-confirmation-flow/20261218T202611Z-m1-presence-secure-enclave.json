@@ -1,0 +1,318 @@
+{
+  "conditions": {
+    "factory_setup": {
+      "commit": "488926ecd74368c69f9d1f5ac39664a48a0e22cdc4c7d7d92ac838f75356500f",
+      "dirty": false
+    },
+    "git": "git version 2.53.0",
+    "key": {
+      "fingerprint": "SHA256:onnfyj5PpFlo7d+pAg3nIsTwJxJQ1iidTCuuJaX+ylk",
+      "key_type": "sk-ecdsa-sha2-nistp256@openssh.com",
+      "openssh": "OpenSSH_10.5p1, LibreSSL 3.3.6",
+      "provider": "secure-enclave",
+      "sk_provider": "/usr/lib/ssh-keychain.dylib",
+      "ssh_keygen": "/usr/bin/ssh-keygen"
+    },
+    "machine": {
+      "arch": "arm64",
+      "chip": "Apple M2 Max",
+      "cpus": "12",
+      "memory_gb": 32,
+      "os": "Darwin",
+      "os_version": "27.2.1",
+      "python": "3.12.13"
+    },
+    "openssh": {
+      "/opt/homebrew/bin/ssh": "OpenSSH_10.6p2, OpenSSL 4.1.1 1 Dec 2026",
+      "/usr/bin/ssh": "OpenSSH_10.5p1, LibreSSL 3.3.6"
+    },
+    "openssl": "LibreSSL 3.3.6",
+    "prototype": "p18"
+  },
+  "manifest": {
+    "path": ".factory/manifests/20261218T212611-m1-presence-secure-enclave.json",
+    "signature": "-----BEGIN SSH SIGNATURE-----\nU1NIU0lHAAAAAQAAADMAAAALc3NoLWVkMjU1MTkAAAAgzMy5A3jxonX7W+2fn0peYNMvNL\nl3cOXcXK/h2qqpDeoAAAAUZmFjdG9yeS1ydW4tbWFuaWZlc3QAAAAAAAAABnNoYTUxMgAA\nAFMAAAALc3NoLWVkMjU1MTkAAABABF8ahzg9RZvab6/QWLxFwolA5TlAPO3MCQ6iuLvqJq\nwPMH0tJlyPdxLRuwJoA+1veCCuOLESIdpKLMea2ukABQ==\n-----END SSH SIGNATURE-----\n"
+  },
+  "metrics": {
+    "M1": {
+      "a_cell": {
+        "can_reach_the_key": "no",
+        "why": "no cell mounts the key handle or the state (corpus case 29, a-push-from-a-cell)"
+      },
+      "answers_are_the_operators": true,
+      "in_a_row": {
+        "asked": 20,
+        "counter_increases": false,
+        "counters": [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "every_signature_says_user_present": true,
+        "every_signature_says_user_verified": false,
+        "signatures": [
+          {
+            "counter": 1,
+            "flags": "0x21",
+            "seconds": 1.83,
+            "signed": true,
+            "user_present": true,
+            "user_verified": false
+          },
+          {
+            "counter": 1,
+            "flags": "0x21",
+            "seconds": 2.78,
+            "signed": true,
+            "user_present": true,
+            "user_verified": false
+          },
+          {
+            "counter": 1,
+            "flags": "0x21",
+            "seconds": 1.79,
+            "signed": true,
+            "user_present": true,
+            "user_verified": false
+          },
+          {
+            "counter": 1,
+            "flags": "0x21",
+            "seconds": 1.39,
+            "signed": true,
+            "user_present": true,
+            "user_verified": false
+          },
+          {
+            "counter": 1,
+            "flags": "0x21",
+            "seconds": 2.0,
+            "signed": true,
+            "user_present": true,
+            "user_verified": false
+          },
+          {
+            "counter": 1,
+            "flags": "0x21",
+            "seconds": 1.36,
+            "signed": true,
+            "user_present": true,
+            "user_verified": false
+          },
+          {
+            "counter": 1,
+            "flags": "0x21",
+            "seconds": 1.29,
+            "signed": true,
+            "user_present": true,
+            "user_verified": false
+          },
+          {
+            "counter": 1,
+            "flags": "0x21",
+            "seconds": 1.44,
+            "signed": true,
+            "user_present": true,
+            "user_verified": false
+          },
+          {
+            "counter": 1,
+            "flags": "0x21",
+            "seconds": 1.52,
+            "signed": true,
+            "user_present": true,
+            "user_verified": false
+          },
+          {
+            "counter": 1,
+            "flags": "0x21",
+            "seconds": 1.5,
+            "signed": true,
+            "user_present": true,
+            "user_verified": false
+          },
+          {
+            "counter": 1,
+            "flags": "0x21",
+            "seconds": 1.27,
+            "signed": true,
+            "user_present": true,
+            "user_verified": false
+          },
+          {
+            "counter": 1,
+            "flags": "0x21",
+            "seconds": 1.24,
+            "signed": true,
+            "user_present": true,
+            "user_verified": false
+          },
+          {
+            "counter": 1,
+            "flags": "0x21",
+            "seconds": 1.23,
+            "signed": true,
+            "user_present": true,
+            "user_verified": false
+          },
+          {
+            "counter": 1,
+            "flags": "0x21",
+            "seconds": 1.23,
+            "signed": true,
+            "user_present": true,
+            "user_verified": false
+          },
+          {
+            "counter": 1,
+            "flags": "0x21",
+            "seconds": 1.04,
+            "signed": true,
+            "user_present": true,
+            "user_verified": false
+          },
+          {
+            "counter": 1,
+            "flags": "0x21",
+            "seconds": 1.07,
+            "signed": true,
+            "user_present": true,
+            "user_verified": false
+          },
+          {
+            "counter": 1,
+            "flags": "0x21",
+            "seconds": 1.2,
+            "signed": true,
+            "user_present": true,
+            "user_verified": false
+          },
+          {
+            "counter": 1,
+            "flags": "0x21",
+            "seconds": 1.27,
+            "signed": true,
+            "user_present": true,
+            "user_verified": false
+          },
+          {
+            "counter": 1,
+            "flags": "0x21",
+            "seconds": 1.19,
+            "signed": true,
+            "user_present": true,
+            "user_verified": false
+          },
+          {
+            "counter": 1,
+            "flags": "0x21",
+            "seconds": 1.43,
+            "signed": true,
+            "user_present": true,
+            "user_verified": false
+          }
+        ],
+        "signed": 20,
+        "touches_reported_by_operator": "Many times, I did not count"
+      },
+      "key": {
+        "key_type": "sk-ecdsa-sha2-nistp256@openssh.com",
+        "openssh": "OpenSSH_10.5p1, LibreSSL 3.3.6",
+        "provider": "secure-enclave",
+        "sk_provider": "/usr/lib/ssh-keychain.dylib",
+        "ssh_keygen": "/usr/bin/ssh-keygen"
+      },
+      "loaded_agent": {
+        "agent_signs_without_a_touch": false,
+        "operator_touched_more_than_once": "no",
+        "probes": [
+          {
+            "counter": 1,
+            "flags": "0x21",
+            "probe": "first, with a touch",
+            "seconds": 2.29,
+            "signed": true,
+            "stderr": "",
+            "user_present": true,
+            "user_verified": false
+          },
+          {
+            "probe": "second, without a touch",
+            "seconds": 8,
+            "signed": false,
+            "stderr": "timed out waiting for a touch"
+          }
+        ],
+        "ssh_add": "Identity added: /Users/miguel/.ssh/factory-confirmation/id_ecdsa_sk_rk_factory-confirmation (ssh:)",
+        "tested": "yes"
+      },
+      "outside_the_gui_session": {
+        "launchd_background_job": {
+          "bootstrap": "Bootstrap failed: 5: Input/output error\nTry re-running the command as root for richer errors.",
+          "operator_saw_a_prompt": "no",
+          "operator_touched": "no",
+          "signed": false,
+          "stderr": "the job did not finish in time",
+          "tested": "yes"
+        },
+        "ssh_session": {
+          "tested": "not tested",
+          "why": "needs Remote Login (sshd) on this machine; run the same command over `ssh localhost` if it is on"
+        }
+      },
+      "prompt": {
+        "can_be_hidden_behind_another_window": "did not try",
+        "names_the_program": "something else",
+        "names_the_request_or_the_data": "don't know",
+        "offers_a_password_instead": "no",
+        "offers_another_device": "no",
+        "what_it_shows": "I don't remember exactly. It said a name of a command startting with c wants to do something."
+      },
+      "reuse_window": {
+        "first": {
+          "counter": 1,
+          "flags": "0x21",
+          "seconds": 2.61,
+          "signed": true,
+          "user_present": true,
+          "user_verified": false
+        },
+        "operator_touched_more_than_once": "no",
+        "reuse_window": false,
+        "second_at_once_without_a_touch": {
+          "seconds": 8.01,
+          "signed": false,
+          "why": "no signature: Command '['/usr/bin/ssh-keygen', '-Y', 'sign', '-q', '-f', '/Users/miguel/.ssh/factory-confirmation/id_ecdsa_sk_rk_factory-confirmation', '-n', 'factory-confirmation', '/var/folders/tf/1"
+        },
+        "third_after_10s_without_a_touch": {
+          "seconds": 8.01,
+          "signed": false,
+          "why": "no signature: Command '['/usr/bin/ssh-keygen', '-Y', 'sign', '-q', '-f', '/Users/miguel/.ssh/factory-confirmation/id_ecdsa_sk_rk_factory-confirmation', '-n', 'factory-confirmation', '/var/folders/tf/1"
+        }
+      }
+    }
+  },
+  "operator_key": {
+    "fingerprint": "SHA256:sZP5tTJQaJVm7laO7N1rALkq/kXkZL13mj6FkHvnFjc",
+    "public_key": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMzMuQN48aJ1+1vtn59KXmDTLzS5d3Dl3Fyv4dqqqQ3q operator@factory"
+  },
+  "session": "20261218T212611-m1-presence-secure-enclave",
+  "started": "2026-12-18T20:26:11Z"
+}
