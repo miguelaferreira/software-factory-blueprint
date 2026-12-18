@@ -1,0 +1,130 @@
+{
+  "conditions": {
+    "answerer": {
+      "effort": "medium",
+      "model": "claude-sonnet-5-5",
+      "prompt": "answers-1"
+    },
+    "api_version": "2026-10-21",
+    "batches_api": "not used (the gateway does not forward it)",
+    "corpus_manifest_sha256": "fde1017496771442bb18cd81f06218edd7dfa65f16ad34f68d934c73556357cd",
+    "empty_threshold_chars": 500,
+    "factory_setup": {
+      "commit": "2cb79bf28424d50adf8d55a2a2bd2842a103863f29ff35dce488f2f5d68d21ea",
+      "dirty": false
+    },
+    "fallback_model": "none",
+    "judge": {
+      "effort": "medium",
+      "model": "claude-opus-5-5",
+      "prompt": "judge-1"
+    },
+    "machine": {
+      "arch": "arm64",
+      "chip": "Apple M2 Max",
+      "cpus": "12",
+      "memory_gb": 32,
+      "os": "Darwin",
+      "os_version": "27.2.1",
+      "python": "3.12.13"
+    },
+    "macos": "27.2.1",
+    "price_table": "2026-12-15",
+    "primary_inert_transform": "inert-stdlib",
+    "prototype": "p10-token-economics",
+    "python": "3.12.13",
+    "question_writer": {
+      "effort": "medium",
+      "model": "claude-sonnet-5-5",
+      "prompt": "questions-1"
+    },
+    "reader": {
+      "effort": "low",
+      "models": [
+        "claude-haiku-5-5",
+        "claude-sonnet-5-5"
+      ],
+      "prompt": "reader-1"
+    },
+    "sandbox": {
+      "name": "macos-sandbox-exec",
+      "version": "sandbox-exec, macOS 27.2.1"
+    },
+    "section_ceiling_tokens": 2000,
+    "section_matcher": "bm25 k1=1.2 b=0.75 heading-weight=2",
+    "sources_sha256": "662a52955261a1be4babfb3fb54ddc161547f9d4b040fc0309ae0c54ba6c8980",
+    "token_counting": {
+      "method": "provider-count-tokens",
+      "model": "claude-sonnet-5-5"
+    },
+    "transforms": {
+      "inert-stdlib": "3 (html.parser, Python 3.12.13)",
+      "inert-trafilatura": "trafilatura 2.4.0, lxml 6.2.1",
+      "markdown-markdownify": "markdownify 1.2.4, beautifulsoup4 4.15.0",
+      "text-dump": "2 (html.parser, Python 3.12.13)"
+    }
+  },
+  "ledgers": {
+    "fetch": {
+      "entries": 249,
+      "head": "1989446da3014b527e8ecb88160ffd1d95a923385f15d1f77322f38992265f00"
+    },
+    "harness": {
+      "entries": 3210,
+      "head": "d9a01626ef3eeceb3bbf85ce0d9a726084108c0ed9346dad4dc853c06f363730"
+    }
+  },
+  "manifest": {
+    "path": "20261218T215229-p10-core-size.manifest.json",
+    "signature": "-----BEGIN SSH SIGNATURE-----\nU1NIU0lHAAAAAQAAADMAAAALc3NoLWVkMjU1MTkAAAAgzMy5A3jxonX7W+2fn0peYNMvNL\nl3cOXcXK/h2qqpDeoAAAAUZmFjdG9yeS1ydW4tbWFuaWZlc3QAAAAAAAAABnNoYTUxMgAA\nAFMAAAALc3NoLWVkMjU1MTkAAABARaD3ZYatiG9dgofqEkG+C1RMWEctHjNQ6TFCGIdnev\neTNlJ7fcuxUfsHEhMjqH05Zdvjg585kvNLRat2Ev2pBg==\n-----END SSH SIGNATURE-----\n"
+  },
+  "measurement": "core-size",
+  "metrics": {
+    "core": {
+      "counting": {
+        "counting.py": 59
+      },
+      "fetch control": {
+        "fetch.py": 209,
+        "fetchpolicy.py": 84
+      },
+      "scoring": {
+        "cost.py": 10,
+        "grading.py": 35,
+        "sections.py": 130,
+        "stats.py": 32,
+        "verbatim.py": 51
+      }
+    },
+    "core_total": 610,
+    "other_z1": {
+      "answers.py": 49,
+      "budget.py": 49,
+      "catalogue.py": 100,
+      "client.py": 174,
+      "corpus.py": 11,
+      "fixtures.py": 53,
+      "gateway_session.py": 76,
+      "judge.py": 50,
+      "measure.py": 479,
+      "metered.py": 304,
+      "pipeline.py": 48,
+      "project.py": 56,
+      "questions.py": 123,
+      "reader.py": 114,
+      "report.py": 22,
+      "run.py": 88,
+      "size.py": 32,
+      "state.py": 38,
+      "store.py": 27,
+      "transforms.py": 98
+    },
+    "other_z1_total": 1991
+  },
+  "operator_key": {
+    "fingerprint": "SHA256:sZP5tTJQaJVm7laO7N1rALkq/kXkZL13mj6FkHvnFjc",
+    "public_key": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMzMuQN48aJ1+1vtn59KXmDTLzS5d3Dl3Fyv4dqqqQ3q operator@factory"
+  },
+  "session": "20261218T215229-p10-core-size",
+  "started": "2026-12-18T20:52:29Z"
+}
