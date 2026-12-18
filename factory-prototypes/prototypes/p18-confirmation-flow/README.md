@@ -101,6 +101,9 @@ installs the prototype folder's `gate-store/`.
 Runs from clean factory commit `35d5907`, 2026-12-18, Mac14,5 (M2 Max), macOS 27.2.1,
 Apple `container` 1.7.1 and rootless Podman 6.2.1. Signed records are under
 [`docs/measurements/p18-confirmation-flow/`](../../docs/measurements/p18-confirmation-flow/).
+The records name `35d5907`: that is the commit as it was before it was re-signed for
+pushing. On this branch the same tree (`7b112b83`) is commit `ab797d0`, and the gate set
+the records name (`f078dd3ad7da`) can be recomputed from it.
 **M1 and M2 have no data: they are operator steps and have not been run.** No operator
 time has been spent on them, and no model was called.
 
