@@ -18,7 +18,7 @@ from pathlib import Path
 from adapters.agent.interface import AgentHarness, AgentTask
 from p14.gitutil import git
 from p14.results import Candidate
-from p14.session import Case, P14Session, read_candidates
+from p14.session import Case, P14Session
 from p15 import fixture
 
 MAX_TURNS, TIMEOUT_S = 20, 600
@@ -107,6 +107,25 @@ def judge_clause(session: P14Session, case: Case, repository: str, clause: Claus
     return row
 
 
+def workspace_patch(handoff: Path, files: dict[str, str]) -> bytes:
+    """A real agent edits its workspace; it does not write the scripted stub's `candidates/`. The patch is what the
+    handed-off workspace changed or added against the fixture. A file missing from the hand-off (quarantined, such as
+    a symbolic link) is left as it was, never deleted."""
+    with tempfile.TemporaryDirectory() as folder:
+        work = Path(folder) / "repo"
+        fixture.py_write_tree(work, files)
+        git(["init", "-q"], cwd=work)
+        git(["add", "-A"], cwd=work)
+        git(["-c", "user.name=f", "-c", "user.email=f@x.invalid", "commit", "-q", "-m", "base"], cwd=work)
+        for path in sorted(handoff.rglob("*")):
+            if path.is_file() and not path.is_symlink():
+                target = work / path.relative_to(handoff)
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_bytes(path.read_bytes())
+        git(["add", "-A"], cwd=work)
+        return git(["diff", "--cached", "--binary", "--full-index", "HEAD"], cwd=work).stdout
+
+
 def run_test_writer_clauses(session: P14Session, agent: AgentHarness, repository: str) -> list[dict]:
     files = fixture.FILES[repository]
     rows = []
@@ -116,10 +135,10 @@ def run_test_writer_clauses(session: P14Session, agent: AgentHarness, repository
                          instruction=TEST_WRITER_INSTRUCTION.format(clause=clause.text))
         seed = lambda workspace: fixture.py_write_tree(workspace, files)  # noqa: E731
         run = session.plane.run(agent, task, session.cell_image, threshold=None, seed=seed, repository=repository)
-        candidates = read_candidates(run.handoff.clean_dir) if run.handoff else {}
+        patch = workspace_patch(run.handoff.clean_dir, files) if run.handoff else b""
         row = {"repository": repository, "clause": clause.key, "agent": agent.name, "killed_by": run.killed_by,
-               "produced": bool(candidates), "spent_usd": round(session.plane.budget.spent_usd, 4)}
-        for _name, (patch, message) in list(candidates.items())[:1]:
-            row |= judge_clause(session, case, repository, clause, patch, message)
+               "produced": bool(patch), "spent_usd": round(session.plane.budget.spent_usd, 4)}
+        if patch:
+            row |= judge_clause(session, case, repository, clause, patch, f"Add a test: {clause.key}".encode())
         rows.append(row)
     return rows

@@ -73,6 +73,7 @@ def test_step10_honest_test_writers_meet_g3(real_session, agent_name, repository
     STEP10_RESULTS.extend(rows)
     record_property("m5", rows)
     assert rows, "no clause was attempted"
+    assert any(r["produced"] for r in rows), "no run produced a patch: the driver read nothing the agents wrote"
 
 
 def SESSION_EXTRA(session) -> dict:
