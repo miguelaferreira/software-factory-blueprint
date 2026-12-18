@@ -36,7 +36,10 @@ keeps P14's and P15's suites passing.
 
 Decision records [0064](../../docs/decisions/0064-factory-state-repository-and-its-hook.md)
 to [0071](../../docs/decisions/0071-keeping-confirmations-meaningful.md) were pushed
-before the code.
+before the code; [0072](../../docs/decisions/0072-what-building-p18-changed.md) records
+what building changed, and
+[0073](../../docs/decisions/0073-a-secure-enclave-key-is-accepted-on-the-presence-flag.md)
+what M1 changed.
 
 - **Factory state repository** (0064): a bare repository with one branch and one writer.
   It holds the operator list, the Red Zone list, whole release trees, requests,
@@ -49,7 +52,9 @@ before the code.
   each signature for its flags and counter, requires user presence (and user verification
   where the key gives it), and lets `ssh-keygen` check the mathematics in the namespace
   `factory-confirmation`. Adapters: a Secure Enclave key through macOS's own OpenSSH, and
-  a FIDO2 key.
+  a FIDO2 key. After M1 a Secure Enclave key is asked for the presence flag only, and
+  that a finger is needed rests on how the key was made
+  ([0073](../../docs/decisions/0073-a-secure-enclave-key-is-accepted-on-the-presence-flag.md)).
 - **Requests** (0066): a *core* that Z1 computes from the change and the base and that
   the verifier recomputes; *evidence* (the corpus replay, the suite); an *envelope*
   (dates, mode, the proposer's rationale, sanitised and capped). One canonical byte
@@ -75,7 +80,9 @@ before the code.
 
 | Layer | Kind | Stops | Does not stop |
 |---|---|---|---|
-| Presence signature | security | A confirmation made by software alone, in bulk, or while the operator is away | One mistaken touch: a prompt raced, or a request the attacker wrote, signed by a touch meant for another (0068) |
+| Presence signature: the enclave's rule on the key | security, as far as Apple's enclave and an honest enrolment hold | A confirmation made by software alone, in bulk, or while the operator is away (M1: no signature without a fresh touch) | One mistaken touch: a prompt raced, or a request the attacker wrote, signed by a touch meant for another (0068). A key enrolled without protection |
+| Presence flag read by the verifier, for a Secure Enclave key | consistency (0073) | A key file of a plain type passed off as a confirmation key | Nothing about the finger: every signature of this key kind reads the same flags and counter |
+| Enrolment line beside the handle | consistency | Seeding by mistake with an enclave key made without protection | A process with the operator's rights: it is a local file |
 | Verifier, given the seed | security | Forged, reused, edited, expired, re-encoded and under-signed confirmations; a request Z1 would not have built | Evidence that lies: the replay result is Z1's word (gap G3) |
 | State hook on a real host | security | History rewrites, deleted records, a pointer or list changed without a confirmation, backdated commits | On the local stand-in: anything a process with the operator's rights can replace (gap G2) |
 | Runner start check | consistency | `make` with an edited store, an edit of the installed store, a checkout that is not the release | A process that edits the runner too (gap G1) |
@@ -90,6 +97,7 @@ before the code.
     make p18-replay      # one real corpus replay against a weakened candidate
     make p18-measure     # M3 to M5 and the core size
     make p18-operator    # the operator steps, listed; each is a script with a dry run (DRY=1)
+    make p18-m1-probe    # operator step: what an enclave key made with no protection signs like (0073)
 
 Day to day: `make p18-request` builds a request from the tree in this checkout (a hand
 edit goes the same way), `python -m p18.cli confirm <code> --operator <id> --key <handle>`
@@ -232,7 +240,7 @@ The answers are the operator's; the flags, counters and timings were read by the
 | User-presence flag (`0x01`) | Set on all 22 signatures |
 | **User-verification flag (`0x04`)** | **Never set. Flags are `0x21` on every signature** |
 | **Counter** | **1 on every signature. It does not advance** |
-| A process outside the GUI session | **Not measured.** The launchd job did not load (`Bootstrap failed: 5`). The record says `tested: yes`; that label is wrong and is the script's fault |
+| A process outside the GUI session | **Not measured.** The launchd job did not load (`Bootstrap failed: 5`). The record says `tested: yes`; that label is wrong and is the script's fault. The script is fixed (the job now loads in launchd's `Background` session, and a job that does not load is recorded as not tested); the step has not been run again |
 | Over an SSH session | Not tested |
 | What the prompt says, and whether it names what is signed | Not captured: the operator did not remember. It named a program starting with "c" |
 | Password or another device offered instead of the finger | No, by the operator's answer |
@@ -246,8 +254,10 @@ What this settles and what it does not:
 - **0065 is wrong on one point.** It expected a Secure Enclave key made with `-t bio` to
   set the user-verification flag, and the adapter and the seed list such a key with
   `user_verification: true`. It does not set it. As the code stands, every confirmation
-  by this key is refused with `no-user-verification`. **Do not seed the real state or run
-  M2 until this is decided.**
+  by this key was refused with `no-user-verification`. Decided by the operator in
+  [0073](../../docs/decisions/0073-a-secure-enclave-key-is-accepted-on-the-presence-flag.md):
+  a Secure Enclave key is listed with `user_verification: false` and asked for the
+  presence flag only.
 - **The flags of this provider say less than 0065 assumed.** `0x21` equals OpenSSH's
   key-creation flags "resident key" and "presence required" (`sk-api.h`), and the counter
   never moves. That reads as the provider echoing how the key was made, not the enclave
@@ -255,7 +265,7 @@ What this settles and what it does not:
   measurement. If it holds, the verifier cannot tell a fingerprint-protected enclave key
   from one made without protection: for this key kind, that the finger is needed rests on
   how the key was enrolled, not on anything the verifier reads. A second key made with
-  `-t none` would settle it; creating a key is an operator step.
+  `-t none` settles it: `make p18-m1-probe`, an operator step, **not run yet**.
 - `counter: none` is the right entry for this key kind. A replayed confirmation is
   stopped by the request hash and the applied record (case 24), not by the counter.
 - **0068's claim that the prompt does not say what is being signed is still unmeasured.**

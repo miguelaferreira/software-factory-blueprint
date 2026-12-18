@@ -11,6 +11,8 @@
 #
 # Before you run it without --dry-run: check that the fingerprint it prints is the one create-presence-key.sh
 # printed. A process that swapped the key before this commit would own the state (0065 point 6).
+# For a Secure Enclave key it also prints the enrolment line the key script saved, and stops if there is none or it
+# does not say `bio` (0073): the verifier cannot tell a key made without protection from yours.
 . "$(dirname "$0")/common.sh"
 COMMIT="--commit"; KEY=""; OPERATOR=""; NAME=""
 while [ $# -gt 0 ]; do

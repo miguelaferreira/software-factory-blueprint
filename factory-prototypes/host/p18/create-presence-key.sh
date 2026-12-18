@@ -8,7 +8,8 @@
 # operator-list request show (0065 point 5).
 #
 #   host/p18/create-presence-key.sh --dry-run     show the commands, run nothing
-#   host/p18/create-presence-key.sh               create the Secure Enclave key
+#   host/p18/create-presence-key.sh               create the Secure Enclave key; run again, it creates nothing new
+#                                                 and only writes the enrolment line (0073)
 #   host/p18/create-presence-key.sh --fido2       create a FIDO2 key as well
 #
 # The Secure Enclave commands below are the documented ones (`sc_auth create-ctk-identity`, the ssh-keychain
@@ -36,9 +37,17 @@ fi
 [ -x "$SSH_KEYGEN" ] && [ -f "$PROVIDER" ] || { say "macOS's own OpenSSH or its key provider is missing: $SSH_KEYGEN, $PROVIDER"; exit 2; }
 say "OpenSSH: $(/usr/bin/ssh -V 2>&1)"
 
+identity() {  # this label's line from the identity list, with the key's SSH fingerprint in column 2 and its protection in column 3
+    sc_auth list-ctk-identities -t ssh | awk -v label="$LABEL" '$4 == label'
+}
+
 say ""
 say "1. A Secure Enclave key that asks for your fingerprint each time it signs."
-run sc_auth create-ctk-identity -l "$LABEL" -k p-256-ne -t bio
+if [ "$DRY" -eq 0 ] && [ -n "$(identity)" ]; then
+    say "An identity labelled $LABEL exists already: nothing is created."
+else
+    run sc_auth create-ctk-identity -l "$LABEL" -k p-256-ne -t bio
+fi
 run sc_auth list-ctk-identities
 
 say ""
@@ -46,9 +55,41 @@ say "2. Its handle for OpenSSH, in $KEY_DIR (the handle is not a secret; the key
 run mkdir -p "$KEY_DIR"
 run chmod 700 "$KEY_DIR"
 if [ "$DRY" -eq 0 ]; then
-    (cd "$KEY_DIR" && SSH_SK_PROVIDER="$PROVIDER" "$SSH_KEYGEN" -w "$PROVIDER" -K -N "")
+    [ "$(identity | wc -l | tr -d ' ')" = "1" ] || { say "Expected exactly one identity labelled $LABEL. STOP: look at the list above."; exit 2; }
+    FINGERPRINT="$(identity | awk '{print $2}')"
+    handle_of() {  # the handle in KEY_DIR whose public key has this fingerprint, or nothing
+        for pub in "$KEY_DIR"/*.pub; do
+            [ -f "$pub" ] || continue
+            if [ "$("$SSH_KEYGEN" -l -f "$pub" | awk '{print $2}')" = "$1" ]; then printf '%s\n' "${pub%.pub}"; return 0; fi
+        done
+    }
+    HANDLE="$(handle_of "$FINGERPRINT")"
+    if [ -n "$HANDLE" ]; then
+        say "The handle exists already: $HANDLE"
+    else
+        say "ssh-keygen now asks for an authenticator PIN and may ask for a touch."
+        (cd "$KEY_DIR" && SSH_SK_PROVIDER="$PROVIDER" "$SSH_KEYGEN" -w "$PROVIDER" -K -N "")
+        HANDLE="$(handle_of "$FINGERPRINT")"
+        [ -n "$HANDLE" ] || { say "No handle in $KEY_DIR matches the identity's fingerprint $FINGERPRINT. STOP."; exit 2; }
+    fi
 else
     say "+ (cd $KEY_DIR && SSH_SK_PROVIDER=$PROVIDER $SSH_KEYGEN -w $PROVIDER -K -N \"\")"
+fi
+
+say ""
+say "3. The enrolment line (0073): what macOS says protects this key, saved beside the handle. The verifier cannot"
+say "   see it; the seed script reads it and refuses a key whose line does not say bio."
+if [ "$DRY" -eq 0 ]; then
+    PROTECTION="$(identity | awk '{print $3}')"
+    if [ "$PROTECTION" != "bio" ]; then
+        say "This key's protection is '$PROTECTION', not 'bio': it would sign without your finger. STOP. Nothing is saved."
+        exit 2
+    fi
+    identity > "$HANDLE.enrolment"
+    say "  $(cat "$HANDLE.enrolment")"
+    say "  saved to $HANDLE.enrolment"
+else
+    say "+ sc_auth list-ctk-identities -t ssh   (this label's line is saved to <handle>.enrolment if it says bio)"
 fi
 
 if [ "$FIDO2" -eq 1 ]; then

@@ -2,6 +2,7 @@
 
     python -m p18.m1 --key HANDLE [--provider secure-enclave|fido2]      # the operator runs this and answers its questions
     python -m p18.m1 --dry-run                                           # walks the same steps with a software key; records nothing
+    python -m p18.m1 --unprotected-probe --key PROBE_HANDLE              # 0073 point 4; host/p18/m1-unprotected-probe.sh runs it
 
 Per key kind it measures: 20 signatures in a row, timed, with the flags and counter of each; whether a second signature
 right after a touch needs another touch (a reuse window); whether an agent holding the key signs without a touch;
@@ -13,6 +14,7 @@ operator's, and the script says so in the record.
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import subprocess
 import sys
@@ -31,6 +33,9 @@ SIGNATURES = 20
 PROBE_TIMEOUT_S = 8  # how long a "do not touch" probe waits before it is counted as "no signature without a touch"
 PROVIDERS = {"secure-enclave": SecureEnclaveKey, "fido2": Fido2Key}
 YES, NO, SKIPPED = "yes", "no", "not tested"
+RECORD, PROBE_RECORD = "m1-presence", "m1-unprotected-probe"
+PROBE_SIGNATURES, PROBE_WAIT_S = 3, 30
+BACKGROUND_SESSION = "Background"  # launchd's name for a user's session without a GUI; a terminal's is "Aqua"
 
 
 def ask(question: str, dry: bool, default: str = "") -> str:
@@ -143,7 +148,8 @@ def outside_the_gui_session(key, dry: bool) -> dict:
         target.write_text("factory M1 launchd probe\n")
         label = f"factory.m1.probe.{os.getpid()}"
         script = Path(tmp) / "probe.sh"
-        script.write_text(f"#!/bin/sh\nSSH_SK_PROVIDER='{described['sk_provider']}' '{described['ssh_keygen']}' -Y sign -q -f '{key.handle}' "
+        script.write_text(f"#!/bin/sh\n/bin/launchctl managername >'{tmp}/session' 2>&1\n"
+                          f"SSH_SK_PROVIDER='{described['sk_provider']}' '{described['ssh_keygen']}' -Y sign -q -f '{key.handle}' "
                           f"-n {sshsig.NAMESPACE} '{target}' </dev/null >'{tmp}/out' 2>'{tmp}/err'\necho $? >'{tmp}/code'\n")
         script.chmod(0o700)
         plist = Path(tmp) / f"{label}.plist"
@@ -151,23 +157,57 @@ def outside_the_gui_session(key, dry: bool) -> dict:
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict><key>Label</key><string>{label}</string>
 <key>ProgramArguments</key><array><string>/bin/sh</string><string>{script}</string></array>
+<key>LimitLoadToSessionType</key><string>{BACKGROUND_SESSION}</string>
 <key>RunAtLoad</key><true/></dict></plist>
 """)
         domain = f"user/{os.getuid()}"
+        # Without LimitLoadToSessionType an agent is for the GUI session only and this domain refuses it ("Bootstrap
+        # failed: 5"): that is what happened in the first M1 run, which measured nothing here.
         boot = subprocess.run(["launchctl", "bootstrap", domain, str(plist)], capture_output=True, text=True)
+        ssh = {"tested": SKIPPED, "why": "needs Remote Login (sshd) on this machine; run the same command over `ssh localhost` if it is on"}
+        if boot.returncode != 0:
+            print("The background job could not be loaded, so this step measures nothing.")
+            return {"launchd_background_job": {"tested": SKIPPED, "why": f"the job could not be loaded: {boot.stderr.strip()[:200]}"},
+                    "ssh_session": ssh}
         deadline = time.monotonic() + PROBE_TIMEOUT_S * 2
         while time.monotonic() < deadline and not (Path(tmp) / "code").exists():
             time.sleep(0.5)
         signed = Path(f"{target}.sig").is_file()
-        row = {"tested": YES, "bootstrap": (boot.stderr.strip() or "ok")[:200], "signed": signed,
+        session = (Path(tmp) / "session").read_text().strip()[:40] if (Path(tmp) / "session").exists() else ""
+        row = {"tested": YES if session == BACKGROUND_SESSION else SKIPPED, "session": session or "the job did not start", "signed": signed,
                "stderr": (Path(tmp) / "err").read_text()[:300] if (Path(tmp) / "err").exists() else "the job did not finish in time"}
         if signed:
             row |= read(Path(f"{target}.sig").read_text())
         subprocess.run(["launchctl", "bootout", f"{domain}/{label}"], capture_output=True)
     row["operator_saw_a_prompt"] = ask("Did a prompt appear for the background job? (yes/no)", dry, NO)
     row["operator_touched"] = ask("Did you touch for it? (yes/no)", dry, NO)
-    ssh = {"tested": SKIPPED, "why": "needs Remote Login (sshd) on this machine; run the same command over `ssh localhost` if it is on"}
     return {"launchd_background_job": row, "ssh_session": ssh}
+
+
+def protected_reference() -> dict:
+    """The flags and counters the protected key's signatures carried, from the newest M1 record; {} if there is none."""
+    found = sorted(records.MEASUREMENTS.glob(f"*Z-{RECORD}-{SecureEnclaveKey.name}.json"))
+    if not found:
+        return {}
+    signed = [r for r in json.loads(found[-1].read_text())["metrics"]["M1"]["in_a_row"]["signatures"] if r["signed"]]
+    return {"record": found[-1].name, "flags": sorted({r["flags"] for r in signed}), "counters": sorted({r["counter"] for r in signed})}
+
+
+def unprotected_probe(key, dry: bool) -> dict:
+    """0073 point 4: what do the signatures of an enclave key made with `-t none` say? If they read like the protected
+    key's, the flags carry nothing about the finger."""
+    print(f"\nProbe: a Secure Enclave key made WITHOUT protection signs {PROBE_SIGNATURES} times. Do NOT touch the sensor unless a "
+          f"prompt appears; if one appears, note what it says, then touch once. The script waits up to {PROBE_WAIT_S} s each time.")
+    ask("Press Return to start.", dry)
+    rows = [timed_sign(key, f"factory M1 unprotected probe {i}\n".encode(), PROBE_WAIT_S) for i in range(1, PROBE_SIGNATURES + 1)]
+    saw = ask("Did a prompt appear at any point? (yes/no)", dry, NO)
+    touched = ask("Did you touch the sensor at any point? (yes/no)", dry, NO)
+    signed = [r for r in rows if r["signed"]]
+    flags, reference = sorted({r["flags"] for r in signed}), protected_reference()
+    return {"protection": enclave.PROTECTION_NONE, "asked": PROBE_SIGNATURES, "signed": len(signed), "signatures": rows,
+            "operator_saw_a_prompt": saw, "operator_touched": touched, "signs_without_a_touch": bool(signed) and touched != YES,
+            "flags": flags, "counters": sorted({r["counter"] for r in signed}), "protected_key": reference,
+            "same_flags_as_the_protected_key": bool(signed) and bool(reference) and flags == reference["flags"]}
 
 
 def the_prompt(dry: bool) -> dict:
@@ -185,6 +225,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--key", type=Path)
     parser.add_argument("--provider", choices=sorted(PROVIDERS), default="secure-enclave")
     parser.add_argument("--dry-run", action="store_true")
+    parser.add_argument("--unprotected-probe", action="store_true", help="--key is the handle of a key made with `-t none` (0073 point 4)")
     args = parser.parse_args(argv)
     if args.dry_run:
         from p14 import fixture
@@ -196,6 +237,18 @@ def main(argv: list[str] | None = None) -> int:
         parser.error("--key HANDLE (the key handle file), or --dry-run")
     else:
         key = PROVIDERS[args.provider](args.key)
+    if args.unprotected_probe:
+        probe = unprotected_probe(key, args.dry_run)
+        print(f"\n{probe['signed']} of {probe['asked']} signed; without a touch: {probe['signs_without_a_touch']}; flags {probe['flags']}; "
+              f"counters {probe['counters']}; the protected key's: {probe['protected_key'] or 'no M1 record to compare with'}")
+        if args.dry_run:
+            print("dry run: nothing recorded.")
+            return 0
+        blob = sshsig.public_key(key.public_key())[1]
+        path = records.write(f"{PROBE_RECORD}-{key.name}", {"M1_unprotected_probe": probe | {"key": key.describe(), "answers_are_the_operators": True}},
+                             records.conditions(key=key.describe() | {"fingerprint": sshsig.fingerprint(blob)}))
+        print(f"recorded: {path.relative_to(ROOT)}")
+        return 0
     metrics = {"M1": {"key": key.describe(), "in_a_row": in_a_row(key, args.dry_run), "reuse_window": reuse_window(key, args.dry_run),
                       "loaded_agent": through_an_agent(key, args.dry_run), "outside_the_gui_session": outside_the_gui_session(key, args.dry_run),
                       "a_cell": {"can_reach_the_key": NO, "why": "no cell mounts the key handle or the state (corpus case 29, a-push-from-a-cell)"},
@@ -207,7 +260,7 @@ def main(argv: list[str] | None = None) -> int:
         print("dry run: nothing recorded.")
         return 0
     blob = sshsig.public_key(key.public_key())[1]
-    path = records.write(f"m1-presence-{key.name}", metrics, records.conditions(key=key.describe() | {"fingerprint": sshsig.fingerprint(blob)}))
+    path = records.write(f"{RECORD}-{key.name}", metrics, records.conditions(key=key.describe() | {"fingerprint": sshsig.fingerprint(blob)}))
     print(f"recorded: {path.relative_to(ROOT)}")
     return 0
 

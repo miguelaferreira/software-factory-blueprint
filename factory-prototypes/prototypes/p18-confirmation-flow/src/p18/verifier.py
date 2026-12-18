@@ -208,7 +208,7 @@ def check_confirmation(data: bytes, request: dict, control: rq.Control, counters
         signature = sshsig.check(record["signature"], wanted, key.public_key, f"{operator_id}@factory", user_verification=key.user_verification)
     except sshsig.BadSignature as exc:
         raise Refused(exc.code, str(exc)) from exc
-    if key.counter == "monotonic" and signature.counter <= counters.get(key.fingerprint, -1):
+    if key.counter == policy.COUNTER_MONOTONIC and signature.counter <= counters.get(key.fingerprint, -1):
         raise Refused(codes.COUNTER_NOT_HIGHER, f"{signature.counter} after {counters.get(key.fingerprint)}")
     return {"operator": operator_id, "key": key.fingerprint, "counter": signature.counter, "flags": signature.flags}
 

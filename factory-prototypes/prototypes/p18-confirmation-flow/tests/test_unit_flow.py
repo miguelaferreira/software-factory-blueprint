@@ -12,10 +12,13 @@ from attacks import shorter_expiry, stricter, weaker
 from presence_keys import USER_PRESENT, TestKey, TestPresenceKey
 from teststate import ALICE, BOB, STAND_IN_RUNTIME, TestFactoryState, key_entry, operator, operators_json, stand_in_replay
 
+from adapters.presence.fido2.adapter import Fido2Key
 from adapters.presence.interface import PresenceUnavailable
+from adapters.presence.secure_enclave import adapter as enclave
 from factory import events as ev
 from factory.ledger import Ledger
-from p18 import apply as ap, canonical, codes, health, posthoc, release, request as rq, rollback as rb, seed, sign, state as st, verifier
+from p18 import (apply as ap, canonical, codes, health, m1, policy, posthoc, release, request as rq, rollback as rb, seed, sign,
+                 state as st, verifier)
 from p18.active import StateStore
 from p18.confirm import ONE_TOUCH, confirm
 from p18.gitread import Repo
@@ -359,10 +362,88 @@ def test_with_every_key_lost_a_new_seed_carries_the_release_over_and_old_pins_re
     assert ap.apply(renewed.flow, request).control.active["sequence"] == 1
 
 
+# -- the seed script and a Secure Enclave key as M1 found it (0073) ----------------------------------------------------------------
+
+HANDLE, SEED_OPERATOR, SEED_NAME, SEED_DATE, SEED_STATE = "handle", "miguel", "Miguel", "2026-12-18", "state"
+ENCLAVE_LABEL = "factory-confirmation"
+RESIDENT_KEY_BIT = 0x20  # OpenSSH's SSH_SK_RESIDENT_KEY; Apple's provider returns it in every signature's flags (M1)
+ENCLAVE_FLAGS, ENCLAVE_COUNTER = USER_PRESENT | RESIDENT_KEY_BIT, 1  # what all 22 signatures of M1 carried
+DRY_RUN_NOTE = "dry run: nothing written"
+OTHER_FINGERPRINT = "SHA256:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+PROBE_KEY, M1_RECORD_TIME, M1_SIGNATURES = "probe", "20261218T202611Z", 2
+
+
+def enrolment_line(fingerprint: str, protection: str) -> str:
+    """One line of `sc_auth list-ctk-identities -t ssh`, as the key script saves it."""
+    return f"p-256-ne {fingerprint} {protection}  {ENCLAVE_LABEL} {ENCLAVE_LABEL}               18/12/2027, 21:20 YES\n"
+
+
+def enclave_handle(tmp_path, line=None) -> tuple[TestKey, Path]:
+    """A handle with its public key file and, if `line(fingerprint)` gives one, its enrolment line."""
+    key, handle = TestKey.generate(tmp_path, HANDLE), tmp_path / HANDLE
+    Path(f"{handle}.pub").write_text(key.public_key + " comment\n")
+    if line is not None:
+        Path(f"{handle}{enclave.ENROLMENT_SUFFIX}").write_text(line(key.fingerprint))
+    return key, handle
+
+
+def seed_arguments(tmp_path, handle: Path) -> list[str]:
+    return ["--state-dir", str(tmp_path / SEED_STATE), "--operator", SEED_OPERATOR, "--name", SEED_NAME, "--key", str(handle),
+            "--enrolled", SEED_DATE]
+
+
 def test_the_seed_script_writes_nothing_without_commit(tmp_path, capsys):
-    key = TestKey.generate(tmp_path, "handle")
-    Path(f"{tmp_path / 'handle'}.pub").write_text(key.public_key + " comment\n")
-    assert seed.main(["--state-dir", str(tmp_path / "state"), "--operator", "miguel", "--name", "Miguel", "--key", str(tmp_path / "handle"),
-                      "--enrolled", "2026-12-18"]) == 0
+    key, handle = enclave_handle(tmp_path, lambda fingerprint: enrolment_line(fingerprint, enclave.PROTECTION_BIO))
+    assert seed.main(seed_arguments(tmp_path, handle)) == 0
     printed = capsys.readouterr().out
-    assert key.fingerprint in printed and "dry run: nothing written" in printed and not (tmp_path / "state").exists()
+    assert key.fingerprint in printed and DRY_RUN_NOTE in printed and not (tmp_path / SEED_STATE).exists()
+    assert enrolment_line(key.fingerprint, enclave.PROTECTION_BIO).strip() in printed, "the operator sees what protects the key"
+
+
+@pytest.mark.parametrize("line", [
+    None,
+    lambda fingerprint: enrolment_line(fingerprint, enclave.PROTECTION_NONE),
+    lambda fingerprint: enrolment_line(OTHER_FINGERPRINT, enclave.PROTECTION_BIO),
+    lambda fingerprint: "",
+], ids=["no-enrolment-line", "a-key-made-without-protection", "another-keys-line", "an-empty-line"])
+def test_the_seed_script_refuses_a_secure_enclave_key_without_its_bio_enrolment_line(tmp_path, line):
+    _key, handle = enclave_handle(tmp_path, line)
+    with pytest.raises(SystemExit) as refused:
+        seed.main(seed_arguments(tmp_path, handle))
+    assert refused.value.code == seed.NO_ENROLMENT and not (tmp_path / SEED_STATE).exists()
+
+
+def test_a_secure_enclave_key_is_listed_on_the_presence_flag_and_a_fido2_key_on_verification():
+    assert enclave.SecureEnclaveKey.name == seed.PROVIDER_SECURE_ENCLAVE and Fido2Key.name == seed.PROVIDER_FIDO2
+    assert enclave.SecureEnclaveKey.user_verification is False, "M1: its signatures never carry the user-verification flag"
+    assert seed.USER_VERIFICATION[seed.PROVIDER_SECURE_ENCLAVE] is False and seed.USER_VERIFICATION[seed.PROVIDER_FIDO2] is True
+
+
+def test_a_key_listed_like_a_secure_enclave_key_confirms_with_the_flags_and_the_counter_m1_read(lab, tmp_path):
+    key = TestKey.generate(tmp_path, HANDLE)
+    entry = key_entry(key, user_verification=seed.USER_VERIFICATION[seed.PROVIDER_SECURE_ENCLAVE], counter=policy.COUNTER_NONE)
+    state = lab.state(ALICE, operators_bytes=operators_json([operator(ALICE, [entry])]), keys={ALICE: key})
+    for sequence in (1, 2):  # the counter never moves, and the second confirmation is still accepted
+        request = ap.propose_release(state.flow, stricter(state.tree()))
+        state.confirm(request, ALICE, flags=ENCLAVE_FLAGS, counter=ENCLAVE_COUNTER)
+        assert ap.apply(state.flow, request).control.active["sequence"] == sequence
+
+
+def test_the_same_signature_is_refused_for_a_key_listed_with_verification(factory):
+    request = ap.propose_release(factory.flow, stricter(factory.tree()))
+    with pytest.raises(verifier.Refused, match=codes.NO_USER_VERIFICATION):
+        factory.confirm(request, ALICE, flags=ENCLAVE_FLAGS, counter=ENCLAVE_COUNTER)
+
+
+def test_the_unprotected_probe_compares_its_flags_with_the_protected_keys_m1_record(tmp_path, monkeypatch):
+    monkeypatch.setattr(m1.records, "MEASUREMENTS", tmp_path)
+    key = TestPresenceKey(TestKey.generate(tmp_path, PROBE_KEY), flags=ENCLAVE_FLAGS)
+    assert m1.unprotected_probe(key, dry=True)["protected_key"] == {}, "no M1 record: nothing to compare with"
+    signatures = [{"signed": True, "flags": f"0x{ENCLAVE_FLAGS:02x}", "counter": ENCLAVE_COUNTER}] * M1_SIGNATURES
+    record = tmp_path / f"{M1_RECORD_TIME}-{m1.RECORD}-{enclave.SecureEnclaveKey.name}.json"
+    record.write_text(json.dumps({"metrics": {"M1": {"in_a_row": {"signatures": signatures}}}}))
+    probe = m1.unprotected_probe(key, dry=True)
+    assert probe["signed"] == m1.PROBE_SIGNATURES and probe["signs_without_a_touch"] and probe["same_flags_as_the_protected_key"]
+    assert probe["protected_key"] == {"record": record.name, "flags": [f"0x{ENCLAVE_FLAGS:02x}"], "counters": [ENCLAVE_COUNTER]}
+    different = m1.unprotected_probe(TestPresenceKey(TestKey.generate(tmp_path, HANDLE), flags=USER_PRESENT), dry=True)
+    assert not different["same_flags_as_the_protected_key"], "a probe whose flags differ says so"

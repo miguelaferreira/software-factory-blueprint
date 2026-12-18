@@ -16,6 +16,7 @@ UNCATEGORISED, WEAKENING = "uncategorised", "weakening"
 STATUS_ACTIVE, STATUS_COMPROMISED = "active", "compromised"
 STATUSES = (STATUS_ACTIVE, "rotated", "lost", STATUS_COMPROMISED)
 COUNTERS = ("none", "monotonic")
+COUNTER_NONE, COUNTER_MONOTONIC = COUNTERS
 ID = re.compile(r"[a-z0-9][a-z0-9-]{0,39}")
 DATE = re.compile(r"\d{4}-\d{2}-\d{2}")
 

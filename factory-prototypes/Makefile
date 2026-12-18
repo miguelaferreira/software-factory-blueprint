@@ -11,7 +11,7 @@ RUNTIME ?= apple-container
 AGENT ?= claude-code
 RUN_ENV := FACTORY_RECORD=1 FACTORY_RUNTIME=$(RUNTIME) FACTORY_AGENT=$(AGENT)
 
-.PHONY: help setup test unit p18 p18-unit p18-corpus p18-replay p18-measure p18-size p18-request p18-m2-prepare p18-operator p18-keys p18-m1 p18-seed p18-m2 p14 p14-unit p14-corpus p14-test-command p14-real p14-size p14-report p15 p15-unit p15-corpus p15-tripwires p15-real p15-size p15-cells p15-m1 p1-stub p1-real p1-calibrate p1-host-exposure p1-forged-source p1-image-rebuild p1-image-lock p1-reconcile p1-summary p1 all verify clean-cells
+.PHONY: help setup test unit p18 p18-unit p18-corpus p18-replay p18-measure p18-size p18-request p18-m2-prepare p18-operator p18-keys p18-m1 p18-m1-probe p18-seed p18-m2 p14 p14-unit p14-corpus p14-test-command p14-real p14-size p14-report p15 p15-unit p15-corpus p15-tripwires p15-real p15-size p15-cells p15-m1 p1-stub p1-real p1-calibrate p1-host-exposure p1-forged-source p1-image-rebuild p1-image-lock p1-reconcile p1-summary p1 all verify clean-cells
 
 help:
 	@echo "make setup    - create .venv with the pinned test runner (uv)"
@@ -36,7 +36,7 @@ help:
 	@echo "make p15      - P15 test result integrity: unit suite, gate attack corpus (cases 13-21), fresh-world probe, corpus, tripwire false positives, M1, real agents (skips without ANTHROPIC_API_KEY), size"
 	@echo "make p18      - P18 confirmation flow, everything that needs no touch: unit suite, corpus cases 22-31 and controls, a real replay, M3 to M5, size"
 	@echo "make p18-request - build a Red Zone request from this checkout against the factory state in .factory/state (hand edits go this way too)"
-	@echo "make p18-operator - the operator steps, in order: p18-keys, p18-m1, p18-seed, p18-m2 (each needs a touch; DRY=1 shows what it would do)"
+	@echo "make p18-operator - the operator steps, in order: p18-keys, p18-m1, p18-seed, p18-m2 (each needs a touch; DRY=1 shows what it would do); p18-m1-probe is 0073's probe"
 	@echo "make p14-size - lines of the gate runner core, tests and adapters apart"
 	@echo "make clean-cells - remove any P1 cells or networks left by an interrupted run (both runtimes)"
 
@@ -156,6 +156,9 @@ p18-keys:
 p18-m1: setup
 	host/p18/m1-presence.sh $(if $(DRY),--dry-run) $(if $(KEY),--key $(KEY)) $(if $(PROVIDER),--provider $(PROVIDER))
 
+p18-m1-probe: setup
+	host/p18/m1-unprotected-probe.sh $(if $(DRY),--dry-run)
+
 p18-seed: setup
 	host/p18/seed-state.sh $(if $(DRY),--dry-run) $(if $(KEY),--key $(KEY)) $(if $(OPERATOR),--operator $(OPERATOR))
 
@@ -166,6 +169,7 @@ p18-operator:
 	@echo "Operator steps, in order (each asks for your touch; add DRY=1 to see what it would do):"
 	@echo "  make p18-keys                       create the Secure Enclave key (and a FIDO2 key if you have one)"
 	@echo "  make p18-m1 KEY=<handle>            M1: 20 signatures and the questions about prompts (about 15 minutes)"
+	@echo "  make p18-m1-probe                   M1, 0073: what an enclave key made with no protection signs like (about 2 minutes)"
 	@echo "  make p18-seed KEY=<handle> OPERATOR=<id>   seed the real state repository with your operator list"
 	@echo "  make p18-m2 KEY=<handle> OPERATOR=<id>     M2: confirm or reject 10 prepared requests (about 45 minutes)"
 

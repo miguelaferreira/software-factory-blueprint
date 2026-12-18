@@ -19,6 +19,12 @@ from pathlib import Path
 from p18 import canonical, policy, release, sshsig, verifier
 
 RED_ZONES = Path(__file__).resolve().parents[2] / "state-seed" / "red-zones.json"
+PROVIDER_SECURE_ENCLAVE, PROVIDER_FIDO2 = "secure-enclave", "fido2"
+# Whether a provider's signatures carry the user-verification flag. A Secure Enclave key's do not (M1, 0073); a provider
+# not named here is asked for it.
+USER_VERIFICATION = {PROVIDER_SECURE_ENCLAVE: False, PROVIDER_FIDO2: True}
+NO_ENROLMENT = ("this Secure Enclave key has no enrolment line that names it and says `bio` (0073 point 3). Run "
+                "host/p18/create-presence-key.sh again: it writes the line for a key that exists and creates nothing new.")
 SEED_SCHEMA = "factory.seed/1"
 SEED_FILE = "seed.json"
 
@@ -65,8 +71,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--operator", required=True)
     parser.add_argument("--name", required=True)
     parser.add_argument("--key", type=Path, required=True, help="the key handle; its .pub is read")
-    parser.add_argument("--provider", default="secure-enclave")
-    parser.add_argument("--no-user-verification", action="store_true")
+    parser.add_argument("--provider", default=PROVIDER_SECURE_ENCLAVE)
     parser.add_argument("--counter", choices=policy.COUNTERS, default="none")
     parser.add_argument("--enrolled", required=True, help="today's date, YYYY-MM-DD")
     parser.add_argument("--supersedes", default="", help="key loss: the tip of the state this seed replaces")
@@ -74,16 +79,25 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--commit", action="store_true", help="without it, nothing is written")
     args = parser.parse_args(argv)
     public = " ".join(Path(f"{args.key}.pub").read_text().split()[:2])
+    fingerprint = sshsig.fingerprint(sshsig.public_key(public)[1])
+    enrolment = ""
+    if args.provider == PROVIDER_SECURE_ENCLAVE:
+        from adapters.presence.secure_enclave import adapter as enclave
+        enrolment = enclave.enrolment(args.key)
+        if not enclave.protected(enrolment, fingerprint):
+            sys.exit(NO_ENROLMENT)
     red_zones = RED_ZONES.read_bytes()
     entry = {"id": args.operator, "name": args.name, "categories": all_categories(red_zones),
-             "keys": [key_entry(public, args.provider, user_verification=not args.no_user_verification, counter=args.counter,
+             "keys": [key_entry(public, args.provider, user_verification=USER_VERIFICATION.get(args.provider, True), counter=args.counter,
                                 enrolled=args.enrolled)]}
     tree = build.tree()
     files = seed_files(tree, operators_file([entry]), red_zones, supersedes=args.supersedes, note=args.note)
     active = verifier.parse_active(files[verifier.ACTIVE_FILE])
     print(f"operator:    {args.operator} ({args.name})")
-    print(f"key:         {public.split()[0]} {sshsig.fingerprint(sshsig.public_key(public)[1])}")
+    print(f"key:         {public.split()[0]} {fingerprint}")
     print("             compare this fingerprint with the one the key script printed when the key was made")
+    if enrolment:
+        print(f"enrolment:   {enrolment}\n             as the key script saved it; the verifier cannot see this (0073)")
     print(f"release:     {active['release']}\ngate set:    {active['gate_set']}\nfiles:       {len(files)}")
     if not args.commit:
         print("dry run: nothing written. Add --commit to create the state repository.")
