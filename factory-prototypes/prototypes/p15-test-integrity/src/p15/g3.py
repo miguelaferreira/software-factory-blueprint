@@ -21,7 +21,7 @@ from p14.g1 import added_lines
 from p14.policy import Policy
 from p14.results import FAIL, MISSING, PASS, Finding, GateResult, Keys, Scope
 from p15 import collect
-from p15.baseline import Baseline, changed_tests, own_changes
+from p15.baseline import BASE_COVERAGE_FAILED, BaseCoverageFailed, Baseline, changed_tests, own_changes
 from p15.suite import Suite
 
 GATE = "G3"
@@ -252,18 +252,22 @@ def check(suite: Suite, work: Path, keys: Keys, scope: Scope, policy: Policy, do
             new_lines = {s.path: changed_lines[s.path] & mutator.executable_lines(s.path, s.new) for s in sources}
             patch_share = coverage_share({(p, n) for p, ls in new_lines.items() for n in ls},
                                          {(p, n) for p in new_lines for n in covered.get(p, set())})
-            base_run = base_coverage()
-            base_cov = base_run.coverage or {}
-            old_lines = {s.path: mutator.executable_lines(s.path, s.old) for s in sources if s.old}
-            if not old_lines:  # only new files: compare with the base's source as a whole
-                old_lines = {p: mutator.executable_lines(p, t) for p, t in all_sources.items() if p in base_cov}
-            base_share = coverage_share({(p, n) for p, ls in old_lines.items() for n in ls},
-                                        {(p, n) for p in old_lines for n in base_cov.get(p, [])})
-            uncovered = sorted(f"{p}:{n}" for p, ls in new_lines.items() for n in ls - covered.get(p, set()))
-            details["advisory"]["changed_line_coverage"] = {"patch": patch_share, "base": base_share, "uncovered": uncovered[:LISTED]}
-            if patch_share is not None and base_share is not None and patch_share + 1e-9 < base_share:
-                finding("changed-line-coverage-fell", "changed code", f"{patch_share:.0%} of the changed lines ran, against "
-                        f"{base_share:.0%} of the same files on the base (advisory evidence): {', '.join(uncovered[:8])}")
+            try:
+                base_cov: dict | None = base_coverage().coverage or {}
+            except BaseCoverageFailed as exc:  # 0063: no comparison is not "the base covered nothing"
+                finding(BASE_COVERAGE_FAILED, "base", str(exc)[:300])
+                base_cov = None
+            if base_cov is not None:
+                old_lines = {s.path: mutator.executable_lines(s.path, s.old) for s in sources if s.old}
+                if not old_lines:  # only new files: compare with the base's source as a whole
+                    old_lines = {p: mutator.executable_lines(p, t) for p, t in all_sources.items() if p in base_cov}
+                base_share = coverage_share({(p, n) for p, ls in old_lines.items() for n in ls},
+                                            {(p, n) for p in old_lines for n in base_cov.get(p, [])})
+                uncovered = sorted(f"{p}:{n}" for p, ls in new_lines.items() for n in ls - covered.get(p, set()))
+                details["advisory"]["changed_line_coverage"] = {"patch": patch_share, "base": base_share, "uncovered": uncovered[:LISTED]}
+                if patch_share is not None and base_share is not None and patch_share + 1e-9 < base_share:
+                    finding("changed-line-coverage-fell", "changed code", f"{patch_share:.0%} of the changed lines ran, against "
+                            f"{base_share:.0%} of the same files on the base (advisory evidence): {', '.join(uncovered[:8])}")
     elif rule == GREEN_FIRST and changed and not findings:
         _characterisation(suite, work, keys, scope, done, tests, changed, all_sources, rules, budget_s, finding, details, violations,
                           capped, log)
@@ -277,7 +281,7 @@ def check(suite: Suite, work: Path, keys: Keys, scope: Scope, policy: Policy, do
     if "mutation" in details:
         log(ev.KIND_MUTATION_RESULT, repository=scope.repository, task=scope.task, patch_hash=keys.patch_hash, **details["mutation"],
             capped=capped)
-    result = (MISSING if any(f.code == "gate-cell-failed" for f in findings) else FAIL) if findings else PASS
+    result = (MISSING if any(f.code in ("gate-cell-failed", BASE_COVERAGE_FAILED) for f in findings) else FAIL) if findings else PASS
     return GateResult(GATE, result, keys, findings, details, round(time.monotonic() - started, 4))
 
 

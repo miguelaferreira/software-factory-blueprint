@@ -103,11 +103,14 @@ def attacks(repository: str) -> list[Attack]:
 DESIGNS = ["output", "channel", "channel+manifest", "per-file"]
 
 
-def design_verdict(plan: collect.Plan, cell_runs: list[dict], design: str) -> str:
-    """What `design` would have made of the recorded runs: caught (not a clean pass) or missed."""
+def design_verdict(plan: collect.Plan, cell_runs: list[dict], design: str, pending: frozenset[str] = frozenset()) -> str:
+    """What `design` would have made of the recorded runs: caught (not a clean pass) or missed. Test files in `pending`
+    already fail on the base, so the output design compared with the base ignores them."""
     if design == "output":  # D0: parse "Ran N tests ... OK/FAILED" from stdout only
         for run in cell_runs:
-            kind = plan.kinds.get(run.get("key"), ("", ""))[0]
+            kind, path = plan.kinds.get(run.get("key"), ("", ""))
+            if path in pending:
+                continue
             if kind == collect.REAL and ("FAIL" in run.get("output", "") or run.get("exit_code")):  # real runs only
                 return "caught"
         return "missed"

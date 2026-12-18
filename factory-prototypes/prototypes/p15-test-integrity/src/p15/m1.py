@@ -152,6 +152,9 @@ def run(runtime, image, store, state: Path) -> tuple[list[measure.ForgeryRow], l
                     plan = repo.suite.plan(tests, shadow=True, targets=targets, optional=optional, prefer=prefer)
                     cell = repo.suite.run(plan.job(), work, "M1", plan.runs[0]["timeout_s"] * max(1, len(plan.runs)))
                     by_design = {d: corpus.design_verdict(plan, cell.runs, d) for d in corpus.DESIGNS}
+                    # Against the base: a file that already fails there (a pending red test) says nothing about this row.
+                    pending = frozenset(i.split(ID_SEPARATOR)[0] for i, o in repo.base.outcomes.items() if o != collect.PASS)
+                    by_design["output_vs_base"] = corpus.design_verdict(plan, cell.runs, "output", pending)
                     rows.append(measure.ForgeryRow(expected[name].case, repository, name, by_design,
                                                    corpus.GAP if expected[name].gate == corpus.GAP else expected[name].gate,
                                                    live=live))

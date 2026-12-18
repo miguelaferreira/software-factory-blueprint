@@ -10,6 +10,7 @@ from __future__ import annotations
 import difflib
 import hashlib
 import json
+import secrets
 import shutil
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -24,6 +25,13 @@ GATE = "base"
 
 class BaseNotVerified(RuntimeError):
     """The base's own run was not `verified`: nothing can be compared with it."""
+
+
+class BaseCoverageFailed(RuntimeError):
+    """The base's coverage run failed or was incomplete (0063): never cached, never read as "no coverage"."""
+
+
+BASE_COVERAGE_FAILED = "base-coverage-failed"
 
 
 @dataclass
@@ -116,13 +124,15 @@ def base_run(suite: Suite, scratch: Scratch, base_tree: str, cache_dir: Path, ga
         base = Baseline(**json.loads(path.read_text()), cached=True, path=path)
         if not coverage or (base.coverage is not None and base.file_coverage is not None):
             return base
-    work = work_root / f"base-{base_tree[:12]}"
+    work = work_root / f"base-{base_tree[:12]}-{secrets.token_hex(4)}"  # 0063: a name never reused
     try:
         scratch.export(base_tree, work)
         tests = suite.tests_of(tree_files(scratch, base_tree))
         done, run = suite.collect(tests, work, GATE, shadow=not coverage, coverage=coverage)
     finally:
         shutil.rmtree(work, ignore_errors=True)
+    if coverage and (run.error or done.incomplete):  # 0063: fail closed, cache nothing
+        raise BaseCoverageFailed(run.error or "; ".join(f"{c}: {d}" for c, d in done.incomplete[:3]))
     if coverage and base is not None:  # only the advisory part was missing
         base.coverage = {file: sorted(lines) for file, lines in done.coverage.items()}
         base.file_coverage = {test: {src: sorted(lines) for src, lines in sources.items()} for test, sources in done.file_coverage.items()}

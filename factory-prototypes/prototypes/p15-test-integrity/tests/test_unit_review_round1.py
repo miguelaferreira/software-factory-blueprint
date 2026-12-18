@@ -467,3 +467,19 @@ def test_a_test_without_a_site_is_already_the_unperturbed_sibling():
 def test_a_partly_perturbed_file_needs_no_second_shadow():
     plan = collect.make_plan(PY_RUNNER, {TEST_PATH: SLUG_TESTS}, timeout_s=10, env={}, optional={TEST_PATH: {UPPER}})
     assert len(plan.shadows) == 1
+
+
+# -- 0063: a base coverage run that fails gives no result ---------------------------------------------------------------
+
+def test_a_failed_base_coverage_run_gives_g2_no_result():
+    from p15.baseline import BASE_COVERAGE_FAILED, BaseCoverageFailed
+
+    def failing() -> Baseline:
+        raise BaseCoverageFailed("the coverage run's cell did not start")
+
+    base = baseline({full(t): PASS_ for t in (SPACES, UPPER, COUNT, HELPER)})
+    suite = FakeSuite(collected(net=False))
+    result, _ = g2.check(suite, Path("."), {TEST_PATH: SLUG_TESTS}, KEYS, base=base, red_first=False, log=lambda kind, **d: None,
+                         today=TODAY, touched={SOURCE: {1}}, base_coverage=failing)
+    assert result.result == MISSING and result.findings[0].code == BASE_COVERAGE_FAILED
+    assert suite.targets is None, "no cell runs without the base's coverage"

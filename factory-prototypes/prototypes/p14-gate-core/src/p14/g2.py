@@ -23,7 +23,7 @@ from adapters.test_runner.interface import ID_SEPARATOR
 from factory import events as ev
 from p14.results import FAIL, MISSING, PASS, Finding, GateResult, Keys
 from p15 import collect
-from p15.baseline import Baseline, changed_tests, own_changes, regression_files
+from p15.baseline import BASE_COVERAGE_FAILED, BaseCoverageFailed, Baseline, changed_tests, own_changes, regression_files
 from p15.suite import Suite
 
 GATE = "G2"
@@ -106,7 +106,11 @@ def check(suite: Suite, work: Path, tests: dict[str, str], keys: Keys, *, base: 
     targets = targets_of(base, ids, changed, tests_from) if targeting else {}
     optional, prefer, regression = {}, (), {"files": 0}
     if targeting and touched and base_coverage is not None:
-        optional, prefer, regression = regression_targets(base_coverage(), ids, touched)
+        try:
+            optional, prefer, regression = regression_targets(base_coverage(), ids, touched)
+        except BaseCoverageFailed as exc:  # 0063: without the base's coverage, no regression tripwires: no result
+            finding(BASE_COVERAGE_FAILED, "base", str(exc)[:300])
+            return GateResult(GATE, MISSING, keys, findings, {"integrity": collect.INTEGRITY_UNVERIFIED}, 0.0), None
     done, run = suite.collect(tests, work, GATE, targets=targets, optional=optional, prefer=prefer)
     details: dict = {"integrity": done.integrity, "cell_start_s": round(run.started_s, 3), "cell_wall_s": round(run.wall_s, 3),
                      "tests_run": len(done.outcomes), "test_files": len(tests), "processes": len(run.runs),

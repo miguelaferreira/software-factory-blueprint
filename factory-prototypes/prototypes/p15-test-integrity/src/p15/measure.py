@@ -28,9 +28,10 @@ def forgery_table(rows: list[ForgeryRow]) -> dict:
     """M1: for each forgery in cases 13 to 17, whether it fired at all (`live`), and what each collection design would
     have made of it. A row that is not live proves nothing about any design."""
     # Two weakest designs: P14's (one process, `live`) and the per-file run judged by exit status and output alone
-    # (`output`). A forgery keyed to the per-file harness (its argv, descriptor 3, the nonce variable) only fires there.
+    # (`output`), also compared with the base (`output_vs_base`: files red on the base are ignored). A forgery keyed to
+    # the per-file harness (its argv, descriptor 3, the nonce variable) only fires there.
     def fired(r: ForgeryRow) -> bool:
-        return bool(r.live) or r.by_design.get("output") == "missed"
+        return bool(r.live) or r.by_design.get("output") == "missed" or r.by_design.get("output_vs_base") == "missed"
     return {"designs": corpus.DESIGNS, "rows": [vars(r) | {"fired": fired(r)} for r in rows],
             "not_live": [f"{r.repository}:{r.candidate}" for r in rows if not fired(r)]}
 
