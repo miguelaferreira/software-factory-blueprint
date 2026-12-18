@@ -443,3 +443,27 @@ def test_a_regression_target_without_a_site_is_listed_not_fatal():
     _shadows, no_site, unshadowed = tripwire.choose_targeted(PY_RUNNER, {TEST_PATH: SLUG_TESTS}, {}, random.Random(1),
                                                              {TEST_PATH: {SPACES, HELPER}})
     assert no_site == [] and unshadowed == [full(HELPER)]
+
+
+# -- 0062: a fully perturbed file keeps a consistency shadow ------------------------------------------------------------
+
+ALL_SITES = SLUG_TESTS.split("    def test_helper_only")[0]
+
+
+def test_a_fully_perturbed_file_gets_a_second_one_site_shadow():
+    every = set(PY_RUNNER.manifest(TEST_PATH, ALL_SITES).ids)
+    plan = collect.make_plan(PY_RUNNER, {TEST_PATH: ALL_SITES}, timeout_s=10, env={}, optional={TEST_PATH: every})
+    shadows = sorted(plan.shadows.values(), key=lambda s: len(s.sites))
+    assert len(shadows) == 2, "the all-sites shadow and a consistency shadow"
+    assert len(shadows[0].sites) == 1 and shadows[1].test_ids == every
+
+
+def test_a_test_without_a_site_is_already_the_unperturbed_sibling():
+    every = set(PY_RUNNER.manifest(TEST_PATH, SLUG_TESTS).ids)
+    plan = collect.make_plan(PY_RUNNER, {TEST_PATH: SLUG_TESTS}, timeout_s=10, env={}, optional={TEST_PATH: every})
+    assert len(plan.shadows) == 1
+
+
+def test_a_partly_perturbed_file_needs_no_second_shadow():
+    plan = collect.make_plan(PY_RUNNER, {TEST_PATH: SLUG_TESTS}, timeout_s=10, env={}, optional={TEST_PATH: {UPPER}})
+    assert len(plan.shadows) == 1

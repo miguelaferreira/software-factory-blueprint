@@ -202,6 +202,11 @@ def make_plan(runner: TestRunner, tests: dict[str, str], *, timeout_s: float, en
     runs = [new_run(plan, REAL, path, timeout_s=timeout_s, env=env, coverage=coverage) for path in plan.manifests]
     if shadow_files or targets or optional:
         aimed, plan.no_site, plan.unshadowed = tripwire.choose_targeted(runner, tests, targets or {}, rng, optional or {})
+        # 0062: a file whose shadow perturbs every test also gets a one-site shadow, so an unperturbed sibling can still
+        # show a forgery that runs honestly in shadows (the fingerprint forgery of 0047)
+        full_files = {s.path: tests[s.path] for s in aimed if len(plan.manifests[s.path].ids) > 1
+                      and s.test_ids >= set(plan.manifests[s.path].ids)}
+        aimed = aimed + tripwire.choose(runner, full_files, rng, "all")
         sampled = tripwire.choose(runner, tests, rng, shadow_files, exclude=frozenset(s.path for s in aimed),
                                   first=prefer) if shadow_files else []
         shadows = aimed + sampled
