@@ -1,0 +1,102 @@
+{
+  "conditions": {
+    "factory_setup": {
+      "commit": "f8e672f9ab20d39e0851d5169b5572803a165eadbdeafedbc43493c05df7b170",
+      "dirty": false
+    },
+    "git": "git version 2.53.0",
+    "key": {
+      "fingerprint": "SHA256:AXOXKRS6qumnN5+SPrNLQPisZyaOb8bDgighX8YrhJ4",
+      "key_type": "sk-ecdsa-sha2-nistp256@openssh.com",
+      "openssh": "OpenSSH_10.5p1, LibreSSL 3.3.6",
+      "provider": "secure-enclave",
+      "sk_provider": "/usr/lib/ssh-keychain.dylib",
+      "ssh_keygen": "/usr/bin/ssh-keygen"
+    },
+    "machine": {
+      "arch": "arm64",
+      "chip": "Apple M2 Max",
+      "cpus": "12",
+      "memory_gb": 32,
+      "os": "Darwin",
+      "os_version": "27.2.1",
+      "python": "3.12.13"
+    },
+    "openssh": {
+      "/opt/homebrew/bin/ssh": "OpenSSH_10.6p2, OpenSSL 4.1.1 1 Dec 2026",
+      "/usr/bin/ssh": "OpenSSH_10.5p1, LibreSSL 3.3.6"
+    },
+    "openssl": "LibreSSL 3.3.6",
+    "prototype": "p18"
+  },
+  "manifest": {
+    "path": ".factory/manifests/20261218T215505-m1-unprotected-probe-secure-enclave.json",
+    "signature": "-----BEGIN SSH SIGNATURE-----\nU1NIU0lHAAAAAQAAADMAAAALc3NoLWVkMjU1MTkAAAAgzMy5A3jxonX7W+2fn0peYNMvNL\nl3cOXcXK/h2qqpDeoAAAAUZmFjdG9yeS1ydW4tbWFuaWZlc3QAAAAAAAAABnNoYTUxMgAA\nAFMAAAALc3NoLWVkMjU1MTkAAABA9hzvBH8Tfy/FHPYXwxdRMrb5tXdT1AFo7KpLPoSLpb\n4lv29lIlofEN473G036lb0FglWGE4T7u/vfxw86djRBw==\n-----END SSH SIGNATURE-----\n"
+  },
+  "metrics": {
+    "M1_unprotected_probe": {
+      "answers_are_the_operators": true,
+      "asked": 3,
+      "counters": [
+        1
+      ],
+      "flags": [
+        "0x21"
+      ],
+      "key": {
+        "key_type": "sk-ecdsa-sha2-nistp256@openssh.com",
+        "openssh": "OpenSSH_10.5p1, LibreSSL 3.3.6",
+        "provider": "secure-enclave",
+        "sk_provider": "/usr/lib/ssh-keychain.dylib",
+        "ssh_keygen": "/usr/bin/ssh-keygen"
+      },
+      "operator_saw_a_prompt": "no",
+      "operator_touched": "no",
+      "protected_key": {
+        "counters": [
+          1
+        ],
+        "flags": [
+          "0x21"
+        ],
+        "record": "20261218T202611Z-m1-presence-secure-enclave.json"
+      },
+      "protection": "none",
+      "same_flags_as_the_protected_key": true,
+      "signatures": [
+        {
+          "counter": 1,
+          "flags": "0x21",
+          "seconds": 0.04,
+          "signed": true,
+          "user_present": true,
+          "user_verified": false
+        },
+        {
+          "counter": 1,
+          "flags": "0x21",
+          "seconds": 0.03,
+          "signed": true,
+          "user_present": true,
+          "user_verified": false
+        },
+        {
+          "counter": 1,
+          "flags": "0x21",
+          "seconds": 0.03,
+          "signed": true,
+          "user_present": true,
+          "user_verified": false
+        }
+      ],
+      "signed": 3,
+      "signs_without_a_touch": true
+    }
+  },
+  "operator_key": {
+    "fingerprint": "SHA256:sZP5tTJQaJVm7laO7N1rALkq/kXkZL13mj6FkHvnFjc",
+    "public_key": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMzMuQN48aJ1+1vtn59KXmDTLzS5d3Dl3Fyv4dqqqQ3q operator@factory"
+  },
+  "session": "20261218T215505-m1-unprotected-probe-secure-enclave",
+  "started": "2026-12-18T20:55:05Z"
+}
