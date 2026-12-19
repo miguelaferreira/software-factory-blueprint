@@ -28,7 +28,7 @@ signed, seven not.
   enough to refuse.
 - All ten were decided in one sitting, so M2 says nothing about the 7-day expiry or the budget of 5 requests in 7 days.
 
-## What was considered
+## Options considered
 
 | Option | For | Against |
 |---|---|---|
@@ -48,9 +48,6 @@ signed, seven not.
    point 3). There is no replay: no corpus case covers this list.
 4. **What kind of check this is: consistency.** The finding blocks nothing and stops no attacker. It tells an honest
    operator that a habit may be forming. Lowering it lets no request through that was stopped before.
-5. **When to look again:** the ledger keeps the time from open to signature for every real confirmation. After twenty
-   real confirmations, or the first `rubber-stamp-suspected` finding, whichever comes first, the three numbers are set
-   again from that data.
 
 ## Found while preparing this
 
@@ -68,3 +65,10 @@ signed, seven not.
   code. M2 has no such case, so its time from open to signature is the first data point for point 2's 10 seconds.
 - Until the request is applied the real state says 30 and this checkout's seed file says 15. New test and exercise
   states are seeded with 15 from then on.
+
+## Re-evaluate when
+
+- Twenty real confirmations are in the ledger, or the first `rubber-stamp-suspected` finding is raised, whichever comes
+  first. The ledger keeps the time from open to signature for every real confirmation; the three numbers are set again
+  from that data.
+- A weakening is signed for real: that is the first data for the 10 seconds of point 2.
