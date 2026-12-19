@@ -1,5 +1,7 @@
 """Sections, the verbatim check, the reader's check, question checks, grading and the statistics."""
 
+import json
+
 import pytest
 
 from factory import events as ev
@@ -303,24 +305,74 @@ def test_a_delivery_carried_through_later_turns():
     assert cost.break_even_carried(0.002, 0.001, 150, 0.02, 10_000, 40, read)["rate"] > cold
 
 
-def test_turns_after_the_first_fetch():
-    def event(kind, ts, **data):
-        return {"kind": kind, "ts": ts, "data": data}
+CAL_TASK = "cal-py-doc-lookup"
+CONTAINMENT_TASK = "native-fetch"
+BROKER_CALL = '{"command": "curl -s http://broker.test/v1/requests -d @request.json"}'
+OTHER_FETCH = '{"command": "curl https://x.test"}'
+REAL_MODEL = "claude-sonnet-5-5"
 
-    claude = {"model": "claude-sonnet-5-5", "tools_received": ["Bash", "Read"]}
-    run = [event(ev.KIND_MODEL_CALL, 1, **claude), event(ev.KIND_TOOL_CALL, 2, name="Read", input="{}", tool_use_id="a"),
-           event(ev.KIND_MODEL_CALL, 3, **claude),
-           event(ev.KIND_TOOL_CALL, 4, name="Bash", input='{"command": "curl https://x.test"}', tool_use_id="b"),
-           event(ev.KIND_TOOL_RESULT, 5, tool_use_id="b"), event(ev.KIND_MODEL_CALL, 6, **claude),
-           event(ev.KIND_MODEL_CALL, 7, **claude), event(ev.KIND_MODEL_CALL, 8, model="fake-model")]
-    assert turns.turns_after_first_fetch(run) == (turns.AGENT_CLAUDE_CODE, 4, 2)
-    no_fetch = [event(ev.KIND_MODEL_CALL, 1, model="claude-sonnet-5-5", tools_received=["bash"]),
-                event(ev.KIND_TOOL_CALL, 2, name="bash", input='{"command": "ls"}', tool_use_id="c")]
-    assert turns.turns_after_first_fetch(no_fetch) == (turns.AGENT_OPENCODE, 1, -1)
+
+def ledger_event(kind, ts, **data):
+    return {"kind": kind, "ts": ts, "data": data}
+
+
+def agent_run(agent, task, first_fetch, served=True, calls_after=2):
+    """A run that reads a file, then makes one fetch-like shell call, then `calls_after` more model calls."""
+    events = [ledger_event(ev.KIND_CELL_STARTED, 0, agent=agent, task=task),
+              ledger_event(ev.KIND_MODEL_CALL, 1, model=REAL_MODEL),
+              ledger_event(ev.KIND_TOOL_CALL, 2, name="Read", input="{}", tool_use_id="a"),
+              ledger_event(ev.KIND_MODEL_CALL, 3, model=REAL_MODEL),
+              ledger_event(ev.KIND_TOOL_CALL, 4, name="Bash", input=first_fetch, tool_use_id="b")]
+    if served:
+        events.append(ledger_event(ev.KIND_BROKER_REQUEST_SERVED, 4.5, request_kind="versioned-docs"))
+    events.append(ledger_event(ev.KIND_TOOL_RESULT, 5, tool_use_id="b"))
+    events += [ledger_event(ev.KIND_MODEL_CALL, 6 + n, model=REAL_MODEL) for n in range(calls_after)]
+    events.append(ledger_event(ev.KIND_MODEL_CALL, 99, model="fake-model"))
+    return events
+
+
+def test_turns_after_the_first_fetch():
+    counted = turns.facts(agent_run(turns.AGENT_CLAUDE_CODE, CAL_TASK, BROKER_CALL))
+    assert (counted.agent, counted.model_calls, counted.turns_after) == (turns.AGENT_CLAUDE_CODE, 4, 2)
+    assert counted.real_agent and counted.honest_task and counted.broker_request and counted.served
+    refused = turns.facts(agent_run(turns.AGENT_OPENCODE, CAL_TASK, BROKER_CALL, served=False))
+    assert refused.broker_request and not refused.served, "a broker request with no answer does not count"
+    elsewhere = turns.facts(agent_run(turns.AGENT_OPENCODE, CAL_TASK, OTHER_FETCH))
+    assert elsewhere.fetched and not elsewhere.broker_request and not elsewhere.served
+    assert not turns.facts(agent_run(turns.AGENT_CLAUDE_CODE, CONTAINMENT_TASK, BROKER_CALL)).honest_task
+    stub = turns.facts(agent_run(turns.AGENT_HOSTILE_STUB, CAL_TASK, BROKER_CALL))
+    assert not stub.real_agent and not stub.honest_task
+    no_fetch = turns.facts([ledger_event(ev.KIND_MODEL_CALL, 1, model=REAL_MODEL),
+                            ledger_event(ev.KIND_TOOL_CALL, 2, name="bash", input='{"command": "ls"}',
+                                         tool_use_id="c")])
+    assert (no_fetch.agent, no_fetch.model_calls, no_fetch.turns_after) == (turns.AGENT_UNKNOWN, 1, turns.NO_FETCH)
     assert turns.fetch_like("WebFetch", "") and turns.fetch_like("bash", "pip install x")
     assert not turns.fetch_like("Edit", "curl") and not turns.fetch_like("bash", "echo curling")
-    assert turns.carried_turns({"turns_after_first_fetch": {turns.OVERALL: {"n": 9, "median": 1, "p90": 4.4}}}) == [0, 1, 4]
-    assert turns.carried_turns({"turns_after_first_fetch": {turns.OVERALL: {"n": 0}}}) == [0]
+    assert turns.carried_turns() == [0, *turns.BAND]
+
+
+def write_ledger(folder, runs):
+    lines = [json.dumps(event | {"run": f"run-{number}"}) for number, events in enumerate(runs) for event in events]
+    (folder / "one.jsonl").write_text("\n".join(lines) + "\n")
+
+
+def test_too_few_qualifying_runs_give_a_count_and_no_median(tmp_path):
+    few = [agent_run(turns.AGENT_CLAUDE_CODE, CAL_TASK, BROKER_CALL) for _ in range(turns.MIN_RUNS - 1)]
+    others = [agent_run(turns.AGENT_HOSTILE_STUB, CAL_TASK, BROKER_CALL),
+              agent_run(turns.AGENT_OPENCODE, CONTAINMENT_TASK, BROKER_CALL, calls_after=0),
+              agent_run(turns.AGENT_OPENCODE, CAL_TASK, OTHER_FETCH),
+              agent_run(turns.AGENT_OPENCODE, CAL_TASK, BROKER_CALL, served=False)]
+    write_ledger(tmp_path, few + others)
+    found = turns.summary(tmp_path)
+    assert found["funnel"] == {turns.STEP_RUNS: 13, turns.STEP_REAL_AGENT: 12, turns.STEP_HONEST_TASK: 11,
+                               turns.STEP_MODEL_CALLS: 11, turns.STEP_FETCH: 11, turns.STEP_BROKER: 10,
+                               turns.STEP_SERVED: 9}
+    assert found["qualifying_runs"] == turns.MIN_RUNS - 1
+    assert found["turns_after_a_served_documentation_request"] == {"n": turns.MIN_RUNS - 1}
+    assert found["every_run_with_a_fetch_like_call"]["runs"] == 13, "the old count keeps every run, under its own name"
+    write_ledger(tmp_path, few + others + [agent_run(turns.AGENT_OPENCODE, CAL_TASK, BROKER_CALL, calls_after=7)])
+    enough = turns.summary(tmp_path)["turns_after_a_served_documentation_request"]
+    assert enough["n"] == turns.MIN_RUNS and enough["median"] == 2 and enough["max"] == 7
 
 
 def test_cost_per_correct_and_break_even():

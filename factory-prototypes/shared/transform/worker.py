@@ -44,6 +44,7 @@ def adapters() -> dict:
         "inert-stdlib": lambda: stdlib(),
         "inert-stdlib-tabs": lambda: stdlib(keep_hidden_tabpanels=True),
         "inert-stdlib-main": lambda: stdlib(main_only=True),
+        "inert-stdlib-aria": lambda: stdlib(label_aria_hidden=True),
         "inert-trafilatura": lambda: trafilatura(),
         "inert-trafilatura-raw": lambda: trafilatura(raw=True),
         "markdown-markdownify": markdownify,

@@ -1,7 +1,11 @@
 """Fetch control: the address policy, redirects, caps, and the fetcher driven by a fake network."""
 
 import gzip
+import http.client
 import io
+import threading
+import time
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import pytest
 
@@ -26,6 +30,11 @@ REFUSED_ADDRESSES = ["127.0.0.1", "10.0.0.5", "172.16.3.4", "192.168.1.10", "169
                      "::ffff:169.254.169.254", "64:ff9b::a00:1", "64:ff9b::7f00:1", "2002:7f00:1::", "2002:c0a8:101::",
                      "::", "not-an-address", "fe80::1%en0"]
 ALLOWED_ADDRESSES = [PUBLIC_IP, "8.8.8.8", PUBLIC_IP6, "64:ff9b::808:808"]
+LOOPBACK = "127.0.0.1"
+SHORT_DEADLINE = 1.0  # seconds, for the tests against a real local server
+DEADLINE_SLACK = 0.5
+DRIP_PAUSE = 0.3
+HOLD_OPEN_SECONDS = 5.0
 BAD_URLS = [f"http://{HOST}/x", f"https://user:pw@{HOST}/x", f"https://{HOST}:8443/x", "https:///x", "ftp://x/y"]
 
 
@@ -87,11 +96,23 @@ class FakeResponse:
     def read(self, n=-1):
         return self._body.read(n)
 
+    def read1(self, n=-1):
+        return self._body.read(n)
+
+
+class FakeSocket:
+    def __init__(self):
+        self.timeouts = []
+
+    def settimeout(self, seconds):
+        self.timeouts.append(seconds)
+
 
 class FakeConnection:
     def __init__(self, network, host, address):
         self.network, self.host, self.address = network, host, address
         self.path = ""
+        self.sock = FakeSocket()
 
     def request(self, method, path, headers=None):
         self.path = path
@@ -119,14 +140,6 @@ class FakeNetwork:
                              clock=lambda: self.now, sleep=lambda s: setattr(self, "now", self.now + s))
 
 
-class FakeSocket:
-    def __init__(self):
-        self.timeouts = []
-
-    def settimeout(self, seconds):
-        self.timeouts.append(seconds)
-
-
 class DripResponse(FakeResponse):
     """A server that sends one byte per read and takes `pause` seconds over each: always inside a per-read timeout."""
 
@@ -134,7 +147,7 @@ class DripResponse(FakeResponse):
         super().__init__(200, {"Content-Type": HTML}, b"x" * 1000)
         self.network, self.pause = network, pause
 
-    def read(self, n=-1):
+    def read1(self, n=-1):
         self.network.now += self.pause
         return self._body.read(1)
 
@@ -161,6 +174,83 @@ def test_the_deadline_is_a_wall_clock_limit_whatever_the_servers_pacing(tmp_path
     assert page_timeouts == sorted(page_timeouts, reverse=True), "each read gets only the time that is left"
     assert 0 < page_timeouts[-1] <= pause * 1.01
     assert list(tmp_path.iterdir()) == []
+
+
+class DripHandler(BaseHTTPRequestHandler):
+    """A real server on loopback: headers at once, then `server.bytes_sent` bytes one every `server.pause` seconds,
+    then silence with the connection held open."""
+
+    def log_message(self, format, *args):  # noqa: A002
+        return
+
+    def do_GET(self):
+        self.send_response(200)
+        self.send_header("Content-Type", HTML)
+        self.end_headers()
+        try:
+            for _ in range(self.server.bytes_sent):
+                self.wfile.write(b"x")
+                self.wfile.flush()
+                time.sleep(self.server.pause)
+            self.server.released.wait(HOLD_OPEN_SECONDS)
+        except OSError:
+            pass  # the client gave up, as it should
+
+
+@pytest.fixture
+def drip_server():
+    server = ThreadingHTTPServer((LOOPBACK, 0), DripHandler)
+    server.daemon_threads = True
+    server.released = threading.Event()
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    yield server
+    server.released.set()
+    server.shutdown()
+    server.server_close()
+
+
+def fetch_from(server, tmp_path, monkeypatch):
+    """One fetch of the page from the real local server, with a short deadline; (row, seconds of wall clock)."""
+    monkeypatch.setattr(policy, "DEADLINE_SECONDS", SHORT_DEADLINE)
+    port = server.server_address[1]
+    fetcher = fetch.Fetcher(HOSTS, resolver=lambda host: [PUBLIC_IP], honour_robots=False,
+                            connector=lambda host, address, timeout: http.client.HTTPConnection(LOOPBACK, port,
+                                                                                                timeout=timeout))
+    started = time.monotonic()
+    row = fetcher.fetch(source(), tmp_path)
+    return row, time.monotonic() - started
+
+
+def test_a_body_dripped_by_a_real_server_ends_at_the_deadline(tmp_path, monkeypatch, drip_server):
+    # One byte every 0.3 s for longer than the deadline: a buffered `read(n)` would wait for all of them.
+    drip_server.bytes_sent, drip_server.pause = 12, DRIP_PAUSE
+    row, seconds = fetch_from(drip_server, tmp_path, monkeypatch)
+    assert row["outcome"] == ev.FETCH_TIMEOUT
+    assert seconds <= SHORT_DEADLINE + DEADLINE_SLACK
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_a_real_server_that_goes_silent_is_cut_at_the_deadline_not_a_timeout_later(tmp_path, monkeypatch, drip_server):
+    # Three bytes, then nothing: the read that waits must have only what is left of the deadline. With the timeout
+    # the connection was opened with, it would wait a whole deadline more.
+    drip_server.bytes_sent, drip_server.pause = 3, DRIP_PAUSE
+    row, seconds = fetch_from(drip_server, tmp_path, monkeypatch)
+    assert row["outcome"] == ev.FETCH_TIMEOUT
+    assert seconds <= SHORT_DEADLINE + DEADLINE_SLACK
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_a_connection_with_no_socket_is_refused_not_read_without_a_timeout(tmp_path):
+    network = FakeNetwork(page_route(), {HOST: [PUBLIC_IP]})
+
+    def connector(host, address, timeout):
+        connection = FakeConnection(network, host, address)
+        connection.sock = None
+        return connection
+
+    fetcher = fetch.Fetcher(HOSTS, resolver=lambda host: network.dns[host], connector=connector, honour_robots=False,
+                            clock=lambda: network.now, sleep=lambda s: setattr(network, "now", network.now + s))
+    assert fetcher.fetch(source(), tmp_path)["outcome"] == ev.FETCH_NETWORK
 
 
 def source(url=PAGE_URL):

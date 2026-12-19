@@ -29,7 +29,7 @@ from p10 import catalogue, corpus
 from p10 import fetchpolicy as policy
 from p10.state import factory_state, p10_state, refuse_provider_key
 
-CHUNK = 16 * 1024  # a read blocks until it has this much or the stream ends: small reads check the deadline often
+CHUNK = 16 * 1024  # the most one `read1` returns; it returns sooner with whatever has arrived
 ROBOTS_MAX_BYTES = 512 * 1024
 RUN = "p10"
 
@@ -105,11 +105,16 @@ class Fetcher:
             conn.request("GET", path, headers={"Host": host, "User-Agent": policy.CLIENT_NAME,
                                                 "Accept": "text/html,text/plain;q=0.8",
                                                 "Accept-Encoding": "gzip, identity", "Connection": "close"})
+            # Taken now: once the headers of a closing response are read, `http.client` drops its own reference
+            # and the response reads on from this socket (record `p10-a-read-that-returns-when-bytes-arrive`).
+            sock = getattr(conn, "sock", None)
+            if sock is None:
+                raise FetchRefused(ev.FETCH_NETWORK, "no socket to time")
             response = conn.getresponse()
             headers = {k.lower(): v for k, v in response.getheaders()}
             if sum(len(k) + len(v) for k, v in headers.items()) > policy.MAX_HEADER_BYTES:
                 raise FetchRefused(ev.FETCH_TOO_LARGE, "headers")
-            body = b"" if response.status in policy.REDIRECT_STATUSES else self._body(conn, response, headers,
+            body = b"" if response.status in policy.REDIRECT_STATUSES else self._body(sock, response, headers,
                                                                                     deadline, max_bytes)
             return response.status, headers, body
         except ssl.SSLError as exc:
@@ -121,22 +126,22 @@ class Fetcher:
         finally:
             conn.close()
 
-    def _body(self, conn, response, headers: dict, deadline: float, max_bytes: int) -> bytes:
+    def _body(self, sock, response, headers: dict, deadline: float, max_bytes: int) -> bytes:
         encoding = headers.get("content-encoding", "identity").strip().lower()
         if encoding not in ("", "identity", "gzip"):
             raise FetchRefused(ev.FETCH_CONTENT_TYPE, f"encoding {encoding[:20]}")
         inflate = zlib.decompressobj(16 + zlib.MAX_WBITS) if encoding == "gzip" else None
         out = bytearray()
         while True:
-            # The deadline is a wall-clock limit: no single read may wait longer than what is left of it, however
-            # the server paces its bytes (record `p10-fetch-deadline-and-conditions`).
+            # The deadline is a wall-clock limit for the body: no read may wait longer than what is left of it,
+            # however the server paces its bytes (record `p10-fetch-deadline-and-conditions`). `read1` reads the
+            # socket at most once; `read(n)` would go on reading until it had `n` bytes, with a fresh timeout each
+            # time. The status line and headers are not bounded this way: a known gap, named in the later record.
             remaining = deadline - self.clock()
             if remaining <= 0:
                 raise FetchRefused(ev.FETCH_TIMEOUT)
-            sock = getattr(conn, "sock", None)
-            if sock is not None:
-                sock.settimeout(remaining)
-            chunk = response.read(CHUNK)
+            sock.settimeout(remaining)
+            chunk = response.read1(CHUNK)
             if not chunk:
                 break
             if inflate is None:

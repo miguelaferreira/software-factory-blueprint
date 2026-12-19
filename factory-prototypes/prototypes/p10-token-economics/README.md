@@ -44,6 +44,15 @@ Decisions are in `docs/decisions/` under the slugs `p10-source-catalogue-and-fro
 
 Every script's default is a dry run. `make p10-help` lists the targets.
 
+The two review rounds added checks that run after the steps above, each under a cap of its own on the same ledger:
+
+| Round | What | Command | Spend |
+|---|---|---|---|
+| 1 | Closed book, tab panels, a second look at weak rule passes | gateway with `--review1`, then `make p10-checks` | at most $5 |
+| 1 | The corpus again under the deny-by-default profile | `make p10-resandbox` | none |
+| 2 | Text that only `aria-hidden` hides, kept under a label | `make p10`, gateway with `--review2`, `make p10-aria-dry-run`, then `make p10-aria` | at most $1 |
+| 2 | Turns after a documentation fetch in earlier ledgers | `make p10-turns` | none |
+
 **The key.** `ANTHROPIC_API_KEY` is exported only in the shell that runs `scripts/start_gateway.sh`. Every other
 P10 entry point exits at once if it finds a provider key in its environment.
 
@@ -58,6 +67,10 @@ These are real web pages, read on the operator's machine. So:
 - Z1 code never parses a page. Each transform runs as its own process under `sandbox-exec`, with no network, no
   writes outside its output folder, no reads under `/Users` beyond its own code and its one input, and no other
   programs. A self-test proves this before every batch, and nothing runs if it fails.
+- The self-test needs a GUI login session. Its control run, outside the sandbox, must reach the pasteboard
+  service, and that service exists only where a person is logged in at the screen. From `ssh` or a `launchd` job
+  the control is expected to fail, so the self-test fails and nothing is transformed. That is the safe way to
+  fail; it was not tried here.
 - No script prints page text, questions or answers. `make p10` and `make p10-run` print counts, codes and costs.
   Ledgers hold hashes and scores.
 - `scripts/view.py <page id> <job>` is the one way to look at real text while debugging: at most 40 lines,
@@ -77,6 +90,7 @@ These are real web pages, read on the operator's machine. So:
 | Gateway session and client | Z1 | `src/p10/gateway_session.py`, `client.py`, `budget.py` |
 | Reader, question writer, answerer, judge | Model sessions, no tools | `src/p10/reader.py`, `questions.py`, `answers.py`, `judge.py` |
 | Runs and records | Z1 | `src/p10/run.py`, `metered.py`, `measure.py`, `report.py`, `project.py` |
+| Review-round checks | Z1; model sessions through the gateway | `src/p10/checks.py`, `resandbox.py`, `aria.py`, `turns.py` |
 
 ## Known gaps
 
@@ -87,6 +101,9 @@ These are real web pages, read on the operator's machine. So:
   as P18's verifier is in the checkout and the approval still uses the plain key. Record
   `p10-approval-shows-consistency-not-presence`.
 - **The fetcher is a host process**, not a Z3 sandbox (record `p10-host-fetcher-with-address-checks`, point 8).
+- **The fetch deadline bounds the body, not the headers.** A server can drip the status line and headers past it.
+  The fix is one timer for the whole exchange, left to P11 (record `p10-a-read-that-returns-when-bytes-arrive`,
+  point 4). The corpus was fetched before the body was bounded either.
 - **Text hidden by a stylesheet class is not removed** by any transform here; that needs a style engine.
 
 ## What P10 does not do

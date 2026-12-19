@@ -26,7 +26,7 @@ from p10.state import refuse_provider_key
 RUN = "p10"
 RECORD_ENV = "FACTORY_RECORD"
 EXIT_SANDBOX = 3
-RESULTS_FILE = "model-free.json"
+RESULTS_FILE = measure.MODEL_FREE_FILE
 
 
 def main() -> int:
@@ -60,7 +60,7 @@ def main() -> int:
                 ledger.append(run=RUN, source=ev.SOURCE_P10, kind=ev.KIND_TRANSFORM_RESULT, page=page.id, job=job,
                               status=outcome.status, cpu_seconds=outcome.cpu_seconds,
                               max_rss_bytes=outcome.max_rss_bytes)
-        for job in transforms.RETENTION_OF:
+        for job in (*transforms.RETENTION_OF, *transforms.RETENTION_OF_VARIANTS):
             if work.ok(page, job):
                 transforms.retention_for(sandbox, job, page.row, page.source)
         if index % 25 == 0:

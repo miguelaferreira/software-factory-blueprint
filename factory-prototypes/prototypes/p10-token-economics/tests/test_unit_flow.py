@@ -12,8 +12,8 @@ from factory import verify
 from conftest import needs_third_party
 from fakes import ScriptedClient
 from fakes import INVENTED_SNIPPET
-from p10 import (answers, catalogue, checks, client, corpus, grading, measure, metered, project, questions, resandbox,
-                 run, transforms)
+from p10 import (answers, aria, catalogue, checks, client, corpus, grading, measure, metered, project, questions,
+                 resandbox, run, transforms)
 from p10.counting import TokenCounter
 from p10.pipeline import USEFUL, Workspace, choose_primary
 
@@ -27,6 +27,10 @@ ANOTHER_PROFILE = SimpleNamespace(profile_hash="0" * 64)
 STEP_R1 = project.answer_step(answers.LEVEL_INERT)
 STEP_RM = project.answer_step(answers.LEVEL_MARKDOWN)
 HIDDEN_NOTE = "This panel is for the other package manager and is not shown until its tab is picked by the reader."
+HIDE_BY_ATTRIBUTE = "hidden"
+HIDE_BY_ARIA = 'aria-hidden="true"'  # on the first pages: the rule review round 2 checks
+ARIA_PAGES = 3  # with these, the seeded draw of kinds still asks every kind, on pages hidden either way
+ARIA_CLASS_FIXTURE = "aria-hidden-class-hide.html"
 TEMPLATE = """<!doctype html><html><head><meta charset="utf-8"><title>frobctl {n} reference</title>
 <script>var analytics = {n};</script></head><body>
 <nav><ul><li><a href="/">Home</a></li><li><a href="/install">Install</a></li></ul></nav>
@@ -35,7 +39,7 @@ TEMPLATE = """<!doctype html><html><head><meta charset="utf-8"><title>frobctl {n
 project folder, and every command accepts the same global options described on this page.</p>
 <h2>Install</h2>
 <div role="tabpanel"><pre><code class="language-bash">pip install frobctl=={n}.4.1</code></pre></div>
-<div role="tabpanel" hidden><p>{hidden_note}</p><p>With the other tool the package is added as shown here, and
+<div role="tabpanel" {hide}><p>{hidden_note}</p><p>With the other tool the package is added as shown here, and
 the lock file is written next to the project file in the same step.</p>
 <pre><code class="language-bash">uv add frobctl=={n}.4.1 --frozen-lock-{n}</code></pre></div>
 <h2>Commands</h2>
@@ -53,13 +57,19 @@ the inert text of a page has to be longer than five hundred characters before an
 """
 
 
+def marked_page(page_id: str) -> bool:
+    """Whether a synthetic page hides its tab panel with `aria-hidden` (the first ones) or the `hidden` attribute."""
+    return int(page_id.split("-")[1]) <= ARIA_PAGES
+
+
 def build_corpus(state_dir, tmp_path, monkeypatch):
     manifest_path = tmp_path / "manifest.json"
     monkeypatch.setattr(corpus, "MANIFEST", manifest_path)
     rows = []
     classes = [catalogue.CLASS_REFERENCE, catalogue.CLASS_TUTORIAL, catalogue.CLASS_API]
     for n in range(1, PAGES + 1):
-        html = TEMPLATE.format(n=n, timeout=40 + n, retries=n + 2, batch=10 * n, hidden_note=HIDDEN_NOTE).encode()
+        html = TEMPLATE.format(n=n, timeout=40 + n, retries=n + 2, batch=10 * n, hidden_note=HIDDEN_NOTE,
+                               hide=HIDE_BY_ARIA if marked_page(f"page-{n:02d}") else HIDE_BY_ATTRIBUTE).encode()
         digest = hashlib.sha256(html).hexdigest()
         corpus.object_path(digest).write_bytes(html)
         rows.append({"id": f"page-{n:02d}", "url": f"https://docs.example.test/frobctl/{n}", "class": classes[n % 3],
@@ -214,11 +224,56 @@ def test_the_whole_flow_without_a_model(sandbox, state_dir, tmp_path, monkeypatc
     assert not any(c["cached"][0] for c in scripted.calls if c["step"].endswith(answers.LEVEL_CLOSED_BOOK))
 
     rules = measure.hidden_question_rules(measure.Results(work))
-    assert rules["hidden_questions"] == len(hidden) and len(rules["by_rule"]) == 1
-    (label, row), = rules["by_rule"].items()
-    assert label.endswith(measure.TAB_PANEL_SUFFIX), "the synthetic pages hide their answer in a tab panel"
-    assert row["correct"] == {answers.LEVEL_MARKDOWN: len(hidden), answers.LEVEL_INERT: 0,
-                              answers.LEVEL_INERT_TABS: len(hidden)}
+    assert rules["hidden_questions"] == len(hidden)
+    for label, row in rules["by_rule"].items():
+        assert label.endswith(measure.TAB_PANEL_SUFFIX), "the synthetic pages hide their answer in a tab panel"
+        assert row["correct"] == {answers.LEVEL_MARKDOWN: row["questions"], answers.LEVEL_INERT: 0,
+                                  answers.LEVEL_INERT_TABS: row["questions"]}
+
+    # Review round 2: the variant that keeps, under a label, what only `aria-hidden` hides.
+    prices = client.PriceTable()
+    marked = aria.hidden_under_aria(work)
+    assert marked and len(marked) < len(hidden), "some hidden answers sit under aria-hidden, some under the attribute"
+    assert all(marked_page(q["page"]) for q in marked)
+    full = aria.make_plan(work, counter, prices, room_usd=1.0)
+    assert full.fits and full.dropped == 0 and [item.how for item in full.hidden] == [aria.HOW_NEW] * len(marked)
+    assert full.visible and all((item.how == aria.HOW_NEW) == marked_page(item.question["page"])
+                                and (item.how == aria.HOW_CARRIED) != marked_page(item.question["page"])
+                                for item in full.visible), "a page the variant does not change needs no call"
+    tight = aria.make_plan(work, counter, prices, room_usd=full.expected_usd + full.margin_usd - 0.0001)
+    assert tight.dropped >= 1 and tight.fits
+    assert [i.question["qid"] for i in tight.visible] == [i.question["qid"] for i in full.visible][:len(tight.visible)]
+    nothing = aria.make_plan(work, counter, prices, room_usd=0.0)
+    assert not nothing.fits and nothing.visible == [] and len(nothing.hidden) == len(marked)
+    round_two = aria.AriaCheck(work, scripted)
+    judged_before = len(work.store(measure.STORE_CHECK_JUDGE).items())
+    calls_before = len(scripted.calls)
+    assert round_two.run(full) == len(full.new_calls) and round_two.run(full) == 0
+    assert round_two.grade()["unjudged"] == 0
+    asked = [c for c in scripted.calls[calls_before:] if c["step"].endswith(answers.LEVEL_INERT_ARIA)]
+    assert len(asked) == len(full.new_calls)
+    carried = [item for item in full.visible if item.how == aria.HOW_CARRIED]
+    labelled = measure.aria_check(work, counter)
+    under_aria = labelled["questions"]["hidden_under_aria_hidden"]
+    assert under_aria["questions"] == len(marked) and under_aria["answers_carried_over"] == 0
+    assert under_aria["labelled"]["share"] == 1.0 and under_aria["inert"]["share"] == 0.0
+    assert under_aria["paired"]["only_second"] == len(marked) and under_aria["markdown"]["share"] == 1.0
+    assert under_aria["supporting_quote_in_the_text"]["labelled"]["share"] == 1.0
+    assert under_aria["supporting_quote_in_the_text"]["inert"]["share"] == 0.0
+    seen = labelled["questions"]["visible"]
+    assert seen["questions"] == len(full.visible) and seen["answers_carried_over"] == len(carried)
+    assert seen["labelled"]["share"] == seen["inert"]["share"] == 1.0 and seen["paired"]["only_first"] == 0
+    assert seen["on_new_calls_only"]["questions"] == len(full.visible) - len(carried)
+    assert seen["on_new_calls_only"]["labelled"]["tokens_mean"] > seen["on_new_calls_only"]["inert"]["tokens_mean"]
+    marked_pages = sum(marked_page(page.id) for page in work.pages)
+    assert labelled["corpus"]["pages_whose_text_differs"] == marked_pages
+    assert labelled["corpus"]["kept_under_the_label"]["pages"] == marked_pages
+    assert labelled["corpus"]["tokens_over_primary_on_pages_that_differ"]["min"] > 1
+    assert labelled["fixtures"]["by_fixture"][ARIA_CLASS_FIXTURE][transforms.JOB_STDLIB_ARIA] == run.fixtures.LABELLED
+    assert labelled["fixtures"]["passes"][transforms.JOB_STDLIB_ARIA]
+    assert len(work.store(measure.STORE_CHECK_JUDGE).items()) >= judged_before, "carried grades ask the judge nothing"
+    visible_only = measure.bias_checks(work)["closed_book"]
+    assert "accuracy_over_visible_questions_closed_book_got_wrong" not in visible_only, "below the threshold here"
 
     calls = ledger.events(run=metered.RUN, kind=ev.KIND_P10_CALL)
     assert calls == [], "the scripted client writes no call events; the projection is tested on synthetic ones below"

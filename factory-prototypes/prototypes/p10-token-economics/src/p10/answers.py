@@ -22,6 +22,7 @@ LEVEL_EXTRACT = "R3"
 LEVEL_INERT_OTHER = "R1x"  # the inert transform that is not the primary, if the budget allows
 LEVEL_CLOSED_BOOK = "CB"  # no content at all: what the answerer knows without the page (a control, not a delivery)
 LEVEL_INERT_TABS = "R1t"  # inert text with hidden tab panels kept under a label
+LEVEL_INERT_ARIA = "R1a"  # inert text with what only `aria-hidden` hides kept under a label
 LEVEL_EXTRACT_SONNET = "R3s"  # the extract written by the mid model, on the questions it was run on
 LEVELS = (LEVEL_RAW, LEVEL_MARKDOWN, LEVEL_INERT, LEVEL_SECTIONS, LEVEL_EXTRACT)
 MINIMAL_LEVELS = (LEVEL_SECTIONS, LEVEL_EXTRACT)  # may answer NEED_MORE and get R1 (R3s too)

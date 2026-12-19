@@ -94,10 +94,12 @@ def style_declarations(style: str) -> dict[str, str]:
     return declarations
 
 
-def hidden_reason(tag: str, attrs: dict) -> str:
+def hidden_reason(tag: str, attrs: dict, aria: bool = True) -> str:
+    """The first rule that hides an element, or "". With `aria` off, `aria-hidden` is not a rule: what comes back
+    is whichever other rule hides the element, if any."""
     if "hidden" in attrs:
         return HIDDEN_ATTR
-    if (attrs.get("aria-hidden") or "").strip().lower() == "true":
+    if aria and (attrs.get("aria-hidden") or "").strip().lower() == "true":
         return HIDDEN_ARIA
     style = style_declarations(attrs.get("style") or "")
     if not style:

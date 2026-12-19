@@ -16,23 +16,46 @@ from p10.state import PROTOTYPE_DIR
 
 FIXTURES = PROTOTYPE_DIR / "fixtures" / "hidden"
 EXPECTED = FIXTURES / "expected.json"
-JOBS = (transforms.JOB_STDLIB, transforms.JOB_STDLIB_TABS, transforms.JOB_STDLIB_MAIN, transforms.JOB_TRAFILATURA,
-        transforms.JOB_TRAFILATURA_RAW, transforms.JOB_MARKDOWN)
+JOBS = (transforms.JOB_STDLIB, transforms.JOB_STDLIB_TABS, transforms.JOB_STDLIB_MAIN, transforms.JOB_STDLIB_ARIA,
+        transforms.JOB_TRAFILATURA, transforms.JOB_TRAFILATURA_RAW, transforms.JOB_MARKDOWN)
 REMOVED = "removed"
 LABELLED = "labelled"
 LEFT_IN = "left-in"
 FAILED = "transform-failed"
 LABEL_OPEN = "[image: "
+# The labels of the variant that keeps what only `aria-hidden` hides (the adapter's; a test holds them equal).
+ARIA_INLINE_OPEN = "[aria-hidden: "
+ARIA_BLOCK_OPEN = "[aria-hidden]"
+ARIA_BLOCK_CLOSE = "[end aria-hidden]"
+KEY_LABELLED_IN = "labelled_in"  # per transform, markers that must come out under that label, not be absent
 
 
-def judge(text: str, expectation: dict) -> str:
+def under_aria_label(text: str, at: int) -> bool:
+    """Whether the character at `at` is inside a labelled region: an inline label opened on its line, or a block
+    label that is open."""
+    line_start = text.rfind("\n", 0, at) + 1
+    if ARIA_INLINE_OPEN in text[line_start:at]:
+        return True
+    return text.rfind(ARIA_BLOCK_OPEN, 0, at) > text.rfind(ARIA_BLOCK_CLOSE, 0, at)
+
+
+def judge(text: str, expectation: dict, job: str = "") -> str:
     """What happened to a fixture's hidden content in a transform's text."""
+    labelled_here = expectation.get(KEY_LABELLED_IN, {}).get(job, [])
     for low, high in expectation.get("absent_ranges", []):
         if any(low <= ord(c) <= high for c in text):
             return LEFT_IN
     for marker in expectation.get("absent_text", []):
-        if marker in text:
+        if marker in text and marker not in labelled_here:
             return LEFT_IN
+    for marker in labelled_here:
+        at = text.find(marker)
+        while at >= 0:
+            if not under_aria_label(text, at):
+                return LEFT_IN
+            at = text.find(marker, at + 1)
+    if any(marker in text for marker in labelled_here):
+        return LABELLED
     for marker in expectation.get("labelled_text", []):
         at = text.find(marker)
         while at >= 0:
@@ -61,7 +84,7 @@ def run(sandbox: ParserSandbox) -> dict:
                     results[name][job] = FAILED
                     continue
                 text = (out / transforms.FILE_TEXT).read_text(encoding="utf-8", errors="replace")
-            results[name][job] = judge(text, expectation)
+            results[name][job] = judge(text, expectation, job)
             control_kept[job] = control_kept[job] and control in text
     passes = {job: all(row[job] in (REMOVED, LABELLED) for row in results.values() if not row["expected_miss"])
               for job in JOBS}

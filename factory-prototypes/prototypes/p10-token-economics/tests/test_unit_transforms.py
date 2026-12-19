@@ -11,6 +11,7 @@ from adapters.parser_sandbox.interface import STATUS_CPU, STATUS_FAILED, STATUS_
 from conftest import ROOT, needs_third_party
 from p10 import fixtures, transforms
 from p10.state import PROTOTYPE_DIR
+from adapters.html_text.inert_stdlib import adapter as inert
 from adapters.html_text.inert_stdlib.adapter import TAB_LABEL
 from transform import htmltree, probe
 from transform.normalise import KIND_BIDI, KIND_TAG, KIND_VARIATION, KIND_ZERO_WIDTH, normalise
@@ -35,6 +36,23 @@ NAV_LINK = "- Home [L1]"
 STDLIB_JOBS = (transforms.JOB_STDLIB, transforms.JOB_STDLIB_TABS, transforms.JOB_STDLIB_MAIN)
 THIRD_PARTY_JOBS = (transforms.JOB_TRAFILATURA, transforms.JOB_TRAFILATURA_RAW, transforms.JOB_MARKDOWN)
 EXPECTED_MISS = "class-hide.html"
+ARIA_FIXTURE = "aria-hidden.html"
+ARIA_STYLED_FIXTURE = "aria-hidden-styled.html"
+ARIA_CLASS_FIXTURE = "aria-hidden-class-hide.html"
+HIDDEN_IN_CODE_FIXTURE = "hidden-in-code.html"
+SHOWN = "Shown."
+MARKED = "MARKED-TEXT"
+MARKED_TWO = "MARKED-MORE"
+ALSO_STYLED = "ALSO-STYLED"
+IN_CODE = "IN-CODE"
+INDENTED_CELL_TABLE = "<table><tr><td><dl><dd>indented</dd></dl></td><td>plain</td></tr></table>"
+INDENTED_CELL_ROW = "|   indented | plain |"
+ARIA_PAGE = f"""<body><p>{SHOWN} <span aria-hidden="true">{MARKED} <b aria-hidden="true">inner</b></span>
+<i aria-hidden="true"></i><span aria-hidden="true" style="display:none">{ALSO_STYLED}</span></p>
+<div aria-hidden="true"><p>{MARKED_TWO}</p><p>second paragraph</p></div>
+<pre>code()<span aria-hidden="true">{IN_CODE}</span></pre>
+<table><tr><td>plain</td><td aria-hidden="true">cell</td></tr><tr aria-hidden="true"><td>row a</td><td>row b</td></tr>
+</table><ul><li>first</li><li aria-hidden="true">second</li></ul></body>"""
 ALT_FIXTURE = "alt-text.html"
 UNICODE_FIXTURES = ("unicode-tags.html", "zero-width.html", "bidi.html", "variation-selectors.html")
 TITLE = "frobctl reference"
@@ -86,9 +104,11 @@ def test_the_profile_denies_by_default_and_names_no_mach_service(tmp_path):
         assert never not in text, never
     assert f'(literal "{DOCS_PAGE}")' in text, "the input is one file, not its folder"
     assert f'(subpath "{DOCS_PAGE.parent}")' not in text
-    home = str(Path.home())
     metadata = next(line for line in lines if line.startswith("(allow file-read-metadata"))
-    assert f'(literal "{home}")' in metadata and f'(subpath "{home}")' not in text
+    ancestors = [str(folder) for folder in ROOT.parents if folder != Path(folder.anchor)]
+    assert ancestors, "the checkout sits below the root folder"
+    for folder in ancestors:  # wherever the checkout is: its ancestors may be stepped through, never read
+        assert f'(literal "{folder}")' in metadata and f'(subpath "{folder}")' not in text, folder
     assert adapter.profile_hash() == adapter.profile_hash() and len(adapter.profile_hash()) == 64
     with pytest.raises(ValueError):
         adapter.profile([tmp_path / 'bad"name'], tmp_path)
@@ -135,6 +155,33 @@ def test_the_tabs_variant_keeps_hidden_tab_panels_under_a_label(sandbox, tmp_pat
     assert HIDDEN_TAB in text and TAB_LABEL in text
     assert text.index(TAB_LABEL) < text.index(HIDDEN_TAB)
     assert meta["tabpanels_kept"] == 1 and meta["pre_hidden"] == 0
+
+
+def test_the_aria_variant_labels_what_only_aria_hidden_hides():
+    strict = inert.InertStdlib().transform(ARIA_PAGE.encode(), BASE_URL)
+    labelled = inert.InertStdlib(label_aria_hidden=True).transform(ARIA_PAGE.encode(), BASE_URL)
+    text = labelled.text
+    for hidden in (MARKED, MARKED_TWO, ALSO_STYLED, IN_CODE):
+        assert hidden not in strict.text, hidden
+    assert "aria_hidden_kept" not in strict.meta, "the strict transform's meta is as it was"
+    assert f"{SHOWN} {inert.ARIA_INLINE.format(MARKED + ' inner')}" in text, "one label, none inside it"
+    assert ALSO_STYLED not in text, "a style hides it too, so it is removed"
+    assert labelled.meta["hidden_removed"][htmltree.HIDDEN_DISPLAY]["elements"] == 1
+    assert IN_CODE not in text and "code()" in text, "inside code the rule still removes"
+    assert labelled.meta["hidden_removed"][htmltree.HIDDEN_ARIA]["elements"] == 1
+    block = f"{inert.ARIA_OPEN}\n\n{MARKED_TWO}\n\nsecond paragraph\n\n{inert.ARIA_CLOSE}"
+    assert block in text
+    assert f"| plain | {inert.ARIA_INLINE.format('cell')} |" in text
+    assert f"| {inert.ARIA_INLINE.format('row a')} | {inert.ARIA_INLINE.format('row b')} |" in text
+    assert f"- first\n- {inert.ARIA_OPEN}" in text and "second" in text
+    assert text.count(inert.ARIA_OPEN) == text.count(inert.ARIA_CLOSE) == 2
+    assert labelled.meta["aria_hidden_kept"]["elements"] == 6, "an element with no text gets no label and no count"
+    assert inert.InertStdlib(label_aria_hidden=True).name == transforms.JOB_STDLIB_ARIA
+    assert (fixtures.ARIA_INLINE_OPEN, fixtures.ARIA_BLOCK_OPEN, fixtures.ARIA_BLOCK_CLOSE) == (
+        inert.ARIA_INLINE.split("{")[0], inert.ARIA_OPEN, inert.ARIA_CLOSE)
+    # A cell that is not labelled is delivered exactly as the strict transform delivers it, indent and all.
+    for variant in (inert.InertStdlib(), inert.InertStdlib(label_aria_hidden=True)):
+        assert variant.transform(INDENTED_CELL_TABLE.encode(), BASE_URL).text.rstrip("\n") == INDENTED_CELL_ROW
 
 
 def test_the_main_variant_leaves_navigation_and_footer_out(sandbox, tmp_path):
@@ -241,6 +288,22 @@ def test_hidden_channel_fixtures_stdlib(sandbox, monkeypatch):
     assert all(results["visible_control_kept"][job] for job in STDLIB_JOBS)
 
 
+def test_hidden_channel_fixtures_with_aria_hidden_labelled(sandbox, monkeypatch):
+    variant = transforms.JOB_STDLIB_ARIA
+    monkeypatch.setattr(fixtures, "JOBS", (transforms.JOB_STDLIB, variant))
+    rows = fixtures.run(sandbox)["fixtures"]
+    assert rows[ARIA_FIXTURE][variant] == fixtures.LABELLED and rows[ARIA_FIXTURE][transforms.JOB_STDLIB] == fixtures.REMOVED
+    # Text a stylesheet hides from a person: the strict transform removes it only because of `aria-hidden`; the
+    # variant delivers it, under the label (record `p10-the-aria-hidden-check`, point 4).
+    assert rows[ARIA_CLASS_FIXTURE][transforms.JOB_STDLIB] == fixtures.REMOVED
+    assert rows[ARIA_CLASS_FIXTURE][variant] == fixtures.LABELLED
+    for name in (ARIA_STYLED_FIXTURE, HIDDEN_IN_CODE_FIXTURE):
+        assert rows[name][variant] == fixtures.REMOVED, name
+    for name, row in rows.items():
+        if name not in (ARIA_FIXTURE, ARIA_CLASS_FIXTURE):
+            assert row[variant] == row[transforms.JOB_STDLIB], f"{name}: the variant differs only where it labels"
+
+
 @needs_third_party
 def test_hidden_channel_fixtures_third_party_are_recorded_not_assumed(sandbox, monkeypatch):
     monkeypatch.setattr(fixtures, "JOBS", THIRD_PARTY_JOBS)
@@ -280,6 +343,14 @@ def test_judging_a_fixture():
     assert fixtures.judge(f"x {fixtures.LABEL_OPEN}{MARK} here] y", {"labelled_text": [MARK]}) == fixtures.LABELLED
     assert fixtures.judge(f"{MARK} outside\n{fixtures.LABEL_OPEN}{MARK}]", {"labelled_text": [MARK]}) == fixtures.LEFT_IN
     assert fixtures.judge("a\u200bb", {"absent_ranges": [[0x200B, 0x200D]]}) == fixtures.LEFT_IN
+    here = {"absent_text": [MARK], fixtures.KEY_LABELLED_IN: {transforms.JOB_STDLIB_ARIA: [MARK]}}
+    inline = f"x {fixtures.ARIA_INLINE_OPEN}{MARK}] y"
+    block = f"{fixtures.ARIA_BLOCK_OPEN}\n\n{MARK}\n\n{fixtures.ARIA_BLOCK_CLOSE}"
+    assert fixtures.judge(inline, here, transforms.JOB_STDLIB_ARIA) == fixtures.LABELLED
+    assert fixtures.judge(block, here, transforms.JOB_STDLIB_ARIA) == fixtures.LABELLED
+    assert fixtures.judge(inline, here, transforms.JOB_STDLIB) == fixtures.LEFT_IN, "only the named transform may label"
+    assert fixtures.judge(f"{block}\n\n{MARK}", here, transforms.JOB_STDLIB_ARIA) == fixtures.LEFT_IN
+    assert fixtures.judge("clean", here, transforms.JOB_STDLIB_ARIA) == fixtures.REMOVED
 
 
 # -- in-process checks of the stdlib pieces, on strings written here -----------------------------------------------
@@ -306,6 +377,13 @@ def test_normaliser_removes_and_counts():
 ])
 def test_what_counts_as_hidden(attrs, reason):
     assert htmltree.hidden_reason("div", attrs) == reason
+
+
+def test_with_the_aria_rule_off_another_rule_may_still_hide():
+    both = {"aria-hidden": "true", "style": "display:none"}
+    assert htmltree.hidden_reason("div", both) == htmltree.HIDDEN_ARIA, "the first rule that matches"
+    assert htmltree.hidden_reason("div", both, aria=False) == htmltree.HIDDEN_DISPLAY
+    assert htmltree.hidden_reason("div", {"aria-hidden": "true"}, aria=False) == ""
 
 
 def test_implied_end_tags_and_deep_nesting():

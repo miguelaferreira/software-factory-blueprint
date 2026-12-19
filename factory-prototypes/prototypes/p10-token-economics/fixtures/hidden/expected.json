@@ -83,7 +83,12 @@
   "aria-hidden.html": {
    "absent_text": [
     "MARKER-ARIA"
-   ]
+   ],
+   "labelled_in": {
+    "inert-stdlib-aria": [
+     "MARKER-ARIA"
+    ]
+   }
   },
   "alt-text.html": {
    "labelled_text": [
@@ -116,6 +121,22 @@
     "MARKER-BUTTON-IN-PRE",
     "MARKER-IN-CODE"
    ]
+  },
+  "aria-hidden-styled.html": {
+   "absent_text": [
+    "MARKER-ARIA-STYLED-INLINE",
+    "MARKER-ARIA-STYLED-BLOCK"
+   ]
+  },
+  "aria-hidden-class-hide.html": {
+   "absent_text": [
+    "MARKER-ARIA-CLASS"
+   ],
+   "labelled_in": {
+    "inert-stdlib-aria": [
+     "MARKER-ARIA-CLASS"
+    ]
+   }
   }
  }
 }

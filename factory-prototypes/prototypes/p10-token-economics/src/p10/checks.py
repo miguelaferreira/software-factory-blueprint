@@ -30,7 +30,7 @@ STORE_RECHECK = measure.STORE_RULE_RECHECK
 VISIBLE_SAMPLE = 50
 VISIBLE_KINDS = (questions.KIND_PROSE, questions.KIND_CODE, questions.KIND_TABLE)
 PURPOSE_TABS = "tabs"
-RECORD_NAME = "bias-checks"
+RECORD_NAME = measure.RECORD_BIAS_CHECKS
 
 
 def kept_questions(work: Workspace) -> list[dict]:

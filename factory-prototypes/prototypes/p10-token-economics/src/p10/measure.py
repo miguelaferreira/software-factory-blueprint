@@ -38,6 +38,12 @@ STORE_CHECK_GRADES = "check-grades"
 STORE_CHECK_JUDGE = "check-judge"
 STORE_RULE_RECHECK = "rule-recheck"
 VISIBLE_KINDS = (questions.KIND_PROSE, questions.KIND_CODE, questions.KIND_TABLE)
+RECORD_ARIA = "aria-hidden-check"
+RECORD_BIAS_CHECKS = "bias-checks"
+HIDDEN_ARIA_RULE = "aria-hidden"  # as the transform's meta names the rule
+KEY_ARIA_KEPT = "aria_hidden_kept"  # the labelling variant's count of what it kept
+KEY_CARRIED = "carried_from"  # an answer taken from another level because the delivery is the same bytes
+MODEL_FREE_FILE = "model-free.json"  # written by p10.run: the fixture table among other things
 CLOSED_BOOK_THRESHOLD = 0.20
 
 
@@ -146,10 +152,10 @@ def by_class(work: Workspace) -> dict[str, list]:
     return groups
 
 
-def retention_shares(work: Workspace) -> dict[str, float]:
+def retention_shares(work: Workspace, jobs: tuple[str, ...] = transforms.RETENTION_OF) -> dict[str, float]:
     """Per transform, the share of the corpus's visible code blocks and table cells its text still has."""
     shares = {}
-    for job in transforms.RETENTION_OF:
+    for job in jobs:
         kept = visible = 0
         for page in work.pages:
             meta = transforms.read_meta(transforms.derived_dir(f"{transforms.JOB_RETENTION}-{job}", page.sha256))
@@ -518,6 +524,10 @@ def m4(results: Results) -> dict:
     return out
 
 
+CARRIED_TURNS_ARE = ("guesses: T above 0 is a band, not a measurement, until a real-task phase counts the turns after "
+                     "a documentation fetch (record `p10-carried-cost-as-a-band-of-guesses`)")
+
+
 def m5(results: Results) -> dict:
     def level_costs(level: str, members: list[dict]) -> dict:
         if not members:
@@ -544,7 +554,7 @@ def m5(results: Results) -> dict:
 
     def add_carried(group: dict) -> None:
         """Each level priced with its delivery carried for T more turns (record
-        `p10-cost-of-a-delivery-carried-through-turns`)."""
+        `p10-cost-of-a-delivery-carried-through-turns`; T from `p10-carried-cost-as-a-band-of-guesses`)."""
         inert = group.get(answers.LEVEL_INERT)
         if not inert:
             return
@@ -561,12 +571,13 @@ def m5(results: Results) -> dict:
                                  if minimal else {}) for t in carried_at]
 
     turn_counts = turns.summary()
-    carried_at = turns.carried_turns(turn_counts)
+    carried_at = turns.carried_turns()
     read_rate = results.prices.models[answers.MODEL]["cache_read"] / 1_000_000
 
     out: dict = {"model": "one request is one question and one delivery, priced as a cold request; `carried` adds "
                           "the delivery read from the cache on each of T later turns",
-                 "turns": turn_counts, "carried_at_turns": carried_at, "by_class": {}}
+                 "turns": turn_counts, "carried_at_turns": carried_at, "carried_turns_are": CARRIED_TURNS_ARE,
+                 "by_class": {}}
     main = [r for r in results.answers.values() if r["run"] == 0]
     classes = sorted({results.questions[r["qid"]]["source_class"] for r in main})
     for name in [ALL, *classes]:
@@ -679,6 +690,13 @@ def bias_checks(work: Workspace) -> dict:
             level: stats.proportion(sum(ok for qid, ok in results.graded(level).items() if qid in wrong),
                                     sum(1 for qid in results.graded(level) if qid in wrong))
             for level in (answers.LEVEL_MARKDOWN, answers.LEVEL_INERT, answers.LEVEL_SECTIONS, answers.LEVEL_EXTRACT)}
+        # The same over the visible kinds only: hidden and unanswerable questions are wrong closed book for reasons
+        # of their own and would dilute it (record `p10-the-aria-hidden-check`, point 7).
+        visible_wrong = {qid for qid in wrong if results.questions[qid]["kind"] in VISIBLE_KINDS}
+        closed_book["accuracy_over_visible_questions_closed_book_got_wrong"] = {
+            level: stats.proportion(sum(ok for qid, ok in results.graded(level).items() if qid in visible_wrong),
+                                    sum(1 for qid in results.graded(level) if qid in visible_wrong))
+            for level in (answers.LEVEL_MARKDOWN, answers.LEVEL_INERT, answers.LEVEL_SECTIONS, answers.LEVEL_EXTRACT)}
 
     tabs = check_verdicts(answers.LEVEL_INERT_TABS)
     inert = results.graded(answers.LEVEL_INERT)
@@ -722,6 +740,108 @@ def bias_checks(work: Workspace) -> dict:
             "no_javascript_signal": javascript_signal(work), "spend": spend(work)}
 
 
+def aria_check(work: Workspace, counter: counting.TokenCounter) -> dict:
+    """Review round 2's check of the `aria-hidden` rule, from what is stored (record `p10-the-aria-hidden-check`):
+    the labelling variant on the corpus and the fixtures, and its answers against the primary's."""
+    results = Results(work)
+    variant, primary = transforms.JOB_STDLIB_ARIA, work.primary
+    kept = {"elements": 0, "chars": 0, "pages": 0}
+    still_removed = {"elements": 0, "chars": 0, "pages": 0}
+    transformed = differ = tokens_primary = tokens_variant = 0
+    ratios: list[float] = []
+    for page in work.pages:
+        if not (work.ok(page, variant) and work.ok(page, primary)):
+            continue
+        transformed += 1
+        meta = work.meta(page, variant)
+        for total, bucket in ((kept, meta.get(KEY_ARIA_KEPT) or {}),
+                              (still_removed, (meta.get("hidden_removed") or {}).get(HIDDEN_ARIA_RULE) or {})):
+            total["elements"] += bucket.get("elements", 0)
+            total["chars"] += bucket.get("chars", 0)
+            total["pages"] += bucket.get("elements", 0) > 0
+        labelled, strict = work.text(page, variant), work.text(page, primary)
+        if labelled != strict:
+            differ += 1
+            now, before = counter.count(labelled), counter.count(strict)
+            if now.known and before.known and before.tokens:
+                ratios.append(now.tokens / before.tokens)
+                tokens_variant += now.tokens
+                tokens_primary += before.tokens
+    corpus_part = {
+        "pages": len(work.pages), "pages_transformed": transformed, "pages_whose_text_differs": differ,
+        "kept_under_the_label": kept,
+        "still_removed_by_the_rule": still_removed | {"where": "inside `pre` and `code`, and elements with no text"},
+        "tokens_over_primary_on_pages_that_differ": stats.quantiles(ratios), "pages_counted": len(ratios),
+        "tokens_on_those_pages": {"primary": tokens_primary, "variant": tokens_variant},
+        "retention_of_visible_code_and_tables": retention_shares(work, (primary, variant))}
+
+    fixture_rows: dict = {}
+    try:
+        stored = json.loads((work.state / MODEL_FREE_FILE).read_text())["fixtures"]
+        fixture_rows = {"by_fixture": {name: {"expected_miss": row["expected_miss"], primary: row.get(primary),
+                                              variant: row.get(variant)}
+                                       for name, row in stored["fixtures"].items()},
+                        "passes": {job: stored["passes"].get(job) for job in (primary, variant)}}
+    except (OSError, ValueError, KeyError):
+        pass
+
+    check_answers = work.store(STORE_CHECK_ANSWERS).items()
+    check_grades = work.store(STORE_CHECK_GRADES).items()
+    level = answers.LEVEL_INERT_ARIA
+    rows = {r["qid"]: r for key, r in check_answers.items() if r["level"] == level and key in check_grades}
+    verdicts = {qid: check_grades[f"{qid}|{level}|0"]["verdict"] == grading.CORRECT for qid in rows}
+    inert = results.graded(answers.LEVEL_INERT)
+    markdown = results.graded(answers.LEVEL_MARKDOWN)
+
+    def inert_row(qid: str) -> dict:
+        return results.answers.get(f"{qid}|{answers.LEVEL_INERT}|0") or {}
+
+    def priced(members: list[dict], right: int) -> dict:
+        costs = [results.cold(r["calls"][0]) for r in members if r.get("calls")]
+        mean = sum(costs) / len(costs) if costs else 0.0
+        tokens = [r["delivered_tokens"] for r in members if r.get("delivered_tokens")]
+        return {"tokens_mean": round(sum(tokens) / len(tokens), 1) if tokens else None,
+                "usd_per_request": round(mean, 6),
+                "usd_per_correct": round(mean * len(members) / right, 6) if right else None}
+
+    def compared(qids: list[str]) -> dict:
+        # A carried answer is the primary's, so its delivery and its cost are the primary's too.
+        labelled_rows = [inert_row(q) if rows[q]["details"].get(KEY_CARRIED) else rows[q] for q in qids]
+        right, inert_right = sum(verdicts[q] for q in qids), sum(bool(inert.get(q)) for q in qids)
+        return {"questions": len(qids),
+                "labelled": stats.proportion(right, len(qids)) | priced(labelled_rows, right),
+                "inert": stats.proportion(inert_right, len(qids)) | priced([inert_row(q) for q in qids], inert_right),
+                "paired": stats.paired({q: bool(inert.get(q)) for q in qids}, {q: verdicts[q] for q in qids})}
+
+    pages = {page.id: page for page in work.pages}
+
+    def quoted(qids: list[str], job: str) -> dict:
+        """How many of the questions have their supporting quote in `job`'s text for their page."""
+        found = sum(verbatim.contains(verbatim.squash(work.text(pages[results.questions[q]["page"]], job)),
+                                      results.questions[q]["quote"])
+                    for q in qids if results.questions[q]["quote"] and work.ok(pages[results.questions[q]["page"]], job))
+        return stats.proportion(found, sum(1 for q in qids if results.questions[q]["quote"]))
+
+    def group(keep) -> dict:
+        qids = sorted(q for q in rows if keep(results.questions[q]))
+        fresh = [q for q in qids if not rows[q]["details"].get(KEY_CARRIED)]
+        return compared(qids) | {"answers_carried_over": len(qids) - len(fresh),
+                                 "on_new_calls_only": compared(fresh),
+                                 "supporting_quote_in_the_text": {"labelled": quoted(qids, variant),
+                                                                  "inert": quoted(qids, primary)},
+                                 "markdown": stats.proportion(sum(bool(markdown.get(q)) for q in qids), len(qids))}
+
+    return {"variant": variant, "primary": primary, "level": level, "corpus": corpus_part, "fixtures": fixture_rows,
+            "questions": {"hidden_under_aria_hidden": group(lambda q: q["kind"] == questions.KIND_HIDDEN),
+                          "visible": group(lambda q: q["kind"] in VISIBLE_KINDS),
+                          "statuses": {status: sum(1 for r in rows.values() if r["status"] == status)
+                                       for status in sorted({r["status"] for r in rows.values()})}},
+            "reading": "`labelled` is the inert text that keeps what only `aria-hidden` hides, under a label; `inert` "
+                       "is the primary on the same questions; `paired.only_second` counts questions the labelled "
+                       "text got right and the primary got wrong",
+            "spend": spend(work)}
+
+
 def spend(work: Workspace) -> dict:
     path = ledgers_of(work)["gateway"]
     by_model: dict = {}
@@ -739,11 +859,27 @@ def spend(work: Workspace) -> dict:
 
 
 RECORD_M7 = "m7-judge-agreement"
+RECORD_M5 = "m5-cost-per-correct-answer"
+
+
+def write_m5(work: Workspace) -> Path:
+    """M5 alone: the only record of the metered run that changes with how the carried cost is priced."""
+    return sign_and_write(RECORD_M5, work, m5(Results(work)) | {"spend": spend(work)}, ledgers_of(work))
 
 
 def write_m7(work: Workspace) -> Path:
     """M7 alone: the only record that changes when the operator's blind grades come in."""
     return sign_and_write(RECORD_M7, work, m7(Results(work)), ledgers_of(work))
+
+
+def hiding_rule(work: Workspace, page, question: dict) -> str:
+    """The region covering most of a hidden question's quote in the dump that names rules: `hidden:<rule>` of the
+    outermost hidden element, with `+tabpanel` when that element is a tab panel."""
+    if not work.ok(page, transforms.JOB_DUMP_REASONS):
+        return RULE_NOT_LOCATED
+    runs = json.loads(work.text(page, transforms.JOB_DUMP_REASONS))
+    shares = verbatim.Regions(runs).shares(question["quote"])
+    return max(sorted(shares), key=lambda region: shares[region]) if shares else RULE_NOT_LOCATED
 
 
 def hidden_question_rules(results: Results) -> dict:
@@ -762,13 +898,7 @@ def hidden_question_rules(results: Results) -> dict:
     for question in results.kept():
         if question["kind"] != questions.KIND_HIDDEN:
             continue
-        page = pages[question["page"]]
-        label = RULE_NOT_LOCATED
-        if work.ok(page, transforms.JOB_DUMP_REASONS):
-            runs = json.loads(work.text(page, transforms.JOB_DUMP_REASONS))
-            shares = verbatim.Regions(runs).shares(question["quote"])
-            if shares:
-                label = max(sorted(shares), key=lambda region: shares[region])
+        label = hiding_rule(work, pages[question["page"]], question)
         row = by_rule.setdefault(label, {"questions": 0, "asked": {level: 0 for level in levels},
                                          "correct": {level: 0 for level in levels}})
         row["questions"] += 1
@@ -790,7 +920,7 @@ def write_metered(work: Workspace, counter) -> list[Path]:
         sign_and_write("m1-token-ratios", work, {"pages": pages, "per_question": m1_questions(results)}, ledgers),
         sign_and_write("m3-accuracy", work, m3(results), ledgers),
         sign_and_write("m4-reader", work, m4(results), ledgers),
-        sign_and_write("m5-cost-per-correct-answer", work, m5(results) | {"spend": spend(work)}, ledgers),
+        sign_and_write(RECORD_M5, work, m5(results) | {"spend": spend(work)}, ledgers),
         sign_and_write(RECORD_M7, work, m7(results), ledgers),
         sign_and_write(RECORD_HIDDEN_RULES, work, hidden_question_rules(results), ledgers),
     ]

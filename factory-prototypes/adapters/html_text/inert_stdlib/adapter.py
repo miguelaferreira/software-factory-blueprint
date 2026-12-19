@@ -27,6 +27,9 @@ WS = re.compile(r"[ \t\r\n\f\v]+")
 LANG_CLASS = re.compile(r"^(?:language|lang|highlight|brush:|sourceCode)[-:]?([A-Za-z0-9+#_.-]{1,24})$")
 BREAK = "\ue000"  # stands for a <br> until whitespace is collapsed
 TAB_LABEL = "[hidden tab panel]"
+ARIA_OPEN = "[aria-hidden]"  # before a block that only `aria-hidden` hides, in the variant that labels it
+ARIA_CLOSE = "[end aria-hidden]"
+ARIA_INLINE = "[aria-hidden: {}]"
 TRUNCATED_LABEL = "[image: {}]"
 MAX_LINKS = 5000
 MAX_URL = 2000
@@ -44,9 +47,12 @@ def _indent(block: str, prefix: str) -> str:
 
 
 class _Renderer:
-    def __init__(self, base_url: str, keep_hidden_tabpanels: bool):
+    def __init__(self, base_url: str, keep_hidden_tabpanels: bool, label_aria_hidden: bool = False):
         self.base_url = base_url
         self.keep_tabs = keep_hidden_tabpanels
+        self.label_aria = label_aria_hidden
+        self.aria_kept = {"elements": 0, "chars": 0}
+        self._aria_depth = 0  # inside a labelled region: no label inside a label
         self.links: dict[str, str] = {}
         self._ids: dict[str, str] = {}
         self.removed = {reason: {"elements": 0, "chars": 0} for reason in ht.HIDDEN_REASONS}
@@ -62,7 +68,12 @@ class _Renderer:
 
     # -- what is removed ---------------------------------------------------------------------------------------
 
-    def _skip(self, node: ht.Node) -> bool:
+    def _aria_only(self, node: ht.Node) -> bool:
+        """In the variant that labels: `aria-hidden` hides this element and no other rule does."""
+        return (self.label_aria and node.hidden == ht.HIDDEN_ARIA
+                and not ht.hidden_reason(node.tag, node.attrs, aria=False))
+
+    def _skip(self, node: ht.Node, in_code: bool = False) -> bool:
         if node.tag in DROPPED:
             self.dropped_tags += 1
             return True
@@ -72,7 +83,13 @@ class _Renderer:
         if self.keep_tabs and is_tab:
             self.tabpanels_kept += 1
             return False
-        bucket = self.removed[node.hidden]
+        reason = node.hidden
+        if self.label_aria and reason == ht.HIDDEN_ARIA:
+            # The tree records the first rule that matches. With this one off, another may still hide the element.
+            reason = ht.hidden_reason(node.tag, node.attrs, aria=False) or reason
+            if reason == ht.HIDDEN_ARIA and not in_code:
+                return False  # kept, and labelled by the caller; inside code a label would change the code
+        bucket = self.removed[reason]
         bucket["elements"] += 1
         bucket["chars"] += len(WS.sub(" ", node.text()).strip())
         for pre in ht.find_all(node, {"pre"}):
@@ -94,9 +111,40 @@ class _Renderer:
                 parts.append(item)
             elif item.tag == "br":
                 parts.append("\n")
-            elif not self._skip(item):
+            elif not self._skip(item, in_code=True):
                 stack.extend(reversed(item.children))
         return "".join(parts)
+
+    # -- what only `aria-hidden` hides, in the variant that labels it ------------------------------------------------
+
+    def _enter(self, node: ht.Node, marked: bool = False) -> bool:
+        """Whether `node` opens a labelled region: only `aria-hidden` hides it (or `marked` says its row does), and
+        it is not inside a labelled region already. The caller renders the node, then calls `_leave`."""
+        opens = self._aria_depth == 0 and (marked or self._aria_only(node))
+        if opens or self._aria_depth:
+            self._aria_depth += 1
+        return opens
+
+    def _leave(self) -> None:
+        if self._aria_depth:
+            self._aria_depth -= 1
+
+    def _count_kept(self, text: str) -> None:
+        self.aria_kept["elements"] += 1
+        self.aria_kept["chars"] += len(WS.sub(" ", text).strip())
+
+    def _labelled_blocks(self, opens: bool, blocks: list[str]) -> list[str]:
+        if not opens or not blocks:
+            return blocks
+        self._count_kept(" ".join(blocks))
+        return [ARIA_OPEN, *blocks, ARIA_CLOSE]
+
+    def _labelled_inline(self, opens: bool, piece: str) -> str:
+        inner = piece.replace(BREAK, " ").strip()
+        if not opens or not inner:
+            return piece
+        self._count_kept(inner)
+        return " " + ARIA_INLINE.format(WS.sub(" ", inner)) + " "
 
     # -- inline ------------------------------------------------------------------------------------------------
 
@@ -120,32 +168,39 @@ class _Renderer:
         for child in node.children:
             if isinstance(child, str):
                 parts.append(child)
-            elif self._skip(child):
-                continue
-            elif child.tag == "br":
-                parts.append(f" {BREAK} ")
-            elif child.tag == "img":
-                self.images += 1
-                alt = WS.sub(" ", child.attrs.get("alt") or "").strip()
-                if alt:
-                    self.images_with_alt += 1
-                    parts.append(" " + TRUNCATED_LABEL.format(alt) + " ")
-            elif child.tag == "code":
-                text = WS.sub(" ", self.visible_text(child)).strip()
-                if text:
-                    fence = "``" if "`" in text else "`"
-                    parts.append(f"{fence}{text}{fence}")
-            elif child.tag == "a":
-                text = _collapse(self.inline(child))
-                handle = self._handle(child.attrs.get("href") or "")
-                if text:
-                    parts.append(f"{text} [{handle}]" if handle else text)
-            elif child.tag == "pre":
-                parts.append(" " + WS.sub(" ", self.visible_text(child)) + " ")
-            else:
-                inner = self.inline(child)
-                parts.append(f" {inner} " if child.tag in BLOCKS else inner)
+            elif not self._skip(child):
+                opens = self._enter(child)
+                piece = self._inline_piece(child)
+                self._leave()
+                parts.append(self._labelled_inline(opens, piece))
         return "".join(parts)
+
+    def _inline_piece(self, child: ht.Node) -> str:
+        if child.tag == "br":
+            return f" {BREAK} "
+        if child.tag == "img":
+            self.images += 1
+            alt = WS.sub(" ", child.attrs.get("alt") or "").strip()
+            if alt:
+                self.images_with_alt += 1
+                return " " + TRUNCATED_LABEL.format(alt) + " "
+            return ""
+        if child.tag == "code":
+            text = WS.sub(" ", self.visible_text(child)).strip()
+            if text:
+                fence = "``" if "`" in text else "`"
+                return f"{fence}{text}{fence}"
+            return ""
+        if child.tag == "a":
+            text = _collapse(self.inline(child))
+            handle = self._handle(child.attrs.get("href") or "")
+            if text:
+                return f"{text} [{handle}]" if handle else text
+            return ""
+        if child.tag == "pre":
+            return " " + WS.sub(" ", self.visible_text(child)) + " "
+        inner = self.inline(child)
+        return f" {inner} " if child.tag in BLOCKS else inner
 
     # -- blocks ------------------------------------------------------------------------------------------------
 
@@ -165,11 +220,18 @@ class _Renderer:
                 run.append(child)
             elif not self._skip(child):
                 flush()
-                if child.hidden:  # only a kept tab panel gets here
+                if child.hidden and not self._aria_only(child):  # a kept tab panel
                     blocks.append(TAB_LABEL)
-                blocks.extend(self.block(child))
+                blocks.extend(self._block_of(child))
         flush()
         return blocks
+
+    def _block_of(self, node: ht.Node, as_children: bool = False) -> list[str]:
+        """A kept element's blocks, between the labels when it opens a labelled region."""
+        opens = self._enter(node)
+        blocks = self.children(node) if as_children else self.block(node)
+        self._leave()
+        return self._labelled_blocks(opens, blocks)
 
     def block(self, node: ht.Node) -> list[str]:
         tag = node.tag
@@ -213,7 +275,7 @@ class _Renderer:
         for child in node.children:
             if isinstance(child, str) or self._skip(child):
                 continue
-            item = self.children(child) if child.tag == "li" else self.block(child)
+            item = self._block_of(child, as_children=child.tag == "li")
             if not item:
                 continue
             number += 1
@@ -235,14 +297,19 @@ class _Renderer:
                     for cell in child.children:
                         if isinstance(cell, ht.Node) and cell.tag in ("td", "th") and not self._skip(cell):
                             header = header or cell.tag == "th"
-                            text = " ".join(self.children(cell)).replace("\n", " ").replace("|", "\\|")
-                            cells.append(text)
+                            # A cell is labelled on its own when it, its row or its row group is what is marked.
+                            opens = self._enter(cell, marked=self._aria_only(child) or self._aria_only(current))
+                            text = " ".join(self.children(cell)).replace("\n", " ")
+                            self._leave()
+                            if opens:  # an unlabelled cell is delivered exactly as before
+                                text = self._labelled_inline(opens, text).strip()
+                            cells.append(text.replace("|", "\\|"))
                     if cells:
                         rows.append("| " + " | ".join(cells) + " |")
                         if header and len(rows) == 1:
                             rows.append("|" + " --- |" * len(cells))
                 elif child.tag == "caption":
-                    rows.extend(self.children(child))
+                    rows.extend(self._block_of(child, as_children=True))
                 elif child.tag != "table":
                     pending.append(child)
         return ["\n".join(rows)] if rows else []
@@ -277,16 +344,18 @@ def _main(root: ht.Node) -> ht.Node | None:
 class InertStdlib:
     version = f"3 (html.parser, Python {platform.python_version()})"
 
-    def __init__(self, keep_hidden_tabpanels: bool = False, main_only: bool = False):
+    def __init__(self, keep_hidden_tabpanels: bool = False, main_only: bool = False, label_aria_hidden: bool = False):
         self.keep_hidden_tabpanels = keep_hidden_tabpanels
         self.main_only = main_only
-        self.name = "inert-stdlib" + ("-tabs" if keep_hidden_tabpanels else "") + ("-main" if main_only else "")
+        self.label_aria_hidden = label_aria_hidden  # record `p10-the-aria-hidden-check`
+        self.name = ("inert-stdlib" + ("-tabs" if keep_hidden_tabpanels else "")
+                     + ("-aria" if label_aria_hidden else "") + ("-main" if main_only else ""))
 
     def transform(self, html: bytes, base_url: str, declared_charset: str = "") -> Transformed:
         root, parse_meta = ht.parse(ht.decode(html, declared_charset))
         titles = list(ht.find_all(root, {"title"}))
         title = WS.sub(" ", titles[0].text()).strip()[:MAX_TITLE] if titles else ""
-        renderer = _Renderer(base_url, self.keep_hidden_tabpanels)
+        renderer = _Renderer(base_url, self.keep_hidden_tabpanels, self.label_aria_hidden)
         start = _main(root) if self.main_only else None
         blocks = renderer.block(start) if start is not None else renderer.children(root)
         text, unicode_meta = normalise("\n\n".join(blocks))
@@ -309,4 +378,6 @@ class InertStdlib:
             **parse_meta,
             **_totals(root),
         }
+        if self.label_aria_hidden:  # the other variants' meta stays as it was
+            meta["aria_hidden_kept"] = renderer.aria_kept
         return Transformed(text, meta)
