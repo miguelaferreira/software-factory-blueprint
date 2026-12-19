@@ -53,7 +53,7 @@ def main() -> int:
     started = time.monotonic()
     ran = 0
     for index, page in enumerate(work.pages, 1):
-        for job in (*transforms.CORPUS_JOBS, *transforms.SIGNAL_JOBS):
+        for job in (*transforms.CORPUS_JOBS, *transforms.SIGNAL_JOBS, *transforms.DETAIL_JOBS):
             if work.outcome(page, job).status == transforms.STATUS_NOT_RUN:
                 outcome = transforms.transform_page(sandbox, job, page.row, page.source)
                 ran += 1

@@ -1,6 +1,6 @@
-"""Write the signed records of the metered run (M1, M3, M4, M5, M7) from what is stored.
+"""Write the signed records of the metered run (M1, M3, M4, M5, M7, hidden-question rules) from what is stored.
 
-    python -m p10.report          # all five records
+    python -m p10.report          # all six records
     python -m p10.report m7       # M7 alone, after the operator's blind grades are in
 
 No model call. Run it after `make p10-run`.

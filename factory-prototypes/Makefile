@@ -149,7 +149,7 @@ p10-help:
 	@echo "make p10-fetch  - fetch the approved source list once into .factory/p10/corpus (operator approves first: $(P10)/scripts/approve_sources.py)"
 	@echo "make p10-pilot  - 10 pages through every metered step, cap \$$3, then the projection for the full run"
 	@echo "make p10-run    - the metered steps, cap \$$35 by the gateway ledger; resumes where it stopped"
-	@echo "make p10-report - signed records M1, M3, M4, M5, M7 from what the run stored (no model call)"
+	@echo "make p10-report - signed records M1, M3, M4, M5, M7 and the hidden-question rules from what the run stored (no model call)"
 
 p10-unit:
 	uv run --python 3.12 --group p10-transform pytest -m unit $(P10)

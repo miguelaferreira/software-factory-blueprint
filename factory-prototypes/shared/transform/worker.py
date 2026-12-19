@@ -32,9 +32,9 @@ def adapters() -> dict:
         from adapters.html_text.markdown_markdownify.adapter import MarkdownMarkdownify
         return MarkdownMarkdownify()
 
-    def dump():
+    def dump(reasons: bool = False):
         from adapters.html_text.text_dump.adapter import TextDump
-        return TextDump()
+        return TextDump(reasons=reasons)
 
     def js_signal():
         from adapters.html_text.js_signal.adapter import JsSignal
@@ -47,7 +47,8 @@ def adapters() -> dict:
         "inert-trafilatura": lambda: trafilatura(),
         "inert-trafilatura-raw": lambda: trafilatura(raw=True),
         "markdown-markdownify": markdownify,
-        "text-dump": dump,
+        "text-dump": lambda: dump(),
+        "text-dump-reasons": lambda: dump(reasons=True),
         "js-signal": js_signal,
     }
 

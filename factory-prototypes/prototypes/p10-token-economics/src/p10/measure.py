@@ -28,6 +28,11 @@ CROSS_MODEL_PAGES = 20
 ALL = "all"
 OPERATOR_GRADES = "operator-grades.json"
 RESANDBOX_FILE = "resandbox.json"  # written by p10.resandbox
+TIMINGS_STORED = "the stored runs, timed when each output was first produced; the profile they ran under was not recorded"
+CPU_UNDER_PROFILE_IN_FORCE = "cpu_seconds_under_profile_in_force"
+RECORD_HIDDEN_RULES = "hidden-question-rules"
+RULE_NOT_LOCATED = "quote-not-located"
+TAB_PANEL_SUFFIX = "+tabpanel"  # as the dump that names rules writes it
 STORE_CHECK_ANSWERS = "check-answers"  # review round 1: closed book and tab panels
 STORE_CHECK_GRADES = "check-grades"
 STORE_CHECK_JUDGE = "check-judge"
@@ -47,14 +52,25 @@ def sandbox_conditions(work: Workspace, sandbox=None) -> dict:
         sandbox = MacosSandboxExec()
     out = {"name": sandbox.name, "version": sandbox.version, "profile_sha256": sandbox.profile_hash,
            "transform_cache_versions": dict(transforms.EPOCHS), "stored_outputs_checked_under_this_profile": None}
+    check = profile_check(work, sandbox)
+    if check:
+        out["stored_outputs_checked_under_this_profile"] = {"runs": check["runs"],
+                                                            "differences": len(check["differences"])}
+    return out
+
+
+def profile_check(work: Workspace, sandbox=None) -> dict:
+    """What `p10.resandbox` stored, if it was for the profile now in force; empty otherwise."""
+    if sandbox is None:
+        from adapters.parser_sandbox.macos_sandbox_exec.adapter import MacosSandboxExec
+        sandbox = MacosSandboxExec()
     try:
         check = json.loads((work.state / RESANDBOX_FILE).read_text())
-        if check.get("profile_hash") == sandbox.profile_hash:
-            out["stored_outputs_checked_under_this_profile"] = {"runs": check["runs"],
-                                                                "differences": len(check["differences"])}
-    except (OSError, ValueError, KeyError):
+        if check.get("profile_hash") == sandbox.profile_hash and "runs" in check and "differences" in check:
+            return check
+    except (OSError, ValueError):
         pass
-    return out
+    return {}
 
 
 def conditions(work: Workspace, sandbox=None) -> dict:
@@ -252,7 +268,8 @@ def javascript_signal(work: Workspace) -> dict:
                                                   if work.meta(p, transforms.JOB_JS_SIGNAL).get("application_roots"))}
 
 
-def m6(work: Workspace, counter: counting.TokenCounter, fixture_results: dict) -> dict:
+def m6(work: Workspace, counter: counting.TokenCounter, fixture_results: dict, sandbox=None) -> dict:
+    cpu_now = profile_check(work, sandbox).get("cpu_seconds", {})
     per_job: dict = {}
     for job in transforms.CORPUS_JOBS:
         outcomes = [work.outcome(p, job) for p in work.pages]
@@ -262,7 +279,10 @@ def m6(work: Workspace, counter: counting.TokenCounter, fixture_results: dict) -
             statuses[o.status] = statuses.get(o.status, 0) + 1
         per_job[job] = {"statuses": statuses, "cpu_seconds": stats.quantiles([o.cpu_seconds for o in outcomes]),
                         "wall_seconds": stats.quantiles([o.wall_seconds for o in outcomes]),
-                        "max_rss_mb": stats.quantiles([o.max_rss_bytes / 2 ** 20 for o in outcomes])}
+                        "max_rss_mb": stats.quantiles([o.max_rss_bytes / 2 ** 20 for o in outcomes]),
+                        "timings_from": TIMINGS_STORED}
+        if job in cpu_now:  # the same jobs again, under the profile the record's conditions name
+            per_job[job][CPU_UNDER_PROFILE_IN_FORCE] = cpu_now[job]["now"]
     metas = [work.meta(p, transforms.JOB_STDLIB) for p in work.pages if work.ok(p, transforms.JOB_STDLIB)]
     hidden: dict = {}
     unicode_removed: dict = {}
@@ -309,7 +329,7 @@ def m6(work: Workspace, counter: counting.TokenCounter, fixture_results: dict) -
 
 def write_model_free(work: Workspace, counter, fixture_results: dict, sandbox, ledger: Ledger) -> list[Path]:
     ledgers = ledgers_of(work) | {"harness": ledger}
-    written = [sign_and_write("m6-transform", work, m6(work, counter, fixture_results), ledgers, sandbox),
+    written = [sign_and_write("m6-transform", work, m6(work, counter, fixture_results, sandbox), ledgers, sandbox),
                sign_and_write("core-size", work, size.sizes(), ledgers, sandbox)]
     if work.pages:
         written.append(sign_and_write("m2-empty-without-javascript", work, m2(work), ledgers, sandbox))
@@ -726,6 +746,42 @@ def write_m7(work: Workspace) -> Path:
     return sign_and_write(RECORD_M7, work, m7(Results(work)), ledgers_of(work))
 
 
+def hidden_question_rules(results: Results) -> dict:
+    """Which rule hides the supporting quote of each kept hidden question, and how those questions fared (record
+    `p10-what-the-round-one-checks-changed`). Counts only."""
+    work = results.work
+    pages = {p.id: p for p in work.pages}
+    check_answers = work.store(STORE_CHECK_ANSWERS).items()
+    check_grades = work.store(STORE_CHECK_GRADES).items()
+    levels = {answers.LEVEL_MARKDOWN: results.graded(answers.LEVEL_MARKDOWN),
+              answers.LEVEL_INERT: results.graded(answers.LEVEL_INERT),
+              answers.LEVEL_INERT_TABS: {r["qid"]: check_grades[key]["verdict"] == grading.CORRECT
+                                         for key, r in check_answers.items()
+                                         if r["level"] == answers.LEVEL_INERT_TABS and key in check_grades}}
+    by_rule: dict[str, dict] = {}
+    for question in results.kept():
+        if question["kind"] != questions.KIND_HIDDEN:
+            continue
+        page = pages[question["page"]]
+        label = RULE_NOT_LOCATED
+        if work.ok(page, transforms.JOB_DUMP_REASONS):
+            runs = json.loads(work.text(page, transforms.JOB_DUMP_REASONS))
+            shares = verbatim.Regions(runs).shares(question["quote"])
+            if shares:
+                label = max(sorted(shares), key=lambda region: shares[region])
+        row = by_rule.setdefault(label, {"questions": 0, "asked": {level: 0 for level in levels},
+                                         "correct": {level: 0 for level in levels}})
+        row["questions"] += 1
+        for level, verdicts in levels.items():
+            if question["qid"] in verdicts:
+                row["asked"][level] += 1
+                row["correct"][level] += bool(verdicts[question["qid"]])
+    return {"hidden_questions": sum(row["questions"] for row in by_rule.values()),
+            "by_rule": dict(sorted(by_rule.items())),
+            "reading": "the label is the region covering most of the quote in the dump that names rules: "
+                       "`hidden:<rule>` of the outermost hidden element, `+tabpanel` when that element is a tab panel"}
+
+
 def write_metered(work: Workspace, counter) -> list[Path]:
     results = Results(work)
     ledgers = ledgers_of(work)
@@ -736,4 +792,5 @@ def write_metered(work: Workspace, counter) -> list[Path]:
         sign_and_write("m4-reader", work, m4(results), ledgers),
         sign_and_write("m5-cost-per-correct-answer", work, m5(results) | {"spend": spend(work)}, ledgers),
         sign_and_write(RECORD_M7, work, m7(results), ledgers),
+        sign_and_write(RECORD_HIDDEN_RULES, work, hidden_question_rules(results), ledgers),
     ]

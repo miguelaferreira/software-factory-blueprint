@@ -3,6 +3,7 @@ model, then the measurement records and their signatures. No network, no model, 
 
 import hashlib
 import json
+from types import SimpleNamespace
 
 import pytest
 
@@ -11,8 +12,8 @@ from factory import verify
 from conftest import needs_third_party
 from fakes import ScriptedClient
 from fakes import INVENTED_SNIPPET
-from p10 import (answers, catalogue, checks, client, corpus, grading, measure, metered, project, questions, run,
-                 transforms)
+from p10 import (answers, catalogue, checks, client, corpus, grading, measure, metered, project, questions, resandbox,
+                 run, transforms)
 from p10.counting import TokenCounter
 from p10.pipeline import USEFUL, Workspace, choose_primary
 
@@ -22,6 +23,7 @@ PAGES = 6
 TOPIC = "frobctl queue"
 FUNCTION_PREFIX = "drain_release"
 PAGE_WORD = "frobctl"
+ANOTHER_PROFILE = SimpleNamespace(profile_hash="0" * 64)
 STEP_R1 = project.answer_step(answers.LEVEL_INERT)
 STEP_RM = project.answer_step(answers.LEVEL_MARKDOWN)
 HIDDEN_NOTE = "This panel is for the other package manager and is not shown until its tab is picked by the reader."
@@ -117,6 +119,18 @@ def test_the_whole_flow_without_a_model(sandbox, state_dir, tmp_path, monkeypatc
     ledger = work.ledger()
     scripted = ScriptedClient(ledger, {})
     counter = TokenCounter(scripted, work.state / "cache" / "tokens.jsonl", ledger)
+
+    # M6 says where its timings come from, and carries CPU under the profile in force once that was measured.
+    timing = measure.m6(work, counter, {}, sandbox)["per_transform"][transforms.JOB_STDLIB]
+    assert timing["timings_from"] == measure.TIMINGS_STORED and measure.CPU_UNDER_PROFILE_IN_FORCE not in timing
+    check = resandbox.compare(work, sandbox)
+    assert check["differences"] == [] and check["runs"] > 0, "the same profile gives the same outputs"
+    (work.state / measure.RESANDBOX_FILE).write_text(json.dumps(check))
+    timing = measure.m6(work, counter, {}, sandbox)["per_transform"][transforms.JOB_STDLIB]
+    assert timing[measure.CPU_UNDER_PROFILE_IN_FORCE]["n"] == PAGES
+    assert measure.sandbox_conditions(work, sandbox)["stored_outputs_checked_under_this_profile"]["differences"] == 0
+    assert measure.profile_check(work, ANOTHER_PROFILE) == {}, "a check made under another profile says nothing"
+
     plan = metered.Plan(work, counter)
     assert plan.summary()["usable"] == PAGES and plan.screened == {}
     for page_id, kinds in plan.kinds.items():
@@ -198,6 +212,13 @@ def test_the_whole_flow_without_a_model(sandbox, state_dir, tmp_path, monkeypatc
     assert report["exact_string_rule"]["verdicts_changed"] == 0
     assert report["no_javascript_signal"]["pages_measured"] == PAGES
     assert not any(c["cached"][0] for c in scripted.calls if c["step"].endswith(answers.LEVEL_CLOSED_BOOK))
+
+    rules = measure.hidden_question_rules(measure.Results(work))
+    assert rules["hidden_questions"] == len(hidden) and len(rules["by_rule"]) == 1
+    (label, row), = rules["by_rule"].items()
+    assert label.endswith(measure.TAB_PANEL_SUFFIX), "the synthetic pages hide their answer in a tab panel"
+    assert row["correct"] == {answers.LEVEL_MARKDOWN: len(hidden), answers.LEVEL_INERT: 0,
+                              answers.LEVEL_INERT_TABS: len(hidden)}
 
     calls = ledger.events(run=metered.RUN, kind=ev.KIND_P10_CALL)
     assert calls == [], "the scripted client writes no call events; the projection is tested on synthetic ones below"
