@@ -16,10 +16,10 @@ from pathlib import Path
 from adapters.presence.fido2.adapter import Fido2Key
 from adapters.presence.secure_enclave.adapter import SecureEnclaveKey
 from adapters.state.interface import StatePin
-from adapters.state.local_bare.adapter import LocalBareState
+from adapters.state.local_bare.adapter import HOOK_IN_RELEASE as STATE_HOOK_IN_RELEASE, LocalBareState
 from factory.ledger import Ledger
 from p14.store import ROOT, SOURCE_STORE
-from p18 import apply as ap, build, canonical, health, posthoc, replay, request as rq, rollback as rb, verifier
+from p18 import apply as ap, build, canonical, health, posthoc, replay, request as rq, rollback as rb, state as st, verifier
 from p18.active import StateStore
 from p18.confirm import confirm
 from p18.writer import StateWriter
@@ -28,6 +28,7 @@ STATE_DIR = ROOT / ".factory" / "state"
 KEY_DIR = ROOT / ".factory" / "keys"
 GATE_STORE = ROOT / ".factory" / "gate-store"
 PIN_FILE, REPOSITORY, LEDGER = "pin.json", "state.git", "ledger.jsonl"
+LIST_KINDS = {"operators": rq.KIND_OPERATORS, "red-zones": rq.KIND_RED_ZONES}
 PROVIDERS = {"secure-enclave": SecureEnclaveKey, "fido2": Fido2Key}
 RUNTIMES = ("apple-container", "podman")
 
@@ -83,8 +84,12 @@ def main(argv: list[str] | None = None) -> int:
     sign.add_argument("--operator", required=True)
     sign.add_argument("--key", type=Path, required=True, help="the key handle file ssh-keygen exported")
     sign.add_argument("--provider", choices=sorted(PROVIDERS), default="secure-enclave")
-    for name in ("list", "status", "install", "health"):
+    for name in ("list", "status", "install", "health", "reinstall-hooks"):
         sub.add_parser(name)
+    lists = sub.add_parser("request-list", help="propose a change to the operator list or the Red Zone list from a file")
+    lists.add_argument("--kind", required=True, choices=sorted(LIST_KINDS))
+    lists.add_argument("file", type=Path)
+    lists.add_argument("--rationale", default="")
     regress = sub.add_parser("regression", help="stand-in for the monitor: write the typed signal a rollback needs")
     regress.add_argument("--metric", required=True)
     regress.add_argument("--baseline", type=int, required=True)
@@ -104,6 +109,13 @@ def main(argv: list[str] | None = None) -> int:
                                 args.state_dir / "replay-cache", flow.ledger, not args.no_suite and not args.emergency)
         request_hash = ap.propose_release(flow, tree, args.rationale, mode=mode, evidence=evidence)
         print(rq.render(ap.load(flow, request_hash)))
+    elif args.command == "request-list":
+        print(rq.render(ap.load(flow, ap.propose_change(flow, LIST_KINDS[args.kind], args.file.read_bytes(), args.rationale))))
+    elif args.command == "reinstall-hooks":
+        # 0080 point 2, an operator step: the state repository's hook, from the bytes of the active release.
+        flow.repository.reinstall(*st.hook_files(state.release_view(), STATE_HOOK_IN_RELEASE))
+        print(f"The state repository's hook is the active release's ({state.control.release[:16]}). A protected remote's hook is "
+              "reinstalled by whoever administers that remote, from the same release.")
     elif args.command == "list":
         for request_hash in state.open_requests(now):
             info = state.history.requests[request_hash]

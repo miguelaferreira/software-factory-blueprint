@@ -10,18 +10,36 @@ from __future__ import annotations
 import hashlib
 import os
 import subprocess
+import tempfile
 from dataclasses import dataclass, field
 from pathlib import Path
 
-ZERO = "0" * 40
 GIT_TIMEOUT_S = 120
 KEEP = ("GIT_OBJECT_DIRECTORY", "GIT_ALTERNATE_OBJECT_DIRECTORIES", "GIT_QUARANTINE_PATH")
 HARDENING = ["-c", "core.hooksPath=/dev/null", "-c", "core.fsmonitor=false", "-c", "core.attributesFile=/dev/null"]
 MODE_FILE = "100644"
 
 
+WRITER_PRINCIPAL = "state@factory"  # the name a state writer's key is listed under; the same string as writer.STATE_PRINCIPAL
+
+
 class GitReadError(RuntimeError):
     pass
+
+
+def is_zero(object_id: str) -> bool:
+    """Whether this is git's id for "no object". Its length is the object format's (40 for SHA-1, 64 for SHA-256), so
+    it is recognised by what it is made of, not by a length written here (0080 point 3)."""
+    return bool(object_id) and set(object_id) == {"0"}
+
+
+def _text(raw: bytes) -> str:
+    """A path as text. One that is not UTF-8 is a read error, so a reader reports a state that does not verify
+    instead of stopping on a decoding error (0080 point 5)."""
+    try:
+        return raw.decode("utf-8")
+    except UnicodeDecodeError as exc:
+        raise GitReadError(f"{raw!r}: a path that is not UTF-8") from exc
 
 
 def clean_env(extra: dict[str, str] | None = None) -> dict[str, str]:
@@ -70,7 +88,17 @@ class Repo:
     def parents(self, commit: str) -> list[str]:
         return self.git(["rev-list", "--parents", "-n", "1", commit]).stdout.decode().split()[1:]
 
-    def signed_by(self, commit: str, allowed_signers: Path) -> bool:
+    def signed_by(self, commit: str, allowed_signers: Path, also: tuple[str, ...] = ()) -> bool:
+        """Whether `commit` is signed by a key in `allowed_signers`, or by one of the public keys in `also` (the state
+        writers an operator list names, 0079 point 4)."""
+        if not also:
+            return self._verify(commit, allowed_signers)
+        with tempfile.TemporaryDirectory(prefix="state-signers-") as tmp:
+            signers = Path(tmp) / "allowed_signers"
+            signers.write_text(allowed_signers.read_text() + "".join(f"{WRITER_PRINCIPAL} {key}\n" for key in also))
+            return self._verify(commit, signers)
+
+    def _verify(self, commit: str, allowed_signers: Path) -> bool:
         flags = ["-c", "gpg.format=ssh", "-c", f"gpg.ssh.allowedSignersFile={allowed_signers}"]
         return self.git(["verify-commit", commit], check=False, flags=flags).returncode == 0
 
@@ -85,14 +113,14 @@ class Repo:
                 mode, kind, sha = meta.decode().split()
                 if kind != "blob" or mode != MODE_FILE:
                     raise GitReadError(f"{raw!r}: mode {mode} {kind}; the state holds plain files only")
-                found[raw.decode("utf-8")] = sha
+                found[_text(raw)] = sha
             self._trees[commit] = found
         return self._trees[commit]
 
     def changes(self, parent: str, commit: str) -> list[tuple[str, str]]:
         """(status, path) of every path that differs, renames and copies switched off."""
         raw = self.git(["diff-tree", "-r", "-z", "--name-status", "--no-renames", "--no-ext-diff", parent, commit]).stdout
-        parts = [p.decode("utf-8") for p in raw.split(b"\0") if p]
+        parts = [_text(p) for p in raw.split(b"\0") if p]
         return list(zip(parts[0::2], parts[1::2]))
 
     def load(self, shas: list[str]) -> None:

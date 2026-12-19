@@ -29,7 +29,7 @@ from p14.pipeline import Evaluation, GateEnv, Outcome, evaluate, integrate
 from p14.results import Candidate, Scope
 from p14.store import GateStore
 from p15 import envs
-from p18 import apply as confirmation, build
+from p18 import active as confirmed_release, apply as confirmation, build
 
 ROOT = Path(__file__).resolve().parents[4]
 STATE_DIR = ROOT / ".factory"
@@ -87,16 +87,16 @@ class P14Session:
     def start(self, upstream: Upstream, budget_usd: float = 1.0) -> "P14Session":
         self.factory_setup = manifest.git_state(ROOT)
         # The gate store comes from a confirmed release, here as everywhere (0069): the session seeds a test state with
-        # the tree under test (the checkout, or the candidate a corpus replay names) and installs from what it holds.
-        replayed = os.environ.get(build.REPLAY_TREE_ENV)
-        tree = build.read_tree(Path(replayed)) if replayed else build.tree()
-        self.code_root = Path(replayed) / "runner" if replayed else ROOT  # the runner code the gate-set version hashes
+        # the tree of the factory folder it runs in and installs from what that state holds. In a corpus replay that
+        # folder is a copy made of the candidate (0075), so there is one path, not two.
+        tree = build.tree()
         root = STATE_DIR / "p18" / "test-states" / f"{self.label}-{secrets.token_hex(4)}"
         self.factory_state = fixture.test_support().TestFactoryState.seed(root, tree)
         self.store = confirmation.install(self.factory_state.flow, STATE_DIR / "p14" / "gate-store", self.code_root)
         self.identity = MergeIdentity(STATE_DIR / "keys").ensure()
         self.environments = envs.Environments(self.runtime, self.gate_image, STATE_DIR / "environments")
         config = ControlPlaneConfig(state_dir=STATE_DIR, upstream=upstream, budget_usd=budget_usd, prototype=PROTOTYPE,
+                                    release_check=confirmed_release.extra_check(self.factory_state.flow.store),
                                     test_commands=self.store.test_commands(), test_limits=self.store.test_limits(),
                                     test_mounts=self.test_mounts())
         self.plane = ControlPlane(config, self.runtime, f"{time.strftime('%Y%m%dT%H%M%S')}-{self.label}").start()

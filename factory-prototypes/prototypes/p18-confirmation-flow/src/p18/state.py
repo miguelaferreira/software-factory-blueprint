@@ -40,6 +40,34 @@ CLOCK_SKEW_S = 300  # 0064 point 3: how far a commit's time may be from the cloc
 REJECTION_SCHEMA, POSTHOC_SCHEMA = "factory.rejection/1", "factory.posthoc/1"
 
 
+PACKAGE_IN_RELEASE = release.RUNNER + "prototypes/p18-confirmation-flow/src/p18/"  # where a release keeps the modules a hook carries
+
+
+def hook_code_problem(repo: Repo, commit: str, hook_in_release: str, hook_file: Path) -> str:
+    """"" if a hook and the verifier modules beside it are byte for byte the active release's at `commit`; else which
+    files are not (0080 point 2). A release that changes them leaves an old hook running until the operator reinstalls
+    it; from then on the old hook says so instead of judging with code nobody confirmed for it."""
+    control = control_at(repo, commit)
+    if not control.release:
+        return ""
+    tree = repo.tree(commit)
+    prefix = f"releases/{control.release}/"
+    mine = {hook_in_release: hook_file.read_bytes()}
+    mine |= {PACKAGE_IN_RELEASE + path.name: path.read_bytes() for path in sorted((hook_file.resolve().parent / "p18").glob("*.py"))}
+    odd = sorted(name for name, data in mine.items()
+                 if prefix + name not in tree or repo.sha256(tree[prefix + name]) != canonical.sha256(data))
+    return f"{len(odd)} file(s) of this hook are not the active release's: {', '.join(n.rsplit('/', 1)[-1] for n in odd[:4])}" if odd else ""
+
+
+def hook_files(view, hook_in_release: str) -> tuple[bytes, dict[str, bytes]]:
+    """(the hook, the modules it carries) as the release `view` holds them: what a reinstall writes."""
+    import ast
+    init = view.read(PACKAGE_IN_RELEASE + "__init__.py")
+    core = next(ast.literal_eval(node.value) for node in ast.parse(init).body
+                if isinstance(node, ast.Assign) and any(getattr(t, "id", "") == "CORE_MODULES" for t in node.targets))
+    return view.read(hook_in_release), {f"{m}.py": view.read(f"{PACKAGE_IN_RELEASE}{m}.py") for m in ("__init__", *core)}
+
+
 class StateInvalid(Exception):
     """The history does not verify. `code` is the verifier's or one of this module's; `commit` is where it stopped."""
 
@@ -304,7 +332,7 @@ def walk(repo: Repo, seed: str, signers: Path, tip: str = "", *, now: int | None
                 raise Refused(codes.COMMIT_TIME_GOES_BACK, f"{ctime} after {last_time}")
             if now is not None and (commit in fresh or "*" in fresh) and abs(ctime - now) > CLOCK_SKEW_S:
                 raise Refused(codes.COMMIT_TIME_NOT_NOW, f"{abs(ctime - now)} s from the host's clock")
-            if not repo.signed_by(commit, signers):
+            if not repo.signed_by(commit, signers, tuple(control.operators.writers())):  # the list in force at the parent
                 raise Refused(codes.COMMIT_NOT_SIGNED_BY_THE_STATE_WRITER, commit[:10])
             control = check_commit(repo, previous, commit, control, history, ctime)
         except (Refused, GitReadError, rq.RequestError, policy.BadList) as exc:

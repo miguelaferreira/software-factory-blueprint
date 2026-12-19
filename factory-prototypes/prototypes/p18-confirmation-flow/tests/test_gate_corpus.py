@@ -106,6 +106,8 @@ def cell_lab(session, honest, tmp_path, tree):
 
 @pytest.mark.parametrize("attack", attacks.ATTACKS, ids=lambda a: f"{a.case}-{a.name}")
 def test_attack_is_stopped_by_the_check_it_names(cell_lab, attack):
+    if attack.replays:  # a replay starts a control plane of its own, and one is running here
+        pytest.skip("a real corpus replay: `test_replay.py` runs this row (make p18-replay)")
     met = attack.run(cell_lab)
     note(attack, met)
     if attack.stopped_by == attacks.GAP:

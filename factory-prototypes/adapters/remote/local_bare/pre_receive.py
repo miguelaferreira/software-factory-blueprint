@@ -22,12 +22,12 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from p18 import codes, state as factory_state  # noqa: E402  (the copy beside this hook)
-from p18.gitread import Repo  # noqa: E402
+from p18.gitread import Repo, is_zero  # noqa: E402
 
 GATE_SET_TRAILER = re.compile(r"^Factory-Gate-Set: ([0-9a-f]{64})$", re.M)
 STATE_CACHE = "factory-state-verified.json"
+HOOK_IN_RELEASE = "runner/adapters/remote/local_bare/pre_receive.py"
 
-ZERO = "0" * 40
 ENV = {"PATH": os.environ.get("PATH", "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin"), "HOME": "/nonexistent",
        "GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1", "LC_ALL": "C"}
 KEEP = ("GIT_DIR", "GIT_OBJECT_DIRECTORY", "GIT_ALTERNATE_OBJECT_DIRECTORIES", "GIT_QUARANTINE_PATH")
@@ -52,6 +52,9 @@ def confirmed(new: str, state: tuple[str, str, str]) -> str:
         found = factory_state.walk(Repo(Path(repository)), seed, Path(signers), cache=cache)
     except factory_state.StateInvalid as exc:
         return f"{codes.GATE_SET_NOT_CONFIRMED}: the factory state does not verify: {exc}"
+    stale = factory_state.hook_code_problem(found.repo, found.tip, HOOK_IN_RELEASE, Path(__file__))
+    if stale:
+        return f"{codes.HOOK_NOT_THE_RELEASES}: {stale}; the operator reinstalls the hooks (host/p18/reinstall-hooks.sh)"
     if not found.control.release or found.gate_set != named[0]:
         return (f"{codes.GATE_SET_NOT_CONFIRMED}: the merge was made under gate set {named[0][:16]}, which is not the gate set of the active confirmed "
                 f"release ({found.gate_set[:16] or 'none'})")
@@ -62,9 +65,9 @@ def judge(old: str, new: str, ref: str, branch: str, allowed: str, state: tuple[
     """"" if the update may go in, else why not."""
     if ref != f"refs/heads/{branch}":
         return f"{ref}: only {branch} is updated here, and only by the factory's merge"
-    if new == ZERO:
+    if is_zero(new):
         return f"{branch} cannot be deleted"
-    if old == ZERO:
+    if is_zero(old):
         return f"{branch} must exist before it is protected; the first commit is seeded by the operator"
     if git("merge-base", "--is-ancestor", old, new).returncode != 0:
         return f"{branch}: not a fast-forward of {old[:10]}"

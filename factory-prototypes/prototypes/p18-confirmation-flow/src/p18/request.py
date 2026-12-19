@@ -20,7 +20,14 @@ MODE_NORMAL, MODE_EMERGENCY = "normal", "emergency"
 MESSAGE_HEADER = "factory-confirmation/1"
 TIME_FORMAT = "%Y-%m-%dT%H:%M:%SZ"
 DAY_S = 86400
-EMERGENCY_BANNER = "EMERGENCY: the corpus was not replayed and the second signature was skipped"
+EMERGENCY_BANNER = "EMERGENCY: the corpus was not replayed"
+EMERGENCY_RULE = "emergency: the replay is skipped, the signatures are not"
+WEAKENS = "THIS CHANGE WEAKENS THE FACTORY"
+GETS_THROUGH = "What would now get through:"
+NO_CASE = "No corpus case covers this weakening."
+WHAT_CHANGES = "What it changes:"
+WEAKENINGS = "Weakenings:"
+TESTS_SHOWN = 12  # how many test names a group of replay cases lists before it says how many more
 RATIONALE_MARK = "---- proposer's rationale: UNTRUSTED text, written by whoever proposed the change ----"
 
 
@@ -92,6 +99,10 @@ class History:
         that came with the seed has an empty set (the operator vouched for it by hand)."""
         return [set(a["keys"]) for a in self.activations if a["release"] == release_id and not a["by"].startswith("rollback:")]
 
+    def left_by_rollback(self) -> set[str]:
+        """The releases a rollback moved away from (0077 point 2)."""
+        return {self.activations[i - 1]["release"] for i, a in enumerate(self.activations) if i and a["by"].startswith("rollback:")}
+
     def active_at(self, when: int) -> str:
         """The release that was active at `when`; the first one ever if `when` is before the seed."""
         current = self.activations[0]["release"] if self.activations else ""
@@ -104,11 +115,14 @@ class History:
 # -- the core ---------------------------------------------------------------------------------------------------------
 
 def _signatures(control: Control, categories: list[str], weakening: bool, mode: str, kind: str) -> tuple[int, str]:
-    if mode == MODE_EMERGENCY:
-        if kind in LIST_KINDS:
-            raise RequestError(codes.EMERGENCY_NOT_FOR_THE_LISTS, "the operator list and the Red Zone list have no bypass (0071)")
-        return 1, "emergency bypass: one presence signature; the replay and the second signature are skipped"
-    return control.red_zones.required(control.operators, categories, weakening)
+    """0071 point 3 and 0076 point 3. An emergency skips the replay and nothing else (0079 point 1)."""
+    if mode == MODE_EMERGENCY and kind in LIST_KINDS:
+        raise RequestError(codes.EMERGENCY_NOT_FOR_THE_LISTS, "the operator list and the Red Zone list have no bypass (0071)")
+    try:
+        required, rule = control.red_zones.required(control.operators, categories, weakening)
+    except policy.TwoPersonNotSatisfiable as exc:
+        raise RequestError(codes.TWO_PERSON_NOT_SATISFIABLE, str(exc)) from exc
+    return required, f"{EMERGENCY_RULE}; {rule}" if mode == MODE_EMERGENCY else rule
 
 
 def release_core(control: Control, history: History, candidate, releases, created: int, mode: str) -> dict:
@@ -139,7 +153,7 @@ def release_core(control: Control, history: History, candidate, releases, create
     categories = control.red_zones.categories_for(differing)
     window_start = created - control.red_zones.cumulative_window_days * DAY_S
     since = history.active_at(window_start)
-    cumulative = differ.diff(releases(since), candidate) if since and since != control.release else []
+    cumulative = differ.diff(releases(since), candidate, patches=False) if since and since != control.release else []
     required, rule = _signatures(control, categories, weakening, mode, kind)
     return {"kind": kind, "base": control.base, "change": change, "categories": categories, "paths": len(differing),
             "diff": entries, "weakening": weakening, "cumulative": {"since": since if cumulative else "", "diff": cumulative},
@@ -147,8 +161,8 @@ def release_core(control: Control, history: History, candidate, releases, create
             "required_signatures": required, "signature_rule": rule}
 
 
-def list_core(control: Control, kind: str, candidate: bytes, mode: str) -> dict:
-    """The core of an operator-list or Red Zone list request."""
+def list_core(control: Control, kind: str, candidate: bytes, mode: str, paths=()) -> dict:
+    """The core of an operator-list or Red Zone list request. `paths` are the active release's (0076 point 2)."""
     name = LIST_KINDS[kind]
     old = control.operators_bytes if kind == KIND_OPERATORS else control.red_zones_bytes
     if candidate == old:
@@ -161,10 +175,9 @@ def list_core(control: Control, kind: str, candidate: bytes, mode: str) -> dict:
     except policy.BadList as exc:
         raise RequestError(codes.LIST_NOT_VALID, str(exc)) from exc
     entries = differ.diff_file(name, old, candidate)
-    lost = differ.two_person_lost(len(control.operators.eligible([policy.CATEGORY_OPERATORS])),
-                                  len(new_operators.eligible([policy.CATEGORY_OPERATORS])))
-    if lost and policy.CATEGORY_OPERATORS in new_zones.two_person:
-        entries = [lost, *entries]
+    entries = differ.two_person_losses(control.operators, new_operators, control.red_zones, new_zones) + entries
+    if kind == KIND_RED_ZONES:
+        entries += differ.moved_paths(control.red_zones, new_zones, paths)
     entries = sorted(entries, key=lambda e: differ.ORDER[e["direction"]])
     category = policy.CATEGORY_OPERATORS if kind == KIND_OPERATORS else policy.CATEGORY_RED_ZONES
     weakening = bool(differ.weakening(entries))
@@ -223,9 +236,48 @@ def no_evidence() -> dict:
     return {"replay": {}, "suite": {}, "consequences": []}
 
 
-def _entry_line(e: dict) -> str:
+def _entry_lines(e: dict) -> list[str]:
     where = e["file"] + (f" :: {e['field']}" if e["field"] else "")
-    return f"{where}: {e['old']} -> {e['new']}  [{e['reason']}]"
+    lines = [f"  - {where}: {e['old']} -> {e['new']}  [{e['reason']}]"]
+    shown = e.get("patch")
+    if shown:
+        lines += [f"      | {line}" for line in shown["lines"]]
+        if shown["cut"]:
+            lines.append(f"      | ... cut here: {shown['cut']} more line(s) of this diff are not shown")
+    return lines
+
+
+def _case_lines(replay: dict) -> list[str]:
+    """Replay cases once, grouped by what gets through; a runtime is named only where the runtimes disagree."""
+    runtimes = sorted(replay)
+    groups: dict[tuple[int, str], dict[str, set[str]]] = {}
+    for runtime in runtimes:
+        for case in replay[runtime]["cases"]:
+            tail = f" ({case['test']})"
+            head = case["text"][:-len(tail)] if case["text"].endswith(tail) else case["text"]
+            groups.setdefault((case["case"], head), {}).setdefault(case["test"], set()).add(runtime)
+    out = []
+    for (_number, head), tests in sorted(groups.items()):
+        names = []
+        for test in sorted(tests):
+            short = test[test.index("[") + 1:-1] if test.endswith("]") and "[" in test else test
+            missing = [r for r in runtimes if r not in tests[test]]
+            names.append(short + (f" [only on {', '.join(sorted(tests[test]))}]" if missing else ""))
+        more = f", and {len(names) - TESTS_SHOWN} more" if len(names) > TESTS_SHOWN else ""
+        out.append(f"  * {head}: {len(names)} test(s): {', '.join(names[:TESTS_SHOWN])}{more}")
+    for runtime in runtimes:
+        result = replay[runtime]
+        if result["not_replayed"]:
+            why = "within the time cap" if result["capped"] else f"({result['errors']} could not be set up)" if result["errors"] else ""
+            out.append(f"  * [{runtime}] NOT REPLAYED {why}: {len(result['not_replayed'])} test(s): "
+                       + ", ".join(result["not_replayed"][:8]) + (" ..." if len(result["not_replayed"]) > 8 else ""))
+    return out
+
+
+def _replayed(replay: dict) -> str:
+    counts = sorted({result["passed"] for result in replay.values()})
+    tests = f"{counts[0]} tests" if len(counts) == 1 else "; ".join(f"{replay[r]['passed']} tests on {r}" for r in sorted(replay))
+    return f"The gate attack corpus was replayed on {len(replay)} runtime(s) ({tests}) and every case is still stopped."
 
 
 def render(request: dict) -> str:
@@ -239,24 +291,25 @@ def render(request: dict) -> str:
         out.append(EMERGENCY_BANNER)
     out += [f"request: {request_hash(request)}", f"change:  {core['change']}", f"base:    {core['base']}", ""]
     if weaker:
-        out.append(f"THIS CHANGE WEAKENS THE FACTORY: {len(weaker)} weakening(s). What would now get through:")
-        cases = [(runtime, case) for runtime, result in sorted(evidence["replay"].items()) for case in result["cases"]]
-        for runtime, case in cases:
-            out.append(f"  * [{runtime}] {case['text']}")
-        for runtime, result in sorted(evidence["replay"].items()):
-            if result["not_replayed"]:
-                why = "within the time cap" if result["capped"] else f"({result['errors']} could not be set up)" if result["errors"] else ""
-                out.append(f"  * [{runtime}] NOT REPLAYED {why}: {len(result['not_replayed'])} test(s): "
-                           + ", ".join(result["not_replayed"][:8]) + (" ..." if len(result["not_replayed"]) > 8 else ""))
-            if not result["cases"] and not result["not_replayed"]:
-                out.append(f"  * [{runtime}] every corpus case is still stopped by the gate it names ({result['passed']} tests)")
-        if not evidence["replay"]:
-            out.append("  * the gate attack corpus was NOT replayed against this change" if core["kind"] in (KIND_STORE, KIND_RELEASE)
-                       else "  * no corpus case covers a change to this list")
-        for line in evidence["consequences"]:
-            out.append(f"  * {line}")
-        out.append("Weakenings:")
-        out += [f"  - {_entry_line(e)}" for e in weaker]
+        replay = evidence["replay"]
+        cases = _case_lines(replay)
+        if cases:
+            out.append(f"{WEAKENS}: {len(weaker)} weakening(s). {GETS_THROUGH}")
+            out += cases
+            out += [f"  * {line}" for line in evidence["consequences"]]
+            out.append(WEAKENINGS)
+        else:
+            if replay:
+                why = _replayed(replay)
+            elif core["kind"] in (KIND_STORE, KIND_RELEASE):
+                why = "The gate attack corpus was NOT replayed against this change."
+            else:
+                why = "The corpus does not cover a change to this list."
+            out += [f"{WEAKENS}: {len(weaker)} weakening(s).", f"{NO_CASE} {why} {WHAT_CHANGES}"]
+        for e in weaker:
+            out += _entry_lines(e)
+        if not cases:
+            out += [f"  * {line}" for line in evidence["consequences"]]
         out.append("")
     else:
         out += ["No weakening: every change is a strengthening or neutral.", ""]
@@ -267,12 +320,14 @@ def render(request: dict) -> str:
     rest = [e for e in core["diff"] if e["direction"] != differ.WEAKER]
     if rest:
         out.append("Other changes:")
-        out += [f"  - ({e['direction']}) {_entry_line(e)}" for e in rest]
+        for e in rest:
+            out += _entry_lines(e)
         out.append("")
     if core["cumulative"]["diff"]:
         drift = differ.weakening(core["cumulative"]["diff"])
         out.append(f"Cumulative since release {core['cumulative']['since'][:16]}: {len(drift)} weakening(s) across the releases in the window")
-        out += [f"  - {_entry_line(e)}" for e in drift]
+        for e in drift:
+            out += _entry_lines(e)
         out.append("")
     if core["gate_set"]:
         out.append(f"Gate-set version of the candidate: {core['gate_set']}")

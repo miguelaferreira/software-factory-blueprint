@@ -132,7 +132,7 @@ def recompute_core(repo: Repo, commit: str, control: rq.Control, history: rq.His
         data = repo.blob(tree[path])
         if kind == rq.KIND_REVOCATION:
             return rq.revocation_core(control, history, data, mode)
-        return rq.list_core(control, kind, data, mode)
+        return rq.list_core(control, kind, data, mode, list(View.of(repo, commit, f"releases/{control.release}/").entries))
     except rq.RequestError as exc:
         raise Refused(exc.code, exc.message) from exc
 
@@ -268,8 +268,18 @@ def rollback_record(sequence: int, left: str, target: str, signal: dict) -> byte
     return canonical.encode({"schema": ROLLBACK_SCHEMA, "sequence": sequence, "from": left, "to": target, "signal": signal})
 
 
+def previous_release(history: rq.History) -> tuple[str, str]:
+    """(the one release a rollback may restore, "") or ("", why there is none): the release that was active just
+    before the current one became active by a request (0077 point 1)."""
+    if len(history.activations) < 2:
+        return "", codes.ROLLBACK_NO_VALID_TARGET
+    if history.activations[-1]["by"].startswith("rollback:"):
+        return "", codes.ROLLBACK_AFTER_A_ROLLBACK
+    return history.activations[-2]["release"], ""
+
+
 def valid_target(control: rq.Control, history: rq.History, target: str) -> str:
-    """"" if a rollback may restore `target` (0070 point 2), else why not."""
+    """"" if a rollback may restore `target` (0070 point 2 as 0077 leaves it), else why not."""
     behind = history.keys_behind(target)
     if not behind:
         return codes.ROLLBACK_TARGET_NEVER_ACTIVE
@@ -278,6 +288,13 @@ def valid_target(control: rq.Control, history: rq.History, target: str) -> str:
     compromised = control.operators.compromised()
     if all(keys & compromised for keys in behind):  # every confirmation of it rests on a key since found compromised
         return codes.ROLLBACK_TARGET_RESTS_ON_A_COMPROMISED_KEY
+    if target in history.left_by_rollback():
+        return codes.ROLLBACK_TARGET_WAS_ROLLED_BACK_FROM
+    previous, why = previous_release(history)
+    if why:
+        return why
+    if target != previous:
+        return codes.ROLLBACK_NOT_TO_THE_PREVIOUS_RELEASE
     return ""
 
 

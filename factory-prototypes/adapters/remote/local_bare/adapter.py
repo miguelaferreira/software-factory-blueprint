@@ -7,11 +7,10 @@ non-fast-forward updates (defence in depth, not the control).
 
 from __future__ import annotations
 
-import shutil
 from pathlib import Path
 
 from adapters.state.interface import StatePin
-from adapters.state.local_bare.adapter import install_verifier
+from adapters.state.local_bare.adapter import install_hook
 from p14.gitutil import Scratch, git
 
 HOOK = Path(__file__).with_name("pre_receive.py")
@@ -45,16 +44,16 @@ class LocalBare:
         return self
 
     def protect(self, branch: str, allowed_signers: Path, state: StatePin) -> None:
-        hooks = self.path / "hooks"
-        install_verifier(hooks)
-        hook = hooks / "pre-receive"
-        shutil.copyfile(HOOK, hook)
-        hook.chmod(0o755)
+        install_hook(self.path / "hooks", HOOK.read_bytes())
         for key, value in (("factory.protectedBranch", branch), ("factory.allowedSigners", str(allowed_signers)),
                            ("factory.stateRepository", state.repository), ("factory.stateSeed", state.seed),
                            ("factory.stateSigners", state.signers),
                            ("receive.denyDeletes", "true"), ("receive.denyNonFastForwards", "true")):
             git(["config", key, value], env={"GIT_DIR": str(self.path)})
+
+    def reinstall(self, hook: bytes, modules: dict[str, bytes]) -> None:
+        """Replace the hook and the verifier modules beside it with a release's (0080 point 2). An operator step."""
+        install_hook(self.path / "hooks", hook, modules)
 
     def state_pin(self) -> StatePin:
         def read(key: str) -> str:

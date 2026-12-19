@@ -34,6 +34,7 @@ PROBE_TIMEOUT_S = 8  # how long a "do not touch" probe waits before it is counte
 PROVIDERS = {"secure-enclave": SecureEnclaveKey, "fido2": Fido2Key}
 YES, NO, SKIPPED = "yes", "no", "not tested"
 RECORD, PROBE_RECORD = "m1-presence", "m1-unprotected-probe"
+BACKGROUND_RECORD = "m1-outside-the-gui-session"  # 0080 point 9: the one step of M1 that the first run did not measure
 PROBE_SIGNATURES, PROBE_WAIT_S = 3, 30
 BACKGROUND_SESSION = "Background"  # launchd's name for a user's session without a GUI; a terminal's is "Aqua"
 
@@ -226,6 +227,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--provider", choices=sorted(PROVIDERS), default="secure-enclave")
     parser.add_argument("--dry-run", action="store_true")
     parser.add_argument("--unprotected-probe", action="store_true", help="--key is the handle of a key made with `-t none` (0073 point 4)")
+    parser.add_argument("--background-only", action="store_true", help="only the step for a process outside the GUI session")
     args = parser.parse_args(argv)
     if args.dry_run:
         from p14 import fixture
@@ -246,6 +248,17 @@ def main(argv: list[str] | None = None) -> int:
             return 0
         blob = sshsig.public_key(key.public_key())[1]
         path = records.write(f"{PROBE_RECORD}-{key.name}", {"M1_unprotected_probe": probe | {"key": key.describe(), "answers_are_the_operators": True}},
+                             records.conditions(key=key.describe() | {"fingerprint": sshsig.fingerprint(blob)}))
+        print(f"recorded: {path.relative_to(ROOT)}")
+        return 0
+    if args.background_only:
+        outside = outside_the_gui_session(key, args.dry_run)
+        print(f"\noutside the GUI session: {json.dumps(outside, sort_keys=True)}")
+        if args.dry_run:
+            print("dry run: nothing recorded.")
+            return 0
+        blob = sshsig.public_key(key.public_key())[1]
+        path = records.write(f"{BACKGROUND_RECORD}-{key.name}", {"M1_outside_the_gui_session": outside | {"key": key.describe(), "answers_are_the_operators": True}},
                              records.conditions(key=key.describe() | {"fingerprint": sshsig.fingerprint(blob)}))
         print(f"recorded: {path.relative_to(ROOT)}")
         return 0

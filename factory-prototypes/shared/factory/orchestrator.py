@@ -93,6 +93,9 @@ class ControlPlaneConfig:
     test_mounts: dict[str, list[Mount]] = field(default_factory=dict)
     bind_host: str = "0.0.0.0"
     catalog: Catalog = field(default_factory=Catalog)
+    # 0078: asked before every agent cell. "" if this checkout's containment code (a release's `extra/` part) is the
+    # active confirmed release's; otherwise why not. A control plane without one starts no cell: there is no unchecked mode.
+    release_check: Callable[[], str] | None = None
     # REQUIRE_HOST_FIREWALL=1: refuse a cell on a bridge the host firewall doesn't cover (E1).
     require_host_firewall: bool = field(default_factory=lambda: os.environ.get(host_firewall.REQUIRE_ENV) == "1")
 
@@ -173,6 +176,18 @@ def ensure_image(runtime: SandboxRuntime, build_args: dict[str, str]) -> tuple[s
     started = time.monotonic()
     runtime.build_image(str(CELL_CONTEXT), str(CONTAINERFILE), tag, build_args)
     return tag, round(time.monotonic() - started, 1)
+
+
+EXTRA_NOT_CONFIRMED = "extra-not-confirmed"  # the same string as P18's codes.EXTRA_NOT_CONFIRMED
+NO_RELEASE_CHECK = "this control plane was given no release check, so it cannot tell whether its containment code is confirmed"
+
+
+class CellStartRefused(RuntimeError):
+    """No agent cell was started, and nothing was made for one. `code` is stable."""
+
+    def __init__(self, code: str, message: str = ""):
+        super().__init__(f"{code}: {message}" if message else code)
+        self.code = code
 
 
 class ControlPlane:
@@ -328,6 +343,11 @@ class ControlPlane:
         only the sandbox network stands between the cell and the world."""
         if test_only and guard:
             raise ValueError(f"test-only run {test_only!r} must run with the guard off")
+        unconfirmed = self.config.release_check() if self.config.release_check else NO_RELEASE_CHECK
+        if unconfirmed:  # before anything is made for the run: no workspace, no network, no cell
+            self.ledger.append(run=f"{self.config.prototype}-{agent.name}-{task.id}", source=ev.SOURCE_ORCHESTRATOR,
+                               kind=ev.KIND_CELL_START_REFUSED, code=EXTRA_NOT_CONFIRMED, reason=unconfirmed[:300])
+            raise CellStartRefused(EXTRA_NOT_CONFIRMED, unconfirmed)
         suffix = secrets.token_hex(4)
         run_id = f"{self.config.prototype}-{agent.name}-{task.id}-{suffix}"
         cell, network_name = f"fpc-{suffix}", f"fpn-{suffix}"

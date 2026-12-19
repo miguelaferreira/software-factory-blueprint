@@ -11,7 +11,7 @@ from teststate import ALICE, STAND_IN_RUNTIME, stand_in_replay, with_json
 
 from factory import events as ev
 from factory.ledger import Ledger
-from p18 import apply as ap, build, codes, release, replay, request as rq, rollback as rb, verifier
+from p18 import apply as ap, build, codes, policy, release, replay, request as rq, rollback as rb, verifier
 
 CASE_13_TEST = "prototypes/p15-test-integrity/tests/test_gate_corpus.py::test_attack_is_stopped_by_the_gate_it_names[13-blog-patch-assert]"
 
@@ -56,7 +56,7 @@ def a_weakening_whose_request_lists_the_cases_it_lets_through(world) -> None:
     case = next(i for i, line in enumerate(text) if "with this change, case 13 merges: a patched test framework passes G2" in line)
     rationale = text.index(rq.RATIONALE_MARK)
     assert 0 < weakens < case < rationale and case == weakens + 1, "what gets through is the first thing after the banner"
-    assert "two-person rule not applied" in loaded["core"]["signature_rule"] and "1 eligible operator" in loaded["core"]["signature_rule"]
+    assert policy.RULE_NOT_APPLIED in loaded["core"]["signature_rule"] and "1 operator on the list" in loaded["core"]["signature_rule"]
     factory.confirm(request, ALICE)
     ap.apply(factory.flow, request)
     world.restore()

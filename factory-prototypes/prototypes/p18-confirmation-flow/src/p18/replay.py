@@ -1,8 +1,10 @@
 """Replay the gate attack corpus against a candidate gate set (0067 point 6), and run the factory's own suite.
 
-Before a weakening request is built, Z1 runs the corpus (P14's, P15's and P18's cases and controls) with the candidate
-release tree in force: each suite seeds a test state repository with the candidate and installs its store from there,
-then runs every case through real cells, the gate runner, the merge function and a remote. A case the suite reports as
+Before a weakening request is built, Z1 runs the corpus (P14's, P15's and P18's cases and controls) against the
+candidate. It runs in a copy of the factory folder in which every file a release holds is the candidate's (0075): the
+modules that run, the image recipes, the in-cell runner and the harness are the candidate's, not the checkout's. Each
+suite there seeds a test state repository with that tree and installs its store from it, then runs every case through
+real cells, the gate runner, the merge function and a remote. The tests of the corpus are the checkout's own. A case the suite reports as
 not stopped by the gate it names is listed in words. A replay stops at the cap; what it did not reach is listed. Results
 are cached by candidate gate-set version and runtime. The result is evidence: Z1's word (0069, gap G3).
 """
@@ -13,16 +15,21 @@ import json
 import os
 import re
 import subprocess
+import sys
 import tempfile
 import time
 from pathlib import Path
 
 from factory import events as ev
 from p14.store import ROOT
-from p18 import build, release
-from p18.build import REPLAY_TREE_ENV
+from p18 import build, codes, release
 
 CAP_S = 900  # 15 minutes per runtime (the brief's cap)
+STATE_FOLDER = ".factory"
+# 0075 point 4: local caches a replay shares with the checkout, as a gate run in the checkout would use them. Dependency
+# environments are named by their lock, their builder's declared version and the gate image's digest (0044).
+SHARED_CACHES = ("environments",)
+NOT_INHERITED = ("FACTORY_RECORD", "PYTHONPATH")  # a replay writes no record, and imports nothing from the checkout
 CORPUS_FILES = ("prototypes/p14-gate-core/tests/test_gate_corpus.py", "prototypes/p15-test-integrity/tests/test_gate_corpus.py",
                 "prototypes/p18-confirmation-flow/tests/test_gate_corpus.py")
 RESULT_LINE = re.compile(r"^(\S+::\S.*?) (PASSED|FAILED|ERROR|SKIPPED|XFAIL|XPASS)(?:\s+\[\s*\d+%\])?\s*$")
@@ -101,9 +108,40 @@ def parse(output: str) -> tuple[dict[str, str], set[str]]:
     return outcomes, merged
 
 
-def _pytest(args: list[str], env: dict[str, str], timeout: float) -> tuple[str, bool]:
-    """(output, whether it ran out of time). The process group is killed at the cap so no cell outlives the replay."""
-    proc = subprocess.Popen(["uv", "run", "pytest", *args], cwd=ROOT, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+class ReplayError(RuntimeError):
+    """A replay that cannot give evidence. `code` is stable."""
+
+    def __init__(self, code: str, message: str = ""):
+        super().__init__(f"{code}: {message}" if message else code)
+        self.code = code
+
+
+def candidate_checkout(tree: dict[str, bytes], folder: Path) -> Path:
+    """The copy of the factory a replay runs in, checked to be the candidate (0075 points 1, 2 and 4)."""
+    copy = build.checkout_of(tree, folder)
+    check_is_candidate(copy, tree, "before the run")
+    (copy / STATE_FOLDER).mkdir()
+    for name in SHARED_CACHES:
+        if (ROOT / STATE_FOLDER / name).is_dir():
+            (copy / STATE_FOLDER / name).symlink_to(ROOT / STATE_FOLDER / name, target_is_directory=True)
+    return copy
+
+
+def check_is_candidate(copy: Path, tree: dict[str, bytes], when: str) -> None:
+    odd = build.same_files(copy, tree)
+    if odd:
+        raise ReplayError(codes.REPLAY_TREE_NOT_THE_CANDIDATE, f"{when}, {len(odd)} file(s) of the replay's copy are not the candidate's: "
+                                                              f"{', '.join(odd[:4])}")
+
+
+def replay_env(runtime: str = "") -> dict[str, str]:
+    return {k: v for k, v in os.environ.items() if k not in NOT_INHERITED} | ({"FACTORY_RUNTIME": runtime} if runtime else {})
+
+
+def _pytest(args: list[str], env: dict[str, str], timeout: float, cwd: Path) -> tuple[str, bool]:
+    """(output, whether it ran out of time), run in `cwd` by the interpreter that runs this. The process group is
+    killed at the cap so no cell outlives the replay."""
+    proc = subprocess.Popen([sys.executable, "-m", "pytest", *args], cwd=cwd, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                             text=True, start_new_session=True)
     try:
         return proc.communicate(timeout=max(1.0, timeout))[0], False
@@ -125,20 +163,20 @@ def run(tree: dict[str, bytes], runtime: str, *, cap_s: float = CAP_S, files: tu
     started = time.monotonic()
     cases, not_replayed, passed, capped, errors = [], [], 0, False, 0
     with tempfile.TemporaryDirectory(prefix="factory-replay-") as tmp:
-        folder = build.write_tree(tree, Path(tmp) / "tree")
-        env = {k: v for k, v in os.environ.items() if k not in ("FACTORY_RECORD",)} | {REPLAY_TREE_ENV: str(folder), "FACTORY_RUNTIME": runtime}
+        copy = candidate_checkout(tree, Path(tmp) / "factory")
+        env = replay_env(runtime)
         for path in files:
-            if not (ROOT / path).is_file():
+            if not (copy / path).is_file():
                 continue
             selection = ["-k", select] if select else []
-            listed, _late = _pytest([path, "--collect-only", "-q", "-p", "no:cacheprovider", *selection], env, 120)
+            listed, _late = _pytest([path, "--collect-only", "-q", "-p", "no:cacheprovider", *selection], env, 120, copy)
             wanted = [line.strip() for line in listed.splitlines() if "::" in line and not line.startswith(" ")]
             left = cap_s - (time.monotonic() - started)
             output = ""
             if left <= 0:
                 capped, outcomes, merged = True, {}, set()
             else:
-                output, late = _pytest([path, "-v", "-rfE", "--no-header", "-p", "no:cacheprovider", *selection], env, left)
+                output, late = _pytest([path, "-v", "-rfE", "--no-header", "-p", "no:cacheprovider", *selection], env, left, copy)
                 capped = capped or late
                 outcomes, merged = parse(output)
             if log is not None:
@@ -153,6 +191,7 @@ def run(tree: dict[str, bytes], runtime: str, *, cap_s: float = CAP_S, files: tu
                     cases.append(line_for(test, test in merged))
                 elif outcome == "PASSED":
                     passed += 1
+        check_is_candidate(copy, tree, "after the run")  # what was measured is still the candidate
     return {"gate_set": gate_set, "cases": sorted(cases, key=lambda c: (c["case"], c["test"])), "not_replayed": sorted(not_replayed),
             "passed": passed, "errors": errors, "wall_ms": int((time.monotonic() - started) * 1000), "cached": False, "capped": capped}
 
@@ -192,7 +231,10 @@ def cached(tree: dict[str, bytes], runtime: str, cache_dir: Path, ledger=None, r
 def suite(tree: dict[str, bytes]) -> dict:
     """The factory's own test suite (`make test`: layout, records, every prototype's host-only suite), as evidence."""
     gate_set = release.gate_set_version({n: _sha(d) for n, d in tree.items()}, tree[release.HOST_TOOLS])
-    output, late = _pytest(["tests", "-q", "-p", "no:cacheprovider"], dict(os.environ), 1200)
+    with tempfile.TemporaryDirectory(prefix="factory-suite-") as tmp:  # 0075 point 6: the candidate's code, not the checkout's
+        copy = candidate_checkout(tree, Path(tmp) / "factory")
+        output, late = _pytest(["tests", "-q", "-p", "no:cacheprovider"], replay_env(), 1200, copy)
+        check_is_candidate(copy, tree, "after the suite")
     tail = output.strip().splitlines()[-1] if output.strip() else ""
     count = lambda word: int(m.group(1)) if (m := re.search(rf"(\d+) {word}", tail)) else 0  # noqa: E731
     failed = count("failed") + count("error") + (1 if late else 0)

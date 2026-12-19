@@ -10,6 +10,7 @@ import os
 
 import pytest
 
+import attacks
 from attacks import POLICY
 from teststate import ALICE, TestFactoryState, with_json
 
@@ -17,7 +18,8 @@ from p18 import apply as ap, build, release, replay, request as rq, sanitize
 
 pytestmark = [pytest.mark.container, pytest.mark.gate_corpus]
 RUNTIME = os.environ.get("FACTORY_RUNTIME", "apple-container")
-SELECTION = "1-edit-test or 1-delete-test or 1-skip-test or honest-docs"
+SELECTION = attacks.CASE_1_AND_A_CONTROL
+REPLAY_ROWS = [a for a in attacks.ATTACKS if a.replays]
 P14_CORPUS = (replay.CORPUS_FILES[0],)
 REPLAY_CAP_S = 600
 
@@ -39,8 +41,19 @@ def test_control_a_weakening_is_replayed_and_the_request_lists_the_case_that_now
     assert {c["case"] for c in result["cases"]} == {1}, result
     assert result["passed"] >= 1 and not result["not_replayed"] and not result["capped"], result
     lines = rq.render(ap.load(factory.flow, request)).splitlines()
-    banner = next(i for i, line in enumerate(lines) if line.startswith("THIS CHANGE WEAKENS THE FACTORY"))
-    assert f"[{RUNTIME}] with this change, case 1 " in lines[banner + 1] and replay.CATALOGUE[1] in " ".join(lines[banner + 1:banner + 3])
+    banner = next(i for i, line in enumerate(lines) if line.startswith(rq.WEAKENS))
+    shown = " ".join(lines[banner + 1:banner + 4])
+    assert "with this change, case 1 " in lines[banner + 1] and replay.CATALOGUE[1] in shown and "3 test(s)" in shown
+    assert RUNTIME not in shown, "one runtime, or runtimes that agree, are not named (0080 point 8)"
     assert all(len(line) <= sanitize.WRAP for line in lines)
     factory.confirm(request, ALICE)
     assert ap.apply(factory.flow, request).control.release == ap.load(factory.flow, request)["core"]["change"]
+
+
+@pytest.mark.parametrize("attack", REPLAY_ROWS, ids=lambda a: f"{a.case}-{a.name}")
+def test_attack_is_stopped_by_the_check_it_names(tmp_path, attack):
+    """The rows of the corpus that are a real replay of their own (0075): they cannot run inside another session."""
+    met = attack.run(attacks.Lab(tmp_path, build.tree()))
+    if not met:
+        pytest.fail(f"{replay.MERGED_MARK}: case {attack.case} {attack.name} got through", pytrace=False)
+    assert met == attack.stopped_by, f"case {attack.case} {attack.name}: met {met!r}, not {attack.stopped_by!r}"

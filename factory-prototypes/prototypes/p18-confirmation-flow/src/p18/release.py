@@ -40,6 +40,12 @@ def gate_set_version(hashes: dict[str, str], host_tools: bytes) -> str:
     return digest.hexdigest()
 
 
+def extra_version(hashes: dict[str, str]) -> str:
+    """One hash over a tree's `extra/` part: what the control plane compares before it starts an agent cell (0078).
+    The gate-set version does not cover `extra/`, on purpose: no gate result depends on it."""
+    return hashlib.sha256(b"factory-extra-v1\0" + tree_digest(under(hashes, EXTRA)).encode()).hexdigest()
+
+
 def well_formed(paths: list[str]) -> str:
     """"" if every path belongs to a release tree, else the first that does not."""
     for path in paths:

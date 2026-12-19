@@ -13,7 +13,8 @@ MORE_WEAK = "more-is-weaker"         # a set: an added entry is weaker, a remove
 FIXED = "any-change-weakens"         # what runs or what is read: no direction, so every change is a weakening
 NEUTRAL = "neutral"                  # no gate reads it
 STATUS = "key-status"                # an operator key's status
-KINDS = (LOWER, HIGHER, MORE_STRICT, MORE_WEAK, FIXED, NEUTRAL, STATUS)
+EARLIER = "earlier-is-stricter"      # a date, `YYYY-MM-DD` and nothing else (0080 point 1): an earlier one is stricter
+KINDS = (LOWER, HIGHER, MORE_STRICT, MORE_WEAK, FIXED, NEUTRAL, STATUS, EARLIER)
 
 POLICY = (
     ("version", FIXED),
@@ -45,7 +46,7 @@ REPOSITORIES = (
 NETWORK_EXCEPTIONS = (
     ("schema", FIXED), ("about", NEUTRAL),
     ("repositories", MORE_WEAK), ("repositories.*", MORE_WEAK),
-    ("repositories.*.*.expires", LOWER), ("repositories.*.*.owner", NEUTRAL), ("repositories.*.*.reason", NEUTRAL),
+    ("repositories.*.*.expires", EARLIER), ("repositories.*.*.owner", NEUTRAL), ("repositories.*.*.reason", NEUTRAL),
     ("repositories.*.*.test", NEUTRAL),  # the id is the entry's key: a changed id shows as one entry removed and one added
 )
 # The operator list, read as operators keyed by id and keys keyed by fingerprint (0067 point 4).
@@ -55,6 +56,7 @@ OPERATORS = (
     ("operators.*.keys.*.user_verification", FIXED), ("operators.*.keys.*.counter", FIXED),
     ("operators.*.keys.*.provider", FIXED), ("operators.*.keys.*.public_key", FIXED),
     ("operators.*.keys.*.enrolled", NEUTRAL), ("operators.*.keys.*.enrolled_by", NEUTRAL),
+    ("operators.*.state_writers", MORE_WEAK),  # 0079 point 4: one more key that may write the state
 )
 RED_ZONES = (
     ("schema", FIXED), ("categories", MORE_STRICT), ("two_person", MORE_STRICT), ("expiry_days", LOWER),

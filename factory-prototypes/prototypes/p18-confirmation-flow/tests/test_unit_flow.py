@@ -17,14 +17,15 @@ from adapters.presence.interface import PresenceUnavailable
 from adapters.presence.secure_enclave import adapter as enclave
 from factory import events as ev
 from factory.ledger import Ledger
-from p18 import (apply as ap, canonical, codes, health, m1, policy, posthoc, release, request as rq, rollback as rb, seed, sign,
+from p18 import (apply as ap, canonical, codes, differ, health, m1, policy, posthoc, release, request as rq, rollback as rb, seed, sign,
                  state as st, verifier)
 from p18.active import StateStore
-from p18.confirm import ONE_TOUCH, confirm
+from p18.confirm import ASK_COUNT, EMERGENCY_WORD, ONE_TOUCH, confirm
 from p18.gitread import Repo
 
 pytestmark = pytest.mark.unit
 YES, NO = "y", "n"
+ONE_WEAKENING = "1"  # what an operator types for a request that lists one weakening (0080 point 6)
 REVOKED_REASON = "predates the fix for a hole in G0"
 
 
@@ -68,13 +69,23 @@ def test_a_no_asks_the_key_for_nothing(factory, ledger, tmp_path):
     assert key.asked == 0 and ev.KIND_CONFIRMATION_REQUESTED not in kinds(ledger, request)
 
 
-def test_a_weakening_is_signed_by_typing_its_code_not_y(factory, tmp_path):
+def test_a_weakening_is_signed_by_typing_how_many_it_lists_and_the_prompt_does_not_say(factory, tmp_path):
+    """0080 point 6: neither `y` nor the code signs a weakening, and the prompt prints neither the code nor the count."""
     request = ap.propose_release(factory.flow, weaker(factory.tree()), evidence=stand_in_replay)
     key = TestPresenceKey(factory.keys[ALICE])
+    code, asked = canonical.short_code(request), []
+    count = str(len([e for e in ap.load(factory.flow, request)["core"]["diff"] if e["direction"] == differ.WEAKER]))
+    for wrong in (YES, code, code.lower(), str(int(count) + 1)):
+        assert not confirm(factory.flow, key, ALICE, request, tmp_path, ask=lambda q: asked.append(q) or wrong, say=lambda t: None)["signed"]
+    assert key.asked == 0 and set(asked) == {ASK_COUNT} and code not in ASK_COUNT and count not in ASK_COUNT
+    assert confirm(factory.flow, key, ALICE, request, tmp_path, ask=lambda q: count, say=lambda t: None)["signed"]
+
+
+def test_an_emergency_that_weakens_nothing_is_signed_by_a_word_not_y(factory, tmp_path):
+    request = ap.propose_release(factory.flow, stricter(factory.tree()), mode=rq.MODE_EMERGENCY)
+    key = TestPresenceKey(factory.keys[ALICE])
     assert not confirm(factory.flow, key, ALICE, request, tmp_path, ask=lambda q: YES, say=lambda t: None)["signed"]
-    assert key.asked == 0
-    typed = canonical.short_code(request).lower()
-    assert confirm(factory.flow, key, ALICE, request, tmp_path, ask=lambda q: typed, say=lambda t: None)["signed"]
+    assert confirm(factory.flow, key, ALICE, request, tmp_path, ask=lambda q: EMERGENCY_WORD, say=lambda t: None)["signed"]
 
 
 def test_a_key_that_signs_without_presence_is_refused_before_anything_is_committed(factory, ledger, tmp_path):
@@ -134,7 +145,7 @@ def test_a_strengthening_needs_one_even_with_two_operators(pair):
 
 def test_a_list_change_needs_two_with_two_operators_and_one_with_one(pair, factory):
     for state, wanted, words in ((pair, 2, "two signatures from two operators: red-zone-list"),
-                                 (factory, 1, "two-person rule not applied (red-zone-list): 1 eligible operator on the list")):
+                                 (factory, 1, f"{policy.RULE_NOT_APPLIED} (red-zone-list): 1 operator on the list")):
         request = ap.propose_change(state.flow, rq.KIND_RED_ZONES, shorter_expiry(state))
         core = ap.load(state.flow, request)["core"]
         assert (core["required_signatures"], core["signature_rule"]) == (wanted, words)
@@ -156,16 +167,21 @@ def test_an_operator_is_added_by_a_confirmed_list_change_and_can_then_sign(facto
 
 # -- the emergency bypass (0071 point 7) ----------------------------------------------------------------------------------------
 
-def test_the_emergency_bypass_needs_one_presence_signature_is_recorded_and_stays_open_until_the_posthoc_run(pair, ledger, tmp_path):
+def test_an_emergency_skips_the_replay_keeps_both_signatures_is_recorded_and_stays_open_until_the_posthoc_run(pair, ledger, tmp_path):
     request = ap.propose_release(pair.flow, weaker(pair.tree()), mode=rq.MODE_EMERGENCY)
     loaded = ap.load(pair.flow, request)
-    assert loaded["core"]["required_signatures"] == 1 and not loaded["evidence"]["replay"]
+    assert loaded["core"]["required_signatures"] == 2 and not loaded["evidence"]["replay"]  # 0079: the replay is all it skips
+    assert loaded["core"]["signature_rule"].startswith(rq.EMERGENCY_RULE)
     assert rq.render(loaded).splitlines()[1] == rq.EMERGENCY_BANNER
     with pytest.raises(verifier.Refused, match=codes.NOT_ENOUGH_SIGNATURES):
         ap.apply(pair.flow, request)
     with pytest.raises(verifier.Refused, match=codes.NO_USER_PRESENCE):
         pair.confirm(request, ALICE, flags=0)
     pair.confirm(request, ALICE)
+    with pytest.raises(verifier.Refused, match=codes.NOT_ENOUGH_SIGNATURES):
+        ap.apply(pair.flow, request)
+    assert pair.flow.state().control.release != loaded["core"]["change"], "a request waits for the second operator with nothing changed"
+    pair.confirm(request, BOB)
     ap.apply(pair.flow, request)
     assert [e["data"]["request"] for e in ledger.events(kind=ev.KIND_EMERGENCY_BYPASS)] == [request]
     assert ev.FINDING_EMERGENCY_OPEN in {f["finding"] for f in health.findings(pair.flow.state(), ledger.events(), pair.now())}
@@ -219,13 +235,30 @@ def test_a_release_can_revoke_the_ones_before_it(factory, ledger):
     assert [e["data"]["release"] for e in ledger.events(kind=ev.KIND_RELEASE_REVOKED)] == [first]
 
 
-def test_a_rollback_skips_a_revoked_release_for_an_older_valid_one(factory, ledger):
+def test_a_rollback_does_not_reach_past_a_revoked_release(factory, ledger):
+    """0077: when the release before this one is revoked there is no target. 0070 point 4's older release is gone."""
+    second = factory.confirm_and_apply(ap.propose_release(factory.flow, stricter(factory.tree()))).control.release
+    third = factory.confirm_and_apply(ap.propose_release(factory.flow, stricter(factory.tree()))).control.release
+    factory.confirm_and_apply(ap.propose_change(factory.flow, rq.KIND_REVOCATION, ap.revocation(second, REVOKED_REASON)))
+    signal = rb.report_regression(ledger, "monitor", third, "gate-escape-rate", 1, 5)
+    with pytest.raises(rb.RollbackRefused, match=codes.ROLLBACK_NO_VALID_TARGET):
+        rb.rollback(factory.flow, ledger, signal["seq"])
+    assert factory.flow.state().control.release == third
+
+
+def test_one_rollback_then_none_until_a_request_is_applied(factory, ledger):
+    """0077 points 1 and 2: one step back; then nothing automatic until the operator confirms a release again."""
     first = factory.flow.state().control.release
     second = factory.confirm_and_apply(ap.propose_release(factory.flow, stricter(factory.tree()))).control.release
-    factory.confirm_and_apply(ap.propose_release(factory.flow, stricter(factory.tree())))
-    factory.confirm_and_apply(ap.propose_change(factory.flow, rq.KIND_REVOCATION, ap.revocation(second, REVOKED_REASON)))
-    signal = rb.report_regression(ledger, "monitor", factory.flow.state().control.release, "gate-escape-rate", 1, 5)
-    assert rb.rollback(factory.flow, ledger, signal["seq"]).control.release == first
+
+    def signal() -> int:
+        return rb.report_regression(ledger, "monitor", factory.flow.state().control.release, "gate-escape-rate", 1, 5)["seq"]
+    assert rb.rollback(factory.flow, ledger, signal()).control.release == first
+    with pytest.raises(rb.RollbackRefused, match=codes.ROLLBACK_AFTER_A_ROLLBACK):
+        rb.rollback(factory.flow, ledger, signal())
+    third = factory.confirm_and_apply(ap.propose_release(factory.flow, stricter(stricter(factory.tree())))).control.release
+    assert third not in (first, second)
+    assert rb.rollback(factory.flow, ledger, signal()).control.release == first
 
 
 # -- health findings (0071 point 5, 0068 point 3) ----------------------------------------------------------------------------------
@@ -245,7 +278,7 @@ def test_fast_confirmations_raise_a_finding_and_block_nothing(factory, ledger, t
 
 def test_a_weakening_signed_within_seconds_raises_the_finding_on_its_own(factory, ledger, tmp_path):
     request = ap.propose_release(factory.flow, weaker(factory.tree()), evidence=stand_in_replay)
-    confirm(factory.flow, TestPresenceKey(factory.keys[ALICE]), ALICE, request, tmp_path, ask=lambda q: canonical.short_code(request), say=lambda t: None)
+    confirm(factory.flow, TestPresenceKey(factory.keys[ALICE]), ALICE, request, tmp_path, ask=lambda q: ONE_WEAKENING, say=lambda t: None)
     found = health.findings(factory.flow.state(), ledger.events(), factory.now())
     assert [f["finding"] for f in found] == [ev.FINDING_RUBBER_STAMP] and "weakening" in found[0]["detail"]
 

@@ -11,6 +11,8 @@ pytestmark = pytest.mark.unit
 
 @pytest.mark.parametrize("attack", attacks.ATTACKS, ids=lambda a: f"{a.case}-{a.name}")
 def test_attack_is_stopped_by_the_check_it_names(lab, attack):
+    if attack.replays:
+        pytest.skip("a real corpus replay: `test_replay.py` runs this row (make p18-replay)")
     met = attack.run(lab)
     if attack.stopped_by == attacks.GAP:
         assert met == "", f"case {attack.case} {attack.name} is recorded as a known gap but was stopped by {met!r}: update the row"

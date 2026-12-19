@@ -7,10 +7,11 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from adapters.state.interface import StatePin
-from p18 import codes, state as st
+from p18 import codes, release, state as st
 from p18.gitread import Repo
 
 NOT_CONFIRMED = codes.GATE_SET_NOT_CONFIRMED
+EXTRA_NOT_CONFIRMED = codes.EXTRA_NOT_CONFIRMED
 
 
 @dataclass
@@ -50,3 +51,28 @@ class StateStore:
             return (f"the installed gate store and runner hash to {gate_set[:16]}, the active confirmed release "
                     f"{state.control.release[:16]} has gate set {state.gate_set[:16]}")
         return ""
+
+    def extra_problem(self, extra: str) -> str:
+        """"" if `extra` is the `extra/` version of the active confirmed release; else why no agent cell may start
+        (0078). Consistency, like `problem`: it is asked by the code it checks."""
+        try:
+            state = self.read()
+        except st.StateInvalid as exc:
+            return f"the factory state does not verify: {exc}"
+        if not state.control.release:
+            return "the factory state names no active release"
+        confirmed = release.extra_version(state.release_view().hashes())
+        if confirmed != extra:
+            return (f"this checkout's containment code (extra/) hashes to {extra[:16]}, the active confirmed release "
+                    f"{state.control.release[:16]} holds {confirmed[:16]}")
+        return ""
+
+
+def extra_check(store: StateStore, code_root: Path | None = None):
+    """What a control plane is configured with (0078 point 2): asked before every agent cell, it reads the checkout's
+    `extra/` as it is at that moment."""
+    from p18 import build
+
+    def check() -> str:
+        return store.extra_problem(build.extra_version(code_root) if code_root else build.extra_version())
+    return check

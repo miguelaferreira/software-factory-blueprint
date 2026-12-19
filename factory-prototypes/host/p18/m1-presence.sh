@@ -9,5 +9,6 @@
 #   host/p18/m1-presence.sh --dry-run                        walk the steps with a software key; records nothing
 #   host/p18/m1-presence.sh --key <handle>                   the Secure Enclave key
 #   host/p18/m1-presence.sh --key <handle> --provider fido2  a FIDO2 key
+#   host/p18/m1-presence.sh --key <handle> --background-only only the background-job step (about 5 minutes; 0080 point 9)
 . "$(dirname "$0")/common.sh"
 py -m p18.m1 "$@"

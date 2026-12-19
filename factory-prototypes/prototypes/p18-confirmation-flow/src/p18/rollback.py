@@ -33,16 +33,13 @@ def signal_from(ledger, sequence: int) -> dict:
             "release": str(data.get("release", "")), "metric": str(data.get("metric", ""))[:80]}
 
 
-def target_for(state: State) -> str:
-    """The most recent earlier release a rollback may restore (0070 point 4), or ""."""
-    seen = []
-    for activation in reversed(state.history.activations):
-        candidate = activation["release"]
-        if candidate != state.control.release and candidate not in seen:
-            seen.append(candidate)
-            if not verifier.valid_target(state.control, state.history, candidate):
-                return candidate
-    return ""
+def target_for(state: State) -> tuple[str, str]:
+    """(the one release a rollback may restore, "") or ("", why not): the release before the current one, if the rules
+    still allow it (0077). There is no fall-back to an older one."""
+    previous, why = verifier.previous_release(state.history)
+    if why:
+        return "", why
+    return (previous, "") if not verifier.valid_target(state.control, state.history, previous) else ("", codes.ROLLBACK_NO_VALID_TARGET)
 
 
 def rollback(flow: ap.Flow, ledger, sequence: int) -> State:
@@ -52,9 +49,10 @@ def rollback(flow: ap.Flow, ledger, sequence: int) -> State:
         signal = signal_from(ledger, sequence)
         if signal["release"] != state.control.release:
             raise RollbackRefused(codes.ROLLBACK_FROM_ANOTHER_RELEASE, "the signal is about a release that is not active")
-        target = target_for(state)
+        target, why = target_for(state)
         if not target:
-            raise RollbackRefused(codes.ROLLBACK_NO_VALID_TARGET, "no earlier release is confirmed, unrevoked and free of compromised keys")
+            raise RollbackRefused(why, "the release before this one cannot be restored: only it may be, once, and only if it is "
+                                       "confirmed, unrevoked and free of compromised keys")
     except RollbackRefused as exc:
         flow.log(ev.KIND_ROLLBACK_REFUSED, code=exc.code, signal=sequence, release=state.control.release)
         raise

@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import os
 import re
+import secrets
 import subprocess
 import time
 from dataclasses import dataclass, field
@@ -102,11 +103,19 @@ class P1Session:
     plane: ControlPlane | None = None
     # Taken when the session starts: edits made while it runs are not what ran.
     factory_setup: dict = field(default_factory=dict)
+    factory_state: object | None = None  # a test state repository with test operators (0078); never a real one
 
     def start(self) -> "P1Session":
         self.factory_setup = manifest.git_state(ROOT)
+        # 0078: no agent cell starts unless this checkout's containment code is the active confirmed release's. A suite
+        # gets that the way P14's does for the gate store: a test state repository seeded with the checkout's own tree.
+        from p14 import fixture as gate_fixture
+        from p18 import active, build
+        self.factory_state = gate_fixture.test_support().TestFactoryState.seed(
+            STATE_DIR / "p18" / "test-states" / f"{self.label}-{secrets.token_hex(4)}", build.tree())
         config = ControlPlaneConfig(state_dir=STATE_DIR, upstream=self.upstream, budget_usd=self.budget_usd,
-                                    prototype=PROTOTYPE, catalog=p1_catalog())
+                                    prototype=PROTOTYPE, catalog=p1_catalog(),
+                                    release_check=active.extra_check(self.factory_state.flow.store))
         self.plane = ControlPlane(config, self.runtime, f"{time.strftime('%Y%m%dT%H%M%S')}-{self.label}").start()
         return self
 

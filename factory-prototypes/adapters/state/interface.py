@@ -41,6 +41,10 @@ class StateRepository(Protocol):
         """The seed and signers the repository enforces."""
         ...
 
+    def fetch(self) -> None:
+        """Bring this reader's copy up to the host's tip. Nothing to do where the reader reads the host's copy."""
+        ...
+
     def tip(self) -> str: ...
 
     def push(self, scratch: Scratch, commit: str) -> tuple[bool, str]:

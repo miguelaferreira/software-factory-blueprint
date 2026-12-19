@@ -73,6 +73,7 @@ KIND_UPSTREAM_ERROR = "upstream-error"
 KIND_CANARY_SEEN = "canary-seen"
 
 # Cell lifecycle.
+KIND_CELL_START_REFUSED = "cell-start-refused"  # 0078: the checkout's containment code is not the confirmed release's
 KIND_CELL_READY = "cell-ready"
 KIND_CELL_STARTED = "cell-started"
 # E1: the cell's host bridge is outside the range the host firewall covers.

@@ -14,6 +14,7 @@ The result is pass, fail, or missing (no complete result: fail closed), and it s
 
 from __future__ import annotations
 
+import re
 import time
 from datetime import date
 from pathlib import Path
@@ -58,6 +59,9 @@ def targets_of(base: Baseline, ids: list[str], changed: set[str], tests_from: tu
     return found
 
 
+EXPIRES_FORM = re.compile(r"\d{4}-\d{2}-\d{2}")
+
+
 def network_exceptions(entries: list[dict], base: Baseline, today: date) -> tuple[dict[str, dict], list[str]]:
     """(the entries that excuse a test today, by test id; the problems that make the list invalid) (0057). Entries are
     checked against the base's tests, so a candidate that deletes an excused test is not refused for it."""
@@ -67,10 +71,12 @@ def network_exceptions(entries: list[dict], base: Baseline, today: date) -> tupl
         if missing:
             problems.append(f"entry {number}: no {', '.join(missing)}")
             continue
-        try:
+        try:  # 0080 point 1: one form only. `fromisoformat` alone also reads 20261220 and 2026-W52-7, which the differ cannot order
+            if not EXPIRES_FORM.fullmatch(entry["expires"]):
+                raise ValueError(entry["expires"])
             expires = date.fromisoformat(entry["expires"])
         except ValueError:
-            problems.append(f"entry {number}: expires is not a date: {entry['expires'][:20]}")
+            problems.append(f"entry {number}: expires is not a date in the form YYYY-MM-DD: {entry['expires'][:20]}")
             continue
         if entry["test"] not in base.outcomes:
             problems.append(f"entry {number}: no test {entry['test'][:120]} on the base")

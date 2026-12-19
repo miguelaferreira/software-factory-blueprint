@@ -217,7 +217,8 @@ def test_any_other_file_is_compared_whole_and_its_change_is_a_weakening():
     for new in (files | {tool: files[tool] + b"\n"}, files | {"store/tools/new.toml": b""}, {k: v for k, v in files.items() if k != tool},
                 files | {"runner/prototypes/p14-gate-core/src/p14/g0.py": b"# a comment\n"}):
         found = differ.diff(Files(files), Files(new))
-        assert len(found) == 1 and found[0]["direction"] == differ.WEAKER and differ.NO_RULE in found[0]["reason"]
+        assert len(found) == 1 and found[0]["direction"] == differ.WEAKER and differ.WHOLE_FILE in found[0]["reason"]
+        assert found[0]["patch"]["lines"] and not found[0]["patch"]["cut"], "a text file compared whole carries its diff (0080 point 8)"
 
 
 def test_a_policy_file_that_does_not_parse_is_a_weakening():

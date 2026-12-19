@@ -21,7 +21,6 @@ from dataclasses import dataclass
 from pathlib import Path
 
 GIT_TIMEOUT_S = 60
-ZERO = "0" * 40
 HARDENING = ["-c", "core.hooksPath=/dev/null", "-c", "core.fsmonitor=false", "-c", "core.attributesFile=/dev/null",
              "-c", "core.protectHFS=true", "-c", "core.protectNTFS=true",
              "-c", "advice.detachedHead=false"]
@@ -78,6 +77,11 @@ class Scratch:
     def git(self, args: list[str], **kw) -> subprocess.CompletedProcess:
         return git(args, env=self.env | kw.pop("env", {}), **kw)
 
+    def zero(self) -> str:
+        """git's id for "no object" in this repository: as long as its object format's hashes."""
+        form = self.git(["rev-parse", "--show-object-format"], check=False).stdout.decode().strip()
+        return "0" * (64 if form == "sha256" else 40)
+
     def tree_of(self, commit: str) -> str:
         return self.git(["rev-parse", "--verify", f"{commit}^{{tree}}"]).stdout.decode().strip()
 
@@ -109,7 +113,7 @@ class Scratch:
         return [p for p in self.git(["ls-tree", "-r", "-z", "--name-only", tree]).stdout.split(b"\0") if p]
 
     def blob(self, sha: str) -> bytes:
-        return b"" if sha == ZERO else self.git(["cat-file", "blob", sha]).stdout
+        return b"" if set(sha) == {"0"} else self.git(["cat-file", "blob", sha]).stdout  # git's "no object", of either length
 
     def listing(self, tree: str) -> list[tuple[str, str, str, bytes]]:
         """(mode, type, sha, path) of every entry below the tree, as `ls-tree -r` says it."""

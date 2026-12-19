@@ -72,7 +72,7 @@ def propose_change(flow: Flow, kind: str, candidate: bytes, rationale: str = "",
     if kind == rq.KIND_REVOCATION:
         core, name = rq.revocation_core(state.control, state.history, candidate, mode), rq.REVOCATION_FILE
     else:
-        core, name = rq.list_core(state.control, kind, candidate, mode), rq.LIST_KINDS[kind]
+        core, name = rq.list_core(state.control, kind, candidate, mode, list(state.release_view().entries)), rq.LIST_KINDS[kind]
     request = rq.assemble(core, rq.no_evidence(), now, state.control, mode, rationale)
     files = _request_files(request)
     path = f"changes/{core['change']}/{name}"

@@ -72,3 +72,12 @@ STATE_UNREADABLE = "state-unreadable"
 VERIFIER_UNAVAILABLE = "verifier-unavailable"
 WEAKENING_WITHOUT_REPLAY = "weakening-without-replay"
 WRONG_NAMESPACE = "wrong-namespace"
+
+# Review round 1 (0075 to 0080).
+EXTRA_NOT_CONFIRMED = "extra-not-confirmed"
+HOOK_NOT_THE_RELEASES = "hook-code-not-the-active-releases"
+REPLAY_TREE_NOT_THE_CANDIDATE = "replay-tree-not-the-candidate"
+ROLLBACK_AFTER_A_ROLLBACK = "rollback-after-a-rollback"
+ROLLBACK_NOT_TO_THE_PREVIOUS_RELEASE = "rollback-not-to-the-previous-release"
+ROLLBACK_TARGET_WAS_ROLLED_BACK_FROM = "rollback-target-was-rolled-back-from"
+TWO_PERSON_NOT_SATISFIABLE = "two-person-not-satisfiable"

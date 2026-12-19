@@ -48,7 +48,7 @@ def build_commit(sc: Scratch, parent: str, files: dict[str, bytes], message: str
     if names:
         sc.git(["update-index", "--add", "--index-info"], input="".join(f"100644 {sha}\t{name}\n" for sha, name in zip(shas, names)).encode())
     if remove:  # mode 0 removes an entry; `--force-remove` wants a work tree, and there is none
-        sc.git(["update-index", "--index-info"], input="".join(f"0 {'0' * 40}\t{name}\n" for name in remove).encode())
+        sc.git(["update-index", "--index-info"], input="".join(f"0 {sc.zero()}\t{name}\n" for name in remove).encode())
     tree = sc.git(["write-tree"]).stdout.decode().strip()
     name, email = AUTHOR
     env = {"GIT_AUTHOR_NAME": name, "GIT_AUTHOR_EMAIL": email, "GIT_COMMITTER_NAME": name, "GIT_COMMITTER_EMAIL": email}
@@ -66,6 +66,7 @@ def write(repository, writer: StateWriter, parent: str, files: dict[str, bytes],
     with scratch(Path(repository.url)) as sc:
         commit = build_commit(sc, parent, files, message, writer.private, when=when)
         accepted, said = repository.push(sc, commit)
-    if not accepted:
-        raise StateRefused(said[-600:])
+    if not accepted:  # the host's own lines first: a long refusal must not push its code out of what is kept
+        hooks_words = "\n".join(line for line in said.splitlines() if "refused:" in line)
+        raise StateRefused((hooks_words or said)[-1200:])
     return commit
