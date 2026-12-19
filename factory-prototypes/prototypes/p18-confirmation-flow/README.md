@@ -358,9 +358,17 @@ What M2 says about the request as shown:
 
 ### After M2: the threshold, and a missing command
 
-By the operator's decision (0074) "signed fast" is 15 seconds, not 30. The seed file in
-this checkout says 15; the real factory state changes when the operator confirms the
-Red Zone list request for it.
+By the operator's decision (0074) "signed fast" is 15 seconds, not 30, in the seed file
+of this checkout and in the real factory state.
+
+**The first confirmation in the real state** was the request for it, `2Y36-84C3`, on
+2026-12-19: a Red Zone list change shown as one weakening
+(`rubber_stamp.fast_s: 30 -> 15`), signed by the operator typing its code and touching
+once (flags `0x21`, counter 1), then applied. The state now holds four commits: the
+seed, the request, the confirmation, the apply. The release and the gate set did not
+change. The ledger has 30 s from open to signature: the first time for a signed
+weakening, above the 10 seconds of 0071, and one data point. `p18.cli health` reports no
+finding.
 
 **`p18.cli` cannot propose a change to the operator list or the Red Zone list.** Its
 `request` command builds release requests only; list requests were built only by the
