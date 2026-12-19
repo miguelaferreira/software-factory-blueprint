@@ -77,7 +77,7 @@ replacing it means a new adapter and a new record, not a new prototype.
 
 ## P10 (token economics)
 
-Numbers 0064 to 0081 are provisional: P18 holds the same numbers on its branch, and whichever branch merges second
+Numbers 0064 to 0083 are provisional: P18 holds the same numbers on its branch, and whichever branch merges second
 renumbers its records in its last commit. Prose and code refer to these records by slug.
 
 | # | Capability | Choice | Status |
@@ -100,3 +100,4 @@ renumbers its records in its last commit. Prose and code refer to these records 
 | [0079](0079-p10-fetch-deadline-and-conditions.md) | P10 fetch deadline; record conditions | The socket timeout shrinks before every read; every record names the sandbox and its profile hash | Adopted for P10 (review S4, S5) |
 | [0080](0080-p10-cost-of-a-delivery-carried-through-turns.md) | P10 carried cost | A delivery is priced for the turns it stays in context, with turn counts from the P1, P14 and P15 ledgers | Adopted for P10 (review B3) |
 | [0081](0081-p10-four-bias-checks.md) | P10 bias checks | Closed book, answers from the tab-panel variant, a recheck of weak rule passes, a no-JavaScript signal; $5 cap | Adopted for P10 (review B2, B4, B5, B6) |
+| [0082](0082-p10-what-the-round-one-checks-changed.md) | P10: after the round-one checks | A dump job that names the rule hiding each run; which rule hides each hidden question's quote; M6 says where its timings come from; records written once more | Adopted for P10 (review K1, K3, K4) |
