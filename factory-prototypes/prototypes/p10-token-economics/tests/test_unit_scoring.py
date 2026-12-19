@@ -232,6 +232,22 @@ def test_rules_settle_what_code_can_check():
         (grading.UNSETTLED, grading.RULE_NEEDS_JUDGE)
 
 
+def test_which_rule_passes_get_a_second_look():
+    short = question(questions.KIND_TABLE, must_contain="45")
+    assert grading.second_look(short, "It is 45.") == grading.SHORT_STRING
+    value = question(questions.KIND_PROSE, must_contain="45 seconds")
+    assert grading.second_look(value, "The default is 45 seconds.") == ""
+    assert grading.second_look(value, "Either 30 or 45 seconds.") == grading.ANOTHER_CANDIDATE
+    ident = question(questions.KIND_CODE, answer_type=questions.TYPE_IDENTIFIER, must_contain="read_text")
+    assert grading.second_look(ident, "Call `read_text`.") == ""
+    assert grading.second_look(ident, "Call `Path.read_text` on the path.") == "", "the same name, qualified"
+    assert grading.second_look(ident, "Use `read_text` or `read_bytes`.") == grading.ANOTHER_CANDIDATE
+    assert grading.second_look(ident, "It could be open() or read_text.") == grading.ANOTHER_CANDIDATE
+    flag = question(questions.KIND_CODE, answer_type=questions.TYPE_IDENTIFIER, must_contain="--timeout")
+    assert grading.second_look(flag, "Pass --timeout to set it.") == ""
+    assert grading.second_look(flag, "Pass --timeout or --retries.") == grading.ANOTHER_CANDIDATE
+
+
 def test_identifier_case_is_kept_and_value_case_is_folded():
     ident = question(questions.KIND_CODE, answer_type=questions.TYPE_IDENTIFIER, must_contain="readText")
     assert grading.by_rule(ident, answers.STATUS_ANSWERED, "Use readtext.")[0] == grading.UNSETTLED

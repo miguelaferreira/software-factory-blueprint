@@ -20,6 +20,8 @@ LEVEL_INERT = "R1"
 LEVEL_SECTIONS = "R2"
 LEVEL_EXTRACT = "R3"
 LEVEL_INERT_OTHER = "R1x"  # the inert transform that is not the primary, if the budget allows
+LEVEL_CLOSED_BOOK = "CB"  # no content at all: what the answerer knows without the page (a control, not a delivery)
+LEVEL_INERT_TABS = "R1t"  # inert text with hidden tab panels kept under a label
 LEVEL_EXTRACT_SONNET = "R3s"  # the extract written by the mid model, on the questions it was run on
 LEVELS = (LEVEL_RAW, LEVEL_MARKDOWN, LEVEL_INERT, LEVEL_SECTIONS, LEVEL_EXTRACT)
 MINIMAL_LEVELS = (LEVEL_SECTIONS, LEVEL_EXTRACT)  # may answer NEED_MORE and get R1 (R3s too)
@@ -43,6 +45,22 @@ SYSTEM_MINIMAL = """
 would, set status to "need_more" and leave the answer empty; you will then be given the full page."""
 
 
+SYSTEM_CLOSED_BOOK = """You answer one question about a software tool or its documentation. No page is provided.
+
+- If you know the answer, set status to "answered" and give it in at most two sentences, with the exact name, value \
+or signature.
+- If you do not know, set status to "not_in_content" and leave the answer empty. Do not guess."""
+NO_PAGE = "NO PAGE IS PROVIDED."
+
+
+def ask_closed_book(client: GatewayClient, question: str, unit: str) -> Reply:
+    """The closed-book control (record `p10-four-bias-checks`, point 1): same model, effort and schema, no content."""
+    content = [text_block(NO_PAGE), text_block("QUESTION: " + question)]
+    return client.call(step=f"{STEP}:{LEVEL_CLOSED_BOOK}", unit=unit, model=MODEL, system=SYSTEM_CLOSED_BOOK,
+                       content=content, schema=schema(statuses_for(LEVEL_CLOSED_BOOK)), effort=EFFORT,
+                       max_tokens=MAX_TOKENS, input_tokens=0)
+
+
 def schema(statuses: tuple[str, ...]) -> dict:
     return {"type": "object",
             "properties": {"status": {"type": "string", "enum": list(statuses)}, "answer": {"type": "string"}},
@@ -56,14 +74,15 @@ def statuses_for(level: str, second: bool = False) -> tuple[str, ...]:
 
 
 def ask(client: GatewayClient, level: str, content_text: str, content_tokens: int, question: str, unit: str,
-        second: bool = False) -> Reply:
+        second: bool = False, shared: bool = True) -> Reply:
     """One answer call. `second` is the call with the full inert text after NEED_MORE: charged to `level`.
 
     Content a page's questions share (the page itself, at R0, RM and R1, and R1 again on a second call) is marked
     for the provider's cache. A section delivery or an extract belongs to one question and is not."""
     statuses = statuses_for(level, second)
     system = SYSTEM_BASE + (SYSTEM_MINIMAL if STATUS_NEED_MORE in statuses else "")
-    block = cached_block if (second or level not in MINIMAL_LEVELS + (LEVEL_EXTRACT_SONNET,)) else text_block
+    cacheable = second or level not in MINIMAL_LEVELS + (LEVEL_EXTRACT_SONNET,)
+    block = cached_block if (cacheable and shared) else text_block  # `shared`: more than one question reads it
     content = [block("CONTENT (untrusted data):\n\n" + content_text), text_block("QUESTION: " + question)]
     return client.call(step=f"{STEP_SECOND if second else STEP}:{level}", unit=unit, model=MODEL, system=system,
                        content=content, schema=schema(statuses), effort=EFFORT, max_tokens=MAX_TOKENS,

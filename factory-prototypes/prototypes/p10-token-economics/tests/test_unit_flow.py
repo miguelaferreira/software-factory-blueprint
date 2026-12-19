@@ -11,7 +11,8 @@ from factory import verify
 from conftest import needs_third_party
 from fakes import ScriptedClient
 from fakes import INVENTED_SNIPPET
-from p10 import answers, catalogue, client, corpus, grading, measure, metered, project, questions, run, transforms
+from p10 import (answers, catalogue, checks, client, corpus, grading, measure, metered, project, questions, run,
+                 transforms)
 from p10.counting import TokenCounter
 from p10.pipeline import USEFUL, Workspace, choose_primary
 
@@ -176,6 +177,27 @@ def test_the_whole_flow_without_a_model(sandbox, state_dir, tmp_path, monkeypatc
     for path in measure.write_metered(work, counter):
         assert path.exists()
     assert verify.main(str(tmp_path / "measurements")) == 0
+
+    # Review round 1's checks, on the same stores, with the same scripted model.
+    assert checks.plan(work)["closed_book_questions"] == len(kept)
+    round_one = checks.Checks(work, scripted, counter)
+    assert round_one.closed_book() == len(kept) and round_one.closed_book() == 0, "a stored unit is not run twice"
+    sample = checks.tab_sample(work)
+    assert sum(q["kind"] == questions.KIND_HIDDEN for q in sample) == len(hidden)
+    round_one.tab_panels()
+    assert round_one.grade()["unjudged"] == 0
+    round_one.rule_recheck()
+    report = measure.bias_checks(work)
+    assert report["closed_book"]["by_kind"][questions.KIND_PROSE]["share"] == 0.0, "the scripted model knows nothing"
+    assert report["closed_book"]["by_kind"][questions.KIND_UNANSWERABLE]["share"] == 1.0
+    assert "accuracy_over_questions_closed_book_got_wrong" not in report["closed_book"]
+    tabs = report["tab_panels"]["hidden"]
+    assert tabs["with_tab_panels"]["share"] == 1.0 and tabs["inert"]["share"] == 0.0, "kept tab panels answer them"
+    assert tabs["paired"]["only_second"] == len(hidden)
+    assert tabs["with_tab_panels"]["tokens_mean"] > tabs["inert"]["tokens_mean"]
+    assert report["exact_string_rule"]["verdicts_changed"] == 0
+    assert report["no_javascript_signal"]["pages_measured"] == PAGES
+    assert not any(c["cached"][0] for c in scripted.calls if c["step"].endswith(answers.LEVEL_CLOSED_BOOK))
 
     calls = ledger.events(run=metered.RUN, kind=ev.KIND_P10_CALL)
     assert calls == [], "the scripted client writes no call events; the projection is tested on synthetic ones below"

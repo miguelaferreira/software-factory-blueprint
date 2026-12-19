@@ -36,6 +36,10 @@ def adapters() -> dict:
         from adapters.html_text.text_dump.adapter import TextDump
         return TextDump()
 
+    def js_signal():
+        from adapters.html_text.js_signal.adapter import JsSignal
+        return JsSignal()
+
     return {
         "inert-stdlib": lambda: stdlib(),
         "inert-stdlib-tabs": lambda: stdlib(keep_hidden_tabpanels=True),
@@ -44,6 +48,7 @@ def adapters() -> dict:
         "inert-trafilatura-raw": lambda: trafilatura(raw=True),
         "markdown-markdownify": markdownify,
         "text-dump": dump,
+        "js-signal": js_signal,
     }
 
 

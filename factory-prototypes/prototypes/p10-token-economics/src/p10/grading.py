@@ -18,8 +18,35 @@ RULE_NEEDS_JUDGE = "needs-judge"
 BY_RULE = "rule"
 BY_JUDGE = "judge"
 BY_OPERATOR = "operator"
+BY_JUDGE_RECHECK = "judge-recheck"  # a pass of the exact-string rule that the judge then failed
 WS = re.compile(r"\s+")
 QUOTES = str.maketrans({"`": "", "'": "", '"': "", "\u2018": "", "\u2019": "", "\u201c": "", "\u201d": ""})
+
+
+SHORT_STRING = "exact-string-under-4-characters"
+ANOTHER_CANDIDATE = "answer-holds-another-candidate"
+MIN_SAFE_LENGTH = 4
+NUMBER = re.compile(r"\d+(?:[.,]\d+)*")
+CODE_SPAN = re.compile(r"`([^`\n]+)`")
+CODE_WORD = re.compile(r"(?<![\w.])(?:--?[A-Za-z][\w-]*|[A-Za-z_][\w]*(?:[._:]{1,2}[A-Za-z_][\w]*)+|[A-Za-z_]\w*_\w+|[a-z]+[A-Z]\w*|[A-Za-z_]\w*\(\))")
+
+
+def second_look(question: dict, answer: str) -> str:
+    """Why a pass by the exact-string rule deserves the judge as well, or "" (record `p10-four-bias-checks`, point 3).
+
+    The rule passes any answer that contains the string. Two cases make that weak: the string is so short it can
+    appear by accident, or the answer names another candidate of the same type beside it (a hedge or a list)."""
+    must = question["must_contain"].strip()
+    fold = question["answer_type"] == questions.TYPE_VALUE
+    if len(normalise(must, fold)) < MIN_SAFE_LENGTH:
+        return SHORT_STRING
+    if question["answer_type"] == questions.TYPE_VALUE:
+        others = set(NUMBER.findall(answer)) - set(NUMBER.findall(must))
+        return ANOTHER_CANDIDATE if others else ""
+    target = normalise(must, False)
+    found = {normalise(t, False) for t in CODE_SPAN.findall(answer)} | {normalise(t, False) for t in CODE_WORD.findall(answer)}
+    others = {t for t in found if t and t not in target and target not in t}
+    return ANOTHER_CANDIDATE if others else ""
 
 
 def normalise(text: str, fold_case: bool) -> str:

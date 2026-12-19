@@ -15,6 +15,7 @@ from factory import events as ev
 RUN = "p10"
 HARD_CAP_USD = 35.0
 PILOT_CAP_USD = 3.0
+REVIEW1_CAP_USD = 31.11  # review round 1: $26.11 already spent plus the round's $5 (record p10-four-bias-checks)
 PER_CALL_CEILING_USD = 0.50
 MAX_IN_FLIGHT = 4
 PILOT_IN_FLIGHT = 2  # the pilot's cap is small, so fewer calls may be in flight and the margin is $1

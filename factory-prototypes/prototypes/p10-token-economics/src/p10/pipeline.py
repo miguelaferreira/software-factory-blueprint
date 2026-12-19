@@ -26,6 +26,28 @@ INTERSTITIAL_TITLE = re.compile(
     r"enable javascript|sign in|log in|403 forbidden|too many requests|security check", re.I)
 LOGIN_PATH = re.compile(r"/(login|signin|sign-in|sso|auth)(/|$|\?)", re.I)
 PRIMARY_FILE = "primary.json"
+# Signs that a page's content needs JavaScript (record `p10-four-bias-checks`, point 4). The thresholds are guesses.
+JS_THIN_TEXT_CHARS = 2000
+JS_SCRIPT_TO_TEXT = 50
+SIGN_EMPTY_ROOT = "empty-application-root"
+SIGN_NOSCRIPT = "noscript-warning-and-thin-text"
+SIGN_SCRIPT_HEAVY = "script-outweighs-thin-text"
+
+
+def javascript_signs(meta: dict) -> list[str]:
+    """Which of the three signs a page's `js-signal` metadata shows. Any one flags the page."""
+    if not meta:
+        return []
+    text, script = meta.get("visible_text_chars", 0), meta.get("inline_script_bytes", 0)
+    thin = text < JS_THIN_TEXT_CHARS
+    signs = []
+    if meta.get("empty_application_root"):
+        signs.append(SIGN_EMPTY_ROOT)
+    if meta.get("noscript_warning") and thin:
+        signs.append(SIGN_NOSCRIPT)
+    if thin and script >= JS_SCRIPT_TO_TEXT * max(text, 1):
+        signs.append(SIGN_SCRIPT_HEAVY)
+    return signs
 TIE_POINTS = 0.02
 
 

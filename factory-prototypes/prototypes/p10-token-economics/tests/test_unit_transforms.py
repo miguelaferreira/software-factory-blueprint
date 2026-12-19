@@ -177,6 +177,17 @@ def test_a_javascript_shell_page_comes_out_nearly_empty(sandbox, tmp_path):
     assert outcome.status == STATUS_OK and len(text) < 100
 
 
+def test_javascript_signs_are_read_from_the_page(sandbox, tmp_path):
+    from p10.pipeline import SIGN_EMPTY_ROOT, SIGN_NOSCRIPT, javascript_signs
+    outcome, text, shell = run(sandbox, tmp_path, transforms.JOB_JS_SIGNAL, page=SHELL_PAGE)
+    assert outcome.status == STATUS_OK and text == ""
+    assert shell["empty_application_root"] and shell["noscript_warning"] and shell["external_scripts"] == 1
+    assert javascript_signs(shell) == [SIGN_EMPTY_ROOT, SIGN_NOSCRIPT]
+    _, _, docs = run(sandbox, tmp_path, transforms.JOB_JS_SIGNAL, page=DOCS_PAGE)
+    assert docs["visible_text_chars"] > 500 and not docs["empty_application_root"] and docs["inline_script_bytes"] > 0
+    assert javascript_signs(docs) == [] and javascript_signs({}) == []
+
+
 def test_unknown_jobs_and_limits_are_outcomes_not_crashes(sandbox, tmp_path):
     outcome, _, _ = run(sandbox, tmp_path, UNKNOWN_JOB)
     assert outcome.status == STATUS_FAILED
@@ -355,7 +366,7 @@ def test_every_adapter_implements_its_interface():
         assert members(HtmlToText) <= set(dir(cls())), cls
     assert members(ParserSandbox) <= set(dir(MacosSandboxExec()))
     folders = {p.name for p in (ROOT / "adapters" / "html_text").iterdir() if p.is_dir() and p.name != "__pycache__"}
-    assert folders == {"inert_stdlib", "inert_trafilatura", "markdown_markdownify", "text_dump"}
+    assert folders == {"inert_stdlib", "inert_trafilatura", "markdown_markdownify", "text_dump", "js_signal"}
     records = "\n".join(p.read_text() for p in (ROOT / "docs" / "decisions").glob("*p10-*.md"))
     for folder in folders:
         assert f"adapters/html_text/{folder}" in records, f"{folder} has no decision record"

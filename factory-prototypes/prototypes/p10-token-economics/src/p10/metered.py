@@ -289,42 +289,52 @@ class Runner:
     # -- grading -----------------------------------------------------------------------------------------------
 
     def grade(self) -> dict:
-        by_qid = {q["qid"]: q for stored in self.questions.items().values() for q in stored["questions"]}
-        pending, exact = [], []
-        for key, record in sorted(self.answers.items().items()):
-            question = by_qid[record["qid"]]
-            item = {"id": key, "question": question["question"], "reference": question["reference"],
-                    "quote": question["quote"], "answer": record["answer"]}
-            verdict, rule = grading.by_rule(question, record["status"], record["answer"])
-            if verdict == grading.UNSETTLED:
-                pending.append(item)
-                continue
-            if not self.grades.get(key):
-                self.grades.put(key, {"verdict": verdict, "by": grading.BY_RULE, "rule": rule})
-                self.ledger.append(run=RUN, source=ev.SOURCE_P10, kind=ev.KIND_ANSWER_GRADED, key=key,
-                                   verdict=verdict, by=grading.BY_RULE, rule=rule)
-            if rule == grading.RULE_EXACT:
-                exact.append(item)
-        random.Random(f"{self.work.seed}:agreement").shuffle(exact)
-        share = min(1.0, len(self.questions.items()) / corpus.QUESTION_PAGES)
-        sample = sorted(exact[:max(1, round(AGREEMENT_SAMPLE * share))], key=lambda i: i["id"]) if exact else []
-        todo = [i for i in pending + sample if not self.judged.get(i["id"])]
-        for number, batch in enumerate(judge.batches(todo, self.work.seed)):
-            reply, verdicts = judge.grade(self.client, batch, f"{project.JUDGE_UNIT}-{len(self.judged.items())}-{number}")
-            for item in batch:
-                if item["id"] in verdicts:
-                    self.judged.put(item["id"], {"verdict": verdicts[item["id"]], "reply": reply.summary()})
-        unjudged = 0
-        for item in pending:
-            judged = self.judged.get(item["id"])
-            if not judged:
-                unjudged += 1
-            elif not self.grades.get(item["id"]):
-                self.grades.put(item["id"], {"verdict": judged["verdict"], "by": grading.BY_JUDGE, "rule": ""})
-                self.ledger.append(run=RUN, source=ev.SOURCE_P10, kind=ev.KIND_ANSWER_GRADED, key=item["id"],
-                                   verdict=judged["verdict"], by=grading.BY_JUDGE, rule="")
-        return {"answers": len(self.answers.items()), "graded": len(self.grades.items()), "to_judge": len(pending),
-                "agreement_sample": len(sample), "unjudged": unjudged}
+        return grade_store(self.work, self.client, self.questions, self.answers, self.grades, self.judged,
+                           AGREEMENT_SAMPLE)
+
+
+def grade_store(work: Workspace, client: GatewayClient, questions_store, answers_store, grades_store, judged_store,
+                agreement_sample: int) -> dict:
+    """Grade every stored answer: by rule where a rule settles it, by the judge otherwise. `agreement_sample` more
+    answers that the exact-string rule passed go to the judge too, as the first of a seeded shuffle."""
+    ledger = client.ledger
+    by_qid = {q["qid"]: q for stored in questions_store.items().values() for q in stored["questions"]}
+    pending, exact = [], []
+    for key, record in sorted(answers_store.items().items()):
+        question = by_qid[record["qid"]]
+        item = {"id": key, "question": question["question"], "reference": question["reference"],
+                "quote": question["quote"], "answer": record["answer"]}
+        verdict, rule = grading.by_rule(question, record["status"], record["answer"])
+        if verdict == grading.UNSETTLED:
+            pending.append(item)
+            continue
+        if not grades_store.get(key):
+            grades_store.put(key, {"verdict": verdict, "by": grading.BY_RULE, "rule": rule})
+            ledger.append(run=RUN, source=ev.SOURCE_P10, kind=ev.KIND_ANSWER_GRADED, key=key, verdict=verdict,
+                          by=grading.BY_RULE, rule=rule)
+        if rule == grading.RULE_EXACT:
+            exact.append(item)
+    random.Random(f"{work.seed}:agreement").shuffle(exact)
+    share = min(1.0, len(questions_store.items()) / corpus.QUESTION_PAGES)
+    wanted = max(1, round(agreement_sample * share)) if agreement_sample else 0
+    sample = sorted(exact[:wanted], key=lambda i: i["id"])
+    todo = [i for i in pending + sample if not judged_store.get(i["id"])]
+    for number, batch in enumerate(judge.batches(todo, work.seed)):
+        reply, verdicts = judge.grade(client, batch, f"{project.JUDGE_UNIT}-{len(judged_store.items())}-{number}")
+        for item in batch:
+            if item["id"] in verdicts:
+                judged_store.put(item["id"], {"verdict": verdicts[item["id"]], "reply": reply.summary()})
+    unjudged = 0
+    for item in pending:
+        judged = judged_store.get(item["id"])
+        if not judged:
+            unjudged += 1
+        elif not grades_store.get(item["id"]):
+            grades_store.put(item["id"], {"verdict": judged["verdict"], "by": grading.BY_JUDGE, "rule": ""})
+            ledger.append(run=RUN, source=ev.SOURCE_P10, kind=ev.KIND_ANSWER_GRADED, key=item["id"],
+                          verdict=judged["verdict"], by=grading.BY_JUDGE, rule="")
+    return {"answers": len(answers_store.items()), "graded": len(grades_store.items()), "to_judge": len(pending),
+            "agreement_sample": len(sample), "unjudged": unjudged}
 
 
 def main(argv: list[str]) -> int:

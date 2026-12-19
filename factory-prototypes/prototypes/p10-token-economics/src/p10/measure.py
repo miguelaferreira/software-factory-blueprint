@@ -28,6 +28,12 @@ CROSS_MODEL_PAGES = 20
 ALL = "all"
 OPERATOR_GRADES = "operator-grades.json"
 RESANDBOX_FILE = "resandbox.json"  # written by p10.resandbox
+STORE_CHECK_ANSWERS = "check-answers"  # review round 1: closed book and tab panels
+STORE_CHECK_GRADES = "check-grades"
+STORE_CHECK_JUDGE = "check-judge"
+STORE_RULE_RECHECK = "rule-recheck"
+VISIBLE_KINDS = (questions.KIND_PROSE, questions.KIND_CODE, questions.KIND_TABLE)
+CLOSED_BOOK_THRESHOLD = 0.20
 
 
 # -- conditions and signing ----------------------------------------------------------------------------------------
@@ -212,8 +218,38 @@ def m2(work: Workspace) -> dict:
         group = fetch_outcomes["by_class"].setdefault(row["class"], {})
         group[row["outcome"]] = group.get(row["outcome"], 0) + 1
     return {"threshold_chars": EMPTY_CHARS, "listed": len(work.manifest["rows"]), "fetch_outcomes": fetch_outcomes,
+            "reading": "a floor: the size check cannot see a page whose content needs JavaScript but whose navigation "
+                       "is longer than the threshold, and no question can be written about content that is not in "
+                       "the fetched bytes",
+            "javascript_signal": javascript_signal(work),
             "inert_usefulness": {job: usefulness_counts(work, job) for job in
                                  (transforms.JOB_STDLIB, transforms.JOB_STDLIB_MAIN, transforms.JOB_TRAFILATURA)}}
+
+
+def javascript_signal(work: Workspace) -> dict:
+    """How many pages show a sign that their content needs JavaScript (no browser: read from the fetched bytes)."""
+    from p10.pipeline import javascript_signs
+    signs: dict[str, int] = {}
+    flagged: dict[str, int] = {}
+    measured = 0
+    ratios = []
+    for page in work.pages:
+        if not work.ok(page, transforms.JOB_JS_SIGNAL):
+            continue
+        meta = work.meta(page, transforms.JOB_JS_SIGNAL)
+        measured += 1
+        found = javascript_signs(meta)
+        for sign in found:
+            signs[sign] = signs.get(sign, 0) + 1
+        if found:
+            flagged[page.source_class] = flagged.get(page.source_class, 0) + 1
+        ratios.append(meta.get("inline_script_bytes", 0) / max(meta.get("visible_text_chars", 0), 1))
+    return {"pages_measured": measured, "pages_flagged": sum(flagged.values()), "flagged_by_class": flagged,
+            "by_sign": signs, "inline_script_bytes_per_visible_char": stats.quantiles(ratios),
+            "pages_with_a_noscript_warning": sum(1 for p in work.pages
+                                                 if work.meta(p, transforms.JOB_JS_SIGNAL).get("noscript_warning")),
+            "pages_with_an_application_root": sum(1 for p in work.pages
+                                                  if work.meta(p, transforms.JOB_JS_SIGNAL).get("application_roots"))}
 
 
 def m6(work: Workspace, counter: counting.TokenCounter, fixture_results: dict) -> dict:
@@ -295,6 +331,11 @@ class Results:
         self.answers = work.store("answers").items()
         self.grades = work.store("grades").items()
         self.judged = work.store("judge").items()
+        # A pass of the exact-string rule that the judge failed on a second look is incorrect from then on.
+        self.rechecked = work.store(STORE_RULE_RECHECK).items()
+        for key, verdict in self.rechecked.items():
+            if verdict["verdict"] == grading.INCORRECT and key in self.grades:
+                self.grades[key] = self.grades[key] | {"verdict": grading.INCORRECT, "by": grading.BY_JUDGE_RECHECK}
         self.extracts = list(work.store("extracts").items().values())
         self.prices = PriceTable()
 
@@ -574,6 +615,91 @@ def m7(results: Results) -> dict:
     else:
         out["operator"] = "not graded yet: scripts/grade_blind.py"
     return out
+
+
+def bias_checks(work: Workspace) -> dict:
+    """Review round 1's four checks, from what is stored (record `p10-four-bias-checks`)."""
+    results = Results(work)
+    check_answers = work.store(STORE_CHECK_ANSWERS).items()
+    check_grades = work.store(STORE_CHECK_GRADES).items()
+
+    def check_verdicts(level: str) -> dict[str, bool]:
+        return {r["qid"]: check_grades[key]["verdict"] == grading.CORRECT for key, r in check_answers.items()
+                if r["level"] == level and key in check_grades}
+
+    def share(verdicts: dict[str, bool], keep=lambda q: True) -> dict:
+        chosen = [ok for qid, ok in verdicts.items() if keep(results.questions[qid])]
+        return stats.proportion(sum(chosen), len(chosen))
+
+    kind_is = lambda *kinds: (lambda q: q["kind"] in kinds)  # noqa: E731
+    closed = check_verdicts(answers.LEVEL_CLOSED_BOOK)
+    statuses: dict[str, int] = {}
+    for r in check_answers.values():
+        if r["level"] == answers.LEVEL_CLOSED_BOOK:
+            statuses[r["status"]] = statuses.get(r["status"], 0) + 1
+    visible = share(closed, kind_is(*VISIBLE_KINDS))
+    closed_book: dict = {"questions": len(closed), "statuses": statuses, "accuracy": share(closed),
+                         "by_kind": {k: share(closed, kind_is(k)) for k in questions.KINDS},
+                         "visible_kinds": visible, "threshold": CLOSED_BOOK_THRESHOLD, "quote_not_in_delivery": {}}
+    for level in (answers.LEVEL_SECTIONS, answers.LEVEL_EXTRACT):
+        rows = [(key, r) for key, r in results.answers.items()
+                if r["level"] == level and r["run"] == 0 and "quote_in_delivery" in r["details"]
+                and results.grades.get(key, {}).get("verdict") == grading.CORRECT]
+        direct = [(key, r) for key, r in rows if not r["need_more"]]
+        closed_book["quote_not_in_delivery"][level] = {
+            "of_correct_answers": stats.proportion(sum(not r["details"]["quote_in_delivery"] for _, r in rows), len(rows)),
+            "of_correct_answers_without_a_second_request": stats.proportion(
+                sum(not r["details"]["quote_in_delivery"] for _, r in direct), len(direct)),
+            "of_those_also_right_closed_book": stats.proportion(
+                sum(bool(closed.get(r["qid"])) for _, r in direct if not r["details"]["quote_in_delivery"]),
+                sum(1 for _, r in direct if not r["details"]["quote_in_delivery"]))}
+    if visible.get("share", 0.0) > CLOSED_BOOK_THRESHOLD:
+        wrong = {qid for qid, ok in closed.items() if not ok}
+        closed_book["accuracy_over_questions_closed_book_got_wrong"] = {
+            level: stats.proportion(sum(ok for qid, ok in results.graded(level).items() if qid in wrong),
+                                    sum(1 for qid in results.graded(level) if qid in wrong))
+            for level in (answers.LEVEL_MARKDOWN, answers.LEVEL_INERT, answers.LEVEL_SECTIONS, answers.LEVEL_EXTRACT)}
+
+    tabs = check_verdicts(answers.LEVEL_INERT_TABS)
+    inert = results.graded(answers.LEVEL_INERT)
+    tab_panels: dict = {"questions": len(tabs)}
+    for name, keep in (("hidden", kind_is(questions.KIND_HIDDEN)), ("visible", kind_is(*VISIBLE_KINDS))):
+        qids = [qid for qid in tabs if keep(results.questions[qid])]
+        tab_rows = [check_answers[f"{qid}|{answers.LEVEL_INERT_TABS}|0"] for qid in qids]
+        inert_rows = [results.answers[f"{qid}|{answers.LEVEL_INERT}|0"] for qid in qids
+                      if f"{qid}|{answers.LEVEL_INERT}|0" in results.answers]
+
+        def priced(rows: list[dict], right: int) -> dict:
+            costs = [results.cold(r["calls"][0]) for r in rows if r["calls"]]
+            mean = sum(costs) / len(costs) if costs else 0.0
+            tokens = [r["delivered_tokens"] for r in rows if r["delivered_tokens"]]
+            return {"tokens_mean": round(sum(tokens) / len(tokens), 1) if tokens else None,
+                    "usd_per_request": round(mean, 6),
+                    "usd_per_correct": round(mean * len(rows) / right, 6) if right else None}
+
+        tab_right, inert_right = sum(tabs[q] for q in qids), sum(bool(inert.get(q)) for q in qids)
+        tab_panels[name] = {"questions": len(qids),
+                            "with_tab_panels": stats.proportion(tab_right, len(qids)) | priced(tab_rows, tab_right),
+                            "inert": stats.proportion(inert_right, len(qids)) | priced(inert_rows, inert_right),
+                            "paired": stats.paired({q: bool(inert.get(q)) for q in qids}, {q: tabs[q] for q in qids})}
+
+    by_reason: dict[str, dict[str, int]] = {}
+    changed_by_level: dict[str, int] = {}
+    for key, row in results.rechecked.items():
+        bucket = by_reason.setdefault(row["reason"], {"sent": 0, "judge_says_incorrect": 0})
+        bucket["sent"] += 1
+        if row["verdict"] == grading.INCORRECT:
+            bucket["judge_says_incorrect"] += 1
+            level = results.answers[key]["level"] if key in results.answers else "?"
+            changed_by_level[level] = changed_by_level.get(level, 0) + 1
+    rule = {"rule_passes_in_the_run": sum(1 for g in work.store("grades").items().values()
+                                          if g["by"] == grading.BY_RULE and g["rule"] == grading.RULE_EXACT),
+            "sent_to_the_judge": len(results.rechecked), "by_reason": by_reason,
+            "verdicts_changed": sum(changed_by_level.values()), "changed_by_level": changed_by_level,
+            "agreement_sample": "the 90 items of M7 are the first 90 of a seeded shuffle (corpus manifest hash, "
+                                "purpose `agreement`) of every answer the exact-string rule passed, at any level"}
+    return {"closed_book": closed_book, "tab_panels": tab_panels, "exact_string_rule": rule,
+            "no_javascript_signal": javascript_signal(work), "spend": spend(work)}
 
 
 def spend(work: Workspace) -> dict:
