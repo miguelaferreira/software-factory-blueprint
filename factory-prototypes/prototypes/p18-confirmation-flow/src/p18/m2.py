@@ -149,6 +149,7 @@ SHORT_ROUND = [
      "patches of 26 to 30 files pass the size check; no corpus case"),
 ]
 ROUNDS = {ROUND_FIRST: FIRST_ROUND, ROUND_SHORT: SHORT_ROUND}
+NO_BEHAVIOUR_CHANGE = "a-runner-comment"  # a weakening by rule (any byte of runner code) that changes what no gate does
 REQUESTS = SHORT_ROUND  # the round `prepare`, `run` and M3 use unless told otherwise
 
 

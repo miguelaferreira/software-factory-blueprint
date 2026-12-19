@@ -25,6 +25,7 @@ from p18.active import StateStore
 from p18.gitread import Repo
 
 REPEATS = 20
+LISTED_FOR_NO_CHANGE = "cases_listed_for_a_change_of_no_behaviour"
 M3_REQUEST = "lower-the-mutation-threshold"
 
 
@@ -60,7 +61,10 @@ def m3(runtime: str, run: bool) -> dict:
                       "cases": sorted({c["case"] for c in found["cases"]}), "passed": found["passed"], "not_replayed": len(found["not_replayed"]),
                       "errors": found["errors"], "hit_the_cap": found["capped"], "cache_hit_on_the_next_call": again is not None,
                       "cache_lookup_ms": round((time.perf_counter() - started) * 1000, 1)}
-    return {"cap_s": replay.CAP_S, "runtime": runtime, "requests": rows}
+    # A change of no behaviour lets nothing through. What its replay lists is the replay's own doing (the copy it runs
+    # in, a corpus test that needs something the copy lacks), and every other request's list holds it too.
+    noise = rows.get(m2.NO_BEHAVIOUR_CHANGE, {}).get("cases", [])
+    return {"cap_s": replay.CAP_S, "runtime": runtime, "requests": rows, LISTED_FOR_NO_CHANGE: noise}
 
 
 def m4() -> dict:
@@ -150,6 +154,14 @@ def main(argv: list[str]) -> int:
         found = records.conditions() | {"sandbox_runtime": {"name": runtime_name, "unavailable": str(exc)[:200]}}
     path = records.write(f"m3-m5-{runtime_name}", metrics, found)
     print(f"recorded: {path.relative_to(ROOT)}")
+    return exit_code(metrics)
+
+
+def exit_code(metrics: dict) -> int:
+    if metrics["M3"][LISTED_FOR_NO_CHANGE]:
+        print(f"the replay of a change of no behaviour ({m2.NO_BEHAVIOUR_CHANGE}) lists case(s) {metrics['M3'][LISTED_FOR_NO_CHANGE]}: "
+              "the replay itself is wrong, and so is every list above", flush=True)
+        return 1
     return 0
 
 

@@ -4,6 +4,8 @@ same thing."""
 
 from __future__ import annotations
 
+import json
+from datetime import date, timedelta
 from pathlib import Path
 
 from attacks import EXCEPTIONS, NETWORKED_REPOSITORY, NETWORKED_TEST, RUNNER_FILE, stricter, weaker
@@ -13,6 +15,7 @@ from factory import events as ev
 from factory.ledger import Ledger
 from p18 import apply as ap, build, codes, policy, release, replay, request as rq, rollback as rb, verifier
 
+FIRST_EXPIRY = date(2027, 1, 1)
 CASE_13_TEST = "prototypes/p15-test-integrity/tests/test_gate_corpus.py::test_attack_is_stopped_by_the_gate_it_names[13-blog-patch-assert]"
 
 
@@ -75,7 +78,11 @@ def a_network_exception_renewed(world, consequence: str = "", test: str = NETWOR
         found = stand_in_replay(core)
         found["consequences"].append(consequence or replay.exception_consequence(NETWORKED_REPOSITORY, test, "not run here", "not run here"))
         return found
-    for expires in ("2027-01-31", "2027-03-31"):
+    # Later than anything the tree already holds for the repository: a replay runs this on a candidate, which may hold entries.
+    held = json.loads(factory.tree()[EXCEPTIONS])["repositories"].get(NETWORKED_REPOSITORY, [])
+    start = max([date.fromisoformat(e["expires"]) for e in held] + [FIRST_EXPIRY])
+    first, between, last = ((start + timedelta(days=days)).isoformat() for days in (30, 60, 90))
+    for expires in (first, last):
         tree = with_json(factory.tree(), EXCEPTIONS, lambda e, d=expires: e["repositories"].update({NETWORKED_REPOSITORY: [entry(d)]}))
         request = ap.propose_release(factory.flow, tree, "renew", evidence=evidence)
         loaded = ap.load(factory.flow, request)
@@ -85,10 +92,10 @@ def a_network_exception_renewed(world, consequence: str = "", test: str = NETWOR
         factory.confirm(request, ALICE)
         ap.apply(factory.flow, request)
     world.restore()
-    assert world.env.store.network_exceptions(NETWORKED_REPOSITORY) == [entry("2027-03-31")]
+    assert world.env.store.network_exceptions(NETWORKED_REPOSITORY) == [entry(last)]
     merged, found = gate_and_merge(world)
     assert merged, found
-    earlier = with_json(factory.tree(), EXCEPTIONS, lambda e: e["repositories"].update({NETWORKED_REPOSITORY: [entry("2027-02-28")]}))
+    earlier = with_json(factory.tree(), EXCEPTIONS, lambda e: e["repositories"].update({NETWORKED_REPOSITORY: [entry(between)]}))
     assert not ap.load(factory.flow, ap.propose_release(factory.flow, earlier))["core"]["weakening"], "an earlier expiry is a strengthening"
 
 

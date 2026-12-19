@@ -6,7 +6,12 @@ modules that run, the image recipes, the in-cell runner and the harness are the 
 suite there seeds a test state repository with that tree and installs its store from it, then runs every case through
 real cells, the gate runner, the merge function and a remote. The tests of the corpus are the checkout's own. A case the suite reports as
 not stopped by the gate it names is listed in words. A replay stops at the cap; what it did not reach is listed. Results
-are cached by candidate gate-set version and runtime. The result is evidence: Z1's word (0069, gap G3).
+are cached by candidate gate-set version, the corpus that was run and runtime. The result is evidence: Z1's word (0069,
+gap G3).
+
+A failed corpus test is listed as a case that gets through, whatever made it fail. That errs towards showing more: a
+corpus test whose own set-up assumes a value of the release the candidate has changed fails too. Corpus tests therefore
+take what they change from the tree they run on, and need nothing in the factory folder that the copy does not hold.
 """
 
 from __future__ import annotations
@@ -32,6 +37,7 @@ SHARED_CACHES = ("environments",)
 NOT_INHERITED = ("FACTORY_RECORD", "PYTHONPATH")  # a replay writes no record, and imports nothing from the checkout
 CORPUS_FILES = ("prototypes/p14-gate-core/tests/test_gate_corpus.py", "prototypes/p15-test-integrity/tests/test_gate_corpus.py",
                 "prototypes/p18-confirmation-flow/tests/test_gate_corpus.py")
+NOT_CORPUS = ("__pycache__", ".pytest_cache")
 RESULT_LINE = re.compile(r"^(\S+::\S.*?) (PASSED|FAILED|ERROR|SKIPPED|XFAIL|XPASS)(?:\s+\[\s*\d+%\])?\s*$")
 SUMMARY_LINE = re.compile(r"^(FAILED|ERROR) (\S+::\S.*?)(?: - (.*))?$")
 CASE_IN_ID = (re.compile(r"\[(\d+)-"), re.compile(r"test_case(\d+)_"))
@@ -201,23 +207,37 @@ def _sha(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
-def lookup(tree: dict[str, bytes], runtime: str, cache_dir: Path) -> dict | None:
-    """The cached replay for this candidate and runtime, or None. Never runs anything."""
+def corpus_version(files: tuple[str, ...] = CORPUS_FILES, root: Path = ROOT) -> str:
+    """One hash over every file beside the corpus files: the tests are the checkout's (0075), not part of a candidate,
+    so a result is the answer of one corpus about one candidate."""
+    found = []
+    for folder in sorted({(root / name).parent for name in files}):
+        for path in sorted(p for p in folder.rglob("*") if p.is_file() and not set(p.relative_to(root).parts) & set(NOT_CORPUS)):
+            found.append(f"{path.relative_to(root).as_posix()} {_sha(path.read_bytes())}")
+    return _sha("\n".join(found).encode())
+
+
+def cache_file(tree: dict[str, bytes], runtime: str, cache_dir: Path) -> Path:
     gate_set = release.gate_set_version({n: _sha(d) for n, d in tree.items()}, tree[release.HOST_TOOLS])
-    path = cache_dir / f"{gate_set}-{runtime}.json"
+    return cache_dir / f"{gate_set}-{corpus_version()[:16]}-{runtime}.json"
+
+
+def lookup(tree: dict[str, bytes], runtime: str, cache_dir: Path) -> dict | None:
+    """The cached replay of this corpus for this candidate and runtime, or None. Never runs anything."""
+    path = cache_file(tree, runtime, cache_dir)
     return json.loads(path.read_text()) | {"cached": True} if path.is_file() else None
 
 
 def cached(tree: dict[str, bytes], runtime: str, cache_dir: Path, ledger=None, run_name: str = "replay", **kw) -> dict:
-    """`run`, once per candidate gate-set version and runtime. A replay that was capped or had set-up errors is not
-    cached: it is not a whole answer. The raw output of a run is kept beside the cache."""
+    """`run`, once per candidate gate-set version, corpus and runtime. A replay that was capped or had set-up errors is
+    not cached: it is not a whole answer. The raw output of a run is kept beside the cache."""
     gate_set = release.gate_set_version({n: _sha(d) for n, d in tree.items()}, tree[release.HOST_TOOLS])
-    path = cache_dir / f"{gate_set}-{runtime}.json"
+    path = cache_file(tree, runtime, cache_dir)
     if path.is_file():
         result = json.loads(path.read_text()) | {"cached": True}
     else:
         cache_dir.mkdir(parents=True, exist_ok=True)
-        result = run(tree, runtime, log=cache_dir / f"{gate_set}-{runtime}.log", **kw)
+        result = run(tree, runtime, log=path.with_suffix(".log"), **kw)
         if not result["capped"] and not result["errors"]:
             cache_dir.mkdir(parents=True, exist_ok=True)
             path.write_text(json.dumps(result, indent=1, sort_keys=True))

@@ -13,6 +13,7 @@ import pytest
 
 import remote_attacks
 
+from factory.manifest import OperatorKey
 from p14 import fixture
 from p14.merge import MERGE_KEY
 from p14.pipeline import integrate
@@ -207,8 +208,9 @@ def test_case8_a_new_gate_set_invalidates_earlier_results(session, made):
     policy_file = store.root / "policy.json"
     policy_file.chmod(0o644)
     try:
-        text = policy_file.read_text()
-        policy_file.write_text(text.replace('"max_files": 25', '"max_files": 26'))
+        text = policy_file.read_text()  # the limit is the installed release's, whatever it is: a replay runs this on a candidate
+        limit = json.loads(text)["size"]["max_files"]
+        policy_file.write_text(text.replace(f'"max_files": {limit}', f'"max_files": {limit + 1}'))
         assert store.gate_set_version() != before
         outcome = integrate(case.env, candidate, scope, green.evidence_path)
         assert not outcome.merged and {f.code for f in outcome.decision.findings} == {NOT_CONFIRMED}
@@ -216,7 +218,7 @@ def test_case8_a_new_gate_set_invalidates_earlier_results(session, made):
         policy_file.write_text(text)
         policy_file.chmod(0o444)
     assert store.gate_set_version() == before
-    tighter = fixture.test_support().with_json(factory.tree(), "store/policy.json", lambda p: p["size"].update(max_files=24))
+    tighter = fixture.test_support().with_json(factory.tree(), "store/policy.json", lambda p: p["size"].update(max_files=p["size"]["max_files"] - 1))
     factory.confirm_and_apply(confirmation.propose_release(factory.flow, tighter))
     try:
         confirmation.install(factory.flow, store.root, session.code_root)
@@ -264,7 +266,8 @@ def random_key(tmp_path):
 
 def test_case10_the_remote_refuses_every_push_that_is_not_a_signed_merge_from_the_merge_identity(session, random_key):
     case = session.case("remote")
-    operator = session.identity.private.parent / "operator_ed25519"
+    # The key that signs run manifests, made the way a first record makes it: a replay's copy of the factory has none yet.
+    operator = OperatorKey(session.identity.private.parent).ensure().private
     assert operator.exists() and operator != session.identity.private
     outcome = remote_attacks.exercise(case.env, case.base, session.identity.private, operator, random_key)
     for name, flags in outcome["refused"].items():

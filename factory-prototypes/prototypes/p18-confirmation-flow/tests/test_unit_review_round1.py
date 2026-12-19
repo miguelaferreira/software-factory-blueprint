@@ -153,3 +153,39 @@ def test_a_state_writer_key_of_another_kind_makes_the_list_invalid(lab):
     listed[0][policy.STATE_WRITERS] = [ts.keys[ALICE].public_key]  # an operator's presence key is not a writer's key
     with pytest.raises(rq.RequestError, match=codes.LIST_NOT_VALID):
         ap.propose_change(ts.flow, rq.KIND_OPERATORS, operators_json(listed))
+
+
+# -- after the first whole rerun: a replay's list holds only what the candidate changed ----------------------------------------
+
+A_CORPUS_FILE, A_HELPER_BESIDE_IT = "suite/tests/test_gate_corpus.py", "suite/tests/helper.py"
+OTHER_CORPUS = "0" * SHA256_HEX
+A_RESULT = {"cases": [], "passed": 1, "not_replayed": [], "errors": 0, "capped": False, "wall_ms": 1}
+
+
+def test_a_replay_result_is_kept_for_one_corpus_and_not_reused_for_another(tree, tmp_path, monkeypatch):
+    """The corpus tests are the checkout's, not the candidate's (0075): a result made by other tests is not this answer."""
+    replay.cache_file(tree, ANY_RUNTIME, tmp_path).write_text(__import__("json").dumps(A_RESULT))
+    assert replay.lookup(tree, ANY_RUNTIME, tmp_path)["passed"] == A_RESULT["passed"]
+    monkeypatch.setattr(replay, "corpus_version", lambda *a, **kw: OTHER_CORPUS)
+    assert replay.lookup(tree, ANY_RUNTIME, tmp_path) is None
+
+
+def test_the_corpus_version_covers_every_file_beside_the_corpus_tests(tmp_path):
+    for name in (A_CORPUS_FILE, A_HELPER_BESIDE_IT):
+        (tmp_path / name).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / name).write_text("x = 1\n")
+    before = replay.corpus_version((A_CORPUS_FILE,), tmp_path)
+    assert before == replay.corpus_version((A_CORPUS_FILE,), tmp_path) and len(before) == SHA256_HEX
+    (tmp_path / A_HELPER_BESIDE_IT).write_text("x = 2\n")
+    assert replay.corpus_version((A_CORPUS_FILE,), tmp_path) != before
+
+
+@pytest.mark.parametrize("listed,exit_code", [([], 0), ([{"case": 10, "test": "t", "text": "t"}], 1)], ids=["nothing", "a-case"])
+def test_the_measurement_fails_when_a_change_of_no_behaviour_lists_a_case(monkeypatch, listed, exit_code):
+    """What the replay of a comment lists, the replay itself made: every other request's list would hold it too."""
+    from p18 import m2, measure
+    monkeypatch.setattr(replay, "lookup", lambda *a, **kw: A_RESULT | {"cases": listed})
+    found = measure.m3(ANY_RUNTIME, run=False)
+    assert found[measure.LISTED_FOR_NO_CHANGE] == [c["case"] for c in listed]
+    assert m2.NO_BEHAVIOUR_CHANGE in found["requests"]
+    assert measure.exit_code({"M3": found}) == exit_code
