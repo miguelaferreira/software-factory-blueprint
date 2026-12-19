@@ -770,7 +770,7 @@ def aria_check(work: Workspace, counter: counting.TokenCounter) -> dict:
     corpus_part = {
         "pages": len(work.pages), "pages_transformed": transformed, "pages_whose_text_differs": differ,
         "kept_under_the_label": kept,
-        "still_removed_by_the_rule": still_removed | {"where": "inside `pre` and `code`, and elements with no text"},
+        "still_removed_by_the_rule": still_removed | {"where": "inside `pre` and `code`"},
         "tokens_over_primary_on_pages_that_differ": stats.quantiles(ratios), "pages_counted": len(ratios),
         "tokens_on_those_pages": {"primary": tokens_primary, "variant": tokens_variant},
         "retention_of_visible_code_and_tables": retention_shares(work, (primary, variant))}
