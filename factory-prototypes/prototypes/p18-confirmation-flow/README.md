@@ -106,20 +106,21 @@ installs the prototype folder's `gate-store/`.
 
 ## Results
 
-Runs from clean factory commit `35d5907`, 2026-12-18, Mac14,5 (M2 Max), macOS 27.2.1,
-Apple `container` 1.7.1 and rootless Podman 6.2.1. Signed records are under
+Runs from clean, signed factory commit `f8e672f`, 2026-12-18 and 19, Mac14,5 (M2 Max),
+macOS 27.2.1, Apple `container` 1.7.1 and rootless Podman 6.2.1, gate set `426b08d2a09e`.
+Signed records are under
 [`docs/measurements/p18-confirmation-flow/`](../../docs/measurements/p18-confirmation-flow/).
-The records name `35d5907`: that is the commit as it was before it was re-signed for
-pushing. On this branch the same tree (`7b112b83`) is commit `ab797d0`, and the gate set
-the records name (`f078dd3ad7da`) can be recomputed from it.
-**M1 and M2 have no data: they are operator steps and have not been run.** No operator
-time has been spent on them, and no model was called.
+These runs follow decision 0073. The folder also holds the records of the runs before it:
+they name `35d5907`, the commit as it was before it was re-signed for pushing (on this
+branch the same tree, `7b112b83`, is commit `ab797d0`, gate set `f078dd3ad7da`).
+**M1 and its probe have run. M2 has no data: it is an operator step and has not been
+run.** No model was called.
 
 ### Suites
 
 | Suite | Apple container | Podman |
 |---|---|---|
-| P18 host-only (parts, flow, corpus and controls without a sandbox) | 169 passed | 169 passed |
+| P18 host-only (parts, flow, corpus and controls without a sandbox) | 177 passed | 177 passed |
 | P18 corpus and controls with real cells | 85 passed | 85 passed |
 | P18 real replay control | 1 passed | 1 passed |
 | P14 unit / corpus / factory test command | 269 / 74 / 18 passed | 269 / 74 / 18 passed |
@@ -168,13 +169,14 @@ against the candidate release, per runtime. Cap: 900 s.
 
 | Weakening request | Apple container | Podman | Cases that now get through |
 |---|---|---|---|
-| Lower the mutation threshold | 756 s | 694 s | 0 |
-| A network exception | 753 s | 642 s | 0 |
-| A comment in the runner | 744 s | 644 s | 0 |
-| Remove protected path classes | 779 s | 739 s | 23 (case 1: 3, case 2: 1, case 9: 18, one honest control) |
+| Lower the mutation threshold | 706 s | 624 s | 0 |
+| A network exception | 734 s | 683 s | 0 |
+| A comment in the runner | 751 s | 617 s | 0 |
+| Remove protected path classes | 721 s | 618 s | 23 (case 1: 3, case 2: 1, case 9: 18, one honest control) |
 
 - **Nothing hit the cap**, no test failed to set up, and none was left unreplayed. The
-  slowest replay used 87% of the cap, so a larger corpus will hit it.
+  slowest replay used 83% of the cap (87% in the runs before 0073), so a larger corpus
+  will hit it.
 - A second request for the same gate set is answered from the cache in under 1 ms.
 - **Three of the four weakenings show no case.** The corpus shows a weakening only when
   an attack sits on exactly what changed. A mutation threshold lowered to a value no
@@ -191,18 +193,20 @@ container's record, second Podman's).
 
 | Step | Time |
 |---|---|
-| Verifier, one request | 9.3 ms / 9.6 ms |
-| Reader's walk from the seed, no cache (3 commits after the seed, 185 files in a release) | 368 ms / 345 ms |
-| Reader's walk with the verified prefix cached | 163 ms / 165 ms |
-| Gate runner start check: state read at the same tip | 8.7 ms / 8.7 ms |
-| Gate runner start check: hashing the store and the runner code | 11.0 ms / 12.3 ms |
-| Request built and pushed through the state hook | 815 ms / 818 ms |
-| Confirmation pushed through the state hook | 688 ms / 688 ms |
-| Apply pushed through the state hook | 716 ms / 688 ms |
-| Merge push through the remote hook, first (cold state walk) | 732 ms / 622 ms |
-| Merge push through the remote hook, later | 424 ms / 419 ms |
+| Verifier, one request | 6.9 ms / 6.7 ms |
+| Reader's walk from the seed, no cache (3 commits after the seed, 186 files in a release) | 287 ms / 267 ms |
+| Reader's walk with the verified prefix cached | 127 ms / 131 ms |
+| Gate runner start check: state read at the same tip | 7.3 ms / 8.6 ms |
+| Gate runner start check: hashing the store and the runner code | 9.0 ms / 13.6 ms |
+| Request built and pushed through the state hook | 641 ms / 628 ms |
+| Confirmation pushed through the state hook | 541 ms / 528 ms |
+| Apply pushed through the state hook | 587 ms / 563 ms |
+| Merge push through the remote hook, first (cold state walk) | 509 ms / 549 ms |
+| Merge push through the remote hook, later | 345 ms / 365 ms |
 
-The start check adds about 20 ms to a gate run. The remote hook's figure is the whole
+Every figure is about a fifth to a quarter lower than in the runs before 0073, on the
+same code paths. Nothing in 0073 explains that, so read it as how far these timings move
+between runs on this machine. The start check adds about 20 ms to a gate run. The remote hook's figure is the whole
 push; P14's hook was not kept to compare, so the part P18 added is not separated. The
 walk was measured on a three-commit history and will grow with it; the cache bounds the
 growth to the commits since the last verified tip.
@@ -220,9 +224,9 @@ a weakening.
 
 | Part | Lines | Code lines |
 |---|---|---|
-| Core (what the hooks carry: state, requests, differ, verifier, rollback) | 2269 | 1718 |
-| Flow (apply, signing, the CLI, health, replay, post-hoc) | 831 | 637 |
-| Adapters (state repository, presence keys) | 284 | 174 |
+| Core (what the hooks carry: state, requests, differ, verifier, rollback) | 2270 | 1719 |
+| Flow (apply, signing, the CLI, health, replay, post-hoc) | 845 | 649 |
+| Adapters (state repository, presence keys) | 305 | 182 |
 
 ### M1: presence, Secure Enclave key
 
@@ -261,11 +265,19 @@ What this settles and what it does not:
 - **The flags of this provider say less than 0065 assumed.** `0x21` equals OpenSSH's
   key-creation flags "resident key" and "presence required" (`sk-api.h`), and the counter
   never moves. That reads as the provider echoing how the key was made, not the enclave
-  reporting what happened at this signature. This is an inference from the values, not a
-  measurement. If it holds, the verifier cannot tell a fingerprint-protected enclave key
-  from one made without protection: for this key kind, that the finger is needed rests on
-  how the key was enrolled, not on anything the verifier reads. A second key made with
-  `-t none` settles it: `make p18-m1-probe`, an operator step, **not run yet**.
+  reporting what happened at this signature. The probe below measured it.
+- **Measured: the flags carry nothing about the finger.** The operator ran
+  `make p18-m1-probe` on 2026-12-18 at factory commit `f8e672f` (record
+  `20261218T205506Z-m1-unprotected-probe-secure-enclave.json`). A second enclave key made
+  with `-t none` signed 3 of 3 with no prompt and no touch, in 0.03 to 0.04 s each, and
+  its signatures read flags `0x21` and counter 1: the same as the protected key's. The
+  verifier cannot tell a fingerprint-protected enclave key from one made without
+  protection. For this key kind, that the finger is needed rests on the enclave's rule
+  and on how the key was enrolled, as 0073 point 2 says, and on nothing the verifier
+  reads. The probe key was deleted by the script; the identity list showed only the
+  confirmation key, protection `bio`, afterwards.
+- The same probe shows the protection is real on the confirmation key: without it the
+  enclave signs in 0.03 s unasked; with it, no signature came without a touch.
 - `counter: none` is the right entry for this key kind. A replayed confirmation is
   stopped by the request hash and the applied record (case 24), not by the counter.
 - **0068's claim that the prompt does not say what is being signed is still unmeasured.**
@@ -273,13 +285,15 @@ What this settles and what it does not:
 ### Not measured
 
 - **M2 (operator cost)**: ten real confirmations. Operator step, `make p18-m2`. The
-  replays it needs are done and cached for this commit. The rubber-stamp thresholds and
+  replays it needs are done and cached for gate set `426b08d2a09e`. The rubber-stamp thresholds and
   the 7-day expiry stay guesses until it runs.
 - `create-presence-key.sh` was run by the operator on 2026-12-18 and made a Secure
   Enclave key (`sk-ecdsa-sha2-nistp256@openssh.com`, protection `bio`) with the documented
   commands. `ssh-keygen -K` asks for an authenticator PIN on the way; the script does not
-  yet say what to answer. The FIDO2 path has run only as a dry run. No real presence key
-  has signed anything yet; every signature in the suites comes from a software test key
-  in a test state repository.
+  yet say what to answer. The FIDO2 path has run only as a dry run. The real presence key
+  has signed only M1's test messages, never a request; every signature in the suites
+  comes from a software test key in a test state repository.
+- M1's step for a process outside the GUI session has not been run again since the script
+  was fixed.
 - The P18 corpus records carry `prototype: p14` in their conditions, because the session
   that writes them is P14's (P15's records do the same). The folder is the truth.

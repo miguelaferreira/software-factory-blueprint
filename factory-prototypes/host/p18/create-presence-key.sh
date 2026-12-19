@@ -108,7 +108,7 @@ if [ "$DRY" -eq 0 ]; then
         say "  handle: ${pub%.pub}"
         say "    $("$SSH_KEYGEN" -l -f "$pub")"
     done
-    say "Next: make p18-m1 KEY=<handle>"
+    say "Next: make p18-m1 KEY=<handle> if M1 has not run for this key, then make p18-seed KEY=<handle> OPERATOR=<id>"
 else
     say "  (dry run: no key was created)"
 fi
