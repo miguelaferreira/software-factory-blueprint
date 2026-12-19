@@ -77,7 +77,7 @@ replacing it means a new adapter and a new record, not a new prototype.
 
 ## P10 (token economics)
 
-Numbers 0064 to 0083 are provisional: P18 holds the same numbers on its branch, and whichever branch merges second
+Numbers 0064 to 0086 are provisional: P18 holds the same numbers on its branch, and whichever branch merges second
 renumbers its records in its last commit. Prose and code refer to these records by slug.
 
 | # | Capability | Choice | Status |
@@ -102,3 +102,6 @@ renumbers its records in its last commit. Prose and code refer to these records 
 | [0081](0081-p10-four-bias-checks.md) | P10 bias checks | Closed book, answers from the tab-panel variant, a recheck of weak rule passes, a no-JavaScript signal; $5 cap | Adopted for P10 (review B2, B4, B5, B6) |
 | [0082](0082-p10-what-the-round-one-checks-changed.md) | P10: after the round-one checks | A dump job that names the rule hiding each run; which rule hides each hidden question's quote; M6 says where its timings come from; records written once more | Adopted for P10 (review K1, K3, K4) |
 | [0083](0083-p10-kept-tab-panels-are-not-the-default.md) | P10: tab panels and hidden answers | The primary transform stays strict; 2 of 17 hidden answers are in tab panels, 8 under the `hidden` attribute, 7 under `aria-hidden`; two proposals for the design | Adopted for P10 (review B5); proposals marked |
+| [0084](0084-p10-a-read-that-returns-when-bytes-arrive.md) | P10 fetch deadline, round 2 | The body is read with `read1`, with the timeout set on the socket the response uses; the header phase is a named gap for P11 | Adopted for P10 (review F1; amends 0079) |
+| [0085](0085-p10-carried-cost-as-a-band-of-guesses.md) | P10 carried cost, round 2 | T is unknown; M5 is priced at T = 0 and a band of 10, 20 and 40; the old ledger count becomes a footnote | Adopted for P10 (review F2; supersedes 0080 on T) |
+| [0086](0086-p10-the-aria-hidden-check.md) | P10: the `aria-hidden` check | A variant that labels what only `aria-hidden` hides; three fixtures; 8 hidden and 50 visible questions; $1 cap | Adopted for P10 (review F3) |
