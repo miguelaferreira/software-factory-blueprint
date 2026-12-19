@@ -26,9 +26,12 @@ keeps P14's and P15's suites passing.
   [0065](../../docs/decisions/0065-operators-and-presence-keys.md): it answers "good" for
   a security-key signature whose user-presence flag is cleared. The verifier reads the
   flags itself.
-- **Confirmation expiry: 7 days.** Policy in the Red Zone list. M2 informs it.
+- **Confirmation expiry: 7 days.** Policy in the Red Zone list. M2 gave no data for it.
 - **Rubber-stamp thresholds** ([0071](../../docs/decisions/0071-keeping-confirmations-meaningful.md)):
-  3 of the last 5 confirmations under 30 s, or any weakening under 10 s. Guesses until M2.
+  3 of the last 5 confirmations under 30 s, or any weakening under 10 s. M2 showed 30 s
+  is too high; it is 15 s by
+  [0074](../../docs/decisions/0074-signed-fast-is-under-fifteen-seconds.md). The rest
+  are still guesses.
 - **A weakening can be shown as corpus cases that would now merge.** Yes, at the cost of
   a corpus replay per weakening request (M3).
 
@@ -353,6 +356,26 @@ What M2 says about the request as shown:
 - The untrusted rationale of request 8 carried a right-to-left override and a cursor-up
   escape; a real terminal showed them escaped, and the request said so.
 
+### After M2: the threshold, and a missing command
+
+By the operator's decision (0074) "signed fast" is 15 seconds, not 30. The seed file in
+this checkout says 15; the real factory state changes when the operator confirms the
+Red Zone list request for it.
+
+**`p18.cli` cannot propose a change to the operator list or the Red Zone list.** Its
+`request` command builds release requests only; list requests were built only by the
+tests and by M2. Found when this change needed one. The request was built with the
+function those use, from the factory folder:
+
+    PYTHONPATH=.:shared:prototypes/p14-gate-core/src:prototypes/p15-test-integrity/src:prototypes/p18-confirmation-flow/src \
+      uv run python -c "from p18 import apply as ap, cli, request as rq, seed; flow = cli.open_flow(cli.STATE_DIR); \
+      print(rq.render(ap.load(flow, ap.propose_change(flow, rq.KIND_RED_ZONES, seed.RED_ZONES.read_bytes(), 'RATIONALE'))))"
+
+A proper command is a change to the runner, and a helper under `host/` is part of the
+release tree too: either changes what a release holds, so it ships in a release request
+with a replay. It is left for the change that also moves the state repository to
+SHA-256 (below).
+
 ### Found at seeding
 
 The operator seeded the real state repository on 2026-12-19 at factory commit `bd259de`
@@ -375,11 +398,9 @@ The operator seeded the real state repository on 2026-12-19 at factory commit `b
 
 ### Not measured
 
-- **The thresholds of 0071 are still guesses.** M2 shows the 30-second one is too high
-  and gives no data for the others (see M2). Changing them is a Red Zone list request the
-  operator confirms, after a decision record.
-- **No request has been confirmed in the real state repository.** M2's three signatures
-  are in exercise states. The real state holds its seed and nothing else.
+- **The thresholds of 0071 are still guesses**, the 15 seconds of 0074 included: it rests
+  on two confirmations. The weakening limit, the expiry and the volume budget have no
+  data at all.
 - `create-presence-key.sh` was run by the operator on 2026-12-18 and made a Secure
   Enclave key (`sk-ecdsa-sha2-nistp256@openssh.com`, protection `bio`) with the documented
   commands. `ssh-keygen -K` asks for an authenticator PIN on the way; the script does not

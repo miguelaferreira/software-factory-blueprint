@@ -22,6 +22,6 @@
   "expiry_days": 7,
   "cumulative_window_days": 30,
   "rationale_max_chars": 2000,
-  "rubber_stamp": {"window": 5, "fast": 3, "fast_s": 30, "weakening_min_s": 10},
+  "rubber_stamp": {"window": 5, "fast": 3, "fast_s": 15, "weakening_min_s": 10},
   "volume": {"requests": 5, "days": 7}
 }

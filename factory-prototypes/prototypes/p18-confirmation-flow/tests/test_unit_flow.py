@@ -239,7 +239,8 @@ def test_fast_confirmations_raise_a_finding_and_block_nothing(factory, ledger, t
     found = health.report(factory.flow, factory.now())
     assert [f["finding"] for f in found] == [ev.FINDING_RUBBER_STAMP] and len(found[0]["requests"]) == 3
     assert [e["data"]["finding"] for e in ledger.events(kind=ev.KIND_HEALTH_FINDING)] == [ev.FINDING_RUBBER_STAMP]
-    assert all(d["from"] == "opened" and d["dwell_s"] < 30 for d in health.dwell_times(factory.flow.state(), ledger.events()))
+    fast_s = factory.flow.state().control.red_zones.rubber_stamp["fast_s"]
+    assert all(d["from"] == "opened" and d["dwell_s"] < fast_s for d in health.dwell_times(factory.flow.state(), ledger.events()))
 
 
 def test_a_weakening_signed_within_seconds_raises_the_finding_on_its_own(factory, ledger, tmp_path):

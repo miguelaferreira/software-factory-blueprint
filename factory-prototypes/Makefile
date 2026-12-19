@@ -11,7 +11,7 @@ RUNTIME ?= apple-container
 AGENT ?= claude-code
 RUN_ENV := FACTORY_RECORD=1 FACTORY_RUNTIME=$(RUNTIME) FACTORY_AGENT=$(AGENT)
 
-.PHONY: help setup test unit p18 p18-unit p18-corpus p18-replay p18-measure p18-size p18-request p18-m2-prepare p18-operator p18-keys p18-m1 p18-m1-probe p18-seed p18-m2 p14 p14-unit p14-corpus p14-test-command p14-real p14-size p14-report p15 p15-unit p15-corpus p15-tripwires p15-real p15-size p15-cells p15-m1 p1-stub p1-real p1-calibrate p1-host-exposure p1-forged-source p1-image-rebuild p1-image-lock p1-reconcile p1-summary p1 all verify clean-cells
+.PHONY: help setup test unit p18 p18-unit p18-corpus p18-replay p18-measure p18-size p18-request p18-confirm p18-m2-prepare p18-operator p18-keys p18-m1 p18-m1-probe p18-seed p18-m2 p14 p14-unit p14-corpus p14-test-command p14-real p14-size p14-report p15 p15-unit p15-corpus p15-tripwires p15-real p15-size p15-cells p15-m1 p1-stub p1-real p1-calibrate p1-host-exposure p1-forged-source p1-image-rebuild p1-image-lock p1-reconcile p1-summary p1 all verify clean-cells
 
 help:
 	@echo "make setup    - create .venv with the pinned test runner (uv)"
@@ -36,6 +36,7 @@ help:
 	@echo "make p15      - P15 test result integrity: unit suite, gate attack corpus (cases 13-21), fresh-world probe, corpus, tripwire false positives, M1, real agents (skips without ANTHROPIC_API_KEY), size"
 	@echo "make p18      - P18 confirmation flow, everything that needs no touch: unit suite, corpus cases 22-31 and controls, a real replay, M3 to M5, size"
 	@echo "make p18-request - build a Red Zone request from this checkout against the factory state in .factory/state (hand edits go this way too)"
+	@echo "make p18-confirm - OPERATOR STEP: sign a request with one touch (REQUEST=<code> KEY=<handle> OPERATOR=<id>)"
 	@echo "make p18-operator - the operator steps, in order: p18-keys, p18-m1, p18-seed, p18-m2 (each needs a touch; DRY=1 shows what it would do); p18-m1-probe is 0073's probe"
 	@echo "make p14-size - lines of the gate runner core, tests and adapters apart"
 	@echo "make clean-cells - remove any P1 cells or networks left by an interrupted run (both runtimes)"
@@ -142,6 +143,10 @@ p18-size:
 
 p18-request: setup  ## Z1 builds a request from the tree in this checkout; the operator confirms it with `make p18-confirm`
 	PYTHONPATH=$(P18_PATH) $(PY) python -m p18.cli request $(if $(RATIONALE),--rationale "$(RATIONALE)") $(if $(EMERGENCY),--emergency)
+
+p18-confirm:  ## OPERATOR STEP: sign a request with one touch. REQUEST=<code> KEY=<handle> OPERATOR=<id>
+	@test -n "$(REQUEST)" -a -n "$(KEY)" -a -n "$(OPERATOR)" || { echo "usage: make p18-confirm REQUEST=<code> KEY=<handle> OPERATOR=<id>"; exit 64; }
+	PYTHONPATH=$(P18_PATH) $(PY) python -m p18.cli confirm $(REQUEST) --operator $(OPERATOR) --key $(KEY)
 
 p18-m2-prepare: setup  ## replay the corpus for M2's weakening requests on both runtimes, so the operator's M2 run waits for nothing
 	PYTHONPATH=$(P18_PATH) $(PY) python -m p18.m2 prepare
