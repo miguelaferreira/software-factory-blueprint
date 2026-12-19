@@ -33,6 +33,11 @@ PROVIDERS = {"secure-enclave": SecureEnclaveKey, "fido2": Fido2Key}
 RUNTIMES = ("apple-container", "podman")
 
 
+STATE_DOES_NOT_VERIFY = "the factory state does not verify from its seed"
+WHAT_THEN = ("If the code of this checkout changed how a request is computed or shown, the history made before no longer verifies "
+             "and the operator seeds anew (host/p18/reseed-state.sh). If it did not, treat this as a security event.")
+
+
 def open_flow(state_dir: Path) -> ap.Flow:
     pin_path = state_dir / PIN_FILE
     if not pin_path.is_file():
@@ -162,3 +167,5 @@ if __name__ == "__main__":
         sys.exit(main())
     except (verifier.Refused, rq.RequestError, rb.RollbackRefused) as refused:
         sys.exit(f"refused: {refused}")
+    except st.StateInvalid as invalid:
+        sys.exit(f"{STATE_DOES_NOT_VERIFY}: {invalid}\n{WHAT_THEN}")

@@ -10,6 +10,7 @@ commit into the history.
 
 from __future__ import annotations
 
+import functools
 import json
 import re
 from dataclasses import dataclass
@@ -259,13 +260,22 @@ def _check_effect(repo: Repo, parent: str, commit: str, control: rq.Control, his
         history.activations.append({"release": active["release"], "gate_set": active["gate_set"], "by": by, "time": ctime, "keys": keys})
 
 
+@functools.cache
+def code_version() -> str:
+    """A hash of the modules beside this one: the code whose verdicts a cache holds. In a hook it is the hook's copy."""
+    here = Path(__file__).resolve().parent
+    return canonical.sha256(b"".join(p.name.encode() + b"\0" + p.read_bytes() + b"\0" for p in sorted(here.glob("*.py"))))
+
+
 class Cache:
-    """The last verified commit under one seed and one set of state-writer keys, with the history up to it. A file;
-    whoever can write it can skip the checks for a reader on this machine, which is why it is consistency (0064 point 4)."""
+    """The last verified commit under one seed, one set of state-writer keys and one verifier, with the history up to
+    it. A verdict is the verdict of the code that gave it: after any change to the modules that verify, the walk starts
+    at the seed again, so whether a state verifies never depends on whether this file exists. A file; whoever can write
+    it can skip the checks for a reader on this machine, which is why it is consistency (0064 point 4)."""
 
     def __init__(self, path: Path | None, seed: str, signers: Path):
         self.path = path
-        self.key = canonical.sha256(seed.encode() + b"\0" + signers.read_bytes())
+        self.key = canonical.sha256(seed.encode() + b"\0" + signers.read_bytes() + b"\0" + code_version().encode())
 
     def load(self) -> tuple[str, int, rq.History] | None:
         if not (self.path and self.path.is_file()):

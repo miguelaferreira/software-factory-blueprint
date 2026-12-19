@@ -341,6 +341,24 @@ def test_a_cache_made_under_another_seed_or_key_is_not_used(factory, lab, tmp_pa
     assert walk(factory, cache=tmp_path / "cache.json").tip == factory.repository.tip()
 
 
+OTHER_VERIFIER, A_REQUEST_NOBODY_MADE = "another verifier's code", "f" * 64
+
+
+def test_a_cache_made_by_another_verifier_is_not_used(factory, tmp_path, monkeypatch):
+    """Found on the real state after review round 1: its cached walk answered while a walk from the seed refused it. A
+    cache holds the verdicts of the code that wrote it, so a reader with other code starts at the seed."""
+    factory.confirm_and_apply(ap.propose_release(factory.flow, stricter(factory.tree())))
+    cache = tmp_path / "cache.json"
+    cold = walk(factory)
+    walk(factory, cache=cache)
+    stored = json.loads(cache.read_text())
+    stored["history"]["rejected"].append(A_REQUEST_NOBODY_MADE)
+    cache.write_text(json.dumps(stored))
+    assert A_REQUEST_NOBODY_MADE in walk(factory, cache=cache).history.rejected, "what a cache holds is taken: consistency (0064 point 4)"
+    monkeypatch.setattr(st, "code_version", lambda: OTHER_VERIFIER)
+    assert walk(factory, cache=cache).history.rejected == cold.history.rejected
+
+
 def test_the_hosts_clock_judges_new_commits_and_expiry(factory):
     request = ap.propose_release(factory.flow, stricter(factory.tree()))
     factory.confirm(request, ALICE)
