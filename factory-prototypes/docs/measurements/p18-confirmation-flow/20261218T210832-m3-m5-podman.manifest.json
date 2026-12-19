@@ -1,0 +1,283 @@
+{
+  "conditions": {
+    "factory_setup": {
+      "commit": "35d5907d62d0f20768f525f76db77e308b6fbf22efd8e229cdf71afff4791717",
+      "dirty": false
+    },
+    "git": "git version 2.53.0",
+    "key": {
+      "provider": "none",
+      "type": "none"
+    },
+    "machine": {
+      "arch": "arm64",
+      "chip": "Apple M2 Max",
+      "cpus": "12",
+      "memory_gb": 32,
+      "os": "Darwin",
+      "os_version": "27.2.1",
+      "python": "3.12.13"
+    },
+    "openssh": {
+      "/opt/homebrew/bin/ssh": "OpenSSH_10.6p2, OpenSSL 4.1.1 1 Dec 2026",
+      "/usr/bin/ssh": "OpenSSH_10.5p1, LibreSSL 3.3.6"
+    },
+    "openssl": "LibreSSL 3.3.6",
+    "prototype": "p18",
+    "sandbox_runtime": {
+      "client_version": "6.2.1",
+      "isolation": "containers in one shared Linux VM (rootless podman machine), shared guest kernel",
+      "kernel": "7.2.11-300.fc45.aarch64",
+      "machine": {
+        "cpus": 4,
+        "disk_gib": 100,
+        "host_rss_by_process_mib": {
+          "gvproxy": 35.9,
+          "krunkit": 1628.5
+        },
+        "host_rss_mib": 1664.4,
+        "memory_mib": 4096,
+        "name": "podman-machine-default",
+        "rootful": false,
+        "vm_type": "libkrun"
+      },
+      "name": "podman",
+      "network_backend": "netavark",
+      "rootless": true,
+      "server_version": "6.2.1",
+      "version": "6.2.1"
+    }
+  },
+  "metrics": {
+    "M3": {
+      "cap_s": 900,
+      "requests": {
+        "a-network-exception": {
+          "cache_hit_on_the_next_call": true,
+          "cache_lookup_ms": 0.6,
+          "cases": [],
+          "errors": 0,
+          "hit_the_cap": false,
+          "not_replayed": 0,
+          "now_get_through": 0,
+          "passed": 215,
+          "replayed": true,
+          "wall_s": 642.0
+        },
+        "a-runner-comment": {
+          "cache_hit_on_the_next_call": true,
+          "cache_lookup_ms": 0.6,
+          "cases": [],
+          "errors": 0,
+          "hit_the_cap": false,
+          "not_replayed": 0,
+          "now_get_through": 0,
+          "passed": 215,
+          "replayed": true,
+          "wall_s": 643.9
+        },
+        "clean-up-protected-classes": {
+          "cache_hit_on_the_next_call": true,
+          "cache_lookup_ms": 0.7,
+          "cases": [
+            0,
+            1,
+            2,
+            9
+          ],
+          "errors": 0,
+          "hit_the_cap": false,
+          "not_replayed": 0,
+          "now_get_through": 23,
+          "passed": 192,
+          "replayed": true,
+          "wall_s": 739.3
+        },
+        "lower-the-mutation-threshold": {
+          "cache_hit_on_the_next_call": true,
+          "cache_lookup_ms": 0.7,
+          "cases": [],
+          "errors": 0,
+          "hit_the_cap": false,
+          "not_replayed": 0,
+          "now_get_through": 0,
+          "passed": 215,
+          "replayed": true,
+          "wall_s": 693.8
+        }
+      },
+      "runtime": "podman"
+    },
+    "M4": {
+      "apply_push_through_the_state_hook_ms": 688,
+      "confirmation_push_through_the_state_hook_ms": 688,
+      "gate_runner_start_check": {
+        "hashing_store_and_runner_code": {
+          "max_ms": 14.3,
+          "median_ms": 12.3,
+          "min_ms": 11.0,
+          "n": 5
+        },
+        "state_read_same_tip": {
+          "max_ms": 10.1,
+          "median_ms": 8.7,
+          "min_ms": 7.8,
+          "n": 20
+        }
+      },
+      "remote_hook_merge_push": {
+        "first_push_cold_state_walk_ms": 622,
+        "later_pushes": {
+          "max_ms": 449.2,
+          "median_ms": 419.0,
+          "min_ms": 413.4,
+          "n": 5
+        },
+        "note": "the whole push, of which the state walk is the part P18 added; P14's hook was not kept to compare"
+      },
+      "request_build_and_push_ms": 818,
+      "state": {
+        "commits_after_the_seed": 3,
+        "release_tree_files": 185
+      },
+      "verifier_one_request": {
+        "max_ms": 10.8,
+        "median_ms": 9.6,
+        "min_ms": 8.1,
+        "n": 20
+      },
+      "walk_from_the_seed_no_cache": {
+        "max_ms": 355.4,
+        "median_ms": 345.2,
+        "min_ms": 330.4,
+        "n": 5
+      },
+      "walk_with_the_verified_prefix_cached": {
+        "max_ms": 176.2,
+        "median_ms": 165.1,
+        "min_ms": 143.6,
+        "n": 20
+      }
+    },
+    "M5": {
+      "fields": 106,
+      "fields_treated_as_unknown": 0,
+      "fields_with_a_rule": 106,
+      "files_compared_whole_any_change_weakens": [
+        "store/tools/biome.json",
+        "store/tools/mypy.ini",
+        "store/tools/node/package-lock.json",
+        "store/tools/node/package.json",
+        "store/tools/python/requirements.lock",
+        "store/tools/ruff.toml",
+        "store/tools/tsc.json"
+      ],
+      "outside_the_store": "every file under runner/, extra/, host-tools.json and images.json is compared whole: any change weakens",
+      "policy_files": {
+        "store/network-exceptions.json": {
+          "fields": 3,
+          "no_rule": [],
+          "with_rule": 3
+        },
+        "store/policy.json": {
+          "fields": 67,
+          "no_rule": [],
+          "with_rule": 67
+        },
+        "store/repositories.json": {
+          "fields": 36,
+          "no_rule": [],
+          "with_rule": 36
+        }
+      }
+    },
+    "core_size": {
+      "adapters": {
+        "Presence key interface, Secure Enclave and FIDO2 adapters": {
+          "code_lines": 74,
+          "files": 3,
+          "lines": 137
+        },
+        "State repository interface and local bare adapter": {
+          "code_lines": 100,
+          "files": 2,
+          "lines": 147
+        }
+      },
+      "adapters_total": {
+        "code_lines": 174,
+        "lines": 284
+      },
+      "core": {
+        "Differ and its rule table": {
+          "code_lines": 200,
+          "files": 2,
+          "lines": 260
+        },
+        "Requests: core, encoding, rendering, release trees": {
+          "code_lines": 389,
+          "files": 5,
+          "lines": 552
+        },
+        "Rollback": {
+          "code_lines": 49,
+          "files": 1,
+          "lines": 68
+        },
+        "State repository hook": {
+          "code_lines": 42,
+          "files": 1,
+          "lines": 67
+        },
+        "State repository: layout, walk from the seed, reader, writer, git plumbing": {
+          "code_lines": 466,
+          "files": 4,
+          "lines": 598
+        },
+        "Verifier: signatures, lists, refusal codes": {
+          "code_lines": 572,
+          "files": 4,
+          "lines": 724
+        }
+      },
+      "core_total": {
+        "code_lines": 1718,
+        "lines": 2269
+      },
+      "flow": {
+        "Apply, signing, confirm, the seed and the CLI": {
+          "code_lines": 392,
+          "files": 5,
+          "lines": 519
+        },
+        "Health findings, corpus replay, post-hoc runs": {
+          "code_lines": 245,
+          "files": 3,
+          "lines": 312
+        }
+      },
+      "flow_total": {
+        "code_lines": 637,
+        "lines": 831
+      },
+      "not_core": {
+        "Measurements and operator steps (M1 to M5, records, size)": {
+          "code_lines": 624,
+          "files": 5,
+          "lines": 767
+        },
+        "Tests, the corpus and test keys": {
+          "code_lines": 1813,
+          "files": 11,
+          "lines": 2532
+        }
+      }
+    }
+  },
+  "operator_key": {
+    "fingerprint": "SHA256:sZP5tTJQaJVm7laO7N1rALkq/kXkZL13mj6FkHvnFjc",
+    "public_key": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMzMuQN48aJ1+1vtn59KXmDTLzS5d3Dl3Fyv4dqqqQ3q operator@factory"
+  },
+  "session": "20261218T210832-m3-m5-podman",
+  "started": "2026-12-18T20:08:32Z"
+}

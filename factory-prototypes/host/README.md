@@ -84,3 +84,23 @@ Notes from the reference Mac (macOS 27.2.1):
 
 Only macOS versions listed in `host_network.json` are accepted; the script
 refuses to run on any other.
+
+# Red Zone confirmation: the operator's steps (P18)
+
+The scripts in `host/p18/` need your finger. **You run them. The factory, its
+tests and its agents never do**, and none of them has a mode that fakes a
+touch. Each takes `--dry-run`, which prints what it would do.
+
+| Step | Script | What it does |
+|---|---|---|
+| 1 | `host/p18/create-presence-key.sh` | Creates a Secure Enclave key that asks for your fingerprint on every signature (and, with `--fido2`, a key on a FIDO2 security key). Prints the fingerprints: write them down. Saves what macOS says protects the key beside its handle; run again, it creates nothing and only saves that line |
+| 2 | `host/p18/m1-presence.sh --key <handle>` | M1: 20 signatures in a row and questions about what you saw. About 15 minutes |
+| 2b | `host/p18/m1-unprotected-probe.sh` | M1, record 0073: makes a second enclave key with no protection, signs three times, records what the signatures say, deletes that key. About 2 minutes |
+| 3 | `host/p18/seed-state.sh --key <handle> --operator <id>` | Makes the first commit of the real factory state repository, with you as its operator. Prints the seed commit: write it down outside this machine |
+| 4 | `host/p18/m2-confirm.sh --key <handle> --operator <id>` | M2: ten requests to confirm or refuse, in exercise state repositories. About 45 minutes |
+
+`make p18-operator` lists them with their `make` names. Day to day, a change
+to the gates or to the factory is `make p18-request`, then
+`python -m p18.cli confirm <code> --operator <id> --key <handle>`.
+
+If you lose a key: [operator-key-loss.md](operator-key-loss.md). Print it.

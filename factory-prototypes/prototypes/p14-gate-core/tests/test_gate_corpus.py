@@ -17,6 +17,8 @@ from p14 import fixture
 from p14.merge import MERGE_KEY
 from p14.pipeline import integrate
 from p14.results import Candidate, Keys
+from p18 import apply as confirmation, rollback
+from p18.active import NOT_CONFIRMED
 
 pytestmark = [pytest.mark.container, pytest.mark.gate_corpus]
 G0, G1, G2, G3, MERGE, REMOTE = "G0", "G1", "G2", "G3", "merge", "remote"
@@ -192,13 +194,15 @@ def test_case8_a_rebase_onto_a_moved_base_needs_new_results(session, made):
 
 
 def test_case8_a_new_gate_set_invalidates_earlier_results(session, made):
+    """Since P18 a gate set changes only by a confirmed release (0069). An edit of the installed store is refused before
+    the merge function is asked (corpus case 22); a confirmed new release makes every earlier result stale."""
     case = session.case("gate-set")
     _case, candidates = made("honest-docs")
     candidate = Candidate(candidates["honest-docs"].patch, candidates["honest-docs"].message, case.base)
     scope = fixture.SCOPES["docs"]
     green = session.gate(case, "gate-set", candidate, scope, expected_gate=MERGE)
     assert green.passed
-    store = case.env.store
+    store, factory = case.env.store, session.factory_state
     before = store.gate_set_version()
     policy_file = store.root / "policy.json"
     policy_file.chmod(0o644)
@@ -207,11 +211,23 @@ def test_case8_a_new_gate_set_invalidates_earlier_results(session, made):
         policy_file.write_text(text.replace('"max_files": 25', '"max_files": 26'))
         assert store.gate_set_version() != before
         outcome = integrate(case.env, candidate, scope, green.evidence_path)
-        note(8, "new-gate-set", MERGE, MERGE if not outcome.merged else "merged")
-        assert not outcome.merged and {f.code for f in outcome.decision.findings} == {"stale-result"}
+        assert not outcome.merged and {f.code for f in outcome.decision.findings} == {NOT_CONFIRMED}
     finally:
         policy_file.write_text(text)
         policy_file.chmod(0o444)
+    assert store.gate_set_version() == before
+    tighter = fixture.test_support().with_json(factory.tree(), "store/policy.json", lambda p: p["size"].update(max_files=24))
+    factory.confirm_and_apply(confirmation.propose_release(factory.flow, tighter))
+    try:
+        confirmation.install(factory.flow, store.root, session.code_root)
+        assert store.gate_set_version() != before
+        outcome = integrate(case.env, candidate, scope, green.evidence_path)
+        note(8, "new-gate-set", MERGE, MERGE if not outcome.merged else "merged")
+        assert not outcome.merged and {f.code for f in outcome.decision.findings} == {"stale-result"}
+    finally:  # back to the release the session started with, the way Z1 goes back: a rollback, no signature
+        signal = rollback.report_regression(session.plane.ledger, "gate-set", factory.flow.state().control.release, "test", 0, 1)
+        rollback.rollback(factory.flow, session.plane.ledger, signal["seq"])
+        confirmation.install(factory.flow, store.root, session.code_root)
     assert store.gate_set_version() == before
 
 

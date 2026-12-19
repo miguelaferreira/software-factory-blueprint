@@ -1,0 +1,27 @@
+{
+  "schema": "factory.red-zones/1",
+  "categories": [
+    ["store/network-exceptions.json", "gate-network-exceptions"],
+    ["store/**", "gate-store"],
+    ["runner/shared/gate/Containerfile", "cell-images"],
+    ["runner/shared/gate/**", "factory-harness"],
+    ["runner/adapters/remote/**", "factory-runner"],
+    ["runner/adapters/state/**", "factory-runner"],
+    ["runner/adapters/**", "factory-adapters"],
+    ["runner/prototypes/**", "factory-runner"],
+    ["runner/shared/factory/**", "factory-runner"],
+    ["extra/shared/cell/**", "cell-images"],
+    ["images.json", "cell-images"],
+    ["extra/adapters/**", "factory-adapters"],
+    ["extra/shared/factory/**", "factory-runner"],
+    ["extra/host/**", "factory-runner"],
+    ["host-tools.json", "factory-runner"],
+    ["revokes.json", "release-revocation"]
+  ],
+  "two_person": ["operator-list", "red-zone-list", "weakening"],
+  "expiry_days": 7,
+  "cumulative_window_days": 30,
+  "rationale_max_chars": 2000,
+  "rubber_stamp": {"window": 5, "fast": 3, "fast_s": 15, "weakening_min_s": 10},
+  "volume": {"requests": 5, "days": 7}
+}
