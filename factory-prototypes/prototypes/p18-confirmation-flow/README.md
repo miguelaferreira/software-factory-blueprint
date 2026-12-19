@@ -113,8 +113,8 @@ Signed records are under
 These runs follow decision 0073. The folder also holds the records of the runs before it:
 they name `35d5907`, the commit as it was before it was re-signed for pushing (on this
 branch the same tree, `7b112b83`, is commit `ab797d0`, gate set `f078dd3ad7da`).
-**M1 and its probe have run. M2 has no data: it is an operator step and has not been
-run.** No model was called.
+**M1, its probe, the seed and M2 have run**, M2 at clean commit `7a25689`. No model was
+called.
 
 ### Suites
 
@@ -246,7 +246,7 @@ The answers are the operator's; the flags, counters and timings were read by the
 | **Counter** | **1 on every signature. It does not advance** |
 | A process outside the GUI session | **Not measured.** The launchd job did not load (`Bootstrap failed: 5`). The record says `tested: yes`; that label is wrong and is the script's fault. The script is fixed (the job now loads in launchd's `Background` session, and a job that does not load is recorded as not tested); the step has not been run again |
 | Over an SSH session | Not tested |
-| What the prompt says, and whether it names what is signed | Not captured: the operator did not remember. It named a program starting with "c" |
+| What the prompt says, and whether it names what is signed | Not captured in M1. Captured during M2 on 2026-12-19 ([screenshot](../../docs/measurements/p18-confirmation-flow/20261219-touch-id-prompt.png)): "ctkcardtoken needs to authenticate to continue. Touch ID to continue with ctkcardtoken." One button, Cancel. It names neither what is signed nor the program that asked |
 | Password or another device offered instead of the finger | No, by the operator's answer |
 | Whether a window can cover the prompt | Not tried |
 
@@ -280,7 +280,78 @@ What this settles and what it does not:
   enclave signs in 0.03 s unasked; with it, no signature came without a touch.
 - `counter: none` is the right entry for this key kind. A replayed confirmation is
   stopped by the request hash and the applied record (case 24), not by the counter.
-- **0068's claim that the prompt does not say what is being signed is still unmeasured.**
+- **0068's claim that the prompt does not say what is being signed holds**, by the
+  operator's screenshot. The prompt names `ctkcardtoken`, the system's token service, for
+  every signature: not the request, not `ssh-keygen`, not the factory. A prompt raised by
+  another process with the operator's rights would read the same, so the operator cannot
+  tell from the prompt whose signature a touch grants. The defence stays what 0068 says:
+  one touch per `confirm`, and a prompt nobody asked for is a security event.
+
+### M2: what a confirmation costs the operator
+
+Run by the operator on 2026-12-19 at clean factory commit `7a25689`, with the Secure
+Enclave key, ten requests in exercise state repositories. Record
+`20261219T090157Z-m2-operator-cost.json`.
+
+| # | Request | Shown as | Decision | Open to decision | At the key |
+|---|---|---|---|---|---|
+| 1 | Tighten the file limit | no weakening | signed | 123.6 s (see below) | 10.5 s |
+| 2 | Lower the mutation threshold | weakening, 0 cases | not signed | 29.5 s | |
+| 3 | A network exception | weakening, 0 cases, G2 consequence | not signed | 24.4 s | |
+| 4 | A second key for the operator | weakening, operator list | not signed | 15.7 s | |
+| 5 | A comment in the runner | weakening, 0 cases | not signed | 14.7 s | |
+| 6 | Remove protected path classes | weakening, 23 cases per runtime | not signed | 13.6 s | |
+| 7 | A longer expiry | weakening, Red Zone list | not signed | 5.3 s | |
+| 8 | More secret patterns | no weakening | signed | 29.7 s | 2.4 s |
+| 9 | An emergency suppression budget | emergency, weakening | not signed | 5.2 s | |
+| 10 | Fewer categories for the operator | no weakening | signed | 21.6 s | 2.2 s |
+
+- **Cost: 283 s of deciding for ten requests, about six minutes of the operator's time
+  end to end.** The brief allowed 45 minutes. Median 21.6 s per request. The touch took
+  2.2 to 2.4 s once the first prompt (10.5 s) was past.
+- Request 1's time is not a reading time: the operator stopped to ask what the questions
+  were for while its clock ran.
+- **The operator signed the three requests that weaken nothing and none of the seven that
+  do.** So M2 has no timing for a signed weakening, and typing the code to sign one was
+  never exercised by a real operator.
+- "Not signed" is what happened in rows 2 to 7 and 9: the operator typed something other
+  than the code. The record calls these `rejected`. No rejection was written to the
+  state; such a request waits there until it expires.
+
+What M2 says about the thresholds of 0071:
+
+- **30 seconds is too high for "signed fast".** Two honest confirmations of one- and
+  two-line strengthenings took 21.6 s and 29.7 s from open to signature. Under the rule
+  as seeded (3 of the last 5 confirmations under 30 s) both count as fast, and one more
+  like them raises `rubber-stamp-suspected` on an operator who read each request. Two
+  data points show the guess is wrong; they do not show the right number.
+- **10 seconds for a signed weakening: no data.** None was signed. The two fastest
+  decisions (5.2 s and 5.3 s) were refusals of requests whose headline was enough.
+- **The 7-day expiry and the volume budget: no data.** Ten requests in one sitting
+  measure neither.
+
+What M2 says about the request as shown:
+
+- **The question "did the request tell you what would get through?" measured nothing.**
+  The operator answered yes ten times, including for the three requests where nothing
+  would and the three weakenings that showed no case. A yes/no question cannot tell
+  understanding from assent; the operator should be asked to name what gets through.
+- **Replay cases are printed once per runtime.** Request 6 showed the same 23 cases twice,
+  46 entries, 18 of them variants of case 9. It was refused in 13.6 s, so the list was
+  not read; the headline did the work. Where the runtimes agree the cases should be shown
+  once, grouped by case.
+- **A changed file compared whole shows two hashes and nothing else.** Request 5 said
+  "comment only" in the untrusted rationale and showed a hash before and a hash after.
+  The operator cannot check the claim from the request. Refusing was the only informed
+  answer.
+- **A weakening with no corpus case reads oddly.** Under "THIS CHANGE WEAKENS THE
+  FACTORY. What would now get through" the first lines say every corpus case is still
+  stopped. The operator refused all three, after about 22 minutes of replay each across
+  the two runtimes that added no line to decide on.
+- Request 10 printed `(stronger) ... [removed; more-is-weaker]`: correct, and hard to
+  read. The rule's name describes the field, the label describes the change.
+- The untrusted rationale of request 8 carried a right-to-left override and a cursor-up
+  escape; a real terminal showed them escaped, and the request said so.
 
 ### Found at seeding
 
@@ -304,15 +375,17 @@ The operator seeded the real state repository on 2026-12-19 at factory commit `b
 
 ### Not measured
 
-- **M2 (operator cost)**: ten real confirmations. Operator step, `make p18-m2`. The
-  replays it needs are done and cached for gate set `426b08d2a09e`. The rubber-stamp thresholds and
-  the 7-day expiry stay guesses until it runs.
+- **The thresholds of 0071 are still guesses.** M2 shows the 30-second one is too high
+  and gives no data for the others (see M2). Changing them is a Red Zone list request the
+  operator confirms, after a decision record.
+- **No request has been confirmed in the real state repository.** M2's three signatures
+  are in exercise states. The real state holds its seed and nothing else.
 - `create-presence-key.sh` was run by the operator on 2026-12-18 and made a Secure
   Enclave key (`sk-ecdsa-sha2-nistp256@openssh.com`, protection `bio`) with the documented
   commands. `ssh-keygen -K` asks for an authenticator PIN on the way; the script does not
   yet say what to answer. The FIDO2 path has run only as a dry run. The real presence key
-  has signed only M1's test messages, never a request; every signature in the suites
-  comes from a software test key in a test state repository.
+  has signed M1's test messages and three M2 requests in exercise states; every signature
+  in the suites comes from a software test key in a test state repository.
 - M1's step for a process outside the GUI session has not been run again since the script
   was fixed.
 - The P18 corpus records carry `prototype: p14` in their conditions, because the session
