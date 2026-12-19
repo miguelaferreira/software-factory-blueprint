@@ -282,6 +282,26 @@ What this settles and what it does not:
   stopped by the request hash and the applied record (case 24), not by the counter.
 - **0068's claim that the prompt does not say what is being signed is still unmeasured.**
 
+### Found at seeding
+
+The operator seeded the real state repository on 2026-12-19 at factory commit `bd259de`
+(`make p18-seed`): one operator, the Secure Enclave key listed as 0073 decided, gate set
+`426b08d2a09e`, seed commit `58f2a430106cf046b03d2016ef2c59df27bebd64`.
+
+- **The state repository uses git's SHA-1 object format; the factory repository uses
+  SHA-256.** The local bare adapter runs `git init --bare` with no object format, so it
+  gets git's default. Every reader pins the seed commit, and every request names commits
+  and trees of this repository, so the anchor of the chain is a SHA-1 hash. No decision
+  record chose this: it is an oversight in the adapter, found when the seed commit came
+  out 40 characters long. Every test state repository in the suites is the same.
+- What it costs: git's SHA-1 refuses the known collision attacks, and on the local
+  stand-in a process with the operator's rights has easier routes (gap G2), so nothing
+  measured here changes. On a real host it is a weaker anchor than the rest of the
+  factory and should not ship.
+- Left as it is by the operator's decision on 2026-12-19. The fix is one flag in the
+  adapter (`--object-format=sha256`), but the adapter is part of the gate set: it needs
+  a new seed and new replays, so it belongs before the first real use, not before M2.
+
 ### Not measured
 
 - **M2 (operator cost)**: ten real confirmations. Operator step, `make p18-m2`. The
