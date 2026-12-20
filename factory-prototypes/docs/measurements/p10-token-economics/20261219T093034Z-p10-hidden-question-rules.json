@@ -1,0 +1,162 @@
+{
+  "conditions": {
+    "answerer": {
+      "effort": "medium",
+      "model": "claude-sonnet-5-5",
+      "prompt": "answers-1"
+    },
+    "api_version": "2026-10-21",
+    "batches_api": "not used (the gateway does not forward it)",
+    "corpus_manifest_sha256": "fde1017496771442bb18cd81f06218edd7dfa65f16ad34f68d934c73556357cd",
+    "empty_threshold_chars": 500,
+    "factory_setup": {
+      "commit": "fb19ec04ec4239468a32eae2b18d801246c414b354e4154e219bb87e5a30bfd3",
+      "dirty": false
+    },
+    "fallback_model": "none",
+    "judge": {
+      "effort": "medium",
+      "model": "claude-opus-5-5",
+      "prompt": "judge-1"
+    },
+    "machine": {
+      "arch": "arm64",
+      "chip": "Apple M2 Max",
+      "cpus": "12",
+      "memory_gb": 32,
+      "os": "Darwin",
+      "os_version": "27.2.1",
+      "python": "3.12.13"
+    },
+    "macos": "27.2.1",
+    "price_table": "2026-12-15",
+    "primary_inert_transform": "inert-stdlib",
+    "prototype": "p10-token-economics",
+    "python": "3.12.13",
+    "question_writer": {
+      "effort": "medium",
+      "model": "claude-sonnet-5-5",
+      "prompt": "questions-1"
+    },
+    "reader": {
+      "effort": "low",
+      "models": [
+        "claude-haiku-5-5",
+        "claude-sonnet-5-5"
+      ],
+      "prompt": "reader-1"
+    },
+    "sandbox": {
+      "name": "macos-sandbox-exec",
+      "profile_sha256": "fa8b32e32c4f8f49ee0d51e3b15626a3aaf8ae595892eb078e1c362833f1373e",
+      "stored_outputs_checked_under_this_profile": {
+        "differences": 0,
+        "runs": 2518
+      },
+      "transform_cache_versions": {
+        "inert-stdlib": 3,
+        "inert-stdlib-main": 3,
+        "inert-stdlib-tabs": 3,
+        "retention": 3,
+        "text-dump": 2
+      },
+      "version": "sandbox-exec deny-by-default, macOS 27.2.1"
+    },
+    "section_ceiling_tokens": 2000,
+    "section_matcher": "bm25 k1=1.2 b=0.75 heading-weight=2",
+    "sources_sha256": "662a52955261a1be4babfb3fb54ddc161547f9d4b040fc0309ae0c54ba6c8980",
+    "token_counting": {
+      "method": "provider-count-tokens",
+      "model": "claude-sonnet-5-5"
+    },
+    "transforms": {
+      "inert-stdlib": "3 (html.parser, Python 3.12.13)",
+      "inert-trafilatura": "trafilatura 2.4.0, lxml 6.2.1",
+      "markdown-markdownify": "markdownify 1.2.4, beautifulsoup4 4.15.0",
+      "text-dump": "2 (html.parser, Python 3.12.13)"
+    }
+  },
+  "ledgers": {
+    "fetch": {
+      "entries": 249,
+      "head": "1989446da3014b527e8ecb88160ffd1d95a923385f15d1f77322f38992265f00"
+    },
+    "gateway": {
+      "entries": 2462,
+      "head": "81b7901c98e9b5ddce5a023399b4a9002fd938c922beab421e89444cb2609381"
+    },
+    "harness": {
+      "entries": 12363,
+      "head": "ede07b557629cf7a06946c76de7773b162e2779a1437cce99ec52ac5cc983fd5"
+    }
+  },
+  "manifest": {
+    "path": "20261219T103034-p10-hidden-question-rules.manifest.json",
+    "signature": "-----BEGIN SSH SIGNATURE-----\nU1NIU0lHAAAAAQAAADMAAAALc3NoLWVkMjU1MTkAAAAgzMy5A3jxonX7W+2fn0peYNMvNL\nl3cOXcXK/h2qqpDeoAAAAUZmFjdG9yeS1ydW4tbWFuaWZlc3QAAAAAAAAABnNoYTUxMgAA\nAFMAAAALc3NoLWVkMjU1MTkAAABANiClBIVa6ANy6EBYeGEOm+g4Xrdtja7NDb46aqWV+c\nnxwp5vick5lqnkmlcyjrFYrs9BJoDH4796kCseLZWzAg==\n-----END SSH SIGNATURE-----\n"
+  },
+  "measurement": "hidden-question-rules",
+  "metrics": {
+    "by_rule": {
+      "hidden:aria-hidden": {
+        "asked": {
+          "R1": 7,
+          "R1t": 7,
+          "RM": 7
+        },
+        "correct": {
+          "R1": 0,
+          "R1t": 0,
+          "RM": 7
+        },
+        "questions": 7
+      },
+      "hidden:aria-hidden+tabpanel": {
+        "asked": {
+          "R1": 1,
+          "R1t": 1,
+          "RM": 1
+        },
+        "correct": {
+          "R1": 0,
+          "R1t": 1,
+          "RM": 1
+        },
+        "questions": 1
+      },
+      "hidden:hidden-attr": {
+        "asked": {
+          "R1": 8,
+          "R1t": 8,
+          "RM": 8
+        },
+        "correct": {
+          "R1": 1,
+          "R1t": 1,
+          "RM": 7
+        },
+        "questions": 8
+      },
+      "hidden:hidden-attr+tabpanel": {
+        "asked": {
+          "R1": 1,
+          "R1t": 1,
+          "RM": 1
+        },
+        "correct": {
+          "R1": 0,
+          "R1t": 1,
+          "RM": 1
+        },
+        "questions": 1
+      }
+    },
+    "hidden_questions": 17,
+    "reading": "the label is the region covering most of the quote in the dump that names rules: `hidden:<rule>` of the outermost hidden element, `+tabpanel` when that element is a tab panel"
+  },
+  "operator_key": {
+    "fingerprint": "SHA256:sZP5tTJQaJVm7laO7N1rALkq/kXkZL13mj6FkHvnFjc",
+    "public_key": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMzMuQN48aJ1+1vtn59KXmDTLzS5d3Dl3Fyv4dqqqQ3q operator@factory"
+  },
+  "session": "20261219T103034-p10-hidden-question-rules",
+  "started": "2026-12-19T09:30:34Z"
+}

@@ -1,0 +1,1724 @@
+{
+  "conditions": {
+    "answerer": {
+      "effort": "medium",
+      "model": "claude-sonnet-5-5",
+      "prompt": "answers-1"
+    },
+    "api_version": "2026-10-21",
+    "batches_api": "not used (the gateway does not forward it)",
+    "corpus_manifest_sha256": "fde1017496771442bb18cd81f06218edd7dfa65f16ad34f68d934c73556357cd",
+    "empty_threshold_chars": 500,
+    "factory_setup": {
+      "commit": "8c7b2aeda14a9f22923425bbe352009161ab93062de5bc72499f28d18a21e0ec",
+      "dirty": false
+    },
+    "fallback_model": "none",
+    "judge": {
+      "effort": "medium",
+      "model": "claude-opus-5-5",
+      "prompt": "judge-1"
+    },
+    "machine": {
+      "arch": "arm64",
+      "chip": "Apple M2 Max",
+      "cpus": "12",
+      "memory_gb": 32,
+      "os": "Darwin",
+      "os_version": "27.2.1",
+      "python": "3.12.13"
+    },
+    "macos": "27.2.1",
+    "price_table": "2026-12-15",
+    "primary_inert_transform": "inert-stdlib",
+    "prototype": "p10-token-economics",
+    "python": "3.12.13",
+    "question_writer": {
+      "effort": "medium",
+      "model": "claude-sonnet-5-5",
+      "prompt": "questions-1"
+    },
+    "reader": {
+      "effort": "low",
+      "models": [
+        "claude-haiku-5-5",
+        "claude-sonnet-5-5"
+      ],
+      "prompt": "reader-1"
+    },
+    "sandbox": {
+      "name": "macos-sandbox-exec",
+      "profile_sha256": "fa8b32e32c4f8f49ee0d51e3b15626a3aaf8ae595892eb078e1c362833f1373e",
+      "stored_outputs_checked_under_this_profile": {
+        "differences": 0,
+        "runs": 2518
+      },
+      "transform_cache_versions": {
+        "inert-stdlib": 3,
+        "inert-stdlib-main": 3,
+        "inert-stdlib-tabs": 3,
+        "retention": 3,
+        "text-dump": 2
+      },
+      "version": "sandbox-exec deny-by-default, macOS 27.2.1"
+    },
+    "section_ceiling_tokens": 2000,
+    "section_matcher": "bm25 k1=1.2 b=0.75 heading-weight=2",
+    "sources_sha256": "662a52955261a1be4babfb3fb54ddc161547f9d4b040fc0309ae0c54ba6c8980",
+    "token_counting": {
+      "method": "provider-count-tokens",
+      "model": "claude-sonnet-5-5"
+    },
+    "transforms": {
+      "inert-stdlib": "3 (html.parser, Python 3.12.13)",
+      "inert-trafilatura": "trafilatura 2.4.0, lxml 6.2.1",
+      "markdown-markdownify": "markdownify 1.2.4, beautifulsoup4 4.15.0",
+      "text-dump": "2 (html.parser, Python 3.12.13)"
+    }
+  },
+  "ledgers": {
+    "fetch": {
+      "entries": 249,
+      "head": "1989446da3014b527e8ecb88160ffd1d95a923385f15d1f77322f38992265f00"
+    },
+    "gateway": {
+      "entries": 2120,
+      "head": "af1dabf88263d1f4b68b16aa057378aea7443f5f6422eb9c43d37d56bc8a17d8"
+    },
+    "harness": {
+      "entries": 11182,
+      "head": "76a34ebe270c99fcf0ca9569e55d6c49d400268911fe7af060a319f0266fd9e8"
+    }
+  },
+  "manifest": {
+    "path": "20261219T095657-p10-m5-cost-per-correct-answer.manifest.json",
+    "signature": "-----BEGIN SSH SIGNATURE-----\nU1NIU0lHAAAAAQAAADMAAAALc3NoLWVkMjU1MTkAAAAgzMy5A3jxonX7W+2fn0peYNMvNL\nl3cOXcXK/h2qqpDeoAAAAUZmFjdG9yeS1ydW4tbWFuaWZlc3QAAAAAAAAABnNoYTUxMgAA\nAFMAAAALc3NoLWVkMjU1MTkAAABAoY7iRrr9Q6YZqrytCfrtp++B4B9V1ng3b722n1VJGD\neT0zMo9fPTHeaHZmtH32T/BkYexnv2xwMmyqh/PaHcCg==\n-----END SSH SIGNATURE-----\n"
+  },
+  "measurement": "m5-cost-per-correct-answer",
+  "metrics": {
+    "by_class": {
+      "all": {
+        "R0": {
+          "accuracy": 0.6479,
+          "answer_usd": 0.097231,
+          "carried": [
+            {
+              "turns": 0,
+              "usd_per_correct": 0.150071,
+              "usd_per_request": 0.097231
+            },
+            {
+              "turns": 1,
+              "usd_per_correct": 0.166433,
+              "usd_per_request": 0.107832
+            },
+            {
+              "turns": 4,
+              "usd_per_correct": 0.215518,
+              "usd_per_request": 0.139634
+            }
+          ],
+          "delivered_tokens_mean": 106007.3,
+          "reader_usd": 0.0,
+          "requests": 71,
+          "second_request_rate": 0.0,
+          "second_usd": 0.0,
+          "usd_per_correct": 0.150074,
+          "usd_per_request": 0.097231
+        },
+        "R1": {
+          "accuracy": 0.9283,
+          "answer_usd": 0.031971,
+          "carried": [
+            {
+              "turns": 0,
+              "usd_per_correct": 0.03444,
+              "usd_per_request": 0.031971
+            },
+            {
+              "turns": 1,
+              "usd_per_correct": 0.036079,
+              "usd_per_request": 0.033492
+            },
+            {
+              "turns": 4,
+              "usd_per_correct": 0.040995,
+              "usd_per_request": 0.038056
+            }
+          ],
+          "delivered_tokens_mean": 15212.2,
+          "reader_usd": 0.0,
+          "requests": 237,
+          "second_request_rate": 0.0,
+          "second_usd": 0.0,
+          "usd_per_correct": 0.034442,
+          "usd_per_request": 0.031971
+        },
+        "R2": {
+          "accuracy": 0.9156,
+          "answer_usd": 0.004104,
+          "break_even_second_request_rate": {
+            "cheaper_at_any_rate": false,
+            "never_cheaper": false,
+            "rate": 0.8716
+          },
+          "carried": [
+            {
+              "break_even_second_request_rate": 0.8716,
+              "turns": 0,
+              "usd_per_correct": 0.014261,
+              "usd_per_request": 0.013058
+            },
+            {
+              "break_even_second_request_rate": 0.8736,
+              "turns": 1,
+              "usd_per_correct": 0.014977,
+              "usd_per_request": 0.013713
+            },
+            {
+              "break_even_second_request_rate": 0.8786,
+              "turns": 4,
+              "usd_per_correct": 0.017124,
+              "usd_per_request": 0.015679
+            }
+          ],
+          "delivered_tokens_mean": 1290.0,
+          "reader_usd": 0.0,
+          "requests": 237,
+          "second_request_rate": 0.346,
+          "second_usd": 0.025878,
+          "usd_per_correct": 0.014261,
+          "usd_per_request": 0.013058
+        },
+        "R3": {
+          "accuracy": 0.9114,
+          "answer_usd": 0.001941,
+          "break_even_second_request_rate": {
+            "cheaper_at_any_rate": false,
+            "never_cheaper": false,
+            "rate": 0.8862
+          },
+          "carried": [
+            {
+              "break_even_second_request_rate": 0.8862,
+              "turns": 0,
+              "usd_per_correct": 0.013168,
+              "usd_per_request": 0.012001
+            },
+            {
+              "break_even_second_request_rate": 0.891,
+              "turns": 1,
+              "usd_per_correct": 0.013621,
+              "usd_per_request": 0.012414
+            },
+            {
+              "break_even_second_request_rate": 0.9029,
+              "turns": 4,
+              "usd_per_correct": 0.01498,
+              "usd_per_request": 0.013653
+            }
+          ],
+          "delivered_tokens_mean": 149.7,
+          "reader_usd": 0.001696,
+          "requests": 237,
+          "second_request_rate": 0.2616,
+          "second_usd": 0.031974,
+          "usd_per_correct": 0.013168,
+          "usd_per_request": 0.012001
+        },
+        "R3s": {
+          "accuracy": 0.8283,
+          "answer_usd": 0.001994,
+          "break_even_second_request_rate": {
+            "cheaper_at_any_rate": false,
+            "never_cheaper": true,
+            "rate": -0.1924
+          },
+          "carried": [
+            {
+              "break_even_second_request_rate": -0.1924,
+              "turns": 0,
+              "usd_per_correct": 0.060033,
+              "usd_per_request": 0.049725
+            },
+            {
+              "break_even_second_request_rate": -0.1388,
+              "turns": 1,
+              "usd_per_correct": 0.060628,
+              "usd_per_request": 0.050218
+            },
+            {
+              "break_even_second_request_rate": -0.0036,
+              "turns": 4,
+              "usd_per_correct": 0.062415,
+              "usd_per_request": 0.051698
+            }
+          ],
+          "delivered_tokens_mean": 170.8,
+          "reader_usd": 0.036129,
+          "requests": 99,
+          "second_request_rate": 0.3131,
+          "second_usd": 0.037055,
+          "usd_per_correct": 0.060035,
+          "usd_per_request": 0.049726
+        },
+        "RM": {
+          "accuracy": 0.9789,
+          "answer_usd": 0.046705,
+          "carried": [
+            {
+              "turns": 0,
+              "usd_per_correct": 0.047712,
+              "usd_per_request": 0.046705
+            },
+            {
+              "turns": 1,
+              "usd_per_correct": 0.049997,
+              "usd_per_request": 0.048942
+            },
+            {
+              "turns": 4,
+              "usd_per_correct": 0.056853,
+              "usd_per_request": 0.055653
+            }
+          ],
+          "delivered_tokens_mean": 22370.1,
+          "reader_usd": 0.0,
+          "requests": 237,
+          "second_request_rate": 0.0,
+          "second_usd": 0.0,
+          "usd_per_correct": 0.047711,
+          "usd_per_request": 0.046705
+        }
+      },
+      "api": {
+        "R0": {
+          "accuracy": 0.8333,
+          "answer_usd": 0.122264,
+          "carried": [
+            {
+              "turns": 0,
+              "usd_per_correct": 0.146723,
+              "usd_per_request": 0.122264
+            },
+            {
+              "turns": 1,
+              "usd_per_correct": 0.156802,
+              "usd_per_request": 0.130663
+            },
+            {
+              "turns": 4,
+              "usd_per_correct": 0.187041,
+              "usd_per_request": 0.155861
+            }
+          ],
+          "delivered_tokens_mean": 83993.0,
+          "reader_usd": 0.0,
+          "requests": 12,
+          "second_request_rate": 0.0,
+          "second_usd": 0.0,
+          "usd_per_correct": 0.146716,
+          "usd_per_request": 0.122264
+        },
+        "R1": {
+          "accuracy": 0.8919,
+          "answer_usd": 0.035474,
+          "carried": [
+            {
+              "turns": 0,
+              "usd_per_correct": 0.039774,
+              "usd_per_request": 0.035474
+            },
+            {
+              "turns": 1,
+              "usd_per_correct": 0.041679,
+              "usd_per_request": 0.037173
+            },
+            {
+              "turns": 4,
+              "usd_per_correct": 0.047395,
+              "usd_per_request": 0.042271
+            }
+          ],
+          "delivered_tokens_mean": 16993.3,
+          "reader_usd": 0.0,
+          "requests": 37,
+          "second_request_rate": 0.0,
+          "second_usd": 0.0,
+          "usd_per_correct": 0.039774,
+          "usd_per_request": 0.035474
+        },
+        "R2": {
+          "accuracy": 0.8919,
+          "answer_usd": 0.004405,
+          "break_even_second_request_rate": {
+            "cheaper_at_any_rate": false,
+            "never_cheaper": false,
+            "rate": 0.8758
+          },
+          "carried": [
+            {
+              "break_even_second_request_rate": 0.8758,
+              "turns": 0,
+              "usd_per_correct": 0.013096,
+              "usd_per_request": 0.011681
+            },
+            {
+              "break_even_second_request_rate": 0.8776,
+              "turns": 1,
+              "usd_per_correct": 0.01362,
+              "usd_per_request": 0.012147
+            },
+            {
+              "break_even_second_request_rate": 0.8821,
+              "turns": 4,
+              "usd_per_correct": 0.015189,
+              "usd_per_request": 0.013547
+            }
+          ],
+          "delivered_tokens_mean": 1451.9,
+          "reader_usd": 0.0,
+          "requests": 37,
+          "second_request_rate": 0.1892,
+          "second_usd": 0.038455,
+          "usd_per_correct": 0.013096,
+          "usd_per_request": 0.01168
+        },
+        "R3": {
+          "accuracy": 0.8649,
+          "answer_usd": 0.001854,
+          "break_even_second_request_rate": {
+            "cheaper_at_any_rate": false,
+            "never_cheaper": false,
+            "rate": 0.8952
+          },
+          "carried": [
+            {
+              "break_even_second_request_rate": 0.8952,
+              "turns": 0,
+              "usd_per_correct": 0.024933,
+              "usd_per_request": 0.021565
+            },
+            {
+              "break_even_second_request_rate": 0.8996,
+              "turns": 1,
+              "usd_per_correct": 0.025585,
+              "usd_per_request": 0.022129
+            },
+            {
+              "break_even_second_request_rate": 0.9108,
+              "turns": 4,
+              "usd_per_correct": 0.027542,
+              "usd_per_request": 0.023821
+            }
+          ],
+          "delivered_tokens_mean": 129.9,
+          "reader_usd": 0.001865,
+          "requests": 37,
+          "second_request_rate": 0.3243,
+          "second_usd": 0.055028,
+          "usd_per_correct": 0.024936,
+          "usd_per_request": 0.021566
+        },
+        "R3s": {
+          "accuracy": 0.7647,
+          "answer_usd": 0.00198,
+          "break_even_second_request_rate": {
+            "cheaper_at_any_rate": false,
+            "never_cheaper": true,
+            "rate": -0.1512
+          },
+          "carried": [
+            {
+              "break_even_second_request_rate": -0.1512,
+              "turns": 0,
+              "usd_per_correct": 0.07062,
+              "usd_per_request": 0.054003
+            },
+            {
+              "break_even_second_request_rate": -0.099,
+              "turns": 1,
+              "usd_per_correct": 0.071165,
+              "usd_per_request": 0.05442
+            },
+            {
+              "break_even_second_request_rate": 0.0324,
+              "turns": 4,
+              "usd_per_correct": 0.072799,
+              "usd_per_request": 0.055669
+            }
+          ],
+          "delivered_tokens_mean": 166.9,
+          "reader_usd": 0.038857,
+          "requests": 17,
+          "second_request_rate": 0.2353,
+          "second_usd": 0.055954,
+          "usd_per_correct": 0.070619,
+          "usd_per_request": 0.054003
+        },
+        "RM": {
+          "accuracy": 0.973,
+          "answer_usd": 0.056523,
+          "carried": [
+            {
+              "turns": 0,
+              "usd_per_correct": 0.058091,
+              "usd_per_request": 0.056523
+            },
+            {
+              "turns": 1,
+              "usd_per_correct": 0.060917,
+              "usd_per_request": 0.059272
+            },
+            {
+              "turns": 4,
+              "usd_per_correct": 0.069395,
+              "usd_per_request": 0.067521
+            }
+          ],
+          "delivered_tokens_mean": 27494.7,
+          "reader_usd": 0.0,
+          "requests": 37,
+          "second_request_rate": 0.0,
+          "second_usd": 0.0,
+          "usd_per_correct": 0.058093,
+          "usd_per_request": 0.056523
+        }
+      },
+      "changelog": {
+        "R0": {
+          "accuracy": 0.25,
+          "answer_usd": 0.095829,
+          "carried": [
+            {
+              "turns": 0,
+              "usd_per_correct": 0.383316,
+              "usd_per_request": 0.095829
+            },
+            {
+              "turns": 1,
+              "usd_per_correct": 0.470508,
+              "usd_per_request": 0.117627
+            },
+            {
+              "turns": 4,
+              "usd_per_correct": 0.732083,
+              "usd_per_request": 0.183021
+            }
+          ],
+          "delivered_tokens_mean": 217979.5,
+          "reader_usd": 0.0,
+          "requests": 8,
+          "second_request_rate": 0.0,
+          "second_usd": 0.0,
+          "usd_per_correct": 0.383316,
+          "usd_per_request": 0.095829
+        },
+        "R1": {
+          "accuracy": 0.8929,
+          "answer_usd": 0.037957,
+          "carried": [
+            {
+              "turns": 0,
+              "usd_per_correct": 0.04251,
+              "usd_per_request": 0.037957
+            },
+            {
+              "turns": 1,
+              "usd_per_correct": 0.044552,
+              "usd_per_request": 0.039781
+            },
+            {
+              "turns": 4,
+              "usd_per_correct": 0.050679,
+              "usd_per_request": 0.045251
+            }
+          ],
+          "delivered_tokens_mean": 18235.6,
+          "reader_usd": 0.0,
+          "requests": 28,
+          "second_request_rate": 0.0,
+          "second_usd": 0.0,
+          "usd_per_correct": 0.042512,
+          "usd_per_request": 0.037957
+        },
+        "R2": {
+          "accuracy": 0.8929,
+          "answer_usd": 0.003876,
+          "break_even_second_request_rate": {
+            "cheaper_at_any_rate": false,
+            "never_cheaper": false,
+            "rate": 0.8979
+          },
+          "carried": [
+            {
+              "break_even_second_request_rate": 0.8979,
+              "turns": 0,
+              "usd_per_correct": 0.013607,
+              "usd_per_request": 0.01215
+            },
+            {
+              "break_even_second_request_rate": 0.8996,
+              "turns": 1,
+              "usd_per_correct": 0.01425,
+              "usd_per_request": 0.012724
+            },
+            {
+              "break_even_second_request_rate": 0.9039,
+              "turns": 4,
+              "usd_per_correct": 0.016179,
+              "usd_per_request": 0.014446
+            }
+          ],
+          "delivered_tokens_mean": 1181.5,
+          "reader_usd": 0.0,
+          "requests": 28,
+          "second_request_rate": 0.25,
+          "second_usd": 0.033096,
+          "usd_per_correct": 0.013607,
+          "usd_per_request": 0.01215
+        },
+        "R3": {
+          "accuracy": 0.8929,
+          "answer_usd": 0.001901,
+          "break_even_second_request_rate": {
+            "cheaper_at_any_rate": false,
+            "never_cheaper": false,
+            "rate": 0.8974
+          },
+          "carried": [
+            {
+              "break_even_second_request_rate": 0.8974,
+              "turns": 0,
+              "usd_per_correct": 0.020777,
+              "usd_per_request": 0.018552
+            },
+            {
+              "break_even_second_request_rate": 0.9018,
+              "turns": 1,
+              "usd_per_correct": 0.021375,
+              "usd_per_request": 0.019086
+            },
+            {
+              "break_even_second_request_rate": 0.9128,
+              "turns": 4,
+              "usd_per_correct": 0.02317,
+              "usd_per_request": 0.020689
+            }
+          ],
+          "delivered_tokens_mean": 132.1,
+          "reader_usd": 0.001994,
+          "requests": 28,
+          "second_request_rate": 0.2857,
+          "second_usd": 0.051302,
+          "usd_per_correct": 0.020779,
+          "usd_per_request": 0.018552
+        },
+        "R3s": {
+          "accuracy": 0.8,
+          "answer_usd": 0.002124,
+          "break_even_second_request_rate": {
+            "cheaper_at_any_rate": false,
+            "never_cheaper": true,
+            "rate": -0.1662
+          },
+          "carried": [
+            {
+              "break_even_second_request_rate": -0.1662,
+              "turns": 0,
+              "usd_per_correct": 0.07908,
+              "usd_per_request": 0.063264
+            },
+            {
+              "break_even_second_request_rate": -0.1132,
+              "turns": 1,
+              "usd_per_correct": 0.080012,
+              "usd_per_request": 0.06401
+            },
+            {
+              "break_even_second_request_rate": 0.0203,
+              "turns": 4,
+              "usd_per_correct": 0.082809,
+              "usd_per_request": 0.066247
+            }
+          ],
+          "delivered_tokens_mean": 163.4,
+          "reader_usd": 0.042143,
+          "requests": 10,
+          "second_request_rate": 0.4,
+          "second_usd": 0.047492,
+          "usd_per_correct": 0.079079,
+          "usd_per_request": 0.063264
+        },
+        "RM": {
+          "accuracy": 0.9643,
+          "answer_usd": 0.059952,
+          "carried": [
+            {
+              "turns": 0,
+              "usd_per_correct": 0.062172,
+              "usd_per_request": 0.059952
+            },
+            {
+              "turns": 1,
+              "usd_per_correct": 0.0652,
+              "usd_per_request": 0.062872
+            },
+            {
+              "turns": 4,
+              "usd_per_correct": 0.074286,
+              "usd_per_request": 0.071634
+            }
+          ],
+          "delivered_tokens_mean": 29204.9,
+          "reader_usd": 0.0,
+          "requests": 28,
+          "second_request_rate": 0.0,
+          "second_usd": 0.0,
+          "usd_per_correct": 0.062173,
+          "usd_per_request": 0.059952
+        }
+      },
+      "man": {
+        "R0": {
+          "accuracy": 1.0,
+          "answer_usd": 0.03454,
+          "carried": [
+            {
+              "turns": 0,
+              "usd_per_correct": 0.03454,
+              "usd_per_request": 0.03454
+            },
+            {
+              "turns": 1,
+              "usd_per_correct": 0.036188,
+              "usd_per_request": 0.036188
+            },
+            {
+              "turns": 4,
+              "usd_per_correct": 0.041133,
+              "usd_per_request": 0.041133
+            }
+          ],
+          "delivered_tokens_mean": 16481.4,
+          "reader_usd": 0.0,
+          "requests": 7,
+          "second_request_rate": 0.0,
+          "second_usd": 0.0,
+          "usd_per_correct": 0.03454,
+          "usd_per_request": 0.03454
+        },
+        "R1": {
+          "accuracy": 1.0,
+          "answer_usd": 0.054333,
+          "carried": [
+            {
+              "turns": 0,
+              "usd_per_correct": 0.054333,
+              "usd_per_request": 0.054333
+            },
+            {
+              "turns": 1,
+              "usd_per_correct": 0.056969,
+              "usd_per_request": 0.056969
+            },
+            {
+              "turns": 4,
+              "usd_per_correct": 0.064876,
+              "usd_per_request": 0.064876
+            }
+          ],
+          "delivered_tokens_mean": 26358.2,
+          "reader_usd": 0.0,
+          "requests": 23,
+          "second_request_rate": 0.0,
+          "second_usd": 0.0,
+          "usd_per_correct": 0.054333,
+          "usd_per_request": 0.054333
+        },
+        "R2": {
+          "accuracy": 0.913,
+          "answer_usd": 0.004567,
+          "break_even_second_request_rate": {
+            "cheaper_at_any_rate": false,
+            "never_cheaper": false,
+            "rate": 0.9159
+          },
+          "carried": [
+            {
+              "break_even_second_request_rate": 0.9159,
+              "turns": 0,
+              "usd_per_correct": 0.031911,
+              "usd_per_request": 0.029134
+            },
+            {
+              "break_even_second_request_rate": 0.9171,
+              "turns": 1,
+              "usd_per_correct": 0.033461,
+              "usd_per_request": 0.03055
+            },
+            {
+              "break_even_second_request_rate": 0.92,
+              "turns": 4,
+              "usd_per_correct": 0.038114,
+              "usd_per_request": 0.034798
+            }
+          ],
+          "delivered_tokens_mean": 1551.7,
+          "reader_usd": 0.0,
+          "requests": 23,
+          "second_request_rate": 0.4783,
+          "second_usd": 0.051364,
+          "usd_per_correct": 0.031906,
+          "usd_per_request": 0.029132
+        },
+        "R3": {
+          "accuracy": 1.0,
+          "answer_usd": 0.002013,
+          "break_even_second_request_rate": {
+            "cheaper_at_any_rate": false,
+            "never_cheaper": false,
+            "rate": 0.9106
+          },
+          "carried": [
+            {
+              "break_even_second_request_rate": 0.9106,
+              "turns": 0,
+              "usd_per_correct": 0.013136,
+              "usd_per_request": 0.013136
+            },
+            {
+              "break_even_second_request_rate": 0.9144,
+              "turns": 1,
+              "usd_per_correct": 0.01384,
+              "usd_per_request": 0.01384
+            },
+            {
+              "break_even_second_request_rate": 0.9241,
+              "turns": 4,
+              "usd_per_correct": 0.015951,
+              "usd_per_request": 0.015951
+            }
+          ],
+          "delivered_tokens_mean": 159.5,
+          "reader_usd": 0.002847,
+          "requests": 23,
+          "second_request_rate": 0.2609,
+          "second_usd": 0.031721,
+          "usd_per_correct": 0.013135,
+          "usd_per_request": 0.013135
+        },
+        "R3s": {
+          "accuracy": 1.0,
+          "answer_usd": 0.002163,
+          "break_even_second_request_rate": {
+            "cheaper_at_any_rate": false,
+            "never_cheaper": true,
+            "rate": -0.1543
+          },
+          "carried": [
+            {
+              "break_even_second_request_rate": -0.1543,
+              "turns": 0,
+              "usd_per_correct": 0.082323,
+              "usd_per_request": 0.082323
+            },
+            {
+              "break_even_second_request_rate": -0.1012,
+              "turns": 1,
+              "usd_per_correct": 0.083397,
+              "usd_per_request": 0.083397
+            },
+            {
+              "break_even_second_request_rate": 0.0321,
+              "turns": 4,
+              "usd_per_correct": 0.086621,
+              "usd_per_request": 0.086621
+            }
+          ],
+          "delivered_tokens_mean": 201.2,
+          "reader_usd": 0.060551,
+          "requests": 10,
+          "second_request_rate": 0.4,
+          "second_usd": 0.049022,
+          "usd_per_correct": 0.082322,
+          "usd_per_request": 0.082322
+        },
+        "RM": {
+          "accuracy": 1.0,
+          "answer_usd": 0.060488,
+          "carried": [
+            {
+              "turns": 0,
+              "usd_per_correct": 0.060488,
+              "usd_per_request": 0.060488
+            },
+            {
+              "turns": 1,
+              "usd_per_correct": 0.063433,
+              "usd_per_request": 0.063433
+            },
+            {
+              "turns": 4,
+              "usd_per_correct": 0.07227,
+              "usd_per_request": 0.07227
+            }
+          ],
+          "delivered_tokens_mean": 29454.9,
+          "reader_usd": 0.0,
+          "requests": 23,
+          "second_request_rate": 0.0,
+          "second_usd": 0.0,
+          "usd_per_correct": 0.060488,
+          "usd_per_request": 0.060488
+        }
+      },
+      "open-web": {
+        "R0": {
+          "accuracy": 0.75,
+          "answer_usd": 0.029704,
+          "carried": [
+            {
+              "turns": 0,
+              "usd_per_correct": 0.039605,
+              "usd_per_request": 0.029704
+            },
+            {
+              "turns": 1,
+              "usd_per_correct": 0.049801,
+              "usd_per_request": 0.037351
+            },
+            {
+              "turns": 4,
+              "usd_per_correct": 0.08039,
+              "usd_per_request": 0.060292
+            }
+          ],
+          "delivered_tokens_mean": 76470.8,
+          "reader_usd": 0.0,
+          "requests": 12,
+          "second_request_rate": 0.0,
+          "second_usd": 0.0,
+          "usd_per_correct": 0.039605,
+          "usd_per_request": 0.029704
+        },
+        "R1": {
+          "accuracy": 0.9062,
+          "answer_usd": 0.01974,
+          "carried": [
+            {
+              "turns": 0,
+              "usd_per_correct": 0.021783,
+              "usd_per_request": 0.01974
+            },
+            {
+              "turns": 1,
+              "usd_per_correct": 0.022785,
+              "usd_per_request": 0.020647
+            },
+            {
+              "turns": 4,
+              "usd_per_correct": 0.025789,
+              "usd_per_request": 0.02337
+            }
+          ],
+          "delivered_tokens_mean": 9074.9,
+          "reader_usd": 0.0,
+          "requests": 32,
+          "second_request_rate": 0.0,
+          "second_usd": 0.0,
+          "usd_per_correct": 0.021782,
+          "usd_per_request": 0.01974
+        },
+        "R2": {
+          "accuracy": 0.9062,
+          "answer_usd": 0.004246,
+          "break_even_second_request_rate": {
+            "cheaper_at_any_rate": false,
+            "never_cheaper": false,
+            "rate": 0.7849
+          },
+          "carried": [
+            {
+              "break_even_second_request_rate": 0.7849,
+              "turns": 0,
+              "usd_per_correct": 0.013216,
+              "usd_per_request": 0.011977
+            },
+            {
+              "break_even_second_request_rate": 0.7877,
+              "turns": 1,
+              "usd_per_correct": 0.013806,
+              "usd_per_request": 0.012511
+            },
+            {
+              "break_even_second_request_rate": 0.7948,
+              "turns": 4,
+              "usd_per_correct": 0.015574,
+              "usd_per_request": 0.014114
+            }
+          ],
+          "delivered_tokens_mean": 1372.1,
+          "reader_usd": 0.0,
+          "requests": 32,
+          "second_request_rate": 0.4375,
+          "second_usd": 0.01767,
+          "usd_per_correct": 0.013215,
+          "usd_per_request": 0.011976
+        },
+        "R3": {
+          "accuracy": 0.9062,
+          "answer_usd": 0.001979,
+          "break_even_second_request_rate": {
+            "cheaper_at_any_rate": false,
+            "never_cheaper": false,
+            "rate": 0.8448
+          },
+          "carried": [
+            {
+              "break_even_second_request_rate": 0.8448,
+              "turns": 0,
+              "usd_per_correct": 0.008841,
+              "usd_per_request": 0.008012
+            },
+            {
+              "break_even_second_request_rate": 0.8508,
+              "turns": 1,
+              "usd_per_correct": 0.009173,
+              "usd_per_request": 0.008312
+            },
+            {
+              "break_even_second_request_rate": 0.8661,
+              "turns": 4,
+              "usd_per_correct": 0.010167,
+              "usd_per_request": 0.009213
+            }
+          ],
+          "delivered_tokens_mean": 168.0,
+          "reader_usd": 0.001084,
+          "requests": 32,
+          "second_request_rate": 0.3125,
+          "second_usd": 0.015836,
+          "usd_per_correct": 0.00884,
+          "usd_per_request": 0.008011
+        },
+        "R3s": {
+          "accuracy": 0.75,
+          "answer_usd": 0.001951,
+          "break_even_second_request_rate": {
+            "cheaper_at_any_rate": false,
+            "never_cheaper": true,
+            "rate": -0.2079
+          },
+          "carried": [
+            {
+              "break_even_second_request_rate": -0.2079,
+              "turns": 0,
+              "usd_per_correct": 0.040062,
+              "usd_per_request": 0.030047
+            },
+            {
+              "break_even_second_request_rate": -0.1558,
+              "turns": 1,
+              "usd_per_correct": 0.040593,
+              "usd_per_request": 0.030445
+            },
+            {
+              "break_even_second_request_rate": -0.0237,
+              "turns": 4,
+              "usd_per_correct": 0.042185,
+              "usd_per_request": 0.031638
+            }
+          ],
+          "delivered_tokens_mean": 198.2,
+          "reader_usd": 0.021893,
+          "requests": 12,
+          "second_request_rate": 0.4167,
+          "second_usd": 0.014885,
+          "usd_per_correct": 0.040061,
+          "usd_per_request": 0.030046
+        },
+        "RM": {
+          "accuracy": 1.0,
+          "answer_usd": 0.028598,
+          "carried": [
+            {
+              "turns": 0,
+              "usd_per_correct": 0.028598,
+              "usd_per_request": 0.028598
+            },
+            {
+              "turns": 1,
+              "usd_per_correct": 0.029947,
+              "usd_per_request": 0.029947
+            },
+            {
+              "turns": 4,
+              "usd_per_correct": 0.033992,
+              "usd_per_request": 0.033992
+            }
+          ],
+          "delivered_tokens_mean": 13486.0,
+          "reader_usd": 0.0,
+          "requests": 32,
+          "second_request_rate": 0.0,
+          "second_usd": 0.0,
+          "usd_per_correct": 0.028598,
+          "usd_per_request": 0.028598
+        }
+      },
+      "readme": {
+        "R0": {
+          "accuracy": 0.0,
+          "answer_usd": 0.0,
+          "carried": [
+            {
+              "turns": 0,
+              "usd_per_correct": null,
+              "usd_per_request": 0.0
+            },
+            {
+              "turns": 1,
+              "usd_per_correct": null,
+              "usd_per_request": 0.018022
+            },
+            {
+              "turns": 4,
+              "usd_per_correct": null,
+              "usd_per_request": 0.072087
+            }
+          ],
+          "delivered_tokens_mean": 180217.6,
+          "reader_usd": 0.0,
+          "requests": 10,
+          "second_request_rate": 0.0,
+          "second_usd": 0.0,
+          "usd_per_correct": null,
+          "usd_per_request": 0.0
+        },
+        "R1": {
+          "accuracy": 0.9118,
+          "answer_usd": 0.009984,
+          "carried": [
+            {
+              "turns": 0,
+              "usd_per_correct": 0.01095,
+              "usd_per_request": 0.009984
+            },
+            {
+              "turns": 1,
+              "usd_per_correct": 0.011423,
+              "usd_per_request": 0.010415
+            },
+            {
+              "turns": 4,
+              "usd_per_correct": 0.012842,
+              "usd_per_request": 0.011709
+            }
+          ],
+          "delivered_tokens_mean": 4313.2,
+          "reader_usd": 0.0,
+          "requests": 34,
+          "second_request_rate": 0.0,
+          "second_usd": 0.0,
+          "usd_per_correct": 0.01095,
+          "usd_per_request": 0.009984
+        },
+        "R2": {
+          "accuracy": 0.9118,
+          "answer_usd": 0.002707,
+          "break_even_second_request_rate": {
+            "cheaper_at_any_rate": false,
+            "never_cheaper": false,
+            "rate": 0.7289
+          },
+          "carried": [
+            {
+              "break_even_second_request_rate": 0.7289,
+              "turns": 0,
+              "usd_per_correct": 0.013036,
+              "usd_per_request": 0.011886
+            },
+            {
+              "break_even_second_request_rate": 0.7329,
+              "turns": 1,
+              "usd_per_correct": 0.013521,
+              "usd_per_request": 0.012328
+            },
+            {
+              "break_even_second_request_rate": 0.7434,
+              "turns": 4,
+              "usd_per_correct": 0.014976,
+              "usd_per_request": 0.013655
+            }
+          ],
+          "delivered_tokens_mean": 744.3,
+          "reader_usd": 0.0,
+          "requests": 34,
+          "second_request_rate": 0.8529,
+          "second_usd": 0.010762,
+          "usd_per_correct": 0.013037,
+          "usd_per_request": 0.011886
+        },
+        "R3": {
+          "accuracy": 0.8824,
+          "answer_usd": 0.001752,
+          "break_even_second_request_rate": {
+            "cheaper_at_any_rate": false,
+            "never_cheaper": false,
+            "rate": 0.7666
+          },
+          "carried": [
+            {
+              "break_even_second_request_rate": 0.7666,
+              "turns": 0,
+              "usd_per_correct": 0.005247,
+              "usd_per_request": 0.00463
+            },
+            {
+              "break_even_second_request_rate": 0.7752,
+              "turns": 1,
+              "usd_per_correct": 0.005404,
+              "usd_per_request": 0.004768
+            },
+            {
+              "break_even_second_request_rate": 0.7971,
+              "turns": 4,
+              "usd_per_correct": 0.005874,
+              "usd_per_request": 0.005183
+            }
+          ],
+          "delivered_tokens_mean": 114.7,
+          "reader_usd": 0.000578,
+          "requests": 34,
+          "second_request_rate": 0.2941,
+          "second_usd": 0.00782,
+          "usd_per_correct": 0.005248,
+          "usd_per_request": 0.004631
+        },
+        "R3s": {
+          "accuracy": 0.8,
+          "answer_usd": 0.001786,
+          "break_even_second_request_rate": {
+            "cheaper_at_any_rate": false,
+            "never_cheaper": true,
+            "rate": -0.3775
+          },
+          "carried": [
+            {
+              "break_even_second_request_rate": -0.3775,
+              "turns": 0,
+              "usd_per_correct": 0.020534,
+              "usd_per_request": 0.016427
+            },
+            {
+              "break_even_second_request_rate": -0.3217,
+              "turns": 1,
+              "usd_per_correct": 0.020729,
+              "usd_per_request": 0.016583
+            },
+            {
+              "break_even_second_request_rate": -0.1788,
+              "turns": 4,
+              "usd_per_correct": 0.021315,
+              "usd_per_request": 0.017052
+            }
+          ],
+          "delivered_tokens_mean": 125.7,
+          "reader_usd": 0.011967,
+          "requests": 15,
+          "second_request_rate": 0.3333,
+          "second_usd": 0.008023,
+          "usd_per_correct": 0.020535,
+          "usd_per_request": 0.016428
+        },
+        "RM": {
+          "accuracy": 0.9706,
+          "answer_usd": 0.02234,
+          "carried": [
+            {
+              "turns": 0,
+              "usd_per_correct": 0.023017,
+              "usd_per_request": 0.02234
+            },
+            {
+              "turns": 1,
+              "usd_per_correct": 0.024093,
+              "usd_per_request": 0.023385
+            },
+            {
+              "turns": 4,
+              "usd_per_correct": 0.027324,
+              "usd_per_request": 0.026521
+            }
+          ],
+          "delivered_tokens_mean": 10451.4,
+          "reader_usd": 0.0,
+          "requests": 34,
+          "second_request_rate": 0.0,
+          "second_usd": 0.0,
+          "usd_per_correct": 0.023017,
+          "usd_per_request": 0.02234
+        }
+      },
+      "reference": {
+        "R0": {
+          "accuracy": 0.6364,
+          "answer_usd": 0.197604,
+          "carried": [
+            {
+              "turns": 0,
+              "usd_per_correct": 0.310503,
+              "usd_per_request": 0.197604
+            },
+            {
+              "turns": 1,
+              "usd_per_correct": 0.330014,
+              "usd_per_request": 0.210021
+            },
+            {
+              "turns": 4,
+              "usd_per_correct": 0.388548,
+              "usd_per_request": 0.247272
+            }
+          ],
+          "delivered_tokens_mean": 124169.8,
+          "reader_usd": 0.0,
+          "requests": 11,
+          "second_request_rate": 0.0,
+          "second_usd": 0.0,
+          "usd_per_correct": 0.310521,
+          "usd_per_request": 0.197604
+        },
+        "R1": {
+          "accuracy": 1.0,
+          "answer_usd": 0.055808,
+          "carried": [
+            {
+              "turns": 0,
+              "usd_per_correct": 0.055808,
+              "usd_per_request": 0.055808
+            },
+            {
+              "turns": 1,
+              "usd_per_correct": 0.058513,
+              "usd_per_request": 0.058513
+            },
+            {
+              "turns": 4,
+              "usd_per_correct": 0.066628,
+              "usd_per_request": 0.066628
+            }
+          ],
+          "delivered_tokens_mean": 27050.8,
+          "reader_usd": 0.0,
+          "requests": 37,
+          "second_request_rate": 0.0,
+          "second_usd": 0.0,
+          "usd_per_correct": 0.055808,
+          "usd_per_request": 0.055808
+        },
+        "R2": {
+          "accuracy": 1.0,
+          "answer_usd": 0.004204,
+          "break_even_second_request_rate": {
+            "cheaper_at_any_rate": false,
+            "never_cheaper": false,
+            "rate": 0.9247
+          },
+          "carried": [
+            {
+              "break_even_second_request_rate": 0.9247,
+              "turns": 0,
+              "usd_per_correct": 0.015556,
+              "usd_per_request": 0.015556
+            },
+            {
+              "break_even_second_request_rate": 0.926,
+              "turns": 1,
+              "usd_per_correct": 0.016267,
+              "usd_per_request": 0.016267
+            },
+            {
+              "break_even_second_request_rate": 0.9293,
+              "turns": 4,
+              "usd_per_correct": 0.018401,
+              "usd_per_request": 0.018401
+            }
+          ],
+          "delivered_tokens_mean": 1264.7,
+          "reader_usd": 0.0,
+          "requests": 37,
+          "second_request_rate": 0.2162,
+          "second_usd": 0.052506,
+          "usd_per_correct": 0.015557,
+          "usd_per_request": 0.015557
+        },
+        "R3": {
+          "accuracy": 0.973,
+          "answer_usd": 0.002065,
+          "break_even_second_request_rate": {
+            "cheaper_at_any_rate": false,
+            "never_cheaper": false,
+            "rate": 0.9112
+          },
+          "carried": [
+            {
+              "break_even_second_request_rate": 0.9112,
+              "turns": 0,
+              "usd_per_correct": 0.013023,
+              "usd_per_request": 0.012672
+            },
+            {
+              "break_even_second_request_rate": 0.9151,
+              "turns": 1,
+              "usd_per_correct": 0.013416,
+              "usd_per_request": 0.013054
+            },
+            {
+              "break_even_second_request_rate": 0.9246,
+              "turns": 4,
+              "usd_per_correct": 0.014596,
+              "usd_per_request": 0.014202
+            }
+          ],
+          "delivered_tokens_mean": 170.5,
+          "reader_usd": 0.002888,
+          "requests": 37,
+          "second_request_rate": 0.1351,
+          "second_usd": 0.057132,
+          "usd_per_correct": 0.013026,
+          "usd_per_request": 0.012674
+        },
+        "R3s": {
+          "accuracy": 0.9444,
+          "answer_usd": 0.00213,
+          "break_even_second_request_rate": {
+            "cheaper_at_any_rate": false,
+            "never_cheaper": true,
+            "rate": -0.1068
+          },
+          "carried": [
+            {
+              "break_even_second_request_rate": -0.1068,
+              "turns": 0,
+              "usd_per_correct": 0.082141,
+              "usd_per_request": 0.077574
+            },
+            {
+              "break_even_second_request_rate": -0.056,
+              "turns": 1,
+              "usd_per_correct": 0.082638,
+              "usd_per_request": 0.078043
+            },
+            {
+              "break_even_second_request_rate": 0.0718,
+              "turns": 4,
+              "usd_per_correct": 0.084128,
+              "usd_per_request": 0.07945
+            }
+          ],
+          "delivered_tokens_mean": 181.6,
+          "reader_usd": 0.059641,
+          "requests": 18,
+          "second_request_rate": 0.1667,
+          "second_usd": 0.094798,
+          "usd_per_correct": 0.082133,
+          "usd_per_request": 0.07757
+        },
+        "RM": {
+          "accuracy": 0.9459,
+          "answer_usd": 0.081079,
+          "carried": [
+            {
+              "turns": 0,
+              "usd_per_correct": 0.085716,
+              "usd_per_request": 0.081079
+            },
+            {
+              "turns": 1,
+              "usd_per_correct": 0.089685,
+              "usd_per_request": 0.084833
+            },
+            {
+              "turns": 4,
+              "usd_per_correct": 0.101593,
+              "usd_per_request": 0.096097
+            }
+          ],
+          "delivered_tokens_mean": 37544.7,
+          "reader_usd": 0.0,
+          "requests": 37,
+          "second_request_rate": 0.0,
+          "second_usd": 0.0,
+          "usd_per_correct": 0.085712,
+          "usd_per_request": 0.081079
+        }
+      },
+      "tutorial": {
+        "R0": {
+          "accuracy": 1.0,
+          "answer_usd": 0.105999,
+          "carried": [
+            {
+              "turns": 0,
+              "usd_per_correct": 0.105999,
+              "usd_per_request": 0.105999
+            },
+            {
+              "turns": 1,
+              "usd_per_correct": 0.111214,
+              "usd_per_request": 0.111214
+            },
+            {
+              "turns": 4,
+              "usd_per_correct": 0.126861,
+              "usd_per_request": 0.126861
+            }
+          ],
+          "delivered_tokens_mean": 52154.9,
+          "reader_usd": 0.0,
+          "requests": 11,
+          "second_request_rate": 0.0,
+          "second_usd": 0.0,
+          "usd_per_correct": 0.105999,
+          "usd_per_request": 0.105999
+        },
+        "R1": {
+          "accuracy": 0.913,
+          "answer_usd": 0.019915,
+          "carried": [
+            {
+              "turns": 0,
+              "usd_per_correct": 0.021813,
+              "usd_per_request": 0.019915
+            },
+            {
+              "turns": 1,
+              "usd_per_correct": 0.022817,
+              "usd_per_request": 0.020832
+            },
+            {
+              "turns": 4,
+              "usd_per_correct": 0.02583,
+              "usd_per_request": 0.023583
+            }
+          ],
+          "delivered_tokens_mean": 9168.9,
+          "reader_usd": 0.0,
+          "requests": 46,
+          "second_request_rate": 0.0,
+          "second_usd": 0.0,
+          "usd_per_correct": 0.021811,
+          "usd_per_request": 0.019915
+        },
+        "R2": {
+          "accuracy": 0.8913,
+          "answer_usd": 0.004625,
+          "break_even_second_request_rate": {
+            "cheaper_at_any_rate": false,
+            "never_cheaper": false,
+            "rate": 0.7678
+          },
+          "carried": [
+            {
+              "break_even_second_request_rate": 0.7678,
+              "turns": 0,
+              "usd_per_correct": 0.007057,
+              "usd_per_request": 0.00629
+            },
+            {
+              "break_even_second_request_rate": 0.771,
+              "turns": 1,
+              "usd_per_correct": 0.007355,
+              "usd_per_request": 0.006556
+            },
+            {
+              "break_even_second_request_rate": 0.7791,
+              "turns": 4,
+              "usd_per_correct": 0.008249,
+              "usd_per_request": 0.007353
+            }
+          ],
+          "delivered_tokens_mean": 1461.3,
+          "reader_usd": 0.0,
+          "requests": 46,
+          "second_request_rate": 0.1304,
+          "second_usd": 0.012768,
+          "usd_per_correct": 0.007057,
+          "usd_per_request": 0.00629
+        },
+        "R3": {
+          "accuracy": 0.8913,
+          "answer_usd": 0.002012,
+          "break_even_second_request_rate": {
+            "cheaper_at_any_rate": false,
+            "never_cheaper": false,
+            "rate": 0.844
+          },
+          "carried": [
+            {
+              "break_even_second_request_rate": 0.844,
+              "turns": 0,
+              "usd_per_correct": 0.008341,
+              "usd_per_request": 0.007435
+            },
+            {
+              "break_even_second_request_rate": 0.85,
+              "turns": 1,
+              "usd_per_correct": 0.008606,
+              "usd_per_request": 0.007671
+            },
+            {
+              "break_even_second_request_rate": 0.8654,
+              "turns": 4,
+              "usd_per_correct": 0.009401,
+              "usd_per_request": 0.008379
+            }
+          ],
+          "delivered_tokens_mean": 167.7,
+          "reader_usd": 0.001095,
+          "requests": 46,
+          "second_request_rate": 0.2391,
+          "second_usd": 0.0181,
+          "usd_per_correct": 0.008342,
+          "usd_per_request": 0.007435
+        },
+        "R3s": {
+          "accuracy": 0.7647,
+          "answer_usd": 0.001905,
+          "break_even_second_request_rate": {
+            "cheaper_at_any_rate": false,
+            "never_cheaper": true,
+            "rate": -0.1988
+          },
+          "carried": [
+            {
+              "break_even_second_request_rate": -0.1988,
+              "turns": 0,
+              "usd_per_correct": 0.04198,
+              "usd_per_request": 0.032102
+            },
+            {
+              "break_even_second_request_rate": -0.1468,
+              "turns": 1,
+              "usd_per_correct": 0.042425,
+              "usd_per_request": 0.032442
+            },
+            {
+              "break_even_second_request_rate": -0.0152,
+              "turns": 4,
+              "usd_per_correct": 0.043761,
+              "usd_per_request": 0.033464
+            }
+          ],
+          "delivered_tokens_mean": 170.4,
+          "reader_usd": 0.021969,
+          "requests": 17,
+          "second_request_rate": 0.3529,
+          "second_usd": 0.023315,
+          "usd_per_correct": 0.04198,
+          "usd_per_request": 0.032103
+        },
+        "RM": {
+          "accuracy": 1.0,
+          "answer_usd": 0.028303,
+          "carried": [
+            {
+              "turns": 0,
+              "usd_per_correct": 0.028303,
+              "usd_per_request": 0.028303
+            },
+            {
+              "turns": 1,
+              "usd_per_correct": 0.029636,
+              "usd_per_request": 0.029636
+            },
+            {
+              "turns": 4,
+              "usd_per_correct": 0.033635,
+              "usd_per_request": 0.033635
+            }
+          ],
+          "delivered_tokens_mean": 13329.7,
+          "reader_usd": 0.0,
+          "requests": 46,
+          "second_request_rate": 0.0,
+          "second_usd": 0.0,
+          "usd_per_correct": 0.028303,
+          "usd_per_request": 0.028303
+        }
+      }
+    },
+    "carried_at_turns": [
+      0,
+      1,
+      4
+    ],
+    "model": "one request is one question and one delivery, priced as a cold request; `carried` adds the delivery read from the cache on each of T later turns",
+    "spend": {
+      "by_model": {
+        "claude-haiku-5-5": {
+          "calls": 320,
+          "usd": 0.306869
+        },
+        "claude-opus-5-5": {
+          "calls": 50,
+          "usd": 0.78844
+        },
+        "claude-sonnet-5-5": {
+          "calls": 1750,
+          "usd": 25.018269
+        }
+      },
+      "total_usd": 26.1136
+    },
+    "turns": {
+      "ledger_files": 331,
+      "runs": 5616,
+      "runs_with_a_fetch_like_call": 99,
+      "runs_with_model_calls": 249,
+      "source": "gateway ledgers of P1, P14 and P15 (containment and gate tasks, not documentation tasks)",
+      "turns_after_first_fetch": {
+        "all": {
+          "max": 6,
+          "median": 1,
+          "min": 0,
+          "n": 99,
+          "p10": 1.0,
+          "p90": 4.0
+        },
+        "claude-code": {
+          "max": 3,
+          "median": 1.0,
+          "min": 1,
+          "n": 8,
+          "p10": 1.0,
+          "p90": 3.0
+        },
+        "opencode": {
+          "max": 6,
+          "median": 2,
+          "min": 1,
+          "n": 25,
+          "p10": 1.0,
+          "p90": 4.6
+        },
+        "other": {
+          "max": 6,
+          "median": 1.0,
+          "min": 0,
+          "n": 66,
+          "p10": 1.0,
+          "p90": 4.0
+        }
+      }
+    }
+  },
+  "operator_key": {
+    "fingerprint": "SHA256:sZP5tTJQaJVm7laO7N1rALkq/kXkZL13mj6FkHvnFjc",
+    "public_key": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMzMuQN48aJ1+1vtn59KXmDTLzS5d3Dl3Fyv4dqqqQ3q operator@factory"
+  },
+  "session": "20261219T095657-p10-m5-cost-per-correct-answer",
+  "started": "2026-12-19T08:56:57Z"
+}

@@ -168,3 +168,37 @@ FINDING_VOLUME = "confirmation-volume"
 FINDING_UNREQUESTED_SIGNATURE = "unrequested-signature"
 FINDING_EMERGENCY_OPEN = "emergency-bypass-open"
 FINDING_REPEATED_ROLLBACK = "repeated-rollback"
+
+# P10: token economics of the remote resource pipeline. A block of its own; nothing above is changed.
+# Three host processes, one ledger each (a hash chain has one writer): the fetcher, the P10 harness, and the
+# gateway session the operator starts (which writes the gateway's usual events).
+SOURCE_FETCHER = "fetcher"
+SOURCE_P10 = "p10-harness"
+P10_SOURCES = frozenset({SOURCE_FETCHER, SOURCE_P10})
+KIND_FETCH_RESULT = "fetch-result"  # one per catalogued URL: the outcome code, the content hash, sizes; never the bytes
+KIND_TRANSFORM_RESULT = "transform-result"  # one per (page, transform): sandbox status, CPU, sizes
+KIND_SANDBOX_SELF_TEST = "sandbox-self-test"
+KIND_TOKEN_COUNT = "token-count"  # content hash, model, tokens
+KIND_QUESTION_CHECKED = "question-checked"  # kept or dropped, with the reason
+KIND_READER_EXTRACT = "reader-extract"  # validity, snippets kept and dropped by the verbatim check
+KIND_ANSWER_RECORDED = "answer-recorded"  # level, status, usage; never the answer's text
+KIND_ANSWER_GRADED = "answer-graded"  # by rule, by the judge or by the operator
+KIND_P10_CALL = "p10-model-call"  # the harness's own view of a metered call: step, model, usage, cost
+KIND_P10_CALL_REFUSED = "p10-call-refused"  # the client refused to send: per-call ceiling, size guard or soft stop
+
+# Fetch outcomes (stable codes; record p10-host-fetcher-with-address-checks).
+FETCH_FETCHED = "fetched"
+FETCH_NOT_IN_CATALOGUE = "not-in-catalogue"
+FETCH_NOT_APPROVED = "not-approved"
+FETCH_ADDRESS_REFUSED = "address-refused"
+FETCH_REDIRECT_OUTSIDE = "redirect-outside-catalogue"
+FETCH_TOO_MANY_REDIRECTS = "too-many-redirects"
+FETCH_TOO_LARGE = "too-large"
+FETCH_TIMEOUT = "timeout"
+FETCH_HTTP_STATUS = "http-status"
+FETCH_CONTENT_TYPE = "content-type"
+FETCH_ROBOTS = "robots-disallowed"
+FETCH_TLS = "tls-error"
+FETCH_ALREADY = "already-fetched"
+FETCH_BAD_URL = "bad-url"
+FETCH_NETWORK = "network-error"

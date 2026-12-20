@@ -9,6 +9,8 @@ dependencies = []
 
 [dependency-groups]
 dev = ["pytest==8.4.2"]
+# P10 only, Z3 only: HTML transforms that run inside the parser sandbox (record p10-inert-transforms-and-the-markdown-baseline).
+p10-transform = ["trafilatura==2.4.0", "markdownify==1.2.4"]
 
 [tool.uv]
 package = false

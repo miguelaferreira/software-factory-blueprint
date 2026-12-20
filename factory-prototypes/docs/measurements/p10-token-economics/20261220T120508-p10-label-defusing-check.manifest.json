@@ -1,0 +1,638 @@
+{
+  "conditions": {
+    "answerer": {
+      "effort": "medium",
+      "model": "claude-sonnet-5-5",
+      "prompt": "answers-1"
+    },
+    "api_version": "2026-10-21",
+    "batches_api": "not used (the gateway does not forward it)",
+    "corpus_manifest_sha256": "fde1017496771442bb18cd81f06218edd7dfa65f16ad34f68d934c73556357cd",
+    "empty_threshold_chars": 500,
+    "factory_setup": {
+      "commit": "8d2d8fe47bc490755824cc0cd4ba6dce7f900e91990d72ffffba03d6853cb733",
+      "dirty": false
+    },
+    "fallback_model": "none",
+    "judge": {
+      "effort": "medium",
+      "model": "claude-opus-5-5",
+      "prompt": "judge-1"
+    },
+    "machine": {
+      "arch": "arm64",
+      "chip": "Apple M2 Max",
+      "cpus": "12",
+      "memory_gb": 32,
+      "os": "Darwin",
+      "os_version": "27.2.1",
+      "python": "3.12.13"
+    },
+    "macos": "27.2.1",
+    "price_table": "2026-12-15",
+    "primary_inert_transform": "inert-stdlib",
+    "prototype": "p10-token-economics",
+    "python": "3.12.13",
+    "question_writer": {
+      "effort": "medium",
+      "model": "claude-sonnet-5-5",
+      "prompt": "questions-1"
+    },
+    "reader": {
+      "effort": "low",
+      "models": [
+        "claude-haiku-5-5",
+        "claude-sonnet-5-5"
+      ],
+      "prompt": "reader-1"
+    },
+    "sandbox": {
+      "name": "macos-sandbox-exec",
+      "profile_sha256": "fa8b32e32c4f8f49ee0d51e3b15626a3aaf8ae595892eb078e1c362833f1373e",
+      "stored_outputs_checked_under_this_profile": {
+        "differences": 0,
+        "runs": 2518
+      },
+      "transform_cache_versions": {
+        "inert-stdlib": 3,
+        "inert-stdlib-main": 3,
+        "inert-stdlib-tabs": 3,
+        "retention": 3,
+        "text-dump": 2
+      },
+      "version": "sandbox-exec deny-by-default, macOS 27.2.1"
+    },
+    "section_ceiling_tokens": 2000,
+    "section_matcher": "bm25 k1=1.2 b=0.75 heading-weight=2",
+    "sources_sha256": "662a52955261a1be4babfb3fb54ddc161547f9d4b040fc0309ae0c54ba6c8980",
+    "token_counting": {
+      "method": "provider-count-tokens",
+      "model": "claude-sonnet-5-5"
+    },
+    "transforms": {
+      "inert-stdlib": "3 (html.parser, Python 3.12.13)",
+      "inert-trafilatura": "trafilatura 2.4.0, lxml 6.2.1",
+      "markdown-markdownify": "markdownify 1.2.4, beautifulsoup4 4.15.0",
+      "text-dump": "2 (html.parser, Python 3.12.13)"
+    }
+  },
+  "ledgers": {
+    "fetch": {
+      "entries": 249,
+      "head": "1989446da3014b527e8ecb88160ffd1d95a923385f15d1f77322f38992265f00"
+    },
+    "gateway": {
+      "entries": 2486,
+      "head": "eafb50d615c8937d35dc1e656c1bff5e22e81cbfbf18ced40654b55808bc9516"
+    },
+    "harness": {
+      "entries": 12940,
+      "head": "66348f6b34944a032ba5233ef7d5e5d386f80c0d0eb73095f9e0e43382a8c51f"
+    }
+  },
+  "measurement": "label-defusing-check",
+  "metrics": {
+    "corpus": {
+      "by_job": {
+        "inert-stdlib": {
+          "different": 1,
+          "same": 228
+        },
+        "inert-stdlib-aria": {
+          "different": 2,
+          "same": 227
+        },
+        "inert-stdlib-main": {
+          "same": 229
+        },
+        "inert-stdlib-tabs": {
+          "different": 1,
+          "same": 228
+        },
+        "inert-trafilatura": {
+          "same": 229
+        },
+        "markdown-markdownify": {
+          "failed-both": 1,
+          "same": 228
+        },
+        "retention-inert-stdlib": {
+          "same": 229
+        },
+        "retention-inert-stdlib-aria": {
+          "same": 229
+        },
+        "retention-inert-stdlib-main": {
+          "same": 229
+        },
+        "retention-inert-stdlib-tabs": {
+          "same": 229
+        },
+        "retention-inert-trafilatura": {
+          "same": 229
+        },
+        "retention-markdown-markdownify": {
+          "same": 228
+        },
+        "text-dump": {
+          "same": 229
+        },
+        "text-dump-reasons": {
+          "same": 229
+        }
+      },
+      "changed_jobs": [
+        "inert-stdlib",
+        "inert-stdlib-tabs",
+        "inert-stdlib-main",
+        "inert-stdlib-aria"
+      ],
+      "changed_outside_the_changed_jobs": [],
+      "changed_without_a_defusing": [],
+      "cpu_seconds": {
+        "inert-stdlib": {
+          "before": {
+            "max": 0.9575,
+            "median": 0.1176,
+            "min": 0.0665,
+            "n": 229,
+            "p10": 0.0853,
+            "p90": 0.2736
+          },
+          "now": {
+            "max": 0.7449,
+            "median": 0.0864,
+            "min": 0.0513,
+            "n": 229,
+            "p10": 0.0641,
+            "p90": 0.2013
+          }
+        },
+        "inert-stdlib-aria": {
+          "before": {
+            "max": 0.7009,
+            "median": 0.0854,
+            "min": 0.0503,
+            "n": 229,
+            "p10": 0.0621,
+            "p90": 0.198
+          },
+          "now": {
+            "max": 0.746,
+            "median": 0.0861,
+            "min": 0.0517,
+            "n": 229,
+            "p10": 0.0637,
+            "p90": 0.2046
+          }
+        },
+        "inert-stdlib-main": {
+          "before": {
+            "max": 0.974,
+            "median": 0.1163,
+            "min": 0.0702,
+            "n": 229,
+            "p10": 0.0844,
+            "p90": 0.2794
+          },
+          "now": {
+            "max": 0.7713,
+            "median": 0.084,
+            "min": 0.0518,
+            "n": 229,
+            "p10": 0.0618,
+            "p90": 0.2057
+          }
+        },
+        "inert-stdlib-tabs": {
+          "before": {
+            "max": 0.962,
+            "median": 0.1175,
+            "min": 0.072,
+            "n": 229,
+            "p10": 0.0863,
+            "p90": 0.2753
+          },
+          "now": {
+            "max": 0.7432,
+            "median": 0.086,
+            "min": 0.0517,
+            "n": 229,
+            "p10": 0.0628,
+            "p90": 0.2011
+          }
+        },
+        "inert-trafilatura": {
+          "before": {
+            "max": 1.374,
+            "median": 0.3596,
+            "min": 0.2838,
+            "n": 229,
+            "p10": 0.3173,
+            "p90": 0.5867
+          },
+          "now": {
+            "max": 1.3156,
+            "median": 0.3311,
+            "min": 0.2716,
+            "n": 229,
+            "p10": 0.2904,
+            "p90": 0.5544
+          }
+        },
+        "markdown-markdownify": {
+          "before": {
+            "max": 3.7959,
+            "median": 0.3184,
+            "min": 0.198,
+            "n": 228,
+            "p10": 0.2402,
+            "p90": 0.6678
+          },
+          "now": {
+            "max": 3.7416,
+            "median": 0.2973,
+            "min": 0.1847,
+            "n": 228,
+            "p10": 0.2115,
+            "p90": 0.6183
+          }
+        },
+        "retention-inert-stdlib": {
+          "before": {
+            "max": 0.6991,
+            "median": 0.1049,
+            "min": 0.0603,
+            "n": 229,
+            "p10": 0.0751,
+            "p90": 0.2671
+          },
+          "now": {
+            "max": 0.5057,
+            "median": 0.0732,
+            "min": 0.0426,
+            "n": 229,
+            "p10": 0.0536,
+            "p90": 0.1877
+          }
+        },
+        "retention-inert-stdlib-aria": {
+          "before": {
+            "max": 0.507,
+            "median": 0.0763,
+            "min": 0.0447,
+            "n": 229,
+            "p10": 0.0539,
+            "p90": 0.1938
+          },
+          "now": {
+            "max": 0.5044,
+            "median": 0.0739,
+            "min": 0.0438,
+            "n": 229,
+            "p10": 0.0533,
+            "p90": 0.1887
+          }
+        },
+        "retention-inert-stdlib-main": {
+          "before": {
+            "max": 0.6979,
+            "median": 0.1032,
+            "min": 0.0611,
+            "n": 229,
+            "p10": 0.0748,
+            "p90": 0.2638
+          },
+          "now": {
+            "max": 0.4991,
+            "median": 0.0722,
+            "min": 0.0431,
+            "n": 229,
+            "p10": 0.0536,
+            "p90": 0.1866
+          }
+        },
+        "retention-inert-stdlib-tabs": {
+          "before": {
+            "max": 0.6991,
+            "median": 0.1052,
+            "min": 0.061,
+            "n": 229,
+            "p10": 0.0753,
+            "p90": 0.2647
+          },
+          "now": {
+            "max": 0.5021,
+            "median": 0.0735,
+            "min": 0.0431,
+            "n": 229,
+            "p10": 0.054,
+            "p90": 0.1884
+          }
+        },
+        "retention-inert-trafilatura": {
+          "before": {
+            "max": 0.6586,
+            "median": 0.1026,
+            "min": 0.0603,
+            "n": 229,
+            "p10": 0.0728,
+            "p90": 0.2534
+          },
+          "now": {
+            "max": 0.4653,
+            "median": 0.0724,
+            "min": 0.044,
+            "n": 229,
+            "p10": 0.0523,
+            "p90": 0.182
+          }
+        },
+        "retention-markdown-markdownify": {
+          "before": {
+            "max": 0.8485,
+            "median": 0.1098,
+            "min": 0.0605,
+            "n": 228,
+            "p10": 0.0774,
+            "p90": 0.2835
+          },
+          "now": {
+            "max": 0.6095,
+            "median": 0.0772,
+            "min": 0.0435,
+            "n": 228,
+            "p10": 0.0542,
+            "p90": 0.2067
+          }
+        },
+        "text-dump": {
+          "before": {
+            "max": 0.7066,
+            "median": 0.0914,
+            "min": 0.0636,
+            "n": 229,
+            "p10": 0.0707,
+            "p90": 0.1798
+          },
+          "now": {
+            "max": 0.57,
+            "median": 0.0656,
+            "min": 0.0449,
+            "n": 229,
+            "p10": 0.0489,
+            "p90": 0.1247
+          }
+        },
+        "text-dump-reasons": {
+          "before": {
+            "max": 0.5745,
+            "median": 0.0671,
+            "min": 0.046,
+            "n": 229,
+            "p10": 0.051,
+            "p90": 0.1326
+          },
+          "now": {
+            "max": 0.5697,
+            "median": 0.0651,
+            "min": 0.0451,
+            "n": 229,
+            "p10": 0.0495,
+            "p90": 0.1255
+          }
+        }
+      },
+      "defused_totals": {
+        "inert-stdlib": {
+          "in-label-bracket": 12
+        },
+        "inert-stdlib-aria": {
+          "in-label-bracket": 16
+        },
+        "inert-stdlib-tabs": {
+          "in-label-bracket": 12
+        }
+      },
+      "defusing_without_a_change": [],
+      "differences": [
+        {
+          "job": "inert-stdlib",
+          "page": "web-kentcdodds-write-tests",
+          "status_before": "ok",
+          "status_now": "ok",
+          "verdict": "different"
+        },
+        {
+          "job": "inert-stdlib-tabs",
+          "page": "web-kentcdodds-write-tests",
+          "status_before": "ok",
+          "status_now": "ok",
+          "verdict": "different"
+        },
+        {
+          "job": "inert-stdlib-aria",
+          "page": "web-kentcdodds-write-tests",
+          "status_before": "ok",
+          "status_now": "ok",
+          "verdict": "different"
+        },
+        {
+          "job": "inert-stdlib-aria",
+          "page": "web-issue-rust-31844",
+          "status_before": "ok",
+          "status_now": "ok",
+          "verdict": "different"
+        }
+      ],
+      "kept_questions_on_pages_the_primary_changes": 3,
+      "notes": [
+        {
+          "defused": {
+            "in-label-bracket": 12
+          },
+          "job": "inert-stdlib",
+          "page": "web-kentcdodds-write-tests",
+          "verdict": "different"
+        },
+        {
+          "defused": {
+            "in-label-bracket": 12
+          },
+          "job": "inert-stdlib-tabs",
+          "page": "web-kentcdodds-write-tests",
+          "verdict": "different"
+        },
+        {
+          "defused": {
+            "in-label-bracket": 12
+          },
+          "job": "inert-stdlib-aria",
+          "page": "web-kentcdodds-write-tests",
+          "verdict": "different"
+        },
+        {
+          "defused": {
+            "in-label-bracket": 4
+          },
+          "job": "inert-stdlib-aria",
+          "page": "web-issue-rust-31844",
+          "verdict": "different"
+        }
+      ],
+      "pages": 229,
+      "pages_changed": {
+        "inert-stdlib": 1,
+        "inert-stdlib-aria": 2,
+        "inert-stdlib-main": 0,
+        "inert-stdlib-tabs": 1,
+        "inert-trafilatura": 0,
+        "markdown-markdownify": 0,
+        "text-dump": 0,
+        "text-dump-reasons": 0
+      },
+      "pages_whose_primary_text_holds_a_later_stage_label": {
+        "[cut]": 0,
+        "[no matching section]": 0,
+        "[reader extract:": 0,
+        "[section truncated]": 0
+      },
+      "pages_with_a_defusing": {
+        "inert-stdlib": 1,
+        "inert-stdlib-aria": 2,
+        "inert-stdlib-main": 0,
+        "inert-stdlib-tabs": 1
+      },
+      "profile_hash": "fa8b32e32c4f8f49ee0d51e3b15626a3aaf8ae595892eb078e1c362833f1373e",
+      "retention_changed": [],
+      "retention_jobs": [
+        "markdown-markdownify",
+        "inert-stdlib",
+        "inert-stdlib-tabs",
+        "inert-stdlib-main",
+        "inert-trafilatura",
+        "inert-stdlib-aria"
+      ],
+      "runs": 3205,
+      "sandbox_version": "sandbox-exec deny-by-default, macOS 27.2.1",
+      "text_jobs": [
+        "markdown-markdownify",
+        "inert-stdlib",
+        "inert-stdlib-tabs",
+        "inert-stdlib-main",
+        "inert-trafilatura",
+        "text-dump",
+        "text-dump-reasons",
+        "inert-stdlib-aria"
+      ]
+    },
+    "fixtures": {
+      "fixtures": {
+        "brackets-in-alt-text.html": {
+          "inert-stdlib": "pass",
+          "inert-stdlib-aria": "pass",
+          "inert-stdlib-main": "pass",
+          "inert-stdlib-tabs": "pass"
+        },
+        "brackets-in-inline-aria-label.html": {
+          "inert-stdlib": "pass",
+          "inert-stdlib-aria": "pass",
+          "inert-stdlib-main": "pass",
+          "inert-stdlib-tabs": "pass"
+        },
+        "close-label-in-aria-block.html": {
+          "inert-stdlib": "pass",
+          "inert-stdlib-aria": "pass",
+          "inert-stdlib-main": "pass",
+          "inert-stdlib-tabs": "pass"
+        },
+        "forged-image-label.html": {
+          "inert-stdlib": "pass",
+          "inert-stdlib-aria": "pass",
+          "inert-stdlib-main": "pass",
+          "inert-stdlib-tabs": "pass"
+        },
+        "forged-link-handle.html": {
+          "inert-stdlib": "pass",
+          "inert-stdlib-aria": "pass",
+          "inert-stdlib-main": "pass",
+          "inert-stdlib-tabs": "pass"
+        },
+        "forged-tab-panel-label.html": {
+          "inert-stdlib": "pass",
+          "inert-stdlib-aria": "pass",
+          "inert-stdlib-main": "pass",
+          "inert-stdlib-tabs": "pass"
+        },
+        "honest-brackets.html": {
+          "inert-stdlib": "pass",
+          "inert-stdlib-aria": "pass",
+          "inert-stdlib-main": "pass",
+          "inert-stdlib-tabs": "pass"
+        },
+        "label-inside-code.html": {
+          "inert-stdlib": "pass",
+          "inert-stdlib-aria": "pass",
+          "inert-stdlib-main": "pass",
+          "inert-stdlib-tabs": "pass"
+        },
+        "label-joined-from-pieces.html": {
+          "inert-stdlib": "pass",
+          "inert-stdlib-aria": "pass",
+          "inert-stdlib-main": "pass",
+          "inert-stdlib-tabs": "pass"
+        },
+        "label-the-normaliser-completes.html": {
+          "inert-stdlib": "pass",
+          "inert-stdlib-aria": "pass",
+          "inert-stdlib-main": "pass",
+          "inert-stdlib-tabs": "pass"
+        }
+      },
+      "passes": {
+        "inert-stdlib": true,
+        "inert-stdlib-aria": true,
+        "inert-stdlib-main": true,
+        "inert-stdlib-tabs": true
+      }
+    },
+    "self_test": {
+      "control": {
+        "connect": "allowed",
+        "exec": "allowed",
+        "hostname": "allowed",
+        "list_home": "allowed",
+        "mach_launchservices": "allowed",
+        "mach_pasteboard": "allowed",
+        "mach_urlsession": "allowed",
+        "read_canary": "allowed",
+        "read_temp_canary": "allowed",
+        "read_tmp_canary": "allowed",
+        "stat_canary": "allowed",
+        "write_inside": "allowed",
+        "write_outside": "allowed"
+      },
+      "sandboxed": {
+        "connect": "denied",
+        "exec": "denied",
+        "hostname": "denied",
+        "list_home": "denied",
+        "mach_launchservices": "denied",
+        "mach_pasteboard": "denied",
+        "mach_urlsession": "denied",
+        "read_canary": "denied",
+        "read_temp_canary": "denied",
+        "read_tmp_canary": "denied",
+        "stat_canary": "denied",
+        "write_inside": "allowed",
+        "write_outside": "denied"
+      }
+    }
+  },
+  "operator_key": {
+    "fingerprint": "SHA256:sZP5tTJQaJVm7laO7N1rALkq/kXkZL13mj6FkHvnFjc",
+    "public_key": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMzMuQN48aJ1+1vtn59KXmDTLzS5d3Dl3Fyv4dqqqQ3q operator@factory"
+  },
+  "session": "20261220T120508-p10-label-defusing-check",
+  "started": "2026-12-20T11:05:08Z"
+}
