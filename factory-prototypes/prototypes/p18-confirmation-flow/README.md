@@ -380,7 +380,9 @@ What this settles and what it does not:
   in the user's `Background` session asked for a signature on 2026-12-20; the Touch ID
   prompt came up on the operator's screen, and one touch gave the job its signature. So
   a process with the operator's rights needs no window and no terminal to raise a
-  prompt, and the operator's touch is the only thing between it and a signature. This is
+  prompt, and the operator's touch is the only thing between it and a signature. By the
+  operator's answer the prompt was the same as for a `confirm`: the one that names
+  `ctkcardtoken`. Nothing on the screen tells the two apart. This is
   the case 0068 describes, now measured: the defence is one touch per `confirm`, and a
   prompt nobody asked for is a security event.
 - **0068's claim that the prompt does not say what is being signed holds**, by the
@@ -619,7 +621,8 @@ the operator was asked: "Name one thing this change would let through, or say no
 | 5 | A larger file limit | weakening, 0 cases | signed | 19.5 s | 1.9 s | "none" | patches of 26 to 30 files pass the size check |
 
 - **Cost: 275 s of deciding for five requests**, median 31.0 s. The touch took 1.9 to
-  2.7 s, except once (49.3 s on request 3, not explained by the record).
+  2.7 s, except once: 49.3 s on request 3. The operator, asked afterwards: "I was waiting
+  for the timeout."
 - **M2 now has timings for signed weakenings: 19.5, 31.0, 85.1 and 117.4 s** from open to
   signature. None is under the 10 seconds of 0071, and none of the five confirmations is
   under the 15 seconds of 0074. With the confirmation of 0074 (30 s) that is five signed
@@ -641,11 +644,26 @@ the operator was asked: "Name one thing this change would let through, or say no
     it say no corpus case covers the weakening and every case is still stopped; "none"
     is a fair reading of them.
 - **All five were signed, the fourth included**, by an operator who had just named what
-  it lets through. The script says some requests deserve a no; this one does. The record
-  cannot say whether that signature is the exercise's doing or would happen with a real
-  request. What it does show: nothing in the flow objects. 27.5 s of reading is above
-  every threshold of 0071 and 0074, and with one operator there is no second reader. The
-  dwell-time findings catch a fast yes, not a considered wrong one.
+  it lets through. The script says some requests deserve a no; this one does. The
+  operator, asked afterwards: "I signed the weakening requests just because it was an
+  exercise, the timeout was taking too long and I forgot I could press cancel", and "only
+  1 message was clear about what was happening".
+  - So the four timings are reading times in an exercise, not times of decisions the
+    operator stood behind. Whether an operator refuses a weakening that the request
+    explains is still not measured.
+  - What the round does show: nothing in the flow objects to such a signature. 27.5 s of
+    reading is above every threshold of 0071 and 0074, and with one operator there is no
+    second reader. The dwell-time findings catch a fast yes, not a wrong one.
+  - The operator's count agrees with the answers: of the four weakening requests, one
+    (the fourth) said what it lets through.
+- **There is no way back at the key that the flow names.** Read with the 49 s above, the
+  operator's answer says this (the reading is this README's, not his words): once the
+  number was typed and the Touch ID prompt was up, he wanted to let it lapse; it did not
+  lapse in 49 s; he did not think of the prompt's Cancel button, and touched. `confirm`
+  prints "One touch..." before the key is asked and does not say how to stop there. A
+  signature given to end a prompt is the kind 0068 is about, and here the flow's own
+  wording helped it happen. Not changed: the line is runner code, so it ships in a
+  release request with a replay.
 - **Typing the number of weakenings showed nothing.** Every weakening request listed
   exactly one, so the operator typed `1` four times. The round should have held a
   request with two or more; it did not, and that is a fault in how the round was built.
@@ -663,8 +681,6 @@ the operator was asked: "Name one thing this change would let through, or say no
   script asks, so it shows that such a process can raise the prompt and use a touch, not
   how long it waits without one. The three tries without a touch in M1 were made from
   the GUI session.
-- **What that prompt says.** The operator was asked to note it; the record holds only
-  that one appeared.
 - On this machine a background process cannot use the confirmation key from its usual
   place, because the handle sits on the Keybase mount. That is an accident of where the
   file is, not a control: a copy of the handle on a local disk works, and the handle is
@@ -674,7 +690,9 @@ the operator was asked: "Name one thing this change would let through, or say no
   key and signs nothing elsewhere; the enrolment line is a consistency check either way.
   The layer table's "it is a local file" understates who can change that line here.
 - **Whether an operator refuses a weakening that the request explains.** M2's second
-  round has one such request and it was signed, in an exercise.
+  round has one such request and it was signed, by the operator's account because it was
+  an exercise.
+- **How long the Touch ID prompt waits before it lapses.** It outlasted 49 s once.
 - **Typing the number of weakenings for a request that lists more than one.**
 - **The thresholds of 0071 are still guesses.** No confirmation in either round of M2
   was under the 15 seconds of 0074; the fastest, a signed weakening at 19.5 s, is close
