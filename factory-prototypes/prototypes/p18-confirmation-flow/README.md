@@ -668,17 +668,22 @@ the operator was asked: "Name one thing this change would let through, or say no
   lapse in 49 s; he did not think of the prompt's Cancel button, and touched. `confirm`
   prints "One touch..." before the key is asked and does not say how to stop there. A
   signature given to end a prompt is the kind 0068 is about, and here the flow's own
-  wording helped it happen. Not changed: the line is runner code, so it ships in a
-  release request with a replay.
+  wording helped it happen. Left as a finding (below): the flow must name a way to back
+  out at the key, and the prompt does not lapse quickly.
 - **Typing the number of weakenings showed nothing.** Every weakening request listed
   exactly one, so the operator typed `1` four times. The round should have held a
   request with two or more; it did not, and that is a fault in how the round was built.
   As it stands the number is as much a habit as the code it replaced.
-- **Not changed after this round.** Each of these is a change to the request's text, and
-  such a change costs the real state a new seed (0081 point 1). They are left for one
-  change: say whether a weakening is by rule only; lead a weakening without a corpus
-  case with the field that changed; name each gate by what it does where it is first
-  mentioned.
+- **Left as findings, by the operator's decision of 20 December.** The request's text and
+  the line at the key are not changed in this prototype. What the blueprint takes from
+  the round is the finding: showing a weakening as corpus cases works only where an
+  attack sits on exactly what changed, and three of the four weakenings here had no such
+  case, so a weakening needs a second way to say what it lets through. A rewording would
+  be a guess at that, another exercise round would again measure reading and not real
+  decisions, and the change costs the real state a new seed (0081 point 1). What a
+  rewording would have to do: say whether a weakening is by rule only; lead a weakening
+  without a corpus case with the field that changed; name each gate by what it does
+  where it is first mentioned.
 
 ### Not measured
 
