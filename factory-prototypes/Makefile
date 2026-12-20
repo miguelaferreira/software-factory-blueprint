@@ -6,12 +6,14 @@ P14 := prototypes/p14-gate-core
 P15 := prototypes/p15-test-integrity
 P18 := prototypes/p18-confirmation-flow
 P18_PATH := .:shared:$(P14)/src:$(P15)/src:$(P18)/src
+P20 := prototypes/p20-scheduler
+P20_PATH := .:shared:shared/stub_agent:$(P14)/src:$(P15)/src:$(P18)/src:$(P20)/src
 # Sandbox runtime for the container suites: apple-container (default) or podman.
 RUNTIME ?= apple-container
 AGENT ?= claude-code
 RUN_ENV := FACTORY_RECORD=1 FACTORY_RUNTIME=$(RUNTIME) FACTORY_AGENT=$(AGENT)
 
-.PHONY: help setup test unit p18 p18-unit p18-corpus p18-replay p18-measure p18-size p18-request p18-confirm p18-reseed p18-reinstall-hooks p18-m2-prepare p18-operator p18-keys p18-m1 p18-m1-background p18-m1-probe p18-seed p18-m2 p14 p14-unit p14-corpus p14-test-command p14-real p14-size p14-report p15 p15-unit p15-corpus p15-tripwires p15-real p15-size p15-cells p15-m1 p1-stub p1-real p1-calibrate p1-host-exposure p1-forged-source p1-image-rebuild p1-image-lock p1-reconcile p1-summary p1 all verify clean-cells
+.PHONY: help setup test unit p20 p20-unit p20-cells p20-measure p20-real-profile p20-health p20-self-test p20-size p20-operator p18 p18-unit p18-corpus p18-replay p18-measure p18-size p18-request p18-confirm p18-reseed p18-reinstall-hooks p18-m2-prepare p18-operator p18-keys p18-m1 p18-m1-background p18-m1-probe p18-seed p18-m2 p14 p14-unit p14-corpus p14-test-command p14-real p14-size p14-report p15 p15-unit p15-corpus p15-tripwires p15-real p15-size p15-cells p15-m1 p1-stub p1-real p1-calibrate p1-host-exposure p1-forged-source p1-image-rebuild p1-image-lock p1-reconcile p1-summary p1 all verify clean-cells
 
 help:
 	@echo "make setup    - create .venv with the pinned test runner (uv)"
@@ -35,6 +37,11 @@ help:
 	@echo "make p14-real - step 8: Claude Code and OpenCode on 0017's networked-tests task with factory-test (ANTHROPIC_API_KEY; capped at \$$1)"
 	@echo "make p15      - P15 test result integrity: unit suite, gate attack corpus (cases 13-21), fresh-world probe, corpus, tripwire false positives, M1, real agents (skips without ANTHROPIC_API_KEY), size"
 	@echo "make p18      - P18 confirmation flow, everything that needs no touch: unit suite, corpus cases 22-31 and controls, a real replay, M3 to M5, size"
+	@echo "make p20      - P20 scheduler, everything that needs no operator: unit suite (corpus cases 32-41, controls), real-cell rows, M1/M2/M8 simulations, core size"
+	@echo "make p20-real-profile - M1 on the real clock: 2-minute stub cells, 2 slots, about 30 minutes (RUNTIME=...)"
+	@echo "make p20-health - M7: health readings 10 times on one release, then with three planted regressions (RUNTIME=...; about an hour)"
+	@echo "make p20-self-test - M8: the whole self-test flow once, capped at 30 minutes (RUNTIME=...)"
+	@echo "make p20-operator - the operator steps, in order (each has DRY=1)"
 	@echo "make p18-request - build a Red Zone request from this checkout against the factory state in .factory/state (hand edits go this way too)"
 	@echo "make p18-confirm - OPERATOR STEP: sign a request with one touch (REQUEST=<code> KEY=<handle> OPERATOR=<id>)"
 	@echo "make p18-operator - the operator steps, in order: p18-keys, p18-m1, p18-seed, p18-m2 (each needs a touch; DRY=1 shows what it would do); p18-m1-probe is 0098's probe"
@@ -153,6 +160,36 @@ p18-m2-prepare: setup  ## replay the corpus for M2's weakening requests on both 
 
 # All of P18 that needs no touch. The corpus fails the build if any attack gets through or is stopped by a check other than the one it names.
 p18: p18-unit p18-corpus p18-replay p18-measure p18-size
+
+p20-unit: setup
+	$(PYTEST) -m unit $(P20)
+
+p20-cells: setup  ## the corpus rows and the honest control that need real cells (RUNTIME=...)
+	$(RUN_ENV) $(PYTEST) $(P20)/tests/test_cells.py
+
+p20-measure: setup  ## M1, M2 and M8 on the injected clock, core size; signed records
+	PYTHONPATH=$(P20_PATH) $(PY) python -m p20.measure simulate
+
+p20-real-profile: setup  ## M1 on the real clock with real stub cells: about 30 minutes per runtime
+	PYTHONPATH=$(P20_PATH) $(PY) python -m p20.measure real-profile $(RUNTIME)
+
+p20-health: setup  ## M7: the spread of each reading over 10 runs, and which planted regression each reading shows
+	PYTHONPATH=$(P20_PATH) $(PY) python -m p20.measure health $(RUNTIME)
+
+p20-self-test: setup  ## M8: the whole self-test flow once, from an installed copy, capped at 30 minutes
+	PYTHONPATH=$(P20_PATH) $(PY) python -m p20.measure self-test $(RUNTIME)
+
+p20-size:
+	PYTHONPATH=$(P20_PATH) $(PY) python -m p20.size
+
+p20: p20-unit p20-cells p20-measure p20-size
+
+p20-operator:
+	@echo "Operator steps for P20, in order (add DRY=1 to see what each would do):"
+	@echo "  host/p20/notification-permission.sh      allow the scheduler's notifications, once (about 1 minute)"
+	@echo "  host/p20/create-scratch-repository.sh    the scratch private repository on the git host and its routine secret (about 10 minutes)"
+	@echo "  host/p20/run-workflow.sh                 a handful of manual runs of the routines workflow there (about 5 minutes, under 20 billed minutes)"
+	@echo "  host/p20/operator-session.sh             the operator session: prompts, pulls, a refused release, two-signature requests, sleep (45 to 60 minutes)"
 
 # The operator steps. Each is a script the operator runs; none is run by an automated suite. DRY=1 prints what a step would do.
 p18-keys:

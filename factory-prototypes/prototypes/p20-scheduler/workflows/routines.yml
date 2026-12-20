@@ -1,0 +1,40 @@
+# The factory's remote routines on the git host's workflow service (docs/decisions/0115).
+# One job runs the three entry points. It runs on a schedule and by hand, never on a push, so a routine's own commit
+# starts nothing. It calls no language service and holds one secret: the routine key, which can write notes under
+# routines/ of the work branch and nothing else that any factory acts on.
+name: factory-routines
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch: {}
+concurrency:
+  group: factory-routines
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  routines:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: routines
+          sparse-checkout: |
+            routines.py
+            policy.json
+      - name: The routine key, from the secret store
+        env:
+          ROUTINE_KEY: ${{ secrets.FACTORY_ROUTINE_KEY }}
+        run: |
+          install -m 700 -d "$RUNNER_TEMP/key"
+          printf '%s\n' "$ROUTINE_KEY" > "$RUNNER_TEMP/key/routine"
+          chmod 600 "$RUNNER_TEMP/key/routine"
+      - name: Claim expiry, reminders, self-test due
+        env:
+          GIT_SSH_COMMAND: ssh -i ${{ runner.temp }}/key/routine -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new
+        run: |
+          python3 routines.py all --repository "git@github.com:${{ github.repository }}.git" --key "$RUNNER_TEMP/key/routine" --policy policy.json
+      - name: Remove the key
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/key"
