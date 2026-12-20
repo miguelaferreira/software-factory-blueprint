@@ -1,0 +1,66 @@
+{
+  "conditions": {
+    "factory_setup": {
+      "commit": "b6d3470cc368a6e9ee6ec1e1e15d697ccd94647c0a8e9443bd2faeb8bb75a138",
+      "dirty": false
+    },
+    "git": "git version 2.53.0",
+    "key": {
+      "fingerprint": "SHA256:onnfyj5PpFlo7d+pAg3nIsTwJxJQ1iidTCuuJaX+ylk",
+      "key_type": "sk-ecdsa-sha2-nistp256@openssh.com",
+      "openssh": "OpenSSH_10.5p1, LibreSSL 3.3.6",
+      "provider": "secure-enclave",
+      "sk_provider": "/usr/lib/ssh-keychain.dylib",
+      "ssh_keygen": "/usr/bin/ssh-keygen"
+    },
+    "machine": {
+      "arch": "arm64",
+      "chip": "Apple M2 Max",
+      "cpus": "12",
+      "memory_gb": 32,
+      "os": "Darwin",
+      "os_version": "27.2.1",
+      "python": "3.12.13"
+    },
+    "openssh": {
+      "/opt/homebrew/bin/ssh": "OpenSSH_10.6p2, OpenSSL 4.1.1 1 Dec 2026",
+      "/usr/bin/ssh": "OpenSSH_10.5p1, LibreSSL 3.3.6"
+    },
+    "openssl": "LibreSSL 3.3.6",
+    "prototype": "p18"
+  },
+  "metrics": {
+    "M1_outside_the_gui_session": {
+      "answers_are_the_operators": true,
+      "key": {
+        "key_type": "sk-ecdsa-sha2-nistp256@openssh.com",
+        "openssh": "OpenSSH_10.5p1, LibreSSL 3.3.6",
+        "provider": "secure-enclave",
+        "sk_provider": "/usr/lib/ssh-keychain.dylib",
+        "ssh_keygen": "/usr/bin/ssh-keygen"
+      },
+      "launchd_background_job": {
+        "counter": 1,
+        "flags": "0x21",
+        "operator_saw_a_prompt": "yes",
+        "operator_touched": "yes",
+        "session": "Background",
+        "signed": true,
+        "stderr": "Confirm user presence for key ECDSA-SK SHA256:onnfyj5PpFlo7d+pAg3nIsTwJxJQ1iidTCuuJaX+ylk\n",
+        "tested": "yes",
+        "user_present": true,
+        "user_verified": false
+      },
+      "ssh_session": {
+        "tested": "not tested",
+        "why": "needs Remote Login (sshd) on this machine; run the same command over `ssh localhost` if it is on"
+      }
+    }
+  },
+  "operator_key": {
+    "fingerprint": "SHA256:sZP5tTJQaJVm7laO7N1rALkq/kXkZL13mj6FkHvnFjc",
+    "public_key": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMzMuQN48aJ1+1vtn59KXmDTLzS5d3Dl3Fyv4dqqqQ3q operator@factory"
+  },
+  "session": "20261220T112839-m1-outside-the-gui-session-secure-enclave",
+  "started": "2026-12-20T10:28:39Z"
+}

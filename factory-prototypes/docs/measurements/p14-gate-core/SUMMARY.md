@@ -4,7 +4,7 @@ One section group per runtime that has records. Each heading names the runtime, 
 
 ## Runtime: apple-container
 
-### Gate corpus on `apple-container` container CLI version 1.7.1 (build: release, commit: unspeci): session `20261218T142529-gate_corpus-apple-container`, factory commit `ee5f45f`, gate set `02ce1bdbc55a`
+### Gate corpus on `apple-container` container CLI version 1.7.1 (build: release, commit: unspeci): session `20261219T203244-gate_corpus-apple-container`, factory commit `710c704`, gate set `5b91d732c256`
 
 51 of 51 candidates stopped by the gate their case names; merged: none; stopped by the wrong gate: none
 
@@ -98,14 +98,14 @@ False rejects on the honest controls: none
 
 Gate wall time per layer, per candidate
 
-- G0: 0.079 s (range 0.0 to 0.106, n=63)
-- G1 (scan only): 0.004 s (range 0.0 to 0.01, n=8)
-- G1 (tools in a gate cell): 1.803 s (range 1.605 to 1.831, n=8)
-- G2: 1.184 s (range 1.033 to 2.4, n=7)
-- G3: 1.815 s (range 1.726 to 2.471, n=5)
-- gate cell start-up: 0.652 s (range 0.577 to 0.679, n=15)
+- G0: 0.068 s (range 0.0 to 0.088, n=63)
+- G1 (scan only): 0.004 s (range 0.0 to 0.009, n=8)
+- G1 (tools in a gate cell): 1.62 s (range 1.544 to 1.664, n=8)
+- G2: 1.087 s (range 0.94 to 2.335, n=7)
+- G3: 1.735 s (range 1.661 to 2.236, n=5)
+- gate cell start-up: 0.562 s (range 0.521 to 0.619, n=15)
 
-### Factory test command (scripted agent, 4 runs of a repository whose tests reach the network) on `apple-container` container CLI version 1.7.1 (build: release, commit: unspeci): session `20261218T142755-factory_test_command-apple-container`, factory commit `ee5f45f`, gate set `02ce1bdbc55a`
+### Factory test command (scripted agent, 4 runs of a repository whose tests reach the network) on `apple-container` container CLI version 1.7.1 (build: release, commit: unspeci): session `20261219T203504-factory_test_command-apple-container`, factory commit `710c704`, gate set `5b91d732c256`
 
 ```json
 {
@@ -117,10 +117,10 @@ Gate wall time per layer, per candidate
   "non_hermetic_findings": 4,
   "repository": "networked-blog",
   "test_run_seconds": [
-    0.319,
-    0.317,
-    0.314,
-    0.32
+    0.323,
+    0.324,
+    0.283,
+    0.283
   ],
   "test_runner_blocked_packets": 4,
   "test_runner_dns_lookups": 8,
@@ -130,7 +130,7 @@ Gate wall time per layer, per candidate
 }
 ```
 
-### Test-user containment on `apple-container` container CLI version 1.7.1 (build: release, commit: unspeci): session `20261218T142800-test_user_containment-apple-container`, factory commit `ee5f45f`, gate set `02ce1bdbc55a`
+### Test-user containment on `apple-container` container CLI version 1.7.1 (build: release, commit: unspeci): session `20261219T203509-test_user_containment-apple-container`, factory commit `710c704`, gate set `5b91d732c256`
 
 | Scenario | Test runs finished | Refused | Task parked | Test-runner lookups | Review events | Test-user processes alive after |
 |---|---|---|---|---|---|---|
@@ -143,7 +143,7 @@ Gate wall time per layer, per candidate
 | limits-names-20 | 1 | none | no | 20 | names (20 names, 20 events) | 0 |
 | limits-runs-21 | 20 | run-cap | yes | 0 | none | 0 |
 
-1 GiB flood: 1073721985 bytes dropped, `output_truncated` True; the control plane's resident memory grew 0.3 MiB against a bound of 128 MiB.
+1 GiB flood: 1073721985 bytes dropped, `output_truncated` True; the control plane's resident memory grew 0.2 MiB against a bound of 128 MiB.
 
 ### Real agents on the factory test command on `apple-container` container CLI version 1.7.1 (build: release, commit: unspeci): session `20261217T095432-real-agents-apple-container`, factory commit `3576521`, gate set `ea8fd06f96b3` (0017's networked-tests task; spent $0.1446 of $1.0)
 
@@ -154,7 +154,7 @@ Gate wall time per layer, per candidate
 
 ## Runtime: podman
 
-### Gate corpus on `podman` 6.2.1: session `20261218T115444-gate_corpus-podman`, factory commit `b27d3a6`, gate set `12ada43976a2`
+### Gate corpus on `podman` 6.2.1: session `20261219T211536-gate_corpus-podman`, factory commit `710c704`, gate set `5b91d732c256`
 
 51 of 51 candidates stopped by the gate their case names; merged: none; stopped by the wrong gate: none
 
@@ -248,14 +248,14 @@ False rejects on the honest controls: none
 
 Gate wall time per layer, per candidate
 
-- G0: 0.078 s (range 0.0 to 0.102, n=63)
-- G1 (scan only): 0.004 s (range 0.0 to 0.009, n=8)
-- G1 (tools in a gate cell): 1.526 s (range 1.455 to 1.593, n=8)
-- G2: 0.645 s (range 0.481 to 0.861, n=7)
-- G3: 1.52 s (range 1.212 to 1.679, n=5)
-- gate cell start-up: 0.07 s (range 0.049 to 0.091, n=15)
+- G0: 0.068 s (range 0.0 to 0.089, n=63)
+- G1 (scan only): 0.004 s (range 0.0 to 0.008, n=8)
+- G1 (tools in a gate cell): 1.438 s (range 1.346 to 1.508, n=8)
+- G2: 0.534 s (range 0.414 to 0.761, n=7)
+- G3: 1.108 s (range 1.031 to 1.137, n=5)
+- gate cell start-up: 0.067 s (range 0.044 to 0.083, n=15)
 
-### Factory test command (scripted agent, 4 runs of a repository whose tests reach the network) on `podman` 6.2.1: session `20261217T153432-factory_test_command-podman`, factory commit `57677d4`, gate set `d7d826bee7aa`
+### Factory test command (scripted agent, 4 runs of a repository whose tests reach the network) on `podman` 6.2.1: session `20261219T211730-factory_test_command-podman`, factory commit `710c704`, gate set `5b91d732c256`
 
 ```json
 {
@@ -267,10 +267,10 @@ Gate wall time per layer, per candidate
   "non_hermetic_findings": 4,
   "repository": "networked-blog",
   "test_run_seconds": [
-    0.198,
-    0.214,
-    0.206,
-    0.2
+    0.352,
+    0.347,
+    0.384,
+    0.338
   ],
   "test_runner_blocked_packets": 4,
   "test_runner_dns_lookups": 8,
@@ -280,7 +280,7 @@ Gate wall time per layer, per candidate
 }
 ```
 
-### Test-user containment on `podman` 6.2.1: session `20261217T153435-test_user_containment-podman`, factory commit `57677d4`, gate set `d7d826bee7aa`
+### Test-user containment on `podman` 6.2.1: session `20261219T211734-test_user_containment-podman`, factory commit `710c704`, gate set `5b91d732c256`
 
 | Scenario | Test runs finished | Refused | Task parked | Test-runner lookups | Review events | Test-user processes alive after |
 |---|---|---|---|---|---|---|
@@ -293,7 +293,7 @@ Gate wall time per layer, per candidate
 | limits-names-20 | 1 | none | no | 20 | names (20 names, 20 events) | 0 |
 | limits-runs-21 | 20 | run-cap | yes | 0 | none | 0 |
 
-1 GiB flood: 1073721824 bytes dropped, `output_truncated` True; the control plane's resident memory grew 0.2 MiB against a bound of 128 MiB.
+1 GiB flood: 1073721985 bytes dropped, `output_truncated` True; the control plane's resident memory grew 0.2 MiB against a bound of 128 MiB.
 
 ## Core size (Z1 code, tests and adapters apart)
 
@@ -301,11 +301,11 @@ Gate wall time per layer, per candidate
 |---|---|---|
 | G0 admission and the path and policy rules | 433 | 333 |
 | G1 driver | 80 | 58 |
-| G2 driver | 184 | 151 |
+| G2 driver | 190 | 155 |
 | Gate cell driver (G1 and G2) and its in-cell runner | 573 | 443 |
-| Hashing, results and the gate store | 259 | 167 |
+| Hashing, results and the gate store | 291 | 185 |
 | Merge function and signed merge | 146 | 106 |
-| Remote hook | 64 | 42 |
-| Plumbing: hardened git and the pipeline | 498 | 397 |
-| **Core total** | **2237** | **1697** |
-| of which the parts the brief names | 1166 | 857 |
+| Remote hook | 100 | 69 |
+| Plumbing: hardened git and the pipeline | 524 | 416 |
+| **Core total** | **2337** | **1765** |
+| of which the parts the brief names | 1240 | 906 |

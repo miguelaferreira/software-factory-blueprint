@@ -77,8 +77,8 @@ replacing it means a new adapter and a new record, not a new prototype.
 
 ## P10 (token economics)
 
-Numbers 0064 to 0088 are provisional: P18 holds the same numbers on its branch, and whichever branch merges second
-renumbers its records in its last commit. Prose and code refer to these records by slug.
+P10 and P18 were built on two branches that both numbered their records from 0064. P10 merged first and keeps 0064
+to 0088. Prose and code refer to these records by slug.
 
 | # | Capability | Choice | Status |
 |---|---|---|---|
@@ -107,3 +107,32 @@ renumbers its records in its last commit. Prose and code refer to these records 
 | [0086](0086-p10-the-aria-hidden-check.md) | P10: the `aria-hidden` check | A variant that labels what only `aria-hidden` hides; three fixtures; 8 hidden and 50 visible questions; $1 cap | Adopted for P10 (review F3) |
 | [0087](0087-p10-aria-hidden-is-labelled-not-removed.md) | P10: the `aria-hidden` rule | The primary stays strict; proposal to label what only `aria-hidden` hides and to record every rule per element; one fixture cuts against it and the choice is left to the design's owner | Adopted for P10 (review F3); proposals marked |
 | [0088](0088-p10-labels-page-text-cannot-forge.md) | P10: labels page text cannot forge | One list of label forms; the page's label strings are defused in the finished text, and the brackets inside a label that wraps page text; the rule for every later stage that adds labels | Adopted for P10 (review round 3, F1) |
+
+## P18 (Red Zone confirmation flow)
+
+On P18's branch these records were 0064 to 0083. P18 merged second, so they were renumbered when main was merged in:
+each is its old number plus 25, and every reference in P18's code, tests and prose was changed with it. Signed
+measurement records, commit messages and the comments on pull request 5 written before the merge keep the old numbers.
+
+| # | Capability | Choice | Status |
+|---|---|---|---|
+| [0089](0089-factory-state-repository-and-its-hook.md) | Factory state repository | An append-only bare repository with one writer; its hook runs the confirmation verifier; every reader verifies the history from a pinned seed; the list P9 checks | Adopted for P18 |
+| [0090](0090-operators-and-presence-keys.md) | Operators and presence keys | Security-key type keys only (Secure Enclave through macOS's OpenSSH first, FIDO2 second); the verifier reads the flags itself because `ssh-keygen -Y verify` does not; enrolment is a trust step; test keys built with `openssl` | Adopted for P18, pending M1 (alongside 0004) |
+| [0091](0091-requests-and-their-canonical-encoding.md) | Confirmation requests | A core recomputed from the change and the base, evidence, an envelope; one canonical byte encoding; ASCII-only rendering with the rationale last | Adopted for P18 |
+| [0092](0092-semantic-diff-weakening-and-corpus-replay.md) | Semantic diff and weakening | A direction per field, weakening where no rule exists, any code change weakening; a corpus replay per weakening request, cached by gate set; a cumulative diff | Adopted for P18 |
+| [0093](0093-signing-and-the-signatures-an-operator-did-not-mean.md) | Signing | One request, one prompt, one signature, ledger entries around it; eleven ways to get a signature the operator did not mean, and what stays open | Adopted for P18, pending M1 |
+| [0094](0094-verify-and-apply-at-every-reader.md) | Verify and apply | One verifier at apply, before every gate run, in the state hook and in the remote's hook; what each layer stops; gaps G1 to G3 | Adopted for P18 (changes 0029's hook and 0030's install in place) |
+| [0095](0095-rollback-and-revocation.md) | Rollback and revocation | An unsigned rollback only to a release that was active, is not revoked and rests on no compromised key, from the monitor's typed signal; revocation is a one-signature request | Adopted for P18 |
+| [0096](0096-keeping-confirmations-meaningful.md) | Keeping confirmations meaningful | A rubber-stamp finding from dwell times; two signatures only when two eligible operators exist; hand edits are requests; the emergency bypass keeps the presence signature and excludes the lists | Adopted for P18; thresholds are guesses until M2 |
+| [0097](0097-what-building-p18-changed.md) | What building P18 changed | Replay set-up failures are "not replayed" and never cached; M2 runs in exercise state repositories; editing the runner stops the gates; `seed.json`; one open request per kind; refusal codes | Adopted for P18 (amends 0089, 0091 to 0094) |
+| [0098](0098-a-secure-enclave-key-is-accepted-on-the-presence-flag.md) | Secure Enclave keys after M1 | The key never sets the user-verification flag and its counter does not move; it is listed on the presence flag only, and that a finger is needed rests on enrolment; a probe with an unprotected key is to measure it | Adopted for P18 (supersedes 0090 point 2 for Secure Enclave keys); the probe ran on 2026-12-18: the unprotected key's signatures read the same flags and counter, so point 2 stands |
+| [0099](0099-signed-fast-is-under-fifteen-seconds.md) | Rubber-stamp threshold after M2 | Two honest confirmations took 21.6 s and 29.7 s, so "signed fast" drops from 30 s to 15 s; the weakening limit, the expiry and the volume budget have no data and stay guesses; the change is a Red Zone list request the operator confirms | Adopted for P18, provisional (supersedes 0096 point 5 for one number) |
+| [0100](0100-a-replay-runs-the-candidates-code.md) | Corpus replay (review V1) | A replay ran the checkout's code under the candidate's label; it now runs in a copy of the factory made of the candidate, checked before and after | Adopted for P18 (amends 0092 point 6) |
+| [0101](0101-the-two-person-rule-cannot-be-lost-quietly.md) | Two-person rule (review V2) | A list change that leaves a category with one eligible operator is a weakening that names it; pattern changes are shown by the paths they move; no fallback to one signature while two operators are listed | Adopted for P18 (amends 0096 point 3, 0092 point 4) |
+| [0102](0102-a-rollback-restores-only-the-release-before.md) | Rollback targets (review V3) | Only the release active just before the current one, once; no rollback after a rollback; no fall-back to an older release | Adopted for P18 (amends 0095 points 2 and 4) |
+| [0103](0103-the-releases-extra-part-is-checked-where-cells-start.md) | `extra/` at cell start (review V4) | The control plane refuses to start an agent cell when the checkout's `extra/` is not the active release's; images are bound through their recipes | Adopted for P18 (amends 0094); consistency |
+| [0104](0104-an-emergency-keeps-both-signatures.md) | Emergency bypass and a second writer (review V5) | An emergency skips the replay only; a second operator confirms from their own checkout; state-writer keys are listed in the operator list | Adopted for P18, the operator's decision (amends 0096 point 7, 0089 point 2) |
+| [0105](0105-review-round-1-smaller-changes.md) | Review round 1, smaller changes (V6 to V8) | Exception dates are `YYYY-MM-DD` only; hooks check their own code; SHA-256 for new state repositories; a list-request command; the request shows grouped cases, diffs and plain labels; a short second M2 | Adopted for P18 |
+| [0106](0106-what-building-review-round-1-changed.md) | What building review round 1 changed | A change to how a request is computed ends a state's verifiable history, so round 1 reaches the real state by a new seed; a verified-prefix cache is named by the verifier's code; a replay lists every failed corpus test, results are kept per corpus, and the measurement fails when a change of no behaviour lists a case | Adopted for P18 (amends 0089 point 4, 0100, 0103 point 5, 0105 points 4 and 7) |
+| [0107](0107-every-operator-holds-every-category.md) | Operators of equal standing (after V5) | Every operator is listed with every category, as a convention and not a check; per-operator categories stay so operators can be told apart later; `state_writers` stays as 0104 built it | Adopted for P18, the operator's decision (confirms 0104 point 4, adds to 0090 point 4); no code |
+| [0108](0108-a-replay-is-named-by-the-whole-release.md) | Corpus replay (review round 2, W1) | A cached replay was named by the gate set, which leaves out `extra/`; it is named by the release id, each result records the release it ran, and a request refuses evidence for another release | Adopted for P18 (amends 0106 point 7, 0092 point 6, 0094); G3 stands |

@@ -21,6 +21,8 @@ from adapters.static_analysis.interface import StaticAnalyzer
 from adapters.test_runner.interface import TestRunner
 from adapters.mutation.interface import Mutator
 from adapters.environment.interface import EnvironmentBuilder
+from adapters.presence.interface import PresenceKey
+from adapters.state.interface import StateRepository
 
 ROOT = Path(__file__).resolve().parents[1]
 PROTOTYPES = sorted(p for p in (ROOT / "prototypes").iterdir() if p.is_dir())
@@ -36,12 +38,19 @@ ADAPTERS = {
     "test_runner": (TestRunner, {"python_unittest": "PythonUnittest", "node_test": "NodeTest"}),
     "mutation": (Mutator, {"python_ast": "PythonAstMutator", "typescript_tokens": "TypeScriptTokenMutator"}),
     "environment": (EnvironmentBuilder, {"python_pip": "PythonPip", "node_npm": "NodeNpm"}),
+    "state": (StateRepository, {"local_bare": "LocalBareState"}),
+    "presence": (PresenceKey, {"secure_enclave": "SecureEnclaveKey", "fido2": "Fido2Key"}),
 }
 # Edits to committed records that are already pushed and can't be undone
 # without rewriting shared history. Each one is a mistake, kept visible here.
 # 325fa11 appended OpenCode's results to 0015 after 0015 was committed.
+# 54878fd gave 0099 the two section headings it was pushed without (the layout test was not run before the push).
+# 70aad34 is not a mistake: it renumbered P18's records 0064 to 0083 as 0089 to 0108 when main (P10) was merged in,
+# because both branches had numbered from 0064. Only the numbers changed, in names, titles and references.
 KNOWN_RECORD_EDITS = {
     "325fa11f126c15b388f479140d201b1d46c2010e745e3be6f0e28ec70652e67a",
+    "54878fd7019f6f50452b843445f785bcaad7b5d2ff1e68b28f17fffe755ae33a",
+    "70aad3432aa35f722e87bff272c00f0aaa8ab13ff194fc0288dd01a74c306b3f",
 }
 COMMIT_MARK = "commit:"
 

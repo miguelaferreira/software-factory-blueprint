@@ -188,12 +188,15 @@ def detection(repo: Repository, name: str, tests: dict[str, str], work: Path, ta
 def main() -> int:
     from adapters.sandbox.apple_container.adapter import AppleContainerRuntime
     from adapters.sandbox.podman.adapter import PodmanRuntime
-    from p14.store import SOURCE_STORE, GateStore
+    from p14 import fixture as p14_fixture
+    from p18 import apply as confirmation, build
     rt = (PodmanRuntime if sys.argv[1:2] == ["podman"] else AppleContainerRuntime)()
     rt.ensure_ready()
     image, _ = gatecell.ensure_gate_image(rt)
-    store = GateStore.install(SOURCE_STORE, Path(".factory/m1/gate-store").resolve())
     state = Path(tempfile.mkdtemp(prefix="m1-state-"))
+    # The store comes from a release in a test state, as in every other suite (0094); nothing copies the source folder.
+    factory_state = p14_fixture.test_support().TestFactoryState.seed(state / "factory-state", build.tree())
+    store = confirmation.install(factory_state.flow, Path(".factory/m1/gate-store").resolve())
     rows, m1b = run(rt, image, store, state)
     print(json.dumps({"m1": measure.forgery_table(rows), "m1b": m1b}, indent=1))
     return 0

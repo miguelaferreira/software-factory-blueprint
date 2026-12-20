@@ -25,21 +25,31 @@ from factory.test_command import TestCommand
 from factory.test_limits import TestLimits
 from p14.gitutil import git
 from p14.policy import Policy, ShadowRules
+from p18 import release
 
 PACKAGE_DIR = Path(__file__).resolve().parent
 ROOT = PACKAGE_DIR.parents[3]
-P15_DIR = ROOT / "prototypes" / "p15-test-integrity" / "src" / "p15"
-# Everything G0 and the gates read: the runner's modules (P14's and P15's), the adapters, the in-cell runner, the
-# harnesses and the gate image's recipe, and the shared code that G0 imports for its rules (0013's agent-configuration
-# list, the test command's shape; 0035). The tool locks are in the store, so they are in the version already.
-RUNNER_FILES = (*sorted(PACKAGE_DIR.glob("*.py")), *sorted(P15_DIR.glob("*.py")),
-                *[p for kind in ("static_analysis", "test_runner", "mutation", "environment", "remote")
-                  for p in sorted((ROOT / "adapters" / kind).rglob("*.py"))],
-                ROOT / "shared" / "factory" / "workspace_handoff.py", ROOT / "shared" / "factory" / "test_command.py",
-                *[p for p in sorted((ROOT / "shared" / "gate").rglob("*")) if p.is_file() and "__pycache__" not in p.parts],
-                # The isolation the gate cells and the test command rely on: mounts, no network, timeouts, cleanup (0040).
-                ROOT / "adapters" / "sandbox" / "interface.py", ROOT / "adapters" / "sandbox" / "bounded.py",
-                *sorted((ROOT / "adapters" / "sandbox").glob("*/adapter.py")))
+P14_SRC, P15_SRC, P18_SRC = (Path("prototypes") / name / "src" / package for name, package in
+                             (("p14-gate-core", "p14"), ("p15-test-integrity", "p15"), ("p18-confirmation-flow", "p18")))
+
+
+def runner_files(code_root: Path = ROOT) -> tuple[Path, ...]:
+    """Everything G0 and the gates read: the runner's modules (P14's and P15's), the confirmation verifier and the
+    state reader the runner starts with (P18, 0094), the adapters, both hooks, the in-cell runner, the harnesses and the
+    gate image's recipe, and the shared code that G0 imports for its rules (0013's agent-configuration list, the test
+    command's shape; 0035). The tool locks are in the store, so they are in the version already."""
+    return (*sorted((code_root / P14_SRC).glob("*.py")), *sorted((code_root / P15_SRC).glob("*.py")),
+            *sorted((code_root / P18_SRC).glob("*.py")),
+            *[p for kind in ("static_analysis", "test_runner", "mutation", "environment", "remote", "state", "presence")
+              for p in sorted((code_root / "adapters" / kind).rglob("*.py"))],
+            code_root / "shared" / "factory" / "workspace_handoff.py", code_root / "shared" / "factory" / "test_command.py",
+            *[p for p in sorted((code_root / "shared" / "gate").rglob("*")) if p.is_file() and "__pycache__" not in p.parts],
+            # The isolation the gate cells and the test command rely on: mounts, no network, timeouts, cleanup (0040).
+            code_root / "adapters" / "sandbox" / "interface.py", code_root / "adapters" / "sandbox" / "bounded.py",
+            *sorted((code_root / "adapters" / "sandbox").glob("*/adapter.py")))
+
+
+RUNNER_FILES = runner_files()
 SOURCE_STORE = PACKAGE_DIR.parent.parent / "gate-store"
 POLICY_FILE = "policy.json"
 REPOSITORIES_FILE = "repositories.json"
@@ -67,20 +77,36 @@ def tree_digest(files: dict[str, bytes]) -> str:
 @dataclass(frozen=True)
 class GateStore:
     root: Path
+    code_root: Path = ROOT  # where the runner's code is read from when the gate-set version is computed
 
     @classmethod
     def install(cls, source: Path, destination: Path) -> "GateStore":
-        """Copy the source store to its place and make it read-only (0444 files, 0555 directories).
-        The agent's cell never mounts it, and a gate cell mounts it read-only."""
+        """Copy a source store to a place and make it read-only. Not how a real gate run gets its store since P18
+        (0094): that is `install_files`, from a confirmed release. This stays for host-only tests of the store's rules,
+        whose stores are never behind a protected remote."""
+        files = {p.relative_to(source).as_posix(): p.read_bytes() for p in sorted(source.rglob("*")) if p.is_file()}
+        return cls.install_files(files, destination)
+
+    @classmethod
+    def install_files(cls, files: dict[str, bytes], destination: Path, code_root: Path = ROOT) -> "GateStore":
+        """Write exactly these files as the store and make it read-only (0444 files, 0555 directories). The agent's
+        cell never mounts it, and a gate cell mounts it read-only."""
         if destination.exists():
             for path in [destination, *destination.rglob("*")]:
                 path.chmod(0o755 if path.is_dir() else 0o644)
             shutil.rmtree(destination)
-        shutil.copytree(source, destination)
+        destination.mkdir(parents=True)
+        root = destination.resolve()
+        for name, data in files.items():
+            target = destination / name
+            if root not in target.resolve().parents:
+                raise ValueError(f"path {name!r} leaves the store")
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(data)
         for path in sorted(destination.rglob("*"), reverse=True):
             path.chmod(0o555 if path.is_dir() else 0o444)
         destination.chmod(0o555)
-        store = cls(destination)
+        store = cls(destination, code_root)
         store.check_allowlists()
         return store
 
@@ -147,11 +173,17 @@ class GateStore:
         repositories = json.loads((self.root / REPOSITORIES_FILE).read_text())
         return {name: TestCommand.from_json(r["test_command"]) for name, r in repositories.items()}
 
+    def runner_code(self) -> dict[str, bytes]:
+        return {p.relative_to(self.code_root).as_posix(): p.read_bytes() for p in runner_files(self.code_root) if p.is_file()}
+
     def gate_set_version(self) -> str:
-        """sha256 over the store's files, the runner's code (RUNNER_FILES) and the host tools it relies on (host_tools)."""
-        runner = {p.relative_to(ROOT).as_posix(): p.read_bytes() for p in RUNNER_FILES if p.is_file()}
-        digest = hashlib.sha256()
-        digest.update(b"factory-gate-set-v2\0store\0" + tree_digest(self.files()).encode())
-        digest.update(b"\0runner\0" + tree_digest(runner).encode())
-        digest.update(b"\0host\0" + json.dumps(host_tools(), sort_keys=True).encode())
-        return digest.hexdigest()
+        """sha256 over the store's files, the runner's code (`runner_files`) and the host tools it relies on (host_tools).
+        The formula lives in `p18.release`, so a hook can compute it from a release tree (0089)."""
+        hashes = {release.STORE + name: hashlib.sha256(data).hexdigest() for name, data in self.files().items()}
+        hashes |= {release.RUNNER + name: hashlib.sha256(data).hexdigest() for name, data in self.runner_code().items()}
+        return release.gate_set_version(hashes, host_tools_bytes())
+
+
+def host_tools_bytes() -> bytes:
+    """`host-tools.json` of a release tree: exactly the bytes the gate-set version has hashed since 0035."""
+    return json.dumps(host_tools(), sort_keys=True).encode()

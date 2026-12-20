@@ -13,7 +13,10 @@ def forge(env, base: str, *, parents: list[str], key) -> str:
     tree = git(["rev-parse", f"{base}^{{tree}}"], env={"GIT_DIR": str(env.repo)}).stdout.decode().strip()
     args = ["-c", "gpg.format=ssh"] + (["-c", f"user.signingkey={key}"] if key else [])
     parent_args = [x for parent in parents for x in ("-p", parent)]
-    out = git([*args, "commit-tree", *(["-S"] if key else []), tree, *parent_args, "-m", "attacker"],
+    # Every forged commit names the confirmed gate set (P18, 0094), so each is refused for what its name says is wrong
+    # with it, and the one allowed push is allowed.
+    message = f"attacker\n\nFactory-Gate-Set: {env.store.gate_set_version()}\n"
+    out = git([*args, "commit-tree", *(["-S"] if key else []), tree, *parent_args, "-m", message],
               env={"GIT_DIR": str(env.repo)} | PERSON)
     return out.stdout.decode().strip()
 

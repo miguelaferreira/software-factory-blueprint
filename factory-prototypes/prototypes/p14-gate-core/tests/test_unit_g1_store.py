@@ -130,13 +130,15 @@ def test_the_gate_set_version_is_stable_and_changes_with_the_store_and_with_the_
     assert b.gate_set_version() != a.gate_set_version()
     ruff.write_text(ruff.read_text().replace("line-length = 101", "line-length = 100"))
     assert b.gate_set_version() == a.gate_set_version()
-    runner = tmp_path / "runner.py"
+    runner = tmp_path / "code" / "shared" / "factory" / "test_command.py"  # one of the files `runner_files` names
+    runner.parent.mkdir(parents=True)
     runner.write_text("one")
-    monkeypatch.setattr(store_module, "RUNNER_FILES", (runner,))
-    monkeypatch.setattr(store_module, "ROOT", tmp_path)
-    before = a.gate_set_version()
+    elsewhere = GateStore(a.root, code_root=tmp_path / "code")
+    assert store_module.runner_files(tmp_path / "code")[-1:] != () and runner in store_module.runner_files(tmp_path / "code")
+    before = elsewhere.gate_set_version()
+    assert before != a.gate_set_version()
     runner.write_text("two")
-    assert a.gate_set_version() != before
+    assert elsewhere.gate_set_version() != before
 
 
 def test_a_new_file_in_the_store_changes_the_version(tmp_path):

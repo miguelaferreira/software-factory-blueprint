@@ -221,6 +221,9 @@ def test_targets_are_new_changed_not_passing_on_base_or_recorded():
 
 # -- 0057: networked tests ---------------------------------------------------------------------------------------------
 
+COMPACT_DATE, WEEK_DATE = "20991231", "2099-W52-7"  # forms `date.fromisoformat` reads and P18's differ cannot order (0105)
+
+
 def entry(test: str = full(SPACES), expires: str = LATER, **extra) -> dict:
     return {"test": test, "owner": OWNER, "reason": REASON, "expires": expires} | extra
 
@@ -238,7 +241,8 @@ def test_an_entry_expires_the_day_after_its_date():
 
 
 @pytest.mark.parametrize("bad", [entry(test=full("SlugTest.test_gone")), entry(expires="soon"), entry(owner=""),
-                                 {"test": full(SPACES), "expires": LATER}], ids=["unknown-test", "bad-date", "no-owner", "missing-fields"])
+                                 {"test": full(SPACES), "expires": LATER}, entry(expires=COMPACT_DATE), entry(expires=WEEK_DATE)],
+                         ids=["unknown-test", "bad-date", "no-owner", "missing-fields", "compact-date", "week-date"])
 def test_an_entry_that_does_not_hold_makes_the_list_invalid(bad):
     _active, problems = g2.network_exceptions([bad], baseline({full(SPACES): PASS_}), TODAY)
     assert len(problems) == 1

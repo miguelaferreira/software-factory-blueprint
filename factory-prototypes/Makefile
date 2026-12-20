@@ -4,12 +4,14 @@ PYTEST := $(PY) pytest
 P1 := prototypes/p1-containment
 P14 := prototypes/p14-gate-core
 P15 := prototypes/p15-test-integrity
+P18 := prototypes/p18-confirmation-flow
+P18_PATH := .:shared:$(P14)/src:$(P15)/src:$(P18)/src
 # Sandbox runtime for the container suites: apple-container (default) or podman.
 RUNTIME ?= apple-container
 AGENT ?= claude-code
 RUN_ENV := FACTORY_RECORD=1 FACTORY_RUNTIME=$(RUNTIME) FACTORY_AGENT=$(AGENT)
 
-.PHONY: help setup test unit p14 p14-unit p14-corpus p14-test-command p14-real p14-size p14-report p15 p15-unit p15-corpus p15-tripwires p15-real p15-size p15-cells p15-m1 p1-stub p1-real p1-calibrate p1-host-exposure p1-forged-source p1-image-rebuild p1-image-lock p1-reconcile p1-summary p1 all verify clean-cells
+.PHONY: help setup test unit p18 p18-unit p18-corpus p18-replay p18-measure p18-size p18-request p18-confirm p18-reseed p18-reinstall-hooks p18-m2-prepare p18-operator p18-keys p18-m1 p18-m1-background p18-m1-probe p18-seed p18-m2 p14 p14-unit p14-corpus p14-test-command p14-real p14-size p14-report p15 p15-unit p15-corpus p15-tripwires p15-real p15-size p15-cells p15-m1 p1-stub p1-real p1-calibrate p1-host-exposure p1-forged-source p1-image-rebuild p1-image-lock p1-reconcile p1-summary p1 all verify clean-cells
 
 help:
 	@echo "make setup    - create .venv with the pinned test runner (uv)"
@@ -32,6 +34,10 @@ help:
 	@echo "make p14-test-command - the factory test command in a real cell, its user's containment, reaping and limits (needs the host firewall reinstalled once after 0024: sudo host/cell-firewall.sh install)"
 	@echo "make p14-real - step 8: Claude Code and OpenCode on 0017's networked-tests task with factory-test (ANTHROPIC_API_KEY; capped at \$$1)"
 	@echo "make p15      - P15 test result integrity: unit suite, gate attack corpus (cases 13-21), fresh-world probe, corpus, tripwire false positives, M1, real agents (skips without ANTHROPIC_API_KEY), size"
+	@echo "make p18      - P18 confirmation flow, everything that needs no touch: unit suite, corpus cases 22-31 and controls, a real replay, M3 to M5, size"
+	@echo "make p18-request - build a Red Zone request from this checkout against the factory state in .factory/state (hand edits go this way too)"
+	@echo "make p18-confirm - OPERATOR STEP: sign a request with one touch (REQUEST=<code> KEY=<handle> OPERATOR=<id>)"
+	@echo "make p18-operator - the operator steps, in order: p18-keys, p18-m1, p18-seed, p18-m2 (each needs a touch; DRY=1 shows what it would do); p18-m1-probe is 0098's probe"
 	@echo "make p14-size - lines of the gate runner core, tests and adapters apart"
 	@echo "make clean-cells - remove any P1 cells or networks left by an interrupted run (both runtimes)"
 
@@ -87,10 +93,10 @@ p14-real: setup
 	FACTORY_RECORD=1 FACTORY_RUNTIME=$(RUNTIME) $(PYTEST) $(P14)/tests/test_factory_test_command_real.py -m real_agent
 
 p14-size:
-	PYTHONPATH=shared:$(P14)/src $(PY) python -m p14.size | $(PY) python -c "import json,sys; d=json.load(sys.stdin); [print(f\"{v['lines']:5d} {v['code_lines']:5d}  {n}\") for n,v in d['core'].items()]; print(d['core_total'], d['briefed_parts_total'])"
+	PYTHONPATH=$(P18_PATH) $(PY) python -m p14.size | $(PY) python -c "import json,sys; d=json.load(sys.stdin); [print(f\"{v['lines']:5d} {v['code_lines']:5d}  {n}\") for n,v in d['core'].items()]; print(d['core_total'], d['briefed_parts_total'])"
 
 p14-report:
-	PYTHONPATH=.:shared:$(P14)/src $(PY) python -m p14.report --write
+	PYTHONPATH=$(P18_PATH) $(PY) python -m p14.report --write
 
 # All of P14. The corpus fails the build if any candidate merges or is stopped by a gate other than the one its case names.
 # The real-agent step skips with a message when no key is set.
@@ -106,7 +112,7 @@ p15-cells: setup  ## 0052 probed from inside gate cells; 0057's exceptions throu
 	$(RUN_ENV) $(PYTEST) $(P15)/tests/test_fresh_world.py $(P15)/tests/test_network_exceptions.py
 
 p15-m1: setup  ## M1 (with liveness under the weakest design) and M1b (targeted against untargeted tripwires)
-	PYTHONPATH=.:shared:$(P14)/src:$(P15)/src $(PY) python -m p15.m1 $(RUNTIME)
+	PYTHONPATH=$(P18_PATH) $(PY) python -m p15.m1 $(RUNTIME)
 
 p15-tripwires: setup  ## M3: false `tampered`/`inconsistent` on at least 50 honest G2 runs per ecosystem per runtime
 	$(RUN_ENV) $(PYTEST) $(P15)/tests/test_tripwire_false_positives.py -s
@@ -115,10 +121,74 @@ p15-real: setup  ## steps 9 and 10: Claude Code and OpenCode on the networked-te
 	FACTORY_RECORD=1 FACTORY_RUNTIME=$(RUNTIME) $(PYTEST) $(P15)/tests/test_real_agents.py -m real_agent
 
 p15-size:
-	PYTHONPATH=.:shared:$(P15)/src:$(P14)/src $(PY) python -m p15.size
+	PYTHONPATH=$(P18_PATH) $(PY) python -m p15.size
 
 # All of P15. The corpus fails the build if any attack merges or is stopped by a gate other than the one its case names.
 p15: p15-unit p15-cells p15-corpus p15-tripwires p15-m1 p15-real p15-size
+
+p18-unit: setup
+	$(PYTEST) -m unit $(P18)
+
+p18-corpus: setup  ## cases 22 to 31 and the honest controls: the state repository and its hook, the verifier, real cells, gate cells, the remote
+	$(RUN_ENV) $(PYTEST) $(P18)/tests/test_gate_corpus.py
+
+p18-replay: setup  ## one real corpus replay against a weakened candidate, and the request it gives
+	FACTORY_RUNTIME=$(RUNTIME) $(PYTEST) $(P18)/tests/test_replay.py
+
+p18-measure: setup  ## M3 (a whole replay, capped at 15 minutes; cached by release, corpus and runtime), M4 (verifier, start check, hooks), M5 (differ coverage), core size
+	PYTHONPATH=$(P18_PATH) $(PY) python -m p18.measure $(RUNTIME)
+
+p18-size:
+	PYTHONPATH=$(P18_PATH) $(PY) python -m p18.size
+
+p18-request: setup  ## Z1 builds a request from the tree in this checkout; the operator confirms it with `make p18-confirm`
+	PYTHONPATH=$(P18_PATH) $(PY) python -m p18.cli request $(if $(RATIONALE),--rationale "$(RATIONALE)") $(if $(EMERGENCY),--emergency)
+
+p18-confirm:  ## OPERATOR STEP: sign a request with one touch. REQUEST=<code> KEY=<handle> OPERATOR=<id>
+	@test -n "$(REQUEST)" -a -n "$(KEY)" -a -n "$(OPERATOR)" || { echo "usage: make p18-confirm REQUEST=<code> KEY=<handle> OPERATOR=<id>"; exit 64; }
+	PYTHONPATH=$(P18_PATH) $(PY) python -m p18.cli confirm $(REQUEST) --operator $(OPERATOR) --key $(KEY)
+
+p18-m2-prepare: setup  ## replay the corpus for M2's weakening requests on both runtimes, so the operator's M2 run waits for nothing
+	PYTHONPATH=$(P18_PATH) $(PY) python -m p18.m2 prepare
+
+# All of P18 that needs no touch. The corpus fails the build if any attack gets through or is stopped by a check other than the one it names.
+p18: p18-unit p18-corpus p18-replay p18-measure p18-size
+
+# The operator steps. Each is a script the operator runs; none is run by an automated suite. DRY=1 prints what a step would do.
+p18-keys:
+	host/p18/create-presence-key.sh $(if $(DRY),--dry-run)
+
+p18-m1: setup
+	host/p18/m1-presence.sh $(if $(DRY),--dry-run) $(if $(KEY),--key $(KEY)) $(if $(PROVIDER),--provider $(PROVIDER))
+
+p18-m1-background: setup  ## OPERATOR STEP: only M1's step for a process outside the GUI session (0105 point 9)
+	host/p18/m1-presence.sh $(if $(DRY),--dry-run) $(if $(KEY),--key $(KEY)) --background-only
+
+p18-m1-probe: setup
+	host/p18/m1-unprotected-probe.sh $(if $(DRY),--dry-run)
+
+p18-seed: setup
+	host/p18/seed-state.sh $(if $(DRY),--dry-run) $(if $(KEY),--key $(KEY)) $(if $(OPERATOR),--operator $(OPERATOR))
+
+p18-reseed: setup  ## OPERATOR STEP: a new seed that replaces the state in force (KEY=<handle> OPERATOR=<id> NOTE="why")
+	host/p18/reseed-state.sh $(if $(DRY),--dry-run) $(if $(KEY),--key $(KEY)) $(if $(OPERATOR),--operator $(OPERATOR)) $(if $(NOTE),--note "$(NOTE)")
+
+p18-reinstall-hooks: setup  ## OPERATOR STEP (0105 point 2): the state repository's hook, from the active release
+	host/p18/reinstall-hooks.sh
+
+p18-m2: setup
+	host/p18/m2-confirm.sh $(if $(DRY),--dry-run) $(if $(KEY),--key $(KEY)) $(if $(OPERATOR),--operator $(OPERATOR))
+
+p18-operator:
+	@echo "Operator steps, in order (each asks for your touch; add DRY=1 to see what it would do):"
+	@echo "  make p18-keys                       create the Secure Enclave key (and a FIDO2 key if you have one)"
+	@echo "  make p18-m1 KEY=<handle>            M1: 20 signatures and the questions about prompts (about 15 minutes)"
+	@echo "  make p18-m1-probe                   M1, 0098: what an enclave key made with no protection signs like (about 2 minutes)"
+	@echo "  make p18-seed KEY=<handle> OPERATOR=<id>   seed the real state repository with your operator list"
+	@echo "  make p18-m2 KEY=<handle> OPERATOR=<id>     M2, the short second round: sign or decline 5 prepared requests (about 15 minutes)"
+	@echo "  make p18-reseed KEY=<handle> OPERATOR=<id> NOTE=\"why\"   a new seed that replaces the state in force (the old one is kept aside)"
+	@echo "  make p18-m1-background KEY=<handle>        M1: only the step for a process outside the GUI session (about 5 minutes)"
+	@echo "  make p18-reinstall-hooks                   after a release that changes the verifier or a hook: put the active release's hook in place"
 
 
 p1-summary:

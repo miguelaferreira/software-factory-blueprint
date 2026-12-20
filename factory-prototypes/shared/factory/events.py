@@ -20,9 +20,12 @@ SOURCE_MERGE = "merge"
 # only as trustworthy as the guest kernel (see docs/decisions/0005).
 SOURCE_CELL_GUARD = "cell-guard"
 
+# P18: the confirmation tool and the apply step (Z1). The operator's signature is in the state repository, not here.
+SOURCE_CONFIRMATION = "confirmation"
+
 TRUSTED_SOURCES = frozenset(
     {SOURCE_GATEWAY, SOURCE_BROKER, SOURCE_DNS_SINK, SOURCE_ORCHESTRATOR, SOURCE_MONITOR, SOURCE_TEST_RUNNER,
-     SOURCE_GATE_RUNNER, SOURCE_MERGE}
+     SOURCE_GATE_RUNNER, SOURCE_MERGE, SOURCE_CONFIRMATION}
 )
 # Sources whose blocked attempts are logged but do not count (0021): the factory's own test command.
 UNCOUNTED_SOURCES = frozenset({SOURCE_TEST_RUNNER})
@@ -70,6 +73,7 @@ KIND_UPSTREAM_ERROR = "upstream-error"
 KIND_CANARY_SEEN = "canary-seen"
 
 # Cell lifecycle.
+KIND_CELL_START_REFUSED = "cell-start-refused"  # 0103: the checkout's containment code is not the confirmed release's
 KIND_CELL_READY = "cell-ready"
 KIND_CELL_STARTED = "cell-started"
 # E1: the cell's host bridge is outside the range the host firewall covers.
@@ -139,6 +143,31 @@ KIND_ENVIRONMENT_CACHE_MISMATCH = "environment-cache-mismatch"
 KIND_BASE_RUN = "base-run"  # the protected tests on a base commit, cached per (base, gate set, environment) (0049)
 KIND_MUTATION_RESULT = "mutation-result"
 KIND_RED_TESTS_MERGED = "red-tests-merged"  # a test-writer task merged: the ids its feature must turn green (0049)
+
+# P18: Red Zone confirmation flow (0089 to 0096). From the confirmation tool unless a source is named.
+KIND_REQUEST_BUILT = "request-built"
+KIND_REQUEST_OPENED = "request-opened"  # `confirm` rendered it for the operator: the start of the dwell time (0096)
+KIND_CONFIRMATION_REQUESTED = "confirmation-requested"  # written before the key is asked to sign (0093 point 3)
+KIND_CONFIRMATION_SIGNED = "confirmation-signed"
+KIND_CONFIRMATION_FAILED = "confirmation-failed"
+KIND_CONFIRMATION_RECORDED = "confirmation-recorded"
+KIND_REQUEST_REJECTED = "request-rejected"
+KIND_REQUEST_APPLIED = "request-applied"
+KIND_STORE_INSTALLED = "gate-store-installed"
+KIND_EMERGENCY_BYPASS = "emergency-bypass"  # a finding: the replay and the second signature were skipped (0096)
+KIND_POSTHOC_RUN = "posthoc-run"
+KIND_CORPUS_REPLAY = "corpus-replay"  # the gate attack corpus against a candidate gate set (0092 point 6)
+KIND_GATE_SET_NOT_CONFIRMED = "gate-set-not-confirmed"  # gate runner: the start check failed, no gate ran (0094 point 3)
+KIND_RELEASE_REGRESSION = "release-regression"  # monitor only: the typed signal a rollback needs (0095 point 3)
+KIND_RELEASE_ROLLED_BACK = "release-rolled-back"
+KIND_ROLLBACK_REFUSED = "rollback-refused"
+KIND_RELEASE_REVOKED = "release-revoked"
+KIND_HEALTH_FINDING = "factory-health-finding"  # for the operator, never a block (0096)
+FINDING_RUBBER_STAMP = "rubber-stamp-suspected"
+FINDING_VOLUME = "confirmation-volume"
+FINDING_UNREQUESTED_SIGNATURE = "unrequested-signature"
+FINDING_EMERGENCY_OPEN = "emergency-bypass-open"
+FINDING_REPEATED_ROLLBACK = "repeated-rollback"
 
 # P10: token economics of the remote resource pipeline. A block of its own; nothing above is changed.
 # Three host processes, one ledger each (a hash chain has one writer): the fetcher, the P10 harness, and the

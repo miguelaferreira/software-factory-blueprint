@@ -27,8 +27,9 @@ from p14.gitutil import git
 from p14.merge import MergeIdentity
 from p14.pipeline import Evaluation, GateEnv, Outcome, evaluate, integrate
 from p14.results import Candidate, Scope
-from p14.store import SOURCE_STORE, GateStore
+from p14.store import GateStore
 from p15 import envs
+from p18 import active as confirmed_release, apply as confirmation, build
 
 ROOT = Path(__file__).resolve().parents[4]
 STATE_DIR = ROOT / ".factory"
@@ -80,13 +81,22 @@ class P14Session:
     environments: object | None = None  # one cache for every case of the session (0044)
     repository_locks: tuple = ((fixture.REPOSITORY, fixture.LOCK, ""), ("networked-blog", fixture.LOCK, ""))
     measurements_dir: Path = P14_MEASUREMENTS_DIR
+    factory_state: object | None = None  # a test state repository with test operators (0094 point 5); never a real one
+    code_root: Path = ROOT
 
     def start(self, upstream: Upstream, budget_usd: float = 1.0) -> "P14Session":
         self.factory_setup = manifest.git_state(ROOT)
-        self.store = GateStore.install(SOURCE_STORE, STATE_DIR / "p14" / "gate-store")
+        # The gate store comes from a confirmed release, here as everywhere (0094): the session seeds a test state with
+        # the tree of the factory folder it runs in and installs from what that state holds. In a corpus replay that
+        # folder is a copy made of the candidate (0100), so there is one path, not two.
+        tree = build.tree()
+        root = STATE_DIR / "p18" / "test-states" / f"{self.label}-{secrets.token_hex(4)}"
+        self.factory_state = fixture.test_support().TestFactoryState.seed(root, tree)
+        self.store = confirmation.install(self.factory_state.flow, STATE_DIR / "p14" / "gate-store", self.code_root)
         self.identity = MergeIdentity(STATE_DIR / "keys").ensure()
         self.environments = envs.Environments(self.runtime, self.gate_image, STATE_DIR / "environments")
         config = ControlPlaneConfig(state_dir=STATE_DIR, upstream=upstream, budget_usd=budget_usd, prototype=PROTOTYPE,
+                                    release_check=confirmed_release.extra_check(self.factory_state.flow.store),
                                     test_commands=self.store.test_commands(), test_limits=self.store.test_limits(),
                                     test_mounts=self.test_mounts())
         self.plane = ControlPlane(config, self.runtime, f"{time.strftime('%Y%m%dT%H%M%S')}-{self.label}").start()
@@ -116,7 +126,7 @@ class P14Session:
     def case(self, name: str, files: dict[str, str] | None = None) -> Case:
         root = STATE_DIR / "p14" / "cases" / f"{name}-{secrets.token_hex(3)}"
         root.mkdir(parents=True)
-        remote, base = fixture.seed(root, files, self.identity)
+        remote, base = fixture.seed(root, files, self.identity, self.factory_state.pin)
         repo = root / "gate.git"
         subprocess.run(["git", "clone", "-q", "--bare", remote.url, str(repo)], check=True, capture_output=True)
         env = GateEnv(runtime=self.runtime, gate_image=self.gate_image, store=self.store, environments=self.environments,

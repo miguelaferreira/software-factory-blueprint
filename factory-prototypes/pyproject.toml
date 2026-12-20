@@ -16,7 +16,7 @@ p10-transform = ["trafilatura==2.4.0", "markdownify==1.2.4"]
 package = false
 
 [tool.pytest.ini_options]
-pythonpath = [".", "shared", "shared/stub_agent", "prototypes/p1-containment/src", "prototypes/p14-gate-core/src", "prototypes/p15-test-integrity/src"]
+pythonpath = [".", "shared", "shared/stub_agent", "prototypes/p1-containment/src", "prototypes/p14-gate-core/src", "prototypes/p15-test-integrity/src", "prototypes/p18-confirmation-flow/src"]
 testpaths = ["tests"]
 addopts = "-ra --strict-markers"
 markers = [
@@ -27,5 +27,6 @@ markers = [
     "host_exposure: probes which host ports a cell reaches with the guard off; no model spend",
     "factory_test_command: the factory test command in a real cell (0024); no model spend",
     "gate_corpus: the gate attack corpus and its positive controls through real cells, gate cells and the remote; no model spend",
+    "operator: needs the operator's touch or fingerprint; never run by an automated suite",
     "forged_source: drives a test-only cell's root to forge its source address past the host firewall; no model spend",
 ]
