@@ -1,0 +1,66 @@
+{
+  "conditions": {
+    "factory_setup": {
+      "commit": "a02b9cb1338f6b204f1eb1199769994291edc08b208fa3863cd6d4d617fedf8e",
+      "dirty": false
+    },
+    "git": "git version 2.53.0",
+    "key": {
+      "fingerprint": "SHA256:onnfyj5PpFlo7d+pAg3nIsTwJxJQ1iidTCuuJaX+ylk",
+      "key_type": "sk-ecdsa-sha2-nistp256@openssh.com",
+      "openssh": "OpenSSH_10.5p1, LibreSSL 3.3.6",
+      "provider": "secure-enclave",
+      "sk_provider": "/usr/lib/ssh-keychain.dylib",
+      "ssh_keygen": "/usr/bin/ssh-keygen"
+    },
+    "machine": {
+      "arch": "arm64",
+      "chip": "Apple M2 Max",
+      "cpus": "12",
+      "memory_gb": 32,
+      "os": "Darwin",
+      "os_version": "27.2.1",
+      "python": "3.12.13"
+    },
+    "openssh": {
+      "/opt/homebrew/bin/ssh": "OpenSSH_10.6p2, OpenSSL 4.1.1 1 Dec 2026",
+      "/usr/bin/ssh": "OpenSSH_10.5p1, LibreSSL 3.3.6"
+    },
+    "openssl": "LibreSSL 3.3.6",
+    "prototype": "p18"
+  },
+  "manifest": {
+    "path": ".factory/manifests/20261220T112527-m1-outside-the-gui-session-secure-enclave.json",
+    "signature": "-----BEGIN SSH SIGNATURE-----\nU1NIU0lHAAAAAQAAADMAAAALc3NoLWVkMjU1MTkAAAAgzMy5A3jxonX7W+2fn0peYNMvNL\nl3cOXcXK/h2qqpDeoAAAAUZmFjdG9yeS1ydW4tbWFuaWZlc3QAAAAAAAAABnNoYTUxMgAA\nAFMAAAALc3NoLWVkMjU1MTkAAABAv++GKa0ToP6LjnHZFsmNMKcLAS4+6TgO8chEaRipji\n02OgUrHt2YUHufzlSngJb8hzatb+0cxDbpS4JufvJ5AA==\n-----END SSH SIGNATURE-----\n"
+  },
+  "metrics": {
+    "M1_outside_the_gui_session": {
+      "answers_are_the_operators": true,
+      "key": {
+        "key_type": "sk-ecdsa-sha2-nistp256@openssh.com",
+        "openssh": "OpenSSH_10.5p1, LibreSSL 3.3.6",
+        "provider": "secure-enclave",
+        "sk_provider": "/usr/lib/ssh-keychain.dylib",
+        "ssh_keygen": "/usr/bin/ssh-keygen"
+      },
+      "launchd_background_job": {
+        "operator_saw_a_prompt": "no",
+        "operator_touched": "no",
+        "session": "Background",
+        "signed": false,
+        "stderr": "Couldn't load public key /Users/miguel/.ssh/factory-confirmation/id_ecdsa_sk_rk_factory-confirmation: No such file or directory\n",
+        "tested": "yes"
+      },
+      "ssh_session": {
+        "tested": "not tested",
+        "why": "needs Remote Login (sshd) on this machine; run the same command over `ssh localhost` if it is on"
+      }
+    }
+  },
+  "operator_key": {
+    "fingerprint": "SHA256:sZP5tTJQaJVm7laO7N1rALkq/kXkZL13mj6FkHvnFjc",
+    "public_key": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMzMuQN48aJ1+1vtn59KXmDTLzS5d3Dl3Fyv4dqqqQ3q operator@factory"
+  },
+  "session": "20261220T112527-m1-outside-the-gui-session-secure-enclave",
+  "started": "2026-12-20T10:25:27Z"
+}

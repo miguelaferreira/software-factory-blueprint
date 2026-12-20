@@ -7,8 +7,10 @@ point at a change the operator did not see?
 **Where it stands.** Everything that needs no touch is built and measured, the first
 review round included ([Review round 1](#review-round-1)). The operator has created the
 key, run M1 and its probe, seeded the real state, run both rounds of M2, confirmed one
-real change and, after the review round, seeded the real state anew. One operator step is
-open: M1's step for a process outside the GUI session. `make p18-operator` lists them.
+real change and, after the review round, seeded the real state anew. M1's step for a
+process outside the GUI session was run again on 20 December and again measured nothing:
+on this machine the key's handle is on a mount such a process cannot read (M1, below).
+`make p18-operator` lists the steps.
 
 It changes P14's gate runner and remote hook **in place** (how the gate store is
 installed, what the runner checks before a gate run, what the hook checks on a merge) and
@@ -338,7 +340,7 @@ The answers are the operator's; the flags, counters and timings were read by the
 | User-presence flag (`0x01`) | Set on all 22 signatures |
 | **User-verification flag (`0x04`)** | **Never set. Flags are `0x21` on every signature** |
 | **Counter** | **1 on every signature. It does not advance** |
-| A process outside the GUI session | **Not measured.** The launchd job did not load (`Bootstrap failed: 5`). The record says `tested: yes`; that label is wrong and is the script's fault. The script is fixed (the job now loads in launchd's `Background` session, and a job that does not load is recorded as not tested); the step has not been run again |
+| A process outside the GUI session | **Not measured.** The launchd job did not load (`Bootstrap failed: 5`). The record says `tested: yes`; that label is wrong and is the script's fault. The script is fixed (the job now loads in launchd's `Background` session, and a job that does not load is recorded as not tested); run again on 2026-12-20 at commit `a02b9cb` (record `20261220T102527Z-m1-outside-the-gui-session-secure-enclave.json`): the job loaded and ran in the `Background` session, no prompt appeared, and nothing was signed. **Still not measured**: `ssh-keygen` stopped at `Couldn't load public key ...: No such file or directory` and never asked the enclave. The operator's `~/.ssh` is a link into a Keybase mount, and a job in the `Background` session cannot read that mount (a job there that only lists the folder gets `Operation not permitted`). The record says `tested: yes` because the job ran in the right session; for the question asked that label is wrong a second time. To measure it the handle and its `.pub` have to be on a local disk for the run |
 | Over an SSH session | Not tested |
 | What the prompt says, and whether it names what is signed | Not captured in M1. Captured during M2 on 2026-12-19 ([screenshot](../../docs/measurements/p18-confirmation-flow/20261219-touch-id-prompt.png)): "ctkcardtoken needs to authenticate to continue. Touch ID to continue with ctkcardtoken." One button, Cancel. It names neither what is signed nor the program that asked |
 | Password or another device offered instead of the finger | No, by the operator's answer |
@@ -525,7 +527,7 @@ records what building changed. No model was called.
 | V5 | An emergency skips the replay and nothing else. A second operator confirms from their own checkout; their Z1's writer key is named in the operator list. Row in case 26, and a two-clone test | security for the signatures; consistency for the writer keys |
 | V6 | `expires` is `YYYY-MM-DD` only, in G2 and in the differ. Row in case 25 | security, given the seed |
 | V7 | Hooks refuse when their own code is not the active release's; SHA-256 for new state repositories; non-UTF-8 paths; the prompt asks for the number of weakenings; `request-list` | consistency, except the prompt |
-| V8 | Cases grouped, diffs for code files, plain labels; a short second M2 and M1's background step as operator scripts | M2's second round ran on 20 December ([below](#m2-the-short-second-round)); **M1's background step has not been run** |
+| V8 | Cases grouped, diffs for code files, plain labels; a short second M2 and M1's background step as operator scripts | M2's second round ran on 20 December ([below](#m2-the-short-second-round)); M1's background step ran and **measured nothing** (the handle is on a mount the job cannot read) |
 
 **Choices the briefs left open.**
 
@@ -649,8 +651,15 @@ the operator was asked: "Name one thing this change would let through, or say no
 
 ### Not measured
 
-- **M1's step for a process outside the GUI session has not been run** since the script
-  was fixed.
+- **Whether the enclave signs for a process outside the GUI session.** Two runs, neither
+  reached the key: the first job did not load, the second could not read the handle
+  (M1's table). What the second run does show is narrower: on this machine a background
+  process cannot use the confirmation key at all while its handle sits on the Keybase
+  mount. That is an accident of where the file is, not a control.
+- **The handle and the enrolment line are not local files on this machine.** They are in
+  a Keybase folder, synced off the machine. The handle is a reference to the enclave's
+  key and signs nothing elsewhere; the enrolment line is a consistency check either way.
+  The layer table's "it is a local file" understates who can change that line here.
 - **Whether an operator refuses a weakening that the request explains.** M2's second
   round has one such request and it was signed, in an exercise.
 - **Typing the number of weakenings for a request that lists more than one.**
