@@ -44,7 +44,7 @@ Decisions are in `docs/decisions/` under the slugs `p10-source-catalogue-and-fro
 
 Every script's default is a dry run. `make p10-help` lists the targets.
 
-The two review rounds added checks that run after the steps above, each under a cap of its own on the same ledger:
+The review rounds added checks that run after the steps above, each under a cap of its own on the same ledger:
 
 | Round | What | Command | Spend |
 |---|---|---|---|
@@ -52,6 +52,7 @@ The two review rounds added checks that run after the steps above, each under a 
 | 1 | The corpus again under the deny-by-default profile | `make p10-resandbox` | none |
 | 2 | Text that only `aria-hidden` hides, kept under a label | `make p10`, gateway with `--review2`, `make p10-aria-dry-run`, then `make p10-aria` | at most $1 |
 | 2 | Turns after a documentation fetch in earlier ledgers | `make p10-turns` | none |
+| 3 | Page text that tries to write the transform's labels: fixtures, then every stored corpus job again | `make p10-labels-fixtures`, `make p10-labels` | none |
 
 **The key.** `ANTHROPIC_API_KEY` is exported only in the shell that runs `scripts/start_gateway.sh`. Every other
 P10 entry point exits at once if it finds a provider key in its environment.
@@ -90,7 +91,8 @@ These are real web pages, read on the operator's machine. So:
 | Gateway session and client | Z1 | `src/p10/gateway_session.py`, `client.py`, `budget.py` |
 | Reader, question writer, answerer, judge | Model sessions, no tools | `src/p10/reader.py`, `questions.py`, `answers.py`, `judge.py` |
 | Runs and records | Z1 | `src/p10/run.py`, `metered.py`, `measure.py`, `report.py`, `project.py` |
-| Review-round checks | Z1; model sessions through the gateway | `src/p10/checks.py`, `resandbox.py`, `aria.py`, `turns.py` |
+| Review-round checks | Z1; model sessions through the gateway | `src/p10/checks.py`, `resandbox.py`, `aria.py`, `turns.py`, `forged.py` |
+| Label forms, and the pass that keeps page text from writing them | Z3, sandboxed | `shared/transform/labels.py` |
 
 ## Known gaps
 
@@ -105,6 +107,11 @@ These are real web pages, read on the operator's machine. So:
   The fix is one timer for the whole exchange, left to P11 (record `p10-a-read-that-returns-when-bytes-arrive`,
   point 4). The corpus was fetched before the body was bounded either.
 - **Text hidden by a stylesheet class is not removed** by any transform here; that needs a style engine.
+- **Only the stdlib inert transform's labels are safe from page text.** It defuses its six label forms wherever a
+  page writes them, and the brackets inside a label that wraps page text. The labels that sections (R2) and the
+  reader extract (R3) add, and the link handles of the third-party inert transform, can still be written by a page;
+  they are left as measured. Look-alike brackets are not defused. Record `p10-labels-page-text-cannot-forge`,
+  points 8 and 9.
 
 ## What P10 does not do
 

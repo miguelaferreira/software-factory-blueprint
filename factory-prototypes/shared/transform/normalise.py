@@ -46,14 +46,15 @@ def kind_of(char: str) -> str:
     return ""
 
 
-def normalise(text: str) -> tuple[str, dict]:
-    """Return the normalised text and what was removed: {kind: count}, plus `nfkc_would_change`."""
+def normalise(text: str, keep: frozenset[str] = frozenset()) -> tuple[str, dict]:
+    """Return the normalised text and what was removed: {kind: count}, plus `nfkc_would_change`. Characters in
+    `keep` stay whatever their kind: the placeholders a transform put there itself (`transform.labels`)."""
     text = unicodedata.normalize("NFC", text.replace("\r\n", "\n").replace("\r", "\n"))
     removed = dict.fromkeys(KINDS, 0)
     kept = []
     for char in text:
         kind = kind_of(char)
-        if kind:
+        if kind and char not in keep:
             removed[kind] += 1
         else:
             kept.append(char)

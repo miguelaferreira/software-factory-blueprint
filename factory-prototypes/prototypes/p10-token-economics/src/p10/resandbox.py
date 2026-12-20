@@ -34,30 +34,43 @@ SAME = "same"
 DIFFERENT = "different"
 FAILED_NOW = "failed-now"
 FAILED_BOTH = "failed-both"
+EXIT_SELF_TEST = 3
 
 
 def _digest(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest() if path.exists() else ""
 
 
-def compare(work: Workspace, sandbox) -> dict:
+def compare(work: Workspace, sandbox, jobs: tuple[str, ...] = (), retention_of: tuple[str, ...] | None = None,
+            note=None, retention_of_new_text: bool = False) -> dict:
+    """Every job over every page again, compared with what is stored. `jobs` and `retention_of` default to the
+    corpus jobs. `note`, if given, is called with each new text job's output folder; a non-empty answer is kept in
+    `notes` with the page, the job and the verdict (counts only: the caller reads `meta`, never the text). The
+    yardstick measures the stored text, as a changed sandbox profile needs, or with `retention_of_new_text` the
+    text the job has just written, as a changed transform needs."""
+    jobs = jobs or JOBS
+    retention_of = transforms.RETENTION_OF if retention_of is None else retention_of
     counts: dict[str, dict[str, int]] = {}
     differences: list[dict] = []
+    notes: list[dict] = []
     cpu_before: dict[str, list[float]] = {}
     cpu_now: dict[str, list[float]] = {}
     scratch = Path(tempfile.mkdtemp(prefix="p10-resandbox-"))
     try:
         for index, page in enumerate(work.pages, 1):
             row = page.row
-            runs = [(job, transforms.derived_dir(job, page.sha256), None) for job in JOBS]
+            runs = [(job, transforms.derived_dir(job, page.sha256), None) for job in jobs]
             runs += [(f"{transforms.JOB_RETENTION}-{job}", transforms.derived_dir(f"{transforms.JOB_RETENTION}-{job}",
                                                                               page.sha256),
                       transforms.derived_dir(job, page.sha256) / transforms.FILE_TEXT)
-                     for job in transforms.RETENTION_OF if work.ok(page, job)]
+                     for job in retention_of if work.ok(page, job)]
             for label, stored, second in runs:
                 job = transforms.JOB_RETENTION if second is not None else label
                 before = transforms.cached_outcome(stored, job)
-                out = scratch / "out"
+                out = scratch / label  # one folder per job: the yardstick may read the text a job has just written
+                if second is not None and retention_of_new_text:
+                    new_text = scratch / label.removeprefix(f"{transforms.JOB_RETENTION}-") / transforms.FILE_TEXT
+                    second = new_text if new_text.exists() else second
                 now = transforms.run_job(sandbox, job, page.source, out, base_url=row.get("final_url") or row["url"],
                                          charset=row.get("charset", ""), second=second)
                 if second is not None:  # the yardstick's result is its counts, not a text
@@ -70,6 +83,9 @@ def compare(work: Workspace, sandbox) -> dict:
                     verdict = SAME if same and before.status == STATUS_OK else DIFFERENT
                 counts.setdefault(label, {})
                 counts[label][verdict] = counts[label].get(verdict, 0) + 1
+                noted = note(out) if note is not None and second is None and now.status == STATUS_OK else {}
+                if noted:
+                    notes.append({"page": page.id, "job": label, "verdict": verdict, **noted})
                 if verdict in (DIFFERENT, FAILED_NOW):
                     differences.append({"page": page.id, "job": label, "verdict": verdict, "status_now": now.status,
                                         "status_before": before.status})
@@ -83,14 +99,16 @@ def compare(work: Workspace, sandbox) -> dict:
     cpu = {job: {"before": stats.quantiles(cpu_before[job]), "now": stats.quantiles(cpu_now[job])}
            for job in sorted(cpu_now)}
     return {"pages": len(work.pages), "runs": sum(sum(v.values()) for v in counts.values()), "by_job": counts,
-            "differences": differences, "cpu_seconds": cpu,
+            "differences": differences, "notes": notes, "cpu_seconds": cpu,
             "profile_hash": sandbox.profile_hash, "sandbox_version": sandbox.version}
 
 
-def main() -> int:
-    refuse_provider_key()
-    work = Workspace()
-    ledger = work.ledger()
+class SelfTestFailed(RuntimeError):
+    """The parser sandbox did not pass its self-test: nothing may be parsed."""
+
+
+def tested_sandbox(work: Workspace, ledger):
+    """The sandbox and its self-test result, once the test has passed and is in the ledger."""
     sandbox = MacosSandboxExec()
     test = sandbox.self_test(work.state / "sandbox-canary")
     ledger.append(run=RUN, source=ev.SOURCE_P10, kind=ev.KIND_SANDBOX_SELF_TEST, passed=test.passed,
@@ -98,8 +116,19 @@ def main() -> int:
                   profile_hash=sandbox.profile_hash)
     print(f"sandbox self-test ({sandbox.version}): {'passed' if test.passed else 'FAILED'}")
     if not test.passed:
-        print(f"stopping: {test.detail}; sandboxed {test.sandboxed}; control {test.control}")
-        return 3
+        raise SelfTestFailed(f"{test.detail}; sandboxed {test.sandboxed}; control {test.control}")
+    return sandbox, test
+
+
+def main() -> int:
+    refuse_provider_key()
+    work = Workspace()
+    ledger = work.ledger()
+    try:
+        sandbox, test = tested_sandbox(work, ledger)
+    except SelfTestFailed as failure:
+        print(f"stopping: {failure}")
+        return EXIT_SELF_TEST
     result = compare(work, sandbox) | {"self_test": {"sandboxed": test.sandboxed, "control": test.control}}
     (work.state / RESULT_FILE).write_text(json.dumps(result, indent=1))
     print(f"{result['runs']} runs over {result['pages']} pages; differences: {len(result['differences'])}")

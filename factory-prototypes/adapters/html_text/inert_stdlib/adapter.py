@@ -14,6 +14,7 @@ from urllib.parse import urljoin, urlsplit
 
 from adapters.html_text.interface import Transformed
 from transform import htmltree as ht
+from transform import labels
 from transform.normalise import normalise
 
 DROPPED = frozenset({"script", "style", "template", "head", "svg", "iframe", "object", "embed", "canvas", "input",
@@ -26,11 +27,13 @@ BLOCKS = CONTAINERS | frozenset(ht.HEADINGS) | {"pre", "ul", "ol", "li", "blockq
 WS = re.compile(r"[ \t\r\n\f\v]+")
 LANG_CLASS = re.compile(r"^(?:language|lang|highlight|brush:|sourceCode)[-:]?([A-Za-z0-9+#_.-]{1,24})$")
 BREAK = "\ue000"  # stands for a <br> until whitespace is collapsed
-TAB_LABEL = "[hidden tab panel]"
-ARIA_OPEN = "[aria-hidden]"  # before a block that only `aria-hidden` hides, in the variant that labels it
-ARIA_CLOSE = "[end aria-hidden]"
-ARIA_INLINE = "[aria-hidden: {}]"
-TRUNCATED_LABEL = "[image: {}]"
+# The labels as they stand in delivered text. They are written through `transform.labels`, which also keeps page
+# text from producing them (record `p10-labels-page-text-cannot-forge`).
+TAB_LABEL = labels.TAB_PANEL.shown()
+ARIA_OPEN = labels.ARIA_BLOCK_OPEN.shown()  # before a block that only `aria-hidden` hides, in the variant that labels it
+ARIA_CLOSE = labels.ARIA_BLOCK_CLOSE.shown()
+ARIA_INLINE = labels.ARIA_INLINE.shown(labels.VALUE)
+IMAGE_LABEL = labels.IMAGE.shown(labels.VALUE)
 MAX_LINKS = 5000
 MAX_URL = 2000
 MAX_TITLE = 300
@@ -54,7 +57,7 @@ class _Renderer:
         self.aria_kept = {"elements": 0, "chars": 0}
         self._aria_depth = 0  # inside a labelled region: no label inside a label
         self.links: dict[str, str] = {}
-        self._ids: dict[str, str] = {}
+        self._ids: dict[str, int] = {}
         self.removed = {reason: {"elements": 0, "chars": 0} for reason in ht.HIDDEN_REASONS}
         self.dropped_tags = 0
         self.pre_hidden = 0
@@ -108,7 +111,7 @@ class _Renderer:
         while stack:
             item = stack.pop()
             if isinstance(item, str):
-                parts.append(item)
+                parts.append(labels.page(item))
             elif item.tag == "br":
                 parts.append("\n")
             elif not self._skip(item, in_code=True):
@@ -137,18 +140,19 @@ class _Renderer:
         if not opens or not blocks:
             return blocks
         self._count_kept(" ".join(blocks))
-        return [ARIA_OPEN, *blocks, ARIA_CLOSE]
+        return [labels.ARIA_BLOCK_OPEN.write(), *blocks, labels.ARIA_BLOCK_CLOSE.write()]
 
     def _labelled_inline(self, opens: bool, piece: str) -> str:
         inner = piece.replace(BREAK, " ").strip()
         if not opens or not inner:
             return piece
         self._count_kept(inner)
-        return " " + ARIA_INLINE.format(WS.sub(" ", inner)) + " "
+        return " " + labels.ARIA_INLINE.write(WS.sub(" ", inner)) + " "
 
     # -- inline ------------------------------------------------------------------------------------------------
 
     def _handle(self, href: str) -> str:
+        """The link's handle as a label, or "" when the link gets none."""
         if not href or href.startswith("#"):
             return ""
         url = urljoin(self.base_url, href.strip())
@@ -159,15 +163,15 @@ class _Renderer:
             if len(self._ids) >= MAX_LINKS:
                 self.links_dropped += 1
                 return ""
-            self._ids[url] = f"L{len(self._ids) + 1}"
-            self.links[self._ids[url]] = url
-        return self._ids[url]
+            self._ids[url] = len(self._ids) + 1
+            self.links[labels.LINK.body.replace(labels.VALUE, str(self._ids[url]))] = url
+        return labels.LINK.write(self._ids[url])
 
     def inline(self, node: ht.Node) -> str:
         parts: list[str] = []
         for child in node.children:
             if isinstance(child, str):
-                parts.append(child)
+                parts.append(labels.page(child))
             elif not self._skip(child):
                 opens = self._enter(child)
                 piece = self._inline_piece(child)
@@ -180,10 +184,10 @@ class _Renderer:
             return f" {BREAK} "
         if child.tag == "img":
             self.images += 1
-            alt = WS.sub(" ", child.attrs.get("alt") or "").strip()
+            alt = WS.sub(" ", labels.page(child.attrs.get("alt") or "")).strip()
             if alt:
                 self.images_with_alt += 1
-                return " " + TRUNCATED_LABEL.format(alt) + " "
+                return " " + labels.IMAGE.write(alt) + " "
             return ""
         if child.tag == "code":
             text = WS.sub(" ", self.visible_text(child)).strip()
@@ -195,7 +199,7 @@ class _Renderer:
             text = _collapse(self.inline(child))
             handle = self._handle(child.attrs.get("href") or "")
             if text:
-                return f"{text} [{handle}]" if handle else text
+                return f"{text} {handle}" if handle else text
             return ""
         if child.tag == "pre":
             return " " + WS.sub(" ", self.visible_text(child)) + " "
@@ -221,7 +225,7 @@ class _Renderer:
             elif not self._skip(child):
                 flush()
                 if child.hidden and not self._aria_only(child):  # a kept tab panel
-                    blocks.append(TAB_LABEL)
+                    blocks.append(labels.TAB_PANEL.write())
                 blocks.extend(self._block_of(child))
         flush()
         return blocks
@@ -358,7 +362,8 @@ class InertStdlib:
         renderer = _Renderer(base_url, self.keep_hidden_tabpanels, self.label_aria_hidden)
         start = _main(root) if self.main_only else None
         blocks = renderer.block(start) if start is not None else renderer.children(root)
-        text, unicode_meta = normalise("\n\n".join(blocks))
+        text, unicode_meta = normalise("\n\n".join(blocks), keep=labels.PLACEHOLDERS)
+        text, defused = labels.finish(text)  # last: only the finished text shows what the page managed to write
         meta = {
             "title": title,
             "links": renderer.links,
@@ -375,6 +380,7 @@ class InertStdlib:
             "main_found": start is not None,
             "unicode": unicode_meta,
             "chars": len(text),
+            "labels_defused": defused,
             **parse_meta,
             **_totals(root),
         }

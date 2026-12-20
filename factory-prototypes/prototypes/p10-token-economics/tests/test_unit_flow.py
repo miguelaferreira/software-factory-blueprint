@@ -12,8 +12,8 @@ from factory import verify
 from conftest import needs_third_party
 from fakes import ScriptedClient
 from fakes import INVENTED_SNIPPET
-from p10 import (answers, aria, catalogue, checks, client, corpus, grading, measure, metered, project, questions,
-                 resandbox, run, transforms)
+from p10 import (answers, aria, catalogue, checks, client, corpus, forged, grading, measure, metered, project,
+                 questions, resandbox, run, transforms)
 from p10.counting import TokenCounter
 from p10.pipeline import USEFUL, Workspace, choose_primary
 
@@ -28,6 +28,7 @@ STEP_R1 = project.answer_step(answers.LEVEL_INERT)
 STEP_RM = project.answer_step(answers.LEVEL_MARKDOWN)
 HIDDEN_NOTE = "This panel is for the other package manager and is not shown until its tab is picked by the reader."
 HIDE_BY_ATTRIBUTE = "hidden"
+STALE_MARK = "\nstale\n"  # appended to one stored text, to stand for output an older transform left
 HIDE_BY_ARIA = 'aria-hidden="true"'  # on the first pages: the rule review round 2 checks
 ARIA_PAGES = 3  # with these, the seeded draw of kinds still asks every kind, on pages hidden either way
 ARIA_CLASS_FIXTURE = "aria-hidden-class-hide.html"
@@ -274,6 +275,21 @@ def test_the_whole_flow_without_a_model(sandbox, state_dir, tmp_path, monkeypatc
     assert len(work.store(measure.STORE_CHECK_JUDGE).items()) >= judged_before, "carried grades ask the judge nothing"
     visible_only = measure.bias_checks(work)["closed_book"]
     assert "accuracy_over_visible_questions_closed_book_got_wrong" not in visible_only, "below the threshold here"
+
+    # Review round 3: every stored job again. A text may differ from the stored one only where the defuser counted
+    # something; here one stored text is made stale, and it is the one difference and the one fault.
+    first = work.pages[0]
+    stored = transforms.derived_dir(transforms.JOB_STDLIB, first.sha256) / transforms.FILE_TEXT
+    as_stored = stored.read_text()
+    stored.write_text(as_stored + STALE_MARK)
+    labels_check = forged.corpus(work, sandbox)
+    stored.write_text(as_stored)
+    assert labels_check["runs"] >= len(work.pages) * len(forged.TEXT_JOBS)
+    assert labels_check["pages_changed"] == dict.fromkeys(forged.TEXT_JOBS, 0) | {transforms.JOB_STDLIB: 1}
+    assert labels_check["changed_without_a_defusing"] == [f"{first.id} {transforms.JOB_STDLIB}"]
+    assert labels_check["defused_totals"] == {} and labels_check["retention_changed"] == []
+    assert labels_check["kept_questions_on_pages_the_primary_changes"] == sum(q["page"] == first.id for q in kept)
+    assert len(forged.faults({"fixtures": {"passes": {}}, "corpus": labels_check})) == 1
 
     calls = ledger.events(run=metered.RUN, kind=ev.KIND_P10_CALL)
     assert calls == [], "the scripted client writes no call events; the projection is tested on synthetic ones below"
