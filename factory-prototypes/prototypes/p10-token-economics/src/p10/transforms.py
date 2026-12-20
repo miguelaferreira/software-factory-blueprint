@@ -46,7 +46,10 @@ MAX_META_STRING = 2100
 STATUS_OUTPUT_REFUSED = "output-refused"
 STATUS_NOT_RUN = "not-run"
 # Bumped when a job's output changes, so a finished folder from the older version is run again, not reused.
-EPOCHS = {JOB_STDLIB: 3, JOB_STDLIB_TABS: 3, JOB_STDLIB_MAIN: 3, JOB_DUMP: 2, JOB_RETENTION: 3}
+# Record `p10-labels-page-text-cannot-forge` changed three jobs' text (brackets inside labels, on two pages). The
+# main-only job's text changed on no page; it is run again with the others so that one version of the transform
+# wrote every stored output.
+EPOCHS = {JOB_STDLIB: 4, JOB_STDLIB_TABS: 4, JOB_STDLIB_MAIN: 4, JOB_STDLIB_ARIA: 2, JOB_DUMP: 2, JOB_RETENTION: 3}
 KEY_EPOCH = "epoch"
 FILE_TEXT = "text"
 FILE_META = "meta.json"
