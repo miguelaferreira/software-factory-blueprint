@@ -703,8 +703,9 @@ all, 86 stopped, 4 known gaps) and there are five more host-only tests. This is 
 against a mistake, not a security control: a replay result is still Z1's word (gap G3).
 
 - **Run:** the host-only tests W1 touches (59 passed) and the case 30 rows that need no
-  container (9 passed, the real-replay row skipped), at `2dbf68f`; the factory tests and
-  P18's host-only suite after the merge (see the pull request).
+  container (9 passed, the real-replay row skipped), at `2dbf68f`. After the merge and the
+  renumbering, `make test`: 21 passed, 1 failed. The 21 include every prototype's host-only
+  suite but P10's, P18's among them; the one failure is the P10 test described below.
 - **Not run:** the suites, replays and measurements on both runtimes at `2dbf68f` or after
   the merge. A whole run was started and stopped before it finished. Every figure in
   [Results](#results) is from commit `710c704`, before W1 and before the merge, and the
