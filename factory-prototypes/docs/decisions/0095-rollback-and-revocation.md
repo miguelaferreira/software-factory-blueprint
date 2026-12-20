@@ -1,9 +1,9 @@
-# 0070 Rollback restores a release whose confirmation still verifies; revocation and a compromised key take releases out of reach
+# 0095 Rollback restores a release whose confirmation still verifies; revocation and a compromised key take releases out of reach
 
 Date: 2026-12-18
 Capability: automatic rollback and release revocation (Z1), P18 step 7
 Code (planned): `prototypes/p18-confirmation-flow/src/p18/{rollback,verifier}.py`, `shared/factory/events.py`
-Relates to: Q2 of the gates doc (a rollback to a confirmed release needs no new signature), 0064, 0069
+Relates to: Q2 of the gates doc (a rollback to a confirmed release needs no new signature), 0089, 0094
 
 ## Status
 
@@ -43,11 +43,11 @@ question is what such a move can reach.
    source and can never be that entry.
 4. **The default target** is the previous active release. If it is not valid, the next older valid one. If there is
    none, the rollback is refused and a finding is written; the gates keep running on the current release.
-5. **Revocation** is a request of kind `revocation` (0066): strengthening, one signature. Its apply adds
+5. **Revocation** is a request of kind `revocation` (0091): strengthening, one signature. Its apply adds
    `revocations/<release>.json`. Revoking the active release is refused: the operator confirms a new release first. A
    release request may also list releases it revokes ("this fixes a hole; do not go back"), shown in the request.
 6. **After a rollback** Z1 installs the target's gate store from the state repository, as apply does. If the target's
-   runner code differs from the checkout, the runner's start check fails (0069) and gates give no result until the
+   runner code differs from the checkout, the runner's start check fails (0094) and gates give no result until the
    checkout is at the release's factory commit, which the record names. P18 does not move Z1's own code.
 7. **Ledger events:** `release-regression` (monitor), `release-rolled-back`, `rollback-refused`, `release-revoked`.
 

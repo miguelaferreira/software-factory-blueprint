@@ -1,15 +1,15 @@
 #!/bin/sh
-# OPERATOR STEP (P18, decision record 0065). Run by the operator, never by an automated suite or an agent.
+# OPERATOR STEP (P18, decision record 0090). Run by the operator, never by an automated suite or an agent.
 #
 # Creates the key that signs Red Zone confirmations:
 #   * a Secure Enclave key, made with macOS's own tools, that needs your fingerprint for every signature;
 #   * with --fido2, also a key on a FIDO2 security key you have plugged in (needs Homebrew's OpenSSH).
 # It prints each key's fingerprint. Write it down: you compare it with what the seed and every later
-# operator-list request show (0065 point 5).
+# operator-list request show (0090 point 5).
 #
 #   host/p18/create-presence-key.sh --dry-run     show the commands, run nothing
 #   host/p18/create-presence-key.sh               create the Secure Enclave key; run again, it creates nothing new
-#                                                 and only writes the enrolment line (0073)
+#                                                 and only writes the enrolment line (0098)
 #   host/p18/create-presence-key.sh --fido2       create a FIDO2 key as well
 #
 # The Secure Enclave commands below are the documented ones (`sc_auth create-ctk-identity`, the ssh-keychain
@@ -31,7 +31,7 @@ PROVIDER=/usr/lib/ssh-keychain.dylib
 
 [ "$(uname -s)" = "Darwin" ] || { say "This script is for macOS."; exit 2; }
 if ! bioutil -r 2>/dev/null | grep -q "Biometrics for unlock: 1"; then
-    say "No Touch ID is enrolled for unlock on this machine. STOP and ask: P18's first key kind needs it (0065)."
+    say "No Touch ID is enrolled for unlock on this machine. STOP and ask: P18's first key kind needs it (0090)."
     exit 2
 fi
 [ -x "$SSH_KEYGEN" ] && [ -f "$PROVIDER" ] || { say "macOS's own OpenSSH or its key provider is missing: $SSH_KEYGEN, $PROVIDER"; exit 2; }
@@ -77,7 +77,7 @@ else
 fi
 
 say ""
-say "3. The enrolment line (0073): what macOS says protects this key, saved beside the handle. The verifier cannot"
+say "3. The enrolment line (0098): what macOS says protects this key, saved beside the handle. The verifier cannot"
 say "   see it; the seed script reads it and refuses a key whose line does not say bio."
 if [ "$DRY" -eq 0 ]; then
     PROTECTION="$(identity | awk '{print $3}')"
@@ -96,7 +96,7 @@ if [ "$FIDO2" -eq 1 ]; then
     say ""
     say "3. A key on your FIDO2 security key. It asks for the key's PIN and a touch."
     BREW_KEYGEN=/opt/homebrew/bin/ssh-keygen
-    [ -x "$BREW_KEYGEN" ] || { say "Homebrew's OpenSSH is not installed; Apple's has no FIDO support (0065)."; exit 2; }
+    [ -x "$BREW_KEYGEN" ] || { say "Homebrew's OpenSSH is not installed; Apple's has no FIDO support (0090)."; exit 2; }
     run "$BREW_KEYGEN" -t ed25519-sk -O resident -O verify-required -O "application=ssh:$LABEL" -N "" -f "$KEY_DIR/fido2_ed25519_sk"
 fi
 

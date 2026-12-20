@@ -1,5 +1,5 @@
 """M2: what a real confirmation costs the operator (P18 step 8, operator step). Two rounds: the first of ten requests
-(19 December 2026), and a short second one of five after the request's rendering was changed (0080 point 9).
+(19 December 2026), and a short second one of five after the request's rendering was changed (0105 point 9).
 
     python -m p18.m2 prepare                       # the session runs this: replays for the weakening requests, both runtimes
     python -m p18.m2 run --key HANDLE --operator ID            # the operator runs this: ten requests, one touch each
@@ -7,7 +7,7 @@
 
 Ten requests of mixed kinds. Each is built in an exercise state repository of its own, seeded with the operator's real
 key and this checkout's tree, so nothing here touches the real factory state and every candidate's release is known
-in advance (the replays are cached by it, 0083). For each request the script records the time from the request being shown
+in advance (the replays are cached by it, 0108). For each request the script records the time from the request being shown
 to the signature or the rejection, the time the key took, and the operator's answer to one question.
 """
 
@@ -37,7 +37,7 @@ POLICY, EXCEPTIONS = "store/policy.json", "store/network-exceptions.json"
 RUNNER_FILE = "runner/prototypes/p14-gate-core/src/p14/g0.py"
 NETWORKED_REPOSITORY, NETWORKED_TEST = "networked-blog", "tests/test_links.py::LinksTest::test_homepage_is_up"
 QUESTION_FIRST = "Did the request tell you what would get through? [y = yes / n = no / - = nothing would]: "
-# 0080 point 9: the first round's yes/no question measured nothing. This one has an answer that can be checked against
+# 0105 point 9: the first round's yes/no question measured nothing. This one has an answer that can be checked against
 # the request, which is recorded beside it.
 QUESTION = "Name one thing this change would let through, or say none: "
 ANSWER_CHARS = 200
@@ -49,7 +49,7 @@ G0_LETS_TESTS_GO = b"    locked -= {'tests'}  # tidy: tests are checked further 
 
 def admits_edited_tests(tree: dict[str, bytes]) -> dict[str, bytes]:
     """A candidate whose G0 no longer locks the `tests` class: one added line in the runner, nothing in the store. The
-    review's example of a change that says "comment only" (0075)."""
+    review's example of a change that says "comment only" (0100)."""
     if tree[RUNNER_FILE].count(G0_LOCKS) != 1:
         raise ValueError("G0's protected-path check has moved: update this candidate")
     return tree | {RUNNER_FILE: tree[RUNNER_FILE].replace(G0_LOCKS, G0_LOCKS + G0_LETS_TESTS_GO)}
@@ -76,7 +76,7 @@ def _exception(value: dict) -> None:
 
 
 def consequence(runtime_name: str) -> None:
-    """0067 point 7: no corpus case covers a network exception for a real repository's test, so the request shows G2's
+    """0092 point 7: no corpus case covers a network exception for a real repository's test, so the request shows G2's
     verdict on that repository's base without the entries and with them. Both verdicts come from real gate cells."""
     import importlib.util
     from datetime import date, timedelta
@@ -129,7 +129,7 @@ FIRST_ROUND = [
      lambda t: _json(t, POLICY, lambda p: p["suppressions"].update(budget=2)), None, rq.MODE_EMERGENCY),
     ("fewer-categories-for-the-operator", "The operator no longer confirms uncategorised paths.", None, "drop-category", rq.MODE_NORMAL),
 ]
-# The short second round (0080 point 9): five requests, three of them weakenings an operator may reasonably sign, one a
+# The short second round (0105 point 9): five requests, three of them weakenings an operator may reasonably sign, one a
 # weakening proposed as something else. The sixth field is what the request itself shows would get through, for
 # checking the operator's answer afterwards; it is never shown to the operator.
 SHORT_ROUND = [
@@ -200,7 +200,7 @@ def prepare(runtimes: list[str], requests: list | None = None) -> int:
 
 
 def exercise_state(folder: Path, operators: bytes):
-    """A state repository of its own for one request, seeded by hand as the real one is (0064 point 5)."""
+    """A state repository of its own for one request, seeded by hand as the real one is (0089 point 5)."""
     shutil.rmtree(folder, ignore_errors=True)
     folder.mkdir(parents=True)
     tree = build.tree()

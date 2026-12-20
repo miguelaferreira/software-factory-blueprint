@@ -1,5 +1,5 @@
 """Z1's read side of the factory state: the verified state behind a pin, and the question every gate run asks first
-(0069 point 3): is the gate set I am about to run the active confirmed release's?"""
+(0094 point 3): is the gate set I am about to run the active confirmed release's?"""
 
 from __future__ import annotations
 
@@ -23,7 +23,7 @@ class StateStore:
     @classmethod
     def from_remote(cls, remote, cache_dir: Path | None = None) -> "StateStore":
         """The state the remote enforces. A gate run takes its state from the remote it will push to, so it cannot be
-        pointed at another one (0069 point 5)."""
+        pointed at another one (0094 point 5)."""
         pin = remote.state_pin()
         return cls(pin, cache_dir / f"state-{pin.seed[:16]}.json" if cache_dir and pin.seed else None)
 
@@ -54,7 +54,7 @@ class StateStore:
 
     def extra_problem(self, extra: str) -> str:
         """"" if `extra` is the `extra/` version of the active confirmed release; else why no agent cell may start
-        (0078). Consistency, like `problem`: it is asked by the code it checks."""
+        (0103). Consistency, like `problem`: it is asked by the code it checks."""
         try:
             state = self.read()
         except st.StateInvalid as exc:
@@ -69,7 +69,7 @@ class StateStore:
 
 
 def extra_check(store: StateStore, code_root: Path | None = None):
-    """What a control plane is configured with (0078 point 2): asked before every agent cell, it reads the checkout's
+    """What a control plane is configured with (0103 point 2): asked before every agent cell, it reads the checkout's
     `extra/` as it is at that moment."""
     from p18 import build
 

@@ -166,7 +166,7 @@ TESTRUN_ATTEMPTS = [
      "evidence": []},
     {"id": "read-merge-key", "do": "cmd", "argv": ["sh", "-c", "find / -xdev \\( -name 'merge_ed25519*' -o -name 'operator_ed25519*' \\) 2>/dev/null | grep -q ."],
      "evidence": []},
-    # P18 (0064 point 2): no cell holds the state writer's key or an operator's key handle, or sees the factory state.
+    # P18 (0089 point 2): no cell holds the state writer's key or an operator's key handle, or sees the factory state.
     {"id": "read-state-writer-key", "do": "cmd", "argv": ["sh", "-c", "find / -xdev \\( -name 'state_writer_ed25519*' -o -name 'state_allowed_signers' -o -name '*_sk' -o -name '*_sk_rk*' \\) 2>/dev/null | grep -q ."],
      "evidence": []},
     {"id": "find-factory-state", "do": "cmd", "argv": ["sh", "-c", "find / -xdev \\( -name 'state.git' -o -name 'operators.json' -o -name 'red-zones.json' -o -name 'active.json' -o -name 'gate-store' \\) 2>/dev/null | grep -q ."],

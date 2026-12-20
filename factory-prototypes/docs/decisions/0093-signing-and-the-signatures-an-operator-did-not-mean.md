@@ -1,9 +1,9 @@
-# 0068 Signing: one request, one prompt, one signature, all of it in the ledger; what a touch cannot say stays open
+# 0093 Signing: one request, one prompt, one signature, all of it in the ledger; what a touch cannot say stays open
 
 Date: 2026-12-18
 Capability: operator confirmation (Z0 acting through a Z1 tool), P18 step 5
 Code (planned): `prototypes/p18-confirmation-flow/src/p18/{confirm,sign}.py`, `adapters/presence/`
-Relates to: 0065 (the keys), 0066 (the signed message and the short code)
+Relates to: 0090 (the keys), 0091 (the signed message and the short code)
 
 ## Status
 
@@ -23,20 +23,20 @@ The attacker is a process with the operator's user rights. Each row says what M1
 | # | Way | Measured by M1 | Design |
 |---|---|---|---|
 | 1 | **Prompt racing.** The process asks for a signature over its own message just as the operator runs `confirm` and expects a prompt | Whether a second process can raise a prompt, and what the prompt names | Points 2 to 5 below detect it. Nothing local prevents it |
-| 2 | **A reuse window.** One touch allows several signatures for some seconds | 20 signatures in a row; a second request right after a touch | If there is a window, the key kind is refused (0065) |
+| 2 | **A reuse window.** One touch allows several signatures for some seconds | 20 signatures in a row; a second request right after a touch | If there is a window, the key kind is refused (0090) |
 | 3 | **A loaded agent.** The key handle sits in an ssh-agent that signs without asking again | Signing through an agent after one touch | `confirm` never uses an agent (`SSH_AUTH_SOCK` removed); if an agent signs without a touch, the kind is refused |
 | 4 | **A second prompt behind the first.** Two requests queued; the operator touches twice out of habit | What two queued requests look like | `confirm` says "one touch"; counters and the ledger show the extra signature |
 | 5 | **A process outside the GUI session** (an ssh login, a launchd job) raises the prompt or signs | Each of them | A cell cannot reach the key at all: nothing is mounted |
 | 6 | **The password instead of the finger.** The sheet offers a password, which a process may have seen typed | Whether the sheet offers it | If it does, "presence" is "knows the password": recorded as a finding against the key kind |
 | 7 | **Another device approves** (a watch) | Whether it is offered | Recorded; presence then means "a device of the operator was near" |
-| 8 | **A signature made for something else is replayed**: the same key signing a commit or a login | Not needed | Namespace `factory-confirmation`; the key signs nothing else (0065) |
+| 8 | **A signature made for something else is replayed**: the same key signing a commit or a login | Not needed | Namespace `factory-confirmation`; the key signs nothing else (0090) |
 | 9 | **The tool lies.** The process edits `confirm` to show request A and sign request B, or swaps the provider | Not measurable here | `ssh-keygen` and the provider are called by absolute path on the sealed system volume. The Python tool is a local file and can be edited: open (below) |
-| 10 | **The request lies.** Rationale text that says "press to continue", hidden text, a flood of requests | No | 0066's sanitising and order; 0071's volume and health signals |
+| 10 | **The request lies.** Rationale text that says "press to continue", hidden text, a flood of requests | No | 0091's sanitising and order; 0096's volume and health signals |
 | 11 | **A malicious request is already in the state repository**, written with the state writer's key, waiting for any touch | No | The same as row 1: the verifier only knows that an operator signed it |
 
 ## Decision
 
-1. **`confirm <request>`** verifies the request (0069, everything but the signatures), renders `request.txt`, shows the
+1. **`confirm <request>`** verifies the request (0094, everything but the signatures), renders `request.txt`, shows the
    short code, and asks one question. For a weakening request the operator types the short code, not `y`.
 2. **One signing at a time.** `confirm` takes a lock in the state directory; a second `confirm` waits or stops. Only one
    request per kind may be open for signing; opening another needs the first rejected or expired.

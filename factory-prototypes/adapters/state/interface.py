@@ -1,4 +1,4 @@
-"""Factory state repository contract (capability: the place confirmations and the active release live; 0064).
+"""Factory state repository contract (capability: the place confirmations and the active release live; 0089).
 
 At L1 a local bare repository with a pre-receive hook stands in for the git host. The hook carries a copy of the
 confirmation verifier and runs it on every push; `requirements` is what a real host must provide, for P9.

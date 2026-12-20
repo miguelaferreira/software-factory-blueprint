@@ -1,11 +1,11 @@
-"""A Secure Enclave key through macOS's own OpenSSH (docs/decisions/0065).
+"""A Secure Enclave key through macOS's own OpenSSH (docs/decisions/0090).
 
 The key is made by the operator with `sc_auth create-ctk-identity -k p-256-ne -t bio` and its handle is exported with
 `ssh-keygen -w /usr/lib/ssh-keychain.dylib -K` (host/p18/create-presence-key.sh). The handle file is not a secret: the
 private key never leaves the enclave. Signing calls Apple's binary and Apple's provider by absolute path, both on the
-sealed system volume, with no agent and stdin closed (0068 point 6).
+sealed system volume, with no agent and stdin closed (0093 point 6).
 
-What M1 measured (2026-12-18, 0073): no signature without a fresh touch, flags `0x21` on every signature (user presence
+What M1 measured (2026-12-18, 0098): no signature without a fresh touch, flags `0x21` on every signature (user presence
 set, user verification NOT set) and a counter that stays at 1. So the verifier can ask this key kind for the presence
 flag only, and that a finger is needed rests on how the key was made. The key script writes the identity's line from
 `sc_auth list-ctk-identities -t ssh` beside the handle (`<handle>.enrolment`); `enrolment` and `protected` read it.
@@ -75,7 +75,7 @@ def version(binary: str) -> str:
 class SecureEnclaveKey:
     name = "secure-enclave"
     key_type = "sk-ecdsa-sha2-nistp256@openssh.com"
-    user_verification = False  # M1: its signatures never carry the user-verification flag, whatever the protection (0073)
+    user_verification = False  # M1: its signatures never carry the user-verification flag, whatever the protection (0098)
 
     def __init__(self, handle: Path):
         self.handle = Path(handle)

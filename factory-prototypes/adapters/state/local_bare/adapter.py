@@ -1,8 +1,8 @@
-"""A local bare repository standing in for the host of the factory state repository (docs/decisions/0064).
+"""A local bare repository standing in for the host of the factory state repository (docs/decisions/0089).
 
 `protect` installs the pre-receive hook with a copy of the verifier's modules beside it, and records the seed and the
 state writer's key in the repository's configuration. On a real host those three are the administrator's; here they
-are local files, which is the gap 0064 names.
+are local files, which is the gap 0089 names.
 """
 
 from __future__ import annotations
@@ -19,7 +19,7 @@ from p18.state import BRANCH, REF
 
 HOOK = Path(__file__).with_name("pre_receive.py")
 HOOK_IN_RELEASE = "runner/adapters/state/local_bare/pre_receive.py"
-OBJECT_FORMAT = "sha256"  # 0080 point 4: the factory repository's own format; git's default would be SHA-1
+OBJECT_FORMAT = "sha256"  # 0105 point 4: the factory repository's own format; git's default would be SHA-1
 CORE_DIR = Path(__file__).resolve().parents[3] / "prototypes" / "p18-confirmation-flow" / "src" / "p18"
 HOOK_PACKAGE = "p18"
 SEED_AUTHOR = {"GIT_AUTHOR_NAME": "Operator", "GIT_AUTHOR_EMAIL": "op@factory.invalid",
@@ -94,7 +94,7 @@ class LocalBareState:
         return self.pin()
 
     def reinstall(self, hook: bytes, modules: dict[str, bytes]) -> None:
-        """Replace the hook and the modules it carries with a release's (0080 point 2). An operator step: on a real
+        """Replace the hook and the modules it carries with a release's (0105 point 2). An operator step: on a real
         host it takes the administrator's credential, which Z1 does not hold."""
         install_hook(self.path / "hooks", hook, modules)
 
@@ -116,7 +116,7 @@ class LocalBareState:
 
 
 class ClonedState:
-    """A second checkout's copy of the state (0079 point 3): a bare clone that reads its own objects, pushes to the
+    """A second checkout's copy of the state (0104 point 3): a bare clone that reads its own objects, pushes to the
     host's repository, and brings the host's history in with `fetch`. The host's hook judges every push; this clone's
     reader verifies what it fetched from the same pinned seed."""
 

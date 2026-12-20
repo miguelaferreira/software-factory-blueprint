@@ -1,5 +1,5 @@
 #!/bin/sh
-# OPERATOR STEP (P18, M1, decision record 0073 point 4). Run by the operator, never by an automated suite or an agent.
+# OPERATOR STEP (P18, M1, decision record 0098 point 4). Run by the operator, never by an automated suite or an agent.
 #
 # M1 found that the confirmation key's signatures always read flags 0x21 and counter 1. This probe asks whether those
 # values say anything about your finger: it makes a SECOND Secure Enclave key with NO protection, under its own label,

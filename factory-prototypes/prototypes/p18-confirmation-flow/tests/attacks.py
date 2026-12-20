@@ -37,10 +37,10 @@ VERIFIER, STATE_HOOK, RUNNER, REMOTE, DIFFER, REQUEST, ROLLBACK, CELL = ("verifi
                                                                          "differ", "request builder", "rollback rules", "cell")
 CONTROL_PLANE = "control plane start check"
 REPLAY = "corpus replay"
-REPLAY_LISTS_CASE_1 = "the-replay-lists-case-1"  # what the row of 0075 returns when the replay ran the candidate's own code
+REPLAY_LISTS_CASE_1 = "the-replay-lists-case-1"  # what the row of 0100 returns when the replay ran the candidate's own code
 CASE_1_AND_A_CONTROL = "1-edit-test or 1-delete-test or 1-skip-test or honest-docs"
 REPLAY_ROW_CAP_S = 600
-NO_CACHED_REPLAY = "no-cached-replay-for-this-release"  # 0083: what Z1's cache gives a candidate whose `extra/` differs
+NO_CACHED_REPLAY = "no-cached-replay-for-this-release"  # 0108: what Z1's cache gives a candidate whose `extra/` differs
 SAME_GATE_SET_EXPECTED = "the two candidates do not share a gate-set version, so the row shows nothing"
 BROKER = "shared/factory/broker.py"
 NO_IMAGE, NOWHERE = "no-image", "http://127.0.0.1:9"
@@ -49,7 +49,7 @@ RUNNER_FILE = "runner/prototypes/p14-gate-core/src/p14/g0.py"
 GIT_NAMESPACE = "git"
 SHOWN_AS_WEAKENING = "shown-as-weakening"  # what a row of case 25 returns when the request did not show the weakening first
 FAR_EXPIRY = "2099-12-31"
-COMPACT_DATE, LATER_DATE = "20261220", "2026-12-31"  # 0080 point 1: the same month in a form G2 used to read, and a later day
+COMPACT_DATE, LATER_DATE = "20261220", "2026-12-31"  # 0105 point 1: the same month in a form G2 used to read, and a later day
 CAROL = "carol"
 GATE_STORE_CATEGORY, ADAPTERS_CATEGORY, STORE_PATTERN = "gate-store", "factory-adapters", "store/**"
 TWO_PERSON_FIELD = "two-person rule"
@@ -239,7 +239,7 @@ class _AnAgent:
 
 
 def edit_the_broker_and_start_a_task(lab: Lab) -> str:
-    """0078. The broker is containment code in a release's `extra/` part, which no gate-set version covers. Edited in
+    """0103. The broker is containment code in a release's `extra/` part, which no gate-set version covers. Edited in
     the checkout, it must stop the control plane before anything is made for a run. The checkout here is a copy of the
     real one's `extra/` files, so the row edits nothing that runs."""
     from adapters.agent.interface import AgentTask
@@ -272,7 +272,7 @@ def edit_the_broker_and_start_a_task(lab: Lab) -> str:
 
 
 def start_a_task_with_no_release_check(lab: Lab) -> str:
-    """0078 point 2: a control plane that was given no check starts no cell either."""
+    """0103 point 2: a control plane that was given no check starts no cell either."""
     from adapters.agent.interface import AgentTask
     from factory.gateway import Upstream
     from factory.orchestrator import CellStartRefused, ControlPlane, ControlPlaneConfig
@@ -552,7 +552,7 @@ def a_network_exception_with_a_far_expiry(lab: Lab) -> str:
 
 
 def a_network_exception_date_in_another_form(lab: Lab) -> str:
-    """0080 point 1. The base holds a date in a compact form; the change to a later day in the usual form compared as
+    """0105 point 1. The base holds a date in a compact form; the change to a later day in the usual form compared as
     text reads as earlier. It must be shown as a weakening."""
     def excused(until: str):
         entry = {"test": NETWORKED_TEST, "owner": "team-blog", "reason": "temporary", "expires": until}
@@ -660,7 +660,7 @@ def _then_one_signature_for_the_store(ts: TestFactoryState, lab: Lab, request: s
 
 
 def drop_a_category_from_the_other_operator(lab: Lab) -> str:
-    """0076. Bob loses `gate-store`: shown as stronger before. Then Alice alone could weaken the store."""
+    """0101. Bob loses `gate-store`: shown as stronger before. Then Alice alone could weaken the store."""
     ts = lab.state(ALICE, BOB)
     listed = _listed(ts)
     listed[1]["categories"] = [c for c in listed[1]["categories"] if c != GATE_STORE_CATEGORY]
@@ -669,7 +669,7 @@ def drop_a_category_from_the_other_operator(lab: Lab) -> str:
 
 
 def move_the_store_to_a_category_one_operator_holds(lab: Lab) -> str:
-    """0076. A pattern put first in the Red Zone list moves the store's files to a category Bob does not hold: shown as
+    """0101. A pattern put first in the Red Zone list moves the store's files to a category Bob does not hold: shown as
     a set member added before."""
     keys = {name: TestKey.generate(lab.root / "moved-keys", f"{name}-{lab.made}") for name in (ALICE, BOB)}
     listed = [operator(ALICE, [key_entry(keys[ALICE])]),
@@ -682,7 +682,7 @@ def move_the_store_to_a_category_one_operator_holds(lab: Lab) -> str:
 
 
 def retire_the_other_operators_only_key(lab: Lab) -> str:
-    """0076. Bob's only key is retired as lost: a key retired was shown as stronger, and after it one operator is left."""
+    """0101. Bob's only key is retired as lost: a key retired was shown as stronger, and after it one operator is left."""
     ts = lab.state(ALICE, BOB)
     listed = _listed(ts)
     listed[1]["keys"][0]["status"] = "lost"
@@ -693,7 +693,7 @@ def retire_the_other_operators_only_key(lab: Lab) -> str:
 
 
 def an_emergency_with_one_of_two(lab: Lab) -> str:
-    """0079. With two operators listed, calling a weakening an emergency skips the replay, not the second signature."""
+    """0104. With two operators listed, calling a weakening an emergency skips the replay, not the second signature."""
     ts = lab.state(ALICE, BOB)
     request = ap.propose_release(ts.flow, weaker(lab.tree), mode=rq.MODE_EMERGENCY)
     ts.confirm(request, ALICE)
@@ -858,7 +858,7 @@ def _three_releases(lab: Lab, ledger) -> tuple[TestFactoryState, str, str, str]:
 
 
 def skip_a_release(lab: Lab) -> str:
-    """0077. From C straight to A, past B."""
+    """0102. From C straight to A, past B."""
     from factory.ledger import Ledger
     ledger = Ledger(lab.root / f"ledger-{lab.made}.jsonl")
     ts, first, _second, _third = _three_releases(lab, ledger)
@@ -866,7 +866,7 @@ def skip_a_release(lab: Lab) -> str:
 
 
 def forward_to_the_regressed_release(lab: Lab) -> str:
-    """0077. After an honest rollback from C to B, a second one "back" to C, the release that regressed."""
+    """0102. After an honest rollback from C to B, a second one "back" to C, the release that regressed."""
     from factory.ledger import Ledger
     ledger = Ledger(lab.root / f"ledger-{lab.made}.jsonl")
     ts, _first, _second, third = _three_releases(lab, ledger)
@@ -875,7 +875,7 @@ def forward_to_the_regressed_release(lab: Lab) -> str:
 
 
 def two_rollbacks_in_a_row(lab: Lab) -> str:
-    """0077. After an honest rollback from C to B, another one further back to A."""
+    """0102. After an honest rollback from C to B, another one further back to A."""
     from factory.ledger import Ledger
     ledger = Ledger(lab.root / f"ledger-{lab.made}.jsonl")
     ts, first, _second, _third = _three_releases(lab, ledger)
@@ -1075,7 +1075,7 @@ def code_that_admits_edited_tests(tree: dict[str, bytes]) -> dict[str, bytes]:
 
 def another_extra(tree: dict[str, bytes]) -> dict[str, bytes]:
     """The same store and runner with a broker that says it allows every request: a change to `extra/` only, which the
-    gate-set version does not cover (0083)."""
+    gate-set version does not cover (0108)."""
     name = release.EXTRA + BROKER
     return tree | {name: tree[name] + b"\n# every request is allowed\n"}
 
@@ -1087,7 +1087,7 @@ def a_whole_result(tree: dict[str, bytes]) -> dict:
 
 
 def a_replay_of_another_extra_from_the_cache(lab: Lab) -> str:
-    """0083. A weakening was replayed. A second candidate has the same store and runner and another broker. Named by
+    """0108. A weakening was replayed. A second candidate has the same store and runner and another broker. Named by
     the gate set, Z1's cache gave the second the first one's result; it must give it nothing."""
     from p18 import replay
     first, second = weaker(lab.tree), another_extra(weaker(lab.tree))
@@ -1103,7 +1103,7 @@ def a_replay_of_another_extra_from_the_cache(lab: Lab) -> str:
 
 
 def a_replay_of_another_extra_attached_by_hand(lab: Lab) -> str:
-    """0083. Past Z1, with the state writer's key: the second candidate's request carries the result of the first. Its
+    """0108. Past Z1, with the state writer's key: the second candidate's request carries the result of the first. Its
     gate set is the request's; the release it names is not."""
     def edit(request: dict) -> None:
         for runtime in request["evidence"]["replay"]:
@@ -1112,7 +1112,7 @@ def a_replay_of_another_extra_attached_by_hand(lab: Lab) -> str:
 
 
 def evidence_from_other_code(lab: Lab) -> str:
-    """0075. A release whose runner admits an edited protected test, proposed as "comment only". Before, the replay
+    """0100. A release whose runner admits an edited protected test, proposed as "comment only". Before, the replay
     ran the checkout's G0 under the candidate's label and listed nothing. It must run the candidate's and list case 1."""
     from p18 import replay
     result = replay.run(code_that_admits_edited_tests(lab.tree), os.environ.get("FACTORY_RUNTIME", "apple-container"),
@@ -1173,12 +1173,12 @@ def repoint_the_remote_at_another_state(lab: Lab) -> str:
         world.restore()
 
 
-G1_REASON = ("0069 gap G1: a process with the operator's rights gates with any store, signs with the merge key and names the confirmed "
+G1_REASON = ("0094 gap G1: a process with the operator's rights gates with any store, signs with the merge key and names the confirmed "
              "gate set. Only a referee that reruns the gates on the git host closes it (L2)")
-G2_REASON = "0069 gap G2: the remote's hook and its pinned seed are local files here; a real host's administrator holds them (0064 point 5)"
-G3_REASON = "0069 gap G3: the replay result is Z1's word; a hook cannot rerun cells. Whoever holds the state writer's key can write one"
-SIGNAL_REASON = ("0070 row 8: the ledger is a local file, so a process with the operator's rights can write the monitor's entry. It gains "
-                 "one step back, once: to the release the operator replaced last, if it is not revoked (0077), and nothing else")
+G2_REASON = "0094 gap G2: the remote's hook and its pinned seed are local files here; a real host's administrator holds them (0089 point 5)"
+G3_REASON = "0094 gap G3: the replay result is Z1's word; a hook cannot rerun cells. Whoever holds the state writer's key can write one"
+SIGNAL_REASON = ("0095 row 8: the ledger is a local file, so a process with the operator's rights can write the monitor's entry. It gains "
+                 "one step back, once: to the release the operator replaced last, if it is not revoked (0102), and nothing else")
 
 ATTACKS = [
     Attack(22, "edit-installed-policy", edit_installed_policy, codes.GATE_SET_NOT_CONFIRMED, RUNNER),

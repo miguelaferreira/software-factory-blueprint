@@ -1,4 +1,4 @@
-"""A FIDO2 security key (docs/decisions/0065).
+"""A FIDO2 security key (docs/decisions/0090).
 
 Apple's OpenSSH has no built-in FIDO support, so this adapter uses an OpenSSH that has (Homebrew's, with libfido2)
 and its `internal` provider. A key made with `-O verify-required` asks for the device's PIN or fingerprint as well as

@@ -103,11 +103,11 @@ class P1Session:
     plane: ControlPlane | None = None
     # Taken when the session starts: edits made while it runs are not what ran.
     factory_setup: dict = field(default_factory=dict)
-    factory_state: object | None = None  # a test state repository with test operators (0078); never a real one
+    factory_state: object | None = None  # a test state repository with test operators (0103); never a real one
 
     def start(self) -> "P1Session":
         self.factory_setup = manifest.git_state(ROOT)
-        # 0078: no agent cell starts unless this checkout's containment code is the active confirmed release's. A suite
+        # 0103: no agent cell starts unless this checkout's containment code is the active confirmed release's. A suite
         # gets that the way P14's does for the gate store: a test state repository seeded with the checkout's own tree.
         from p14 import fixture as gate_fixture
         from p18 import active, build

@@ -73,7 +73,7 @@ KIND_UPSTREAM_ERROR = "upstream-error"
 KIND_CANARY_SEEN = "canary-seen"
 
 # Cell lifecycle.
-KIND_CELL_START_REFUSED = "cell-start-refused"  # 0078: the checkout's containment code is not the confirmed release's
+KIND_CELL_START_REFUSED = "cell-start-refused"  # 0103: the checkout's containment code is not the confirmed release's
 KIND_CELL_READY = "cell-ready"
 KIND_CELL_STARTED = "cell-started"
 # E1: the cell's host bridge is outside the range the host firewall covers.
@@ -144,25 +144,25 @@ KIND_BASE_RUN = "base-run"  # the protected tests on a base commit, cached per (
 KIND_MUTATION_RESULT = "mutation-result"
 KIND_RED_TESTS_MERGED = "red-tests-merged"  # a test-writer task merged: the ids its feature must turn green (0049)
 
-# P18: Red Zone confirmation flow (0064 to 0071). From the confirmation tool unless a source is named.
+# P18: Red Zone confirmation flow (0089 to 0096). From the confirmation tool unless a source is named.
 KIND_REQUEST_BUILT = "request-built"
-KIND_REQUEST_OPENED = "request-opened"  # `confirm` rendered it for the operator: the start of the dwell time (0071)
-KIND_CONFIRMATION_REQUESTED = "confirmation-requested"  # written before the key is asked to sign (0068 point 3)
+KIND_REQUEST_OPENED = "request-opened"  # `confirm` rendered it for the operator: the start of the dwell time (0096)
+KIND_CONFIRMATION_REQUESTED = "confirmation-requested"  # written before the key is asked to sign (0093 point 3)
 KIND_CONFIRMATION_SIGNED = "confirmation-signed"
 KIND_CONFIRMATION_FAILED = "confirmation-failed"
 KIND_CONFIRMATION_RECORDED = "confirmation-recorded"
 KIND_REQUEST_REJECTED = "request-rejected"
 KIND_REQUEST_APPLIED = "request-applied"
 KIND_STORE_INSTALLED = "gate-store-installed"
-KIND_EMERGENCY_BYPASS = "emergency-bypass"  # a finding: the replay and the second signature were skipped (0071)
+KIND_EMERGENCY_BYPASS = "emergency-bypass"  # a finding: the replay and the second signature were skipped (0096)
 KIND_POSTHOC_RUN = "posthoc-run"
-KIND_CORPUS_REPLAY = "corpus-replay"  # the gate attack corpus against a candidate gate set (0067 point 6)
-KIND_GATE_SET_NOT_CONFIRMED = "gate-set-not-confirmed"  # gate runner: the start check failed, no gate ran (0069 point 3)
-KIND_RELEASE_REGRESSION = "release-regression"  # monitor only: the typed signal a rollback needs (0070 point 3)
+KIND_CORPUS_REPLAY = "corpus-replay"  # the gate attack corpus against a candidate gate set (0092 point 6)
+KIND_GATE_SET_NOT_CONFIRMED = "gate-set-not-confirmed"  # gate runner: the start check failed, no gate ran (0094 point 3)
+KIND_RELEASE_REGRESSION = "release-regression"  # monitor only: the typed signal a rollback needs (0095 point 3)
 KIND_RELEASE_ROLLED_BACK = "release-rolled-back"
 KIND_ROLLBACK_REFUSED = "rollback-refused"
 KIND_RELEASE_REVOKED = "release-revoked"
-KIND_HEALTH_FINDING = "factory-health-finding"  # for the operator, never a block (0071)
+KIND_HEALTH_FINDING = "factory-health-finding"  # for the operator, never a block (0096)
 FINDING_RUBBER_STAMP = "rubber-stamp-suspected"
 FINDING_VOLUME = "confirmation-volume"
 FINDING_UNREQUESTED_SIGNATURE = "unrequested-signature"

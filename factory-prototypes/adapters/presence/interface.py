@@ -1,4 +1,4 @@
-"""Presence key contract (capability: a signature that needs the operator's touch; 0065).
+"""Presence key contract (capability: a signature that needs the operator's touch; 0090).
 
 A presence key signs a message in a namespace and states, inside the signed data, that a person was present. The
 verifier never takes an adapter's word for that: it reads the flags from the signature (p18/sshsig.py). An adapter only

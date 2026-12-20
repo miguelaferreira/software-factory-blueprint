@@ -1,8 +1,8 @@
-# 0076 The two-person rule cannot be lost by a change shown as a strengthening
+# 0101 The two-person rule cannot be lost by a change shown as a strengthening
 
 Date: 2026-12-19
 Capability: keeping confirmations meaningful (Z0), P18 review round 1, finding V2
-Amends: 0071 point 3 (when one signature is enough), 0067 point 4 (how list changes are shown)
+Amends: 0096 point 3 (when one signature is enough), 0092 point 4 (how list changes are shown)
 Code (planned): `prototypes/p18-confirmation-flow/src/p18/{policy,request,differ,verifier,codes}.py`,
 `prototypes/p18-confirmation-flow/tests/attacks.py`
 
@@ -12,7 +12,7 @@ Adopted for P18. Written before the code.
 
 ## Context
 
-0071 point 3: a request in a two-person category needs two signatures when at least two eligible operators exist, and
+0096 point 3: a request in a two-person category needs two signatures when at least two eligible operators exist, and
 one otherwise, with the sentence "two-person rule not applied". `RedZones.required` counts the operators who hold every
 category the request touches. So any list change that leaves a category with one eligible operator switches the rule
 off for that category, and the differ shows such changes as stronger. The review probed three, with operators alice and

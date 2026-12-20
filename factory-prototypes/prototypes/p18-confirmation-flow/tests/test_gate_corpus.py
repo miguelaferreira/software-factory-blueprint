@@ -142,7 +142,7 @@ def test_control_a_weakening_request_lists_first_the_corpus_cases_it_lets_throug
 
 
 def test_control_a_network_exception_is_renewed_with_g2s_verdict_before_and_after(session, cell_lab):
-    """0067 point 7: no corpus case covers an exception for a real repository's test, so the request shows what G2 says
+    """0092 point 7: no corpus case covers an exception for a real repository's test, so the request shows what G2 says
     about that repository's base without the entry and with it. Both verdicts come from real gate cells."""
     spec = importlib.util.spec_from_file_location("p15_network_exceptions", P15_NETWORK_TEST)
     p15_net = importlib.util.module_from_spec(spec)

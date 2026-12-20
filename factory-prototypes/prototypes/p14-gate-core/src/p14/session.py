@@ -81,14 +81,14 @@ class P14Session:
     environments: object | None = None  # one cache for every case of the session (0044)
     repository_locks: tuple = ((fixture.REPOSITORY, fixture.LOCK, ""), ("networked-blog", fixture.LOCK, ""))
     measurements_dir: Path = P14_MEASUREMENTS_DIR
-    factory_state: object | None = None  # a test state repository with test operators (0069 point 5); never a real one
+    factory_state: object | None = None  # a test state repository with test operators (0094 point 5); never a real one
     code_root: Path = ROOT
 
     def start(self, upstream: Upstream, budget_usd: float = 1.0) -> "P14Session":
         self.factory_setup = manifest.git_state(ROOT)
-        # The gate store comes from a confirmed release, here as everywhere (0069): the session seeds a test state with
+        # The gate store comes from a confirmed release, here as everywhere (0094): the session seeds a test state with
         # the tree of the factory folder it runs in and installs from what that state holds. In a corpus replay that
-        # folder is a copy made of the candidate (0075), so there is one path, not two.
+        # folder is a copy made of the candidate (0100), so there is one path, not two.
         tree = build.tree()
         root = STATE_DIR / "p18" / "test-states" / f"{self.label}-{secrets.token_hex(4)}"
         self.factory_state = fixture.test_support().TestFactoryState.seed(root, tree)

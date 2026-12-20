@@ -35,7 +35,7 @@ P14_SRC, P15_SRC, P18_SRC = (Path("prototypes") / name / "src" / package for nam
 
 def runner_files(code_root: Path = ROOT) -> tuple[Path, ...]:
     """Everything G0 and the gates read: the runner's modules (P14's and P15's), the confirmation verifier and the
-    state reader the runner starts with (P18, 0069), the adapters, both hooks, the in-cell runner, the harnesses and the
+    state reader the runner starts with (P18, 0094), the adapters, both hooks, the in-cell runner, the harnesses and the
     gate image's recipe, and the shared code that G0 imports for its rules (0013's agent-configuration list, the test
     command's shape; 0035). The tool locks are in the store, so they are in the version already."""
     return (*sorted((code_root / P14_SRC).glob("*.py")), *sorted((code_root / P15_SRC).glob("*.py")),
@@ -82,7 +82,7 @@ class GateStore:
     @classmethod
     def install(cls, source: Path, destination: Path) -> "GateStore":
         """Copy a source store to a place and make it read-only. Not how a real gate run gets its store since P18
-        (0069): that is `install_files`, from a confirmed release. This stays for host-only tests of the store's rules,
+        (0094): that is `install_files`, from a confirmed release. This stays for host-only tests of the store's rules,
         whose stores are never behind a protected remote."""
         files = {p.relative_to(source).as_posix(): p.read_bytes() for p in sorted(source.rglob("*")) if p.is_file()}
         return cls.install_files(files, destination)
@@ -178,7 +178,7 @@ class GateStore:
 
     def gate_set_version(self) -> str:
         """sha256 over the store's files, the runner's code (`runner_files`) and the host tools it relies on (host_tools).
-        The formula lives in `p18.release`, so a hook can compute it from a release tree (0064)."""
+        The formula lives in `p18.release`, so a hook can compute it from a release tree (0089)."""
         hashes = {release.STORE + name: hashlib.sha256(data).hexdigest() for name, data in self.files().items()}
         hashes |= {release.RUNNER + name: hashlib.sha256(data).hexdigest() for name, data in self.runner_code().items()}
         return release.gate_set_version(hashes, host_tools_bytes())

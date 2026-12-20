@@ -1,7 +1,7 @@
-"""`confirm`: show one request, ask once, ask the key once (0068 point 1).
+"""`confirm`: show one request, ask once, ask the key once (0093 point 1).
 
 The operator reads `request.txt` as any git client would show it, sees the short code, and answers. For a weakening
-request the answer is the number of weakenings the request lists, not `y`: the prompt does not print it (0080 point 6). Then one prompt, one touch, one signature, and the code again with the
+request the answer is the number of weakenings the request lists, not `y`: the prompt does not print it (0105 point 6). Then one prompt, one touch, one signature, and the code again with the
 commit that holds the confirmation, which is what a second device can show.
 """
 
@@ -29,7 +29,7 @@ def confirm(flow: ap.Flow, key: PresenceKey, operator: str, request_hash: str, l
     opened = time.monotonic()
     say(rq.render(request))
     weakenings = len(differ.weakening(request["core"]["diff"]))
-    if weakenings:  # 0080 point 6: the answer is something the request says, and the prompt does not repeat it
+    if weakenings:  # 0105 point 6: the answer is something the request says, and the prompt does not repeat it
         agreed = ask(ASK_COUNT).strip() == str(weakenings)
     elif request["envelope"]["mode"] == rq.MODE_EMERGENCY:
         agreed = ask(ASK_EMERGENCY).strip().lower() == EMERGENCY_WORD

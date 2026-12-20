@@ -1,7 +1,7 @@
 """A local bare repository standing in for the git host (docs/decisions/0029).
 
 `protect` installs the pre-receive hook with a copy of the confirmation verifier beside it, points it at the
-allowed signers file and at the factory state it must read (0069), and turns on git's own refusals of deletion and
+allowed signers file and at the factory state it must read (0094), and turns on git's own refusals of deletion and
 non-fast-forward updates (defence in depth, not the control).
 """
 
@@ -24,7 +24,7 @@ REQUIREMENTS = (
     "no force-push and no deletion of the protected branch",
     "refusal of every ref other than the protected branch, from any pusher",
     "read access to the factory state repository and the means to run its verifier (ssh-keygen 8.2 or later), so the "
-    "check can refuse a merge whose gate-set version is not the active confirmed release's (0069)",
+    "check can refuse a merge whose gate-set version is not the active confirmed release's (0094)",
 )
 
 
@@ -52,7 +52,7 @@ class LocalBare:
             git(["config", key, value], env={"GIT_DIR": str(self.path)})
 
     def reinstall(self, hook: bytes, modules: dict[str, bytes]) -> None:
-        """Replace the hook and the verifier modules beside it with a release's (0080 point 2). An operator step."""
+        """Replace the hook and the verifier modules beside it with a release's (0105 point 2). An operator step."""
         install_hook(self.path / "hooks", hook, modules)
 
     def state_pin(self) -> StatePin:

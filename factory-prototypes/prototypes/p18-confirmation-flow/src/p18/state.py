@@ -1,4 +1,4 @@
-"""The factory state repository, read from a pinned seed (0064).
+"""The factory state repository, read from a pinned seed (0089).
 
 `walk` goes from the seed commit to a tip and checks every commit: one parent, signed by the state writer, records
 only added, and every change of effect (the active release, the two lists, a revocation) backed by a request the
@@ -37,7 +37,7 @@ LAYOUT = {
     "posthoc": re.compile(rf"posthoc/({H})\.json"),
 }
 EFFECT_KINDS = ("applied", "revocation", "rollback")
-CLOCK_SKEW_S = 300  # 0064 point 3: how far a commit's time may be from the clock of the host that receives it (a guess)
+CLOCK_SKEW_S = 300  # 0089 point 3: how far a commit's time may be from the clock of the host that receives it (a guess)
 REJECTION_SCHEMA, POSTHOC_SCHEMA = "factory.rejection/1", "factory.posthoc/1"
 
 
@@ -46,7 +46,7 @@ PACKAGE_IN_RELEASE = release.RUNNER + "prototypes/p18-confirmation-flow/src/p18/
 
 def hook_code_problem(repo: Repo, commit: str, hook_in_release: str, hook_file: Path) -> str:
     """"" if a hook and the verifier modules beside it are byte for byte the active release's at `commit`; else which
-    files are not (0080 point 2). A release that changes them leaves an old hook running until the operator reinstalls
+    files are not (0105 point 2). A release that changes them leaves an old hook running until the operator reinstalls
     it; from then on the old hook says so instead of judging with code nobody confirmed for it."""
     control = control_at(repo, commit)
     if not control.release:
@@ -201,7 +201,7 @@ def check_commit(repo: Repo, parent: str, commit: str, control: rq.Control, hist
             raise Refused(codes.CHANGE_HASH_MISMATCH, path)
     for request_hash in sorted({g[0] for _p, g in groups.get("request", [])}):
         request = verifier.check_request(repo, commit, control, history, request_hash, ctime)
-        for other, info in history.requests.items():  # 0068 point 2: one request of a kind is open for signing at a time
+        for other, info in history.requests.items():  # 0093 point 2: one request of a kind is open for signing at a time
             if info["kind"] == request["core"]["kind"] and info["base"] == control.base and ctime < info["expires"] \
                     and other not in history.applied and other not in history.rejected:
                 raise Refused(codes.ANOTHER_REQUEST_OPEN, f"{other[:16]} is open; reject it or let it expire first")
@@ -271,7 +271,7 @@ class Cache:
     """The last verified commit under one seed, one set of state-writer keys and one verifier, with the history up to
     it. A verdict is the verdict of the code that gave it: after any change to the modules that verify, the walk starts
     at the seed again, so whether a state verifies never depends on whether this file exists. A file; whoever can write
-    it can skip the checks for a reader on this machine, which is why it is consistency (0064 point 4)."""
+    it can skip the checks for a reader on this machine, which is why it is consistency (0089 point 4)."""
 
     def __init__(self, path: Path | None, seed: str, signers: Path):
         self.path = path

@@ -8,7 +8,7 @@ It accepts an update only if all of this holds, and refuses the whole push other
     writer with one parent, records only added, and every change of effect backed by a request that carries enough
     operator presence signatures, or by a rollback the rules allow;
   * the new commits carry a time close to this host's clock;
-  * this file and the modules beside it are the active release's, as it stands before the push (0080 point 2).
+  * this file and the modules beside it are the active release's, as it stands before the push (0105 point 2).
 Nothing in a pushed commit can configure the checks: git runs here with no user configuration.
 """
 

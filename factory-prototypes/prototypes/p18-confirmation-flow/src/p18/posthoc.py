@@ -1,4 +1,4 @@
-"""The runs an emergency bypass skipped, made afterwards (0071 point 7): the corpus replay and the factory suite against
+"""The runs an emergency bypass skipped, made afterwards (0096 point 7): the corpus replay and the factory suite against
 the release that is now active, committed as `posthoc/<request>.json`. Until that record exists, health keeps a finding
 open; if it lists a case that now merges, the finding says so."""
 

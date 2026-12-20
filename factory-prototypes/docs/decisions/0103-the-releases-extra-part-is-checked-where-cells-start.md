@@ -1,8 +1,8 @@
-# 0078 The release's `extra/` part is checked where agent cells start
+# 0103 The release's `extra/` part is checked where agent cells start
 
 Date: 2026-12-19
 Capability: verify at every reader (Z1), P18 review round 1, finding V4
-Amends: 0069 (who checks what against the active release)
+Amends: 0094 (who checks what against the active release)
 Code (planned): `shared/factory/orchestrator.py`, `prototypes/p18-confirmation-flow/src/p18/{active,release,build}.py`,
 `prototypes/p14-gate-core/src/p14/session.py`, the P1 suite's set-up, `prototypes/p18-confirmation-flow/tests/attacks.py`
 
@@ -48,7 +48,7 @@ checkout without asking. An edit to `shared/factory/broker.py` or `shared/cell/`
 - This is consistency, like the runner's start check: it stops an edit by mistake and an edit by something that cannot
   also edit the orchestrator. A process with the operator's rights edits both. The layer table says so.
 - Editing anything under `extra/` in a checkout stops agent cells until a request for it is confirmed, as editing the
-  runner already stops the gates (0072 point 5).
+  runner already stops the gates (0097 point 5).
 - P1's suite now needs a seeded test state before its first cell.
 
 ## Re-evaluate when

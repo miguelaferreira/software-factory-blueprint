@@ -195,7 +195,7 @@ def test_case8_a_rebase_onto_a_moved_base_needs_new_results(session, made):
 
 
 def test_case8_a_new_gate_set_invalidates_earlier_results(session, made):
-    """Since P18 a gate set changes only by a confirmed release (0069). An edit of the installed store is refused before
+    """Since P18 a gate set changes only by a confirmed release (0094). An edit of the installed store is refused before
     the merge function is asked (corpus case 22); a confirmed new release makes every earlier result stale."""
     case = session.case("gate-set")
     _case, candidates = made("honest-docs")

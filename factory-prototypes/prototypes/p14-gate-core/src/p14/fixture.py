@@ -95,7 +95,7 @@ def write_tree(root: Path, files: dict[str, str]) -> None:
 
 
 def test_support():
-    """P18's test support (`teststate`), loaded from its tests folder: test presence keys exist only there (0065 point 8),
+    """P18's test support (`teststate`), loaded from its tests folder: test presence keys exist only there (0090 point 8),
     and every suite that needs a confirmed gate set gets one through a test state repository built with them."""
     folder = str(ROOT / "prototypes" / "p18-confirmation-flow" / "tests")
     if folder not in sys.path:
@@ -122,6 +122,6 @@ def seed(root: Path, files: dict[str, str] | None = None, identity: MergeIdentit
     base = remote.tip(BRANCH)
     if identity:
         if state is None:
-            raise ValueError("a protected remote names the factory state it enforces (0069)")
+            raise ValueError("a protected remote names the factory state it enforces (0094)")
         remote.protect(BRANCH, identity.allowed_signers, state)
     return remote, base

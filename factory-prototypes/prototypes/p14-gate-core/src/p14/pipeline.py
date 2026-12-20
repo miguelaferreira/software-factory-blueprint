@@ -3,7 +3,7 @@
 Cheapest gate first, stopping at the first that does not pass: the lock file is validated and the dependency
 environment resolved (0044), then G0 (admission, in process), then the gates the risk tier requires: G1, G2 and, since
 P15, G3. Before any of it, the runner checks that the installed gate store and its own code hash to the gate set of the
-active confirmed release (P18, 0069); if they do not, no gate gives a result. Every result is written to the ledger and
+active confirmed release (P18, 0094); if they do not, no gate gives a result. Every result is written to the ledger and
 to an evidence record under its five keys (0045). `integrate`
 recomputes the keys from the candidate's bytes and the environment as they are now, asks the merge function, and only
 on yes creates the signed merge and pushes it to the remote, which decides again.
@@ -52,7 +52,7 @@ class GateEnv:
     branch: str = "main"
     environments: envs.Environments | None = None  # shared by every case of a session: the cache is keyed by content
     cache_dir: Path | None = None  # base runs (0049), keyed by tree, gate set and environment
-    confirmed: StateStore = field(init=False)  # the factory state the remote enforces; never a parameter (0069 point 5)
+    confirmed: StateStore = field(init=False)  # the factory state the remote enforces; never a parameter (0094 point 5)
 
     def __post_init__(self) -> None:
         self.confirmed = StateStore.from_remote(self.remote, self.state_dir)
@@ -152,7 +152,7 @@ def evaluate(env: GateEnv, candidate: Candidate, scope: Scope, name: str) -> Eva
     tier, touched, tree = "code", [], ""
     resolved = Resolved()
     unconfirmed = env.confirmed.problem(gate_set)
-    if unconfirmed:  # 0069 point 3: no gate runs, and no gate gives a result, under a gate set nobody confirmed
+    if unconfirmed:  # 0094 point 3: no gate runs, and no gate gives a result, under a gate set nobody confirmed
         keys = candidate.keys(gate_set, scope)
         env.log(ev.KIND_GATE_SET_NOT_CONFIRMED, gate_set=gate_set, reason=unconfirmed[:300], task=scope.task)
         results.append(GateResult(G0, MISSING, keys, [Finding(RELEASE, NOT_CONFIRMED, "factory state", unconfirmed[:300])]))
@@ -307,7 +307,7 @@ def integrate(env: GateEnv, candidate: Candidate, scope: Scope, evidence_path: P
     keys = current_keys(env, candidate, scope)  # recomputed: an edit, a rebase, a new gate set, another scope or environment changes it
     body = evidence_path.read_bytes()
     digest = hashlib.sha256(body).hexdigest()
-    unconfirmed = env.confirmed.problem(keys.gate_set)  # 0069 point 3, again: the state may have moved since the gates ran
+    unconfirmed = env.confirmed.problem(keys.gate_set)  # 0094 point 3, again: the state may have moved since the gates ran
     if unconfirmed:
         env.log(ev.KIND_GATE_SET_NOT_CONFIRMED, gate_set=keys.gate_set, reason=unconfirmed[:300], task=scope.task)
         return Outcome(False, Decision(False, [Finding(merge.GATE, NOT_CONFIRMED, "factory state", unconfirmed[:300])]))

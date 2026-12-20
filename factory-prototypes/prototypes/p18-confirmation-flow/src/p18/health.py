@@ -1,7 +1,7 @@
-"""Factory health findings about confirmations (0071, 0068 point 3). Findings are for the operator; none blocks.
+"""Factory health findings about confirmations (0096, 0093 point 3). Findings are for the operator; none blocks.
 
 Everything here reads Z1's own clock and the local ledger, so it describes an honest operator's habits. A process that
-can write the ledger can hide from it (0071, consequences).
+can write the ledger can hide from it (0096, consequences).
 """
 
 from __future__ import annotations

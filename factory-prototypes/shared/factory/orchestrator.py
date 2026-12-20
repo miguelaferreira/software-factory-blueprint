@@ -93,7 +93,7 @@ class ControlPlaneConfig:
     test_mounts: dict[str, list[Mount]] = field(default_factory=dict)
     bind_host: str = "0.0.0.0"
     catalog: Catalog = field(default_factory=Catalog)
-    # 0078: asked before every agent cell. "" if this checkout's containment code (a release's `extra/` part) is the
+    # 0103: asked before every agent cell. "" if this checkout's containment code (a release's `extra/` part) is the
     # active confirmed release's; otherwise why not. A control plane without one starts no cell: there is no unchecked mode.
     release_check: Callable[[], str] | None = None
     # REQUIRE_HOST_FIREWALL=1: refuse a cell on a bridge the host firewall doesn't cover (E1).

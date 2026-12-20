@@ -29,13 +29,13 @@ class GitReadError(RuntimeError):
 
 def is_zero(object_id: str) -> bool:
     """Whether this is git's id for "no object". Its length is the object format's (40 for SHA-1, 64 for SHA-256), so
-    it is recognised by what it is made of, not by a length written here (0080 point 3)."""
+    it is recognised by what it is made of, not by a length written here (0105 point 3)."""
     return bool(object_id) and set(object_id) == {"0"}
 
 
 def _text(raw: bytes) -> str:
     """A path as text. One that is not UTF-8 is a read error, so a reader reports a state that does not verify
-    instead of stopping on a decoding error (0080 point 5)."""
+    instead of stopping on a decoding error (0105 point 5)."""
     try:
         return raw.decode("utf-8")
     except UnicodeDecodeError as exc:
@@ -90,7 +90,7 @@ class Repo:
 
     def signed_by(self, commit: str, allowed_signers: Path, also: tuple[str, ...] = ()) -> bool:
         """Whether `commit` is signed by a key in `allowed_signers`, or by one of the public keys in `also` (the state
-        writers an operator list names, 0079 point 4)."""
+        writers an operator list names, 0104 point 4)."""
         if not also:
             return self._verify(commit, allowed_signers)
         with tempfile.TemporaryDirectory(prefix="state-signers-") as tmp:

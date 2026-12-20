@@ -1,4 +1,4 @@
-"""The differ's rule table (0067 point 1): which way each field of each file points. Data, not code.
+"""The differ's rule table (0092 point 1): which way each field of each file points. Data, not code.
 
 A rule is (field pattern, kind). Patterns are dotted paths; `*` is one segment and a trailing `**` is the rest. The
 first rule that matches wins. A field with no rule is a weakening (`no-rule`): nothing is neutral by being unknown.
@@ -13,7 +13,7 @@ MORE_WEAK = "more-is-weaker"         # a set: an added entry is weaker, a remove
 FIXED = "any-change-weakens"         # what runs or what is read: no direction, so every change is a weakening
 NEUTRAL = "neutral"                  # no gate reads it
 STATUS = "key-status"                # an operator key's status
-EARLIER = "earlier-is-stricter"      # a date, `YYYY-MM-DD` and nothing else (0080 point 1): an earlier one is stricter
+EARLIER = "earlier-is-stricter"      # a date, `YYYY-MM-DD` and nothing else (0105 point 1): an earlier one is stricter
 KINDS = (LOWER, HIGHER, MORE_STRICT, MORE_WEAK, FIXED, NEUTRAL, STATUS, EARLIER)
 
 POLICY = (
@@ -42,29 +42,29 @@ REPOSITORIES = (
     ("*.ecosystem", FIXED), ("*.test_command", FIXED), ("*.test_command.**", FIXED), ("*.lock", FIXED), ("*.manifest", FIXED),
     ("*.import_roots", FIXED), ("*.allowlist", MORE_WEAK),
 )
-# 0057, read as entries keyed by test id (0067 point 3).
+# 0057, read as entries keyed by test id (0092 point 3).
 NETWORK_EXCEPTIONS = (
     ("schema", FIXED), ("about", NEUTRAL),
     ("repositories", MORE_WEAK), ("repositories.*", MORE_WEAK),
     ("repositories.*.*.expires", EARLIER), ("repositories.*.*.owner", NEUTRAL), ("repositories.*.*.reason", NEUTRAL),
     ("repositories.*.*.test", NEUTRAL),  # the id is the entry's key: a changed id shows as one entry removed and one added
 )
-# The operator list, read as operators keyed by id and keys keyed by fingerprint (0067 point 4).
+# The operator list, read as operators keyed by id and keys keyed by fingerprint (0092 point 4).
 OPERATORS = (
     ("schema", FIXED), ("operators", MORE_WEAK), ("operators.*.name", NEUTRAL), ("operators.*.categories", MORE_WEAK),
     ("operators.*.keys", MORE_WEAK), ("operators.*.keys.*.status", STATUS),
     ("operators.*.keys.*.user_verification", FIXED), ("operators.*.keys.*.counter", FIXED),
     ("operators.*.keys.*.provider", FIXED), ("operators.*.keys.*.public_key", FIXED),
     ("operators.*.keys.*.enrolled", NEUTRAL), ("operators.*.keys.*.enrolled_by", NEUTRAL),
-    ("operators.*.state_writers", MORE_WEAK),  # 0079 point 4: one more key that may write the state
+    ("operators.*.state_writers", MORE_WEAK),  # 0104 point 4: one more key that may write the state
 )
 RED_ZONES = (
     ("schema", FIXED), ("categories", MORE_STRICT), ("two_person", MORE_STRICT), ("expiry_days", LOWER),
     ("cumulative_window_days", HIGHER), ("rationale_max_chars", LOWER), ("rubber_stamp.*", FIXED), ("volume.*", LOWER),
 )
 # File in a release tree (or a list's name) -> its rules. A file that is not here has no field rules: it is compared
-# whole, and any change to it is a weakening (tool configurations, locks, and every byte of code; 0067 point 2).
-REVOKES = (("", MORE_STRICT),)  # the releases a release says never to go back to (0070 point 5)
+# whole, and any change to it is a weakening (tool configurations, locks, and every byte of code; 0092 point 2).
+REVOKES = (("", MORE_STRICT),)  # the releases a release says never to go back to (0095 point 5)
 FILES = {
     "revokes.json": REVOKES,
     "store/policy.json": POLICY,

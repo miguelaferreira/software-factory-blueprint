@@ -1,5 +1,5 @@
 #!/bin/sh
-# OPERATOR STEP (P18, decision records 0064 and 0080). Run by the operator, never by an automated suite or an agent.
+# OPERATOR STEP (P18, decision records 0089 and 0105). Run by the operator, never by an automated suite or an agent.
 #
 # Makes a NEW seed of the real factory state that replaces the one in force, by hand, as the first seed was made. The
 # old state repository is not changed: it is moved aside and kept, and the new seed names its tip (`seed.json`).
@@ -8,7 +8,7 @@
 #   * a release changed how a request is computed or shown (the differ, its rules, the rendering, the verifier). The
 #     verifier recomputes every earlier request with the code it has, so the history made under the old code no
 #     longer verifies. A new seed is the operator vouching for the state by hand, as on day one;
-#   * the state repository is to change its git object format (0080 point 4: SHA-256);
+#   * the state repository is to change its git object format (0105 point 4: SHA-256);
 #   * every key is lost (host/operator-key-loss.md, which has the checks to make first).
 #
 # What it costs: the history before the new seed is no longer part of what readers verify. Releases confirmed before

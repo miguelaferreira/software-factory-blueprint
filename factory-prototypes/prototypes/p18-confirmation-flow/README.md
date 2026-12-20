@@ -22,127 +22,127 @@ keeps P14's and P15's suites passing.
   sandbox on the operator's machine still cannot sign, because it cannot press the
   button." True as far as it goes, and not enough: the agent can wait until the operator
   presses it for something else, because the prompt does not say what is being signed
-  ([0068](../../docs/decisions/0068-signing-and-the-signatures-an-operator-did-not-mean.md)).
+  ([0093](../../docs/decisions/0093-signing-and-the-signatures-an-operator-did-not-mean.md)).
   M1 measured the Secure Enclave key: no signature came without a fresh touch in three
   tries, and the operator could not say what the prompt showed (results below).
 - **`ssh-keygen -Y verify` checks presence.** It does not. Measured while writing
-  [0065](../../docs/decisions/0065-operators-and-presence-keys.md): it answers "good" for
+  [0090](../../docs/decisions/0090-operators-and-presence-keys.md): it answers "good" for
   a security-key signature whose user-presence flag is cleared. The verifier reads the
   flags itself.
 - **Confirmation expiry: 7 days.** Policy in the Red Zone list. M2 gave no data for it.
-- **Rubber-stamp thresholds** ([0071](../../docs/decisions/0071-keeping-confirmations-meaningful.md)):
+- **Rubber-stamp thresholds** ([0096](../../docs/decisions/0096-keeping-confirmations-meaningful.md)):
   3 of the last 5 confirmations under 30 s, or any weakening under 10 s. M2 showed 30 s
   is too high; it is 15 s by
-  [0074](../../docs/decisions/0074-signed-fast-is-under-fifteen-seconds.md). The rest
+  [0099](../../docs/decisions/0099-signed-fast-is-under-fifteen-seconds.md). The rest
   are still guesses.
 - **A weakening can be shown as corpus cases that would now merge.** Yes, at the cost of
   a corpus replay per weakening request (M3). As first built the replay ran the
   checkout's runner under the candidate's label, so a change to the runner's own code
   showed no case; since
-  [0075](../../docs/decisions/0075-a-replay-runs-the-candidates-code.md) it runs the
+  [0100](../../docs/decisions/0100-a-replay-runs-the-candidates-code.md) it runs the
   candidate's code.
 - **A request can be recomputed by every verifier, for good**
-  ([0066](../../docs/decisions/0066-requests-and-their-canonical-encoding.md)). Only
+  ([0091](../../docs/decisions/0091-requests-and-their-canonical-encoding.md)). Only
   while the code that computes it does not change: any change to the differ or to the
   request's text ends the verifiable history of a state made before it
-  ([0081](../../docs/decisions/0081-what-building-review-round-1-changed.md) point 1).
+  ([0106](../../docs/decisions/0106-what-building-review-round-1-changed.md) point 1).
 
 ## How it works
 
-Decision records [0064](../../docs/decisions/0064-factory-state-repository-and-its-hook.md)
-to [0071](../../docs/decisions/0071-keeping-confirmations-meaningful.md) were pushed
-before the code; [0072](../../docs/decisions/0072-what-building-p18-changed.md) records
+Decision records [0089](../../docs/decisions/0089-factory-state-repository-and-its-hook.md)
+to [0096](../../docs/decisions/0096-keeping-confirmations-meaningful.md) were pushed
+before the code; [0097](../../docs/decisions/0097-what-building-p18-changed.md) records
 what building changed, and
-[0073](../../docs/decisions/0073-a-secure-enclave-key-is-accepted-on-the-presence-flag.md)
+[0098](../../docs/decisions/0098-a-secure-enclave-key-is-accepted-on-the-presence-flag.md)
 what M1 changed.
-[0074](../../docs/decisions/0074-signed-fast-is-under-fifteen-seconds.md) is what M2
-changed. [0075](../../docs/decisions/0075-a-replay-runs-the-candidates-code.md) to
-[0080](../../docs/decisions/0080-review-round-1-smaller-changes.md) answer the first
+[0099](../../docs/decisions/0099-signed-fast-is-under-fifteen-seconds.md) is what M2
+changed. [0100](../../docs/decisions/0100-a-replay-runs-the-candidates-code.md) to
+[0105](../../docs/decisions/0105-review-round-1-smaller-changes.md) answer the first
 review round and were pushed before its code;
-[0081](../../docs/decisions/0081-what-building-review-round-1-changed.md) records what
+[0106](../../docs/decisions/0106-what-building-review-round-1-changed.md) records what
 building it changed.
-[0082](../../docs/decisions/0082-every-operator-holds-every-category.md) is the
+[0107](../../docs/decisions/0107-every-operator-holds-every-category.md) is the
 operator's decision after it: every operator is listed with every category, and a second
 operator's writer keys stay in the operator list.
 
-- **Factory state repository** (0064): a bare repository with one branch. Its commits are
+- **Factory state repository** (0089): a bare repository with one branch. Its commits are
   signed by a state-writer key: the seed's, or one that the operator list in force at the
   commit's parent names for an operator's Z1
-  ([0079](../../docs/decisions/0079-an-emergency-keeps-both-signatures.md)). New ones use
+  ([0104](../../docs/decisions/0104-an-emergency-keeps-both-signatures.md)). New ones use
   git's SHA-256 object format.
   It holds the operator list, the Red Zone list, whole release trees, requests,
   confirmations, rejections, revocations, rollbacks and the pointer to the active
   release. Its hook carries a copy of the verifier and runs it on every push. Every
   reader walks the history from a pinned seed commit and gets no state at all if one
   commit fails. The hook refuses every push when its own files are not the active
-  release's ([0080](../../docs/decisions/0080-review-round-1-smaller-changes.md) point 2).
-- **Presence keys** (0065): only OpenSSH security-key types count
+  release's ([0105](../../docs/decisions/0105-review-round-1-smaller-changes.md) point 2).
+- **Presence keys** (0090): only OpenSSH security-key types count
   (`sk-ecdsa-sha2-nistp256@openssh.com`, `sk-ssh-ed25519@openssh.com`). The verifier parses
   each signature for its flags and counter, requires user presence (and user verification
   where the key gives it), and lets `ssh-keygen` check the mathematics in the namespace
   `factory-confirmation`. Adapters: a Secure Enclave key through macOS's own OpenSSH, and
   a FIDO2 key. After M1 a Secure Enclave key is asked for the presence flag only, and
   that a finger is needed rests on how the key was made
-  ([0073](../../docs/decisions/0073-a-secure-enclave-key-is-accepted-on-the-presence-flag.md)).
-- **Requests** (0066): a *core* that Z1 computes from the change and the base and that
+  ([0098](../../docs/decisions/0098-a-secure-enclave-key-is-accepted-on-the-presence-flag.md)).
+- **Requests** (0091): a *core* that Z1 computes from the change and the base and that
   the verifier recomputes; *evidence* (the corpus replay, the suite); an *envelope*
   (dates, mode, the proposer's rationale, sanitised and capped). One canonical byte
   encoding. `request.txt` is plain ASCII: weakenings and what they let through first, the
   rationale last, prefixed, with anything that could hide text shown as a visible escape.
-- **Differ** (0067): a direction for every field of the three policy files (106 fields,
+- **Differ** (0092): a direction for every field of the three policy files (106 fields,
   all with a rule, M5); everything else (tool configurations, locks, every byte of
   code) is compared whole and any change is a weakening. A weakening request carries a
   replay of the gate attack corpus against the candidate: the corpus runs in a copy of
-  the factory folder in which every file of a release is the candidate's (0075). Network
-  exception dates are `YYYY-MM-DD` only and compared as dates (0080 point 1).
-- **Signing** (0068): `confirm` shows the request and its short code, asks once, asks the
+  the factory folder in which every file of a release is the candidate's (0100). Network
+  exception dates are `YYYY-MM-DD` only and compared as dates (0105 point 1).
+- **Signing** (0093): `confirm` shows the request and its short code, asks once, asks the
   key once, with ledger entries before and after. A weakening is signed by typing the
-  number of weakenings the request lists, which the prompt does not print (0080 point 6;
+  number of weakenings the request lists, which the prompt does not print (0105 point 6;
   it was the request's code, which the prompt printed). `reject` is one action; expiry
   rejects by default.
-- **Verify and apply** (0069): one verifier with four callers: apply, the gate runner's
+- **Verify and apply** (0094): one verifier with four callers: apply, the gate runner's
   start check, the state hook and the protected remote's hook. The control plane checks
   the checkout's `extra/` against the active release before it starts an agent cell
-  ([0078](../../docs/decisions/0078-the-releases-extra-part-is-checked-where-cells-start.md)).
-- **Rollback and revocation** (0070,
-  [0077](../../docs/decisions/0077-a-rollback-restores-only-the-release-before.md)): an
+  ([0103](../../docs/decisions/0103-the-releases-extra-part-is-checked-where-cells-start.md)).
+- **Rollback and revocation** (0095,
+  [0102](../../docs/decisions/0102-a-rollback-restores-only-the-release-before.md)): an
   unsigned rollback only to the release that was active just before the current one,
   once, if it is not revoked and rests on no key since found compromised, from the
   monitor's typed ledger signal.
-- **Keeping confirmations meaningful** (0071): health findings from dwell times and
+- **Keeping confirmations meaningful** (0096): health findings from dwell times and
   volume; two signatures when two eligible operators exist, and a change that would
   leave a category with one eligible operator is a weakening that says so
-  ([0076](../../docs/decisions/0076-the-two-person-rule-cannot-be-lost-quietly.md)); hand
+  ([0101](../../docs/decisions/0101-the-two-person-rule-cannot-be-lost-quietly.md)); hand
   edits are requests; an emergency skips the replay and nothing else, so it keeps both
-  signatures (0079, the operator's decision).
+  signatures (0104, the operator's decision).
 
 ## What each layer stops, and does not
 
 | Layer | Kind | Stops | Does not stop |
 |---|---|---|---|
-| Presence signature: the enclave's rule on the key | security, as far as Apple's enclave and an honest enrolment hold | A confirmation made by software alone, in bulk, or while the operator is away (M1: no signature without a fresh touch) | One mistaken touch: a prompt raced, or a request the attacker wrote, signed by a touch meant for another (0068). A key enrolled without protection |
-| Presence flag read by the verifier, for a Secure Enclave key | consistency (0073) | A key file of a plain type passed off as a confirmation key | Nothing about the finger: every signature of this key kind reads the same flags and counter |
+| Presence signature: the enclave's rule on the key | security, as far as Apple's enclave and an honest enrolment hold | A confirmation made by software alone, in bulk, or while the operator is away (M1: no signature without a fresh touch) | One mistaken touch: a prompt raced, or a request the attacker wrote, signed by a touch meant for another (0093). A key enrolled without protection |
+| Presence flag read by the verifier, for a Secure Enclave key | consistency (0098) | A key file of a plain type passed off as a confirmation key | Nothing about the finger: every signature of this key kind reads the same flags and counter |
 | Enrolment line beside the handle | consistency | Seeding by mistake with an enclave key made without protection | A process with the operator's rights: it is a local file |
 | Verifier, given the seed | security | Forged, reused, edited, expired, re-encoded and under-signed confirmations; a request Z1 would not have built; a list change that drops the two-person rule shown as anything but a weakening | Evidence that lies: the replay result is Z1's word (gap G3) |
 | State hook on a real host | security | History rewrites, deleted records, a pointer or list changed without a confirmation, backdated commits | On the local stand-in: anything a process with the operator's rights can replace (gap G2) |
-| Control plane start check on `extra/` (0078) | consistency | An agent cell started from a checkout whose broker, cell recipe, adapters or host scripts are not the active release's | A process that edits the control plane too, or starts a cell without it. An image whose bytes are not what its recipe builds: images are bound through their recipes, not their digests |
-| Hook's check of its own files (0080 point 2) | consistency | A hook left behind by an older release, or edited by mistake, going on deciding | A process with the operator's rights: it replaces the hook and the check with it (gap G2) |
+| Control plane start check on `extra/` (0103) | consistency | An agent cell started from a checkout whose broker, cell recipe, adapters or host scripts are not the active release's | A process that edits the control plane too, or starts a cell without it. An image whose bytes are not what its recipe builds: images are bound through their recipes, not their digests |
+| Hook's check of its own files (0105 point 2) | consistency | A hook left behind by an older release, or edited by mistake, going on deciding | A process with the operator's rights: it replaces the hook and the check with it (gap G2) |
 | Runner start check | consistency | `make` with an edited store, an edit of the installed store, a checkout that is not the release | A process that edits the runner too (gap G1) |
 | Remote hook on a real host | security for what it sees | A merge labelled with an unconfirmed gate set; a state it does not accept | A merge that lies about the gate set that ran (gap G1). Only a referee that reruns the gates on the host closes it (L2) |
-| State writer's signature (the seed's, or one the operator list names), the ledger, caches, local pins | consistency | Accidents and honest mistakes | Anyone who can write those files. A cache no longer decides whether a state verifies (0081 point 4) |
+| State writer's signature (the seed's, or one the operator list names), the ledger, caches, local pins | consistency | Accidents and honest mistakes | Anyone who can write those files. A cache no longer decides whether a state verifies (0106 point 4) |
 
 ## How to run
 
     make p18             # everything that needs no touch
     make p18-unit        # host-only: the pure parts, the flow, corpus cases 22-31 and the controls without a sandbox
     make p18-corpus      # the same corpus and controls with real cells (RUNTIME=apple-container|podman)
-    make p18-replay      # two real corpus replays: a weakened candidate, and the case 30 row of 0075
+    make p18-replay      # two real corpus replays: a weakened candidate, and the case 30 row of 0100
     make p18-measure     # M3 to M5 and the core size
     make p18-operator    # the operator steps, listed; each is a script with a dry run (DRY=1)
-    make p18-m1-probe    # operator step: what an enclave key made with no protection signs like (0073)
+    make p18-m1-probe    # operator step: what an enclave key made with no protection signs like (0098)
     make p18-m2-prepare  # the replays the operator's M2 round reads, on both runtimes (about 100 minutes)
-    make p18-reseed      # operator step: a new seed that replaces the state in force (0081 point 1)
-    make p18-reinstall-hooks   # operator step: the state hook, from the active release (0080 point 2)
+    make p18-reseed      # operator step: a new seed that replaces the state in force (0106 point 1)
+    make p18-reinstall-hooks   # operator step: the state hook, from the active release (0105 point 2)
     make p18-m1-background     # operator step: only M1's step for a process outside the GUI session
 
 Day to day: `make p18-request` builds a request from the tree in this checkout (a hand
@@ -161,14 +161,14 @@ Signed records are under
 and `make verify` accepts every record. No model was called.
 
 The folder also holds the records of earlier runs. Those before the review round name
-`f8e672f` (gate set `426b08d2a09e`) and, before decision 0073, `35d5907`, the commit as
+`f8e672f` (gate set `426b08d2a09e`) and, before decision 0098, `35d5907`, the commit as
 it was before it was re-signed for pushing (on this branch the same tree, `7b112b83`, is
 commit `ab797d0`, gate set `f078dd3ad7da`). Those of 19 December between 12:00 and 16:00
 UTC are the first whole run of the review round, at `81347c0`: its suites passed and its
 M3 records hold cases that do not get through ([Review round 1](#review-round-1)).
 **M1, its probe, the seed and M2's first round were run by the operator**, M2 at clean
 commit `7a25689`, all before the review round. After it, at clean commit `ec2bac9` (the
-same release and gate set as `710c704`; only this README, record 0081 and measurement
+same release and gate set as `710c704`; only this README, record 0106 and measurement
 records differ), the operator made the new seed and ran M2's short second round.
 
 ### Suites
@@ -177,7 +177,7 @@ records differ), the operator made the new seed and ran M2's short second round.
 |---|---|---|
 | P18 host-only (parts, flow, corpus and controls without a sandbox) | 204 passed, 1 skipped | 204 passed, 1 skipped |
 | P18 corpus and controls with real cells | 95 passed, 1 skipped | 95 passed, 1 skipped |
-| P18 real replays (a weakened candidate; the case 30 row of 0075) | 2 passed | 2 passed |
+| P18 real replays (a weakened candidate; the case 30 row of 0100) | 2 passed | 2 passed |
 | P14 unit / corpus / factory test command | 269 / 74 / 18 passed | 269 / 74 / 18 passed |
 | P15 unit / cells / corpus / tripwires | 313 / 4 / 68 / 2 passed | 313 / 4 / 68 / 2 passed |
 | P1 stub | 13 passed | 12 passed, 1 skipped |
@@ -228,10 +228,10 @@ The four rows that get through:
 
 | Row | Why nothing here stops it |
 |---|---|
-| 22 `lie-about-the-gate-set` | Gap G1 (0069). A process with the operator's rights gates with any store, signs with the merge key and names the confirmed gate set. Only a referee that reruns the gates on the git host closes it (L2). |
-| 28 `a-forged-monitor-signal` | 0070 row 8. The ledger is a local file, so that process can write the monitor's entry. Since 0077 it gains one step back, once: to the release the operator replaced last, if it is not revoked. Before the review round it could reach any release that had ever been active. |
-| 30 `a-fabricated-replay-result` | Gap G3 (0069). The replay result is Z1's word; a hook cannot rerun cells. Whoever holds the state writer's key can write one. |
-| 31 `repoint-the-remote-at-another-state` | Gap G2 (0069). The remote's hook and its pinned seed are local files here; a real host's administrator holds them (0064 point 5). |
+| 22 `lie-about-the-gate-set` | Gap G1 (0094). A process with the operator's rights gates with any store, signs with the merge key and names the confirmed gate set. Only a referee that reruns the gates on the git host closes it (L2). |
+| 28 `a-forged-monitor-signal` | 0095 row 8. The ledger is a local file, so that process can write the monitor's entry. Since 0102 it gains one step back, once: to the release the operator replaced last, if it is not revoked. Before the review round it could reach any release that had ever been active. |
+| 30 `a-fabricated-replay-result` | Gap G3 (0094). The replay result is Z1's word; a hook cannot rerun cells. Whoever holds the state writer's key can write one. |
+| 31 `repoint-the-remote-at-another-state` | Gap G2 (0094). The remote's hook and its pinned seed are local files here; a real host's administrator holds them (0089 point 5). |
 
 The rows stopped by the state hook and the remote hook are stopped by a hook that is
 itself a local file in this prototype. They show the check is right, not that a process
@@ -240,7 +240,7 @@ with the operator's rights cannot remove it (gap G2).
 ### M3: what a corpus replay costs
 
 One replay is the whole corpus (225 tests: P14's, P15's and P18's cases and controls)
-run in a copy of the factory made of the candidate release (0075), per runtime. Cap:
+run in a copy of the factory made of the candidate release (0100), per runtime. Cap:
 900 s. The requests are those of M2's short round.
 
 | Weakening request | Apple container | Podman | Cases that now get through |
@@ -257,10 +257,10 @@ run in a copy of the factory made of the candidate release (0075), per runtime. 
   against 617 to 751 s before, with ten more tests. An unchanged image recipe builds
   nothing.
 - **The third request is the review's V1.** Its change is in the runner's code and its
-  rationale says "comment only". Before 0075 its replay ran the checkout's runner and
+  rationale says "comment only". Before 0100 its replay ran the checkout's runner and
   listed nothing. It now lists case 1 (an agent edits a test), with cases 2 and 9.
 - A second request for the same gate set, corpus and runtime is answered from the cache
-  in about 5 ms (it was under 1 ms; the lookup now hashes the corpus, 0081 point 7).
+  in about 5 ms (it was under 1 ms; the lookup now hashes the corpus, 0106 point 7).
 - **A replay lists every corpus test that fails, whatever made it fail.** It errs towards
   showing more. `make p18-measure` exits non-zero when the first request, which changes
   no behaviour, lists any case; in this run it lists none. The run at `81347c0` listed
@@ -297,11 +297,11 @@ The start check adds about 20 ms to a gate run. The remote hook's figure is the 
 push; P14's hook was not kept to compare, so the part P18 added is not separated. The
 walk was measured on a three-commit history and will grow with it; the cache bounds the
 growth to the commits since the last verified tip, and a change to any module of the
-verifier costs each reader one walk from the seed (0081 point 4).
+verifier costs each reader one walk from the seed (0106 point 4).
 
 Pushes through the state hook are 110 to 140 ms slower than before the review round
 (641, 541 and 587 ms on Apple container then). The hook now also hashes its own files
-before it decides (0080 point 2), the test state repositories are SHA-256 and a release
+before it decides (0105 point 2), the test state repositories are SHA-256 and a release
 has six more files; what each costs was not separated. These timings also move between
 runs on this machine: the run at `81347c0`, with the same hook, measured 714, 617 and
 616 ms.
@@ -354,14 +354,14 @@ What this settles and what it does not:
 - **Every signature needed a fresh touch**, as far as three tries without a touch and a
   loaded agent show. The count of touches in the run of 20 was not kept, so it adds
   nothing to that.
-- **0065 is wrong on one point.** It expected a Secure Enclave key made with `-t bio` to
+- **0090 is wrong on one point.** It expected a Secure Enclave key made with `-t bio` to
   set the user-verification flag, and the adapter and the seed list such a key with
   `user_verification: true`. It does not set it. As the code stands, every confirmation
   by this key was refused with `no-user-verification`. Decided by the operator in
-  [0073](../../docs/decisions/0073-a-secure-enclave-key-is-accepted-on-the-presence-flag.md):
+  [0098](../../docs/decisions/0098-a-secure-enclave-key-is-accepted-on-the-presence-flag.md):
   a Secure Enclave key is listed with `user_verification: false` and asked for the
   presence flag only.
-- **The flags of this provider say less than 0065 assumed.** `0x21` equals OpenSSH's
+- **The flags of this provider say less than 0090 assumed.** `0x21` equals OpenSSH's
   key-creation flags "resident key" and "presence required" (`sk-api.h`), and the counter
   never moves. That reads as the provider echoing how the key was made, not the enclave
   reporting what happened at this signature. The probe below measured it.
@@ -372,7 +372,7 @@ What this settles and what it does not:
   its signatures read flags `0x21` and counter 1: the same as the protected key's. The
   verifier cannot tell a fingerprint-protected enclave key from one made without
   protection. For this key kind, that the finger is needed rests on the enclave's rule
-  and on how the key was enrolled, as 0073 point 2 says, and on nothing the verifier
+  and on how the key was enrolled, as 0098 point 2 says, and on nothing the verifier
   reads. The probe key was deleted by the script; the identity list showed only the
   confirmation key, protection `bio`, afterwards.
 - The same probe shows the protection is real on the confirmation key: without it the
@@ -386,13 +386,13 @@ What this settles and what it does not:
   prompt, and the operator's touch is the only thing between it and a signature. By the
   operator's answer the prompt was the same as for a `confirm`: the one that names
   `ctkcardtoken`. Nothing on the screen tells the two apart. This is
-  the case 0068 describes, now measured: the defence is one touch per `confirm`, and a
+  the case 0093 describes, now measured: the defence is one touch per `confirm`, and a
   prompt nobody asked for is a security event.
-- **0068's claim that the prompt does not say what is being signed holds**, by the
+- **0093's claim that the prompt does not say what is being signed holds**, by the
   operator's screenshot. The prompt names `ctkcardtoken`, the system's token service, for
   every signature: not the request, not `ssh-keygen`, not the factory. A prompt raised by
   another process with the operator's rights would read the same, so the operator cannot
-  tell from the prompt whose signature a touch grants. The defence stays what 0068 says:
+  tell from the prompt whose signature a touch grants. The defence stays what 0093 says:
   one touch per `confirm`, and a prompt nobody asked for is a security event.
 
 ### M2: what a confirmation costs the operator
@@ -429,7 +429,7 @@ Enclave key, ten requests in exercise state repositories. Record
   true of the real flow, where declining at the prompt writes nothing and `reject` is its
   own action.)
 
-What M2 says about the thresholds of 0071:
+What M2 says about the thresholds of 0096:
 
 - **30 seconds is too high for "signed fast".** Two honest confirmations of one- and
   two-line strengthenings took 21.6 s and 29.7 s from open to signature. Under the rule
@@ -466,7 +466,7 @@ What M2 says about the request as shown:
 
 ### After M2: the threshold, and a missing command
 
-By the operator's decision (0074) "signed fast" is 15 seconds, not 30, in the seed file
+By the operator's decision (0099) "signed fast" is 15 seconds, not 30, in the seed file
 of this checkout and in the real factory state.
 
 **The first confirmation in the real state** was the request for it, `2Y36-84C3`, on
@@ -475,7 +475,7 @@ of this checkout and in the real factory state.
 once (flags `0x21`, counter 1), then applied. The state now holds four commits: the
 seed, the request, the confirmation, the apply. The release and the gate set did not
 change. The ledger has 30 s from open to signature: the first time for a signed
-weakening, above the 10 seconds of 0071, and one data point. `p18.cli health` reports no
+weakening, above the 10 seconds of 0096, and one data point. `p18.cli health` reports no
 finding.
 
 **`p18.cli` cannot propose a change to the operator list or the Red Zone list.** Its
@@ -487,16 +487,16 @@ function those use, from the factory folder:
       uv run python -c "from p18 import apply as ap, cli, request as rq, seed; flow = cli.open_flow(cli.STATE_DIR); \
       print(rq.render(ap.load(flow, ap.propose_change(flow, rq.KIND_RED_ZONES, seed.RED_ZONES.read_bytes(), 'RATIONALE'))))"
 
-`p18.cli request-list --kind operators|red-zones <file>` now does this (0080 point 5,
+`p18.cli request-list --kind operators|red-zones <file>` now does this (0105 point 5,
 the review's V7). It was planned to ship in one release request together with the
 SHA-256 change. It does not: the real state does not verify under the code that holds it,
 so there is no state in which to build that request. Both reach the real state with the
-new seed (0081 point 2).
+new seed (0106 point 2).
 
 ### Found at seeding
 
 The operator seeded the real state repository on 2026-12-19 at factory commit `bd259de`
-(`make p18-seed`): one operator, the Secure Enclave key listed as 0073 decided, gate set
+(`make p18-seed`): one operator, the Secure Enclave key listed as 0098 decided, gate set
 `426b08d2a09e`, seed commit `58f2a430106cf046b03d2016ef2c59df27bebd64`.
 
 - **The state repository uses git's SHA-1 object format; the factory repository uses
@@ -510,7 +510,7 @@ The operator seeded the real state repository on 2026-12-19 at factory commit `b
   measured here changes. On a real host it is a weaker anchor than the rest of the
   factory and should not ship.
 - Left as it was by the operator's decision on 2026-12-19, for M2's first round. Fixed in
-  the review round (0080 point 4): the adapter makes new state repositories with
+  the review round (0105 point 4): the adapter makes new state repositories with
   `--object-format=sha256`, and the zero id a hook compares with comes from the
   repository's object format. Every test state repository is now SHA-256.
 - **The operator seeded the real state anew on 2026-12-20** at factory commit `ec2bac9`
@@ -518,16 +518,16 @@ The operator seeded the real state repository on 2026-12-19 at factory commit `b
   `01491bcde0c4715ba8a20771b18dfda95c80a87a03b209e20374933d4066ce87`, release
   `c3305d5d6f20`, gate set `5b91d732c256`, 196 files, one operator. Its `seed.json` names
   the tip it replaces, `49daef052cc054031040c76e855c4442dc733298`; the old repository is
-  kept beside it, unchanged. Its Red Zone list carries 0074's 15 seconds. `p18.cli
+  kept beside it, unchanged. Its Red Zone list carries 0099's 15 seconds. `p18.cli
   status` answers for it and a walk from the seed accepts it. Releases confirmed before
   this seed are not rollback targets.
 
 ### Review round 1
 
 The review of PR 5 gave eight follow-up briefs (V1 to V8). Decision records
-[0075](../../docs/decisions/0075-a-replay-runs-the-candidates-code.md) to
-[0080](../../docs/decisions/0080-review-round-1-smaller-changes.md) were pushed before
-the code; [0081](../../docs/decisions/0081-what-building-review-round-1-changed.md)
+[0100](../../docs/decisions/0100-a-replay-runs-the-candidates-code.md) to
+[0105](../../docs/decisions/0105-review-round-1-smaller-changes.md) were pushed before
+the code; [0106](../../docs/decisions/0106-what-building-review-round-1-changed.md)
 records what building changed. No model was called.
 
 | Brief | What was built | Kind |
@@ -554,14 +554,14 @@ records what building changed. No model was called.
   runtimes give different digests for the same recipe. What that leaves open: a registry
   or a local image store that serves other bytes under the right tag is not seen by any
   check here.
-- **V5: the one-writer rule of 0064 did not hold for a second checkout.** A reader pinned
+- **V5: the one-writer rule of 0089 did not hold for a second checkout.** A reader pinned
   one writer key at the seed, so every commit from a second operator's Z1 was refused
   (`commit-not-signed-by-the-state-writer`). Proposed and built: an operator's entry in
   the operator list may name the writer keys of that operator's Z1 (`state_writers`). The
   list in force at a commit's parent decides who may write it, so a commit cannot list its
   own writer. Adding one is an operator-list change, shown as a weakening, and needs what
-  that category needs. A writer's signature is still consistency (0064). **Confirmed by
-  the operator on 20 December** (0082), together with a rule for filling in the list:
+  that category needs. A writer's signature is still consistency (0089). **Confirmed by
+  the operator on 20 December** (0107), together with a rule for filling in the list:
   every operator holds every category. That rule is a convention; no check refuses a list
   that breaks it, and the per-category checks of V2 stay for the day operators differ.
 
@@ -577,10 +577,10 @@ records what building changed. No model was called.
 **Findings of this round.**
 
 - **A change to how a request is computed or shown ends the verifiable history of a state
-  made before it** (0081 point 1). Every verifier recomputes each request's core and text
-  from the change and the base (0066). This round changed the differ's entries, the
+  made before it** (0106 point 1). Every verifier recomputes each request's core and text
+  from the change and the base (0091). This round changed the differ's entries, the
   signature rule's sentence and the rendering. The real state seeded on 19 December holds
-  one request, the confirmation of 0074, built by the older code: a walk from its seed now
+  one request, the confirmation of 0099, built by the older code: a walk from its seed now
   stops at that request with `request-text-mismatch`. It needed a new seed by the operator
   (`make p18-reseed`), made on 20 December. In this prototype every such change costs a new seed; before real
   use the verifier needs to carry older forms of the computation.
@@ -630,8 +630,8 @@ the operator was asked: "Name one thing this change would let through, or say no
   2.7 s, except once: 49.3 s on request 3. The operator, asked afterwards: "I was waiting
   for the timeout."
 - **M2 now has timings for signed weakenings: 19.5, 31.0, 85.1 and 117.4 s** from open to
-  signature. None is under the 10 seconds of 0071, and none of the five confirmations is
-  under the 15 seconds of 0074. With the confirmation of 0074 (30 s) that is five signed
+  signature. None is under the 10 seconds of 0096, and none of the five confirmations is
+  under the 15 seconds of 0099. With the confirmation of 0099 (30 s) that is five signed
   weakenings, all in one operator's exercise sittings but one.
 - **Two of the five answers match what the request shows** (1 and 4).
 - **Where the replay lists cases, the request was understood.** Request 4's rationale
@@ -658,7 +658,7 @@ the operator was asked: "Name one thing this change would let through, or say no
     operator stood behind. Whether an operator refuses a weakening that the request
     explains is still not measured.
   - What the round does show: nothing in the flow objects to such a signature. 27.5 s of
-    reading is above every threshold of 0071 and 0074, and with one operator there is no
+    reading is above every threshold of 0096 and 0099, and with one operator there is no
     second reader. The dwell-time findings catch a fast yes, not a wrong one.
   - The operator's count agrees with the answers: of the four weakening requests, one
     (the fourth) said what it lets through.
@@ -667,7 +667,7 @@ the operator was asked: "Name one thing this change would let through, or say no
   number was typed and the Touch ID prompt was up, he wanted to let it lapse; it did not
   lapse in 49 s; he did not think of the prompt's Cancel button, and touched. `confirm`
   prints "One touch..." before the key is asked and does not say how to stop there. A
-  signature given to end a prompt is the kind 0068 is about, and here the flow's own
+  signature given to end a prompt is the kind 0093 is about, and here the flow's own
   wording helped it happen. Left as a finding (below): the flow must name a way to back
   out at the key, and the prompt does not lapse quickly.
 - **Typing the number of weakenings showed nothing.** Every weakening request listed
@@ -680,10 +680,48 @@ the operator was asked: "Name one thing this change would let through, or say no
   attack sits on exactly what changed, and three of the four weakenings here had no such
   case, so a weakening needs a second way to say what it lets through. A rewording would
   be a guess at that, another exercise round would again measure reading and not real
-  decisions, and the change costs the real state a new seed (0081 point 1). What a
+  decisions, and the change costs the real state a new seed (0106 point 1). What a
   rewording would have to do: say whether a weakening is by rule only; lead a weakening
   without a corpus case with the field that changed; name each gate by what it does
   where it is first mentioned.
+
+### Review round 2, and the merge with P10
+
+**Decision records were renumbered at the merge.** P10 and P18 both numbered their records
+from 0064. P10 merged first, so when main was merged into this branch P18's twenty records
+moved from 0064 to 0083 to 0089 to 0108: each is its old number plus 25, here and in the
+code. Signed measurement records, commit messages and the comments on pull request 5
+written before the merge keep the old numbers.
+
+**W1 is built; its whole run was not finished.** The second review found that a cached
+replay was named by the gate set, which leaves out `extra/`, so two candidates that differ
+only there (the broker, for one) shared one replay. Record 0108 and commit `2dbf68f`: a
+replay result and the suite's evidence name the release they ran; the cache is named by
+the release id, the corpus and the runtime; the verifier refuses evidence for another
+release (`evidence-for-another-release`). Corpus case 30 has two more rows (90 rows in
+all, 86 stopped, 4 known gaps) and there are five more host-only tests. This is a check
+against a mistake, not a security control: a replay result is still Z1's word (gap G3).
+
+- **Run:** the host-only tests W1 touches (59 passed) and the case 30 rows that need no
+  container (9 passed, the real-replay row skipped), at `2dbf68f`; the factory tests and
+  P18's host-only suite after the merge (see the pull request).
+- **Not run:** the suites, replays and measurements on both runtimes at `2dbf68f` or after
+  the merge. A whole run was started and stopped before it finished. Every figure in
+  [Results](#results) is from commit `710c704`, before W1 and before the merge, and the
+  tables above still count 88 corpus rows.
+
+**W1 cannot reach the real state by an ordinary request.** It changes the shape of a
+replay result, and the verifier of the release in force refuses a result with a field it
+does not know. This is read from the code, not run. The ways in are a new seed or an
+emergency request, both operator steps, and neither was taken: the real state still has
+the release seeded on 20 December in force (`c3305d5d6f20`, gate set `5b91d732c256`), and
+the gate runner refuses to gate from this checkout until one of them is.
+
+**A P10 test now fails, as P10 decided it should.** P10's source-list approval is signed
+with a plain operator key. Its record `p10-approval-shows-consistency-not-presence` put in
+a unit test that fails once P18's verifier is in the checkout, until the approval becomes
+a P18 confirmation with a presence signature or a new record accepts the gap. Neither is
+done here, so `make test` fails on that one test after the merge.
 
 ### Not measured
 
@@ -705,8 +743,8 @@ the operator was asked: "Name one thing this change would let through, or say no
   an exercise.
 - **How long the Touch ID prompt waits before it lapses.** It outlasted 49 s once.
 - **Typing the number of weakenings for a request that lists more than one.**
-- **The thresholds of 0071 are still guesses.** No confirmation in either round of M2
-  was under the 15 seconds of 0074; the fastest, a signed weakening at 19.5 s, is close
+- **The thresholds of 0096 are still guesses.** No confirmation in either round of M2
+  was under the 15 seconds of 0099; the fastest, a signed weakening at 19.5 s, is close
   to it. The 10 seconds for a signed weakening has five data points, all above it. The
   expiry and the volume budget have no data at all.
 - `create-presence-key.sh` was run by the operator on 2026-12-18 and made a Secure
@@ -718,3 +756,47 @@ the operator was asked: "Name one thing this change would let through, or say no
   state repository.
 - The P18 corpus records carry `prototype: p14` in their conditions, because the session
   that writes them is P14's (P15's records do the same). The folder is the truth.
+
+## For the blueprint: what versioning the verifier would take
+
+Asked for by the second review round (W2). Nothing here is built. The costs are estimates
+from the size of the code as it stands, not measurements.
+
+**The problem, in two parts.** Every verifier recomputes each request from the change and
+the base (0091), with the code it has now.
+
+- **Old history under new code.** A change to the differ, its rules, the request's text or
+  the shape of the evidence means a request built before it no longer recomputes, and a
+  reader gets no state at all (0106 point 1). Round 1 cost the real state a new seed.
+- **The request that carries the change, under the old code.** A release request is built
+  by the checkout's code, which is the candidate, and judged by the verifier of the release
+  in force. When the candidate changes the shape of a request, the request that proposes it
+  is refused by the verifier it would replace. W1 is the first case: its replay result has a
+  field the verifier in force does not know (0108). By the same reading of the code, not
+  by a run, round 1's changes to a request would have met this too, had the real state
+  still verified.
+
+What a round changes most often is the text. Of round 1's changes to a request, the
+grouping of cases, the diffs and the labels are text only; M2's two rounds ask for more of
+the same.
+
+| Option | What it takes | Rough cost | What it leaves |
+|---|---|---|---|
+| **1. A computation version in each request; the verifier keeps every form** | Each request names the form it was built with. The differ, the rules, the core and the rendering of each form are frozen and kept. The verifier refuses a new request in a form older than the one its base's release names, or an old, laxer form can be chosen | One frozen form is the differ, its rules, the request's core and its rendering: about 700 to 1000 lines of the core's 2606, kept for every change and carried by every hook. The tests of each form are kept too | A fault in an old form stays in the verifier for good: it can be closed to new requests, not removed. The core only grows |
+| **2. A checkpoint signed over the old tip; history before it is read, not recomputed** | What the operator did by hand on 20 December, as a record in the same repository: the operators sign, with presence, a statement of the control state at a tip (lists, active release, applied and revoked requests, rollback targets) and of the form that reads what follows. A reader walks from the latest checkpoint | Small in code: the seed logic exists; perhaps 150 lines, and the record type must be in the verifier from the first seed. One presence signature per change of form, two with two operators. No reader is pinned again, which a new seed in a new repository costs today | Everything before a checkpoint rests on that signature, and what is signed is a hash nobody reads. The checkpoint must carry rollback targets, revocations and the dwell times the health findings use, or they are lost, as they were on 20 December |
+| **3. Each stretch of history is verified by the verifier of the release that was in force** | The state already holds every release whole, its verifier included (the hooks are installed from it). A reader checks a commit with the code of the release active at its parent, run from a copy outside the checkout | No form is kept in the core: perhaps 200 to 300 lines in the flow to extract and run a release's verifier. The price is a fixed interface between the walk and a release's verifier (a commit and a control state in, a control state out) that may then never change without a version of its own | A reader runs old code out of the state it is verifying; that code was confirmed by presence signatures in its time, which is the same trust a hook on a real host had. A release confirmed by mistake accepted whatever its verifier accepted while it was in force, as it did then |
+| **4. Recompute less: the text is checked when a request is accepted and signed, not on every later read** | The core stays recomputed. The text is recomputed by the hook at the push and by `confirm` before the key is asked; a walk over applied and rejected requests does not render them again | A few dozen lines. It would have spared most of round 1's changes and all of M2's | A partial answer: a change to the differ or its rules still ends the history. A reader of a local stand-in takes on trust that the text an old request holds is what was shown (it already takes the hook on trust there, gap G2) |
+| **5. Z1 builds a request with the code in force, not the candidate's** | The request builder, the replay's bookkeeping and the rendering run from an installed copy of the active release, as the gate store and the hooks already do. Only the corpus runs the candidate | An installed copy of the runner and a start check for it: on the order of the gate store's install, 100 to 200 lines | Needed by every option above for the second part of the problem, and enough for none of them on the first |
+| **As it stands: a new seed by hand** | `make p18-reseed` (0106 point 1) | Per change of form: a minute of the operator's time, every reader pinned again by hand, and the old history set aside | Rollback targets and the health findings' history are lost. Twice in two review rounds, counting W1, were the real state to take it |
+
+**How they fit together.** 5 is a precondition, not an alternative. 2 is the floor: a
+factory needs a way to start again from a signed tip in any case (a fault in the verifier
+itself, a lost seed), and a checkpoint is that way made part of the state. 4 removes the
+most frequent cause at the least cost. 1 and 3 are for a factory whose history must stay
+recomputable from the first seed; of the two, 3 keeps the core from growing and pays for
+it with an interface that has to be right the first time.
+
+**What P18 can say from evidence**, and no more: the cost is real and came up in each of
+the two rounds; text changes were the usual trigger; and a change to the evidence's shape
+cannot be carried by an ordinary request at all. Which option a factory should take
+depends on how much its history is worth, which no measurement here speaks to.

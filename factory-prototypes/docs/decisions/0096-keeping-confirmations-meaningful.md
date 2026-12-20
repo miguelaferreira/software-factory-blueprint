@@ -1,9 +1,9 @@
-# 0071 Rubber-stamp signal, the two-person rule with one operator, hand edits as requests, and the emergency bypass
+# 0096 Rubber-stamp signal, the two-person rule with one operator, hand edits as requests, and the emergency bypass
 
 Date: 2026-12-18
 Capability: confirmation policy (Z0 policy, enforced by Z1), P18 step 8
 Code (planned): `prototypes/p18-confirmation-flow/src/p18/{policy,health,confirm,posthoc}.py`, `shared/factory/events.py`
-Relates to: 0066 (required signatures are part of the core), 0068, 0069, T11 of the gates doc
+Relates to: 0091 (required signatures are part of the core), 0093, 0094, T11 of the gates doc
 
 ## Status
 
@@ -28,7 +28,7 @@ confirmation, and what the emergency bypass skips.
 | Emergency | Skip the presence signature too | Then an escaped process has an emergency whenever it likes |
 | | **One presence signature; skip the replay and the second signature; record it; run both afterwards** | Chosen (as briefed) |
 | Emergency for the lists | Allow it | One of two operators could then remove the other alone |
-| | **Not for the operator list or the Red Zone list** | Chosen. Their exit is the offline procedure (0065 point 7) |
+| | **Not for the operator list or the Red Zone list** | Chosen. Their exit is the offline procedure (0090 point 7) |
 
 ## Decision
 
@@ -42,7 +42,7 @@ confirmation, and what the emergency bypass skips.
 3. **Required signatures** are computed from the lists at the base: 2 if the request touches a `two_person` category
    or is weakening, and at least two operators hold every category it touches; otherwise 1. The request states the
    number and the reason, including "two-person rule not applied: one eligible operator". Signatures are counted per
-   operator (0069). A second signature must be over the same request hash; the first does not lower what the second
+   operator (0094). A second signature must be over the same request hash; the first does not lower what the second
    operator must read.
 4. **What that leaves with two operators:** removing an operator, adding a key, or raising one's own categories is an
    operator-list change and needs both. After a confirmed removal one operator is alone again, and the rule relaxes as

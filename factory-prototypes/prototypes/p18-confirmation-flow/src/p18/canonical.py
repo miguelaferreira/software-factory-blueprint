@@ -1,4 +1,4 @@
-"""One byte encoding per value (0066 point 3).
+"""One byte encoding per value (0091 point 3).
 
 UTF-8 JSON with sorted keys, no white space, ASCII only, no floats, one trailing newline. A stored file verifies only
 if its bytes are exactly the canonical encoding of what it parses to, so a second encoding of the same request (key
@@ -74,7 +74,7 @@ def digest(value: object) -> str:
 
 
 def short_code(hex_hash: str) -> str:
-    """Eight characters an operator can compare between two displays (0066 point 5)."""
+    """Eight characters an operator can compare between two displays (0091 point 5)."""
     number = int(hex_hash[:16], 16)
     out = []
     for _ in range(CODE_LENGTH):

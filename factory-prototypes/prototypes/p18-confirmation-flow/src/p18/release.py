@@ -1,4 +1,4 @@
-"""A release tree, its identity and its gate-set version (0064 point 1, 0030, 0035). Pure functions over hashes.
+"""A release tree, its identity and its gate-set version (0089 point 1, 0030, 0035). Pure functions over hashes.
 
 A release tree holds `store/` (the gate store), `runner/` (every file the gate-set version hashes, by its path in the
 factory repository), `extra/` (the rest of a factory release: the cell image's recipe and locks, the agent adapters, the
@@ -41,7 +41,7 @@ def gate_set_version(hashes: dict[str, str], host_tools: bytes) -> str:
 
 
 def extra_version(hashes: dict[str, str]) -> str:
-    """One hash over a tree's `extra/` part: what the control plane compares before it starts an agent cell (0078).
+    """One hash over a tree's `extra/` part: what the control plane compares before it starts an agent cell (0103).
     The gate-set version does not cover `extra/`, on purpose: no gate result depends on it."""
     return hashlib.sha256(b"factory-extra-v1\0" + tree_digest(under(hashes, EXTRA)).encode()).hexdigest()
 

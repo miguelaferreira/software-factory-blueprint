@@ -1,4 +1,4 @@
-"""Automatic rollback (0070): Z1 moves the active release back, without an operator, to a release the operator
+"""Automatic rollback (0095): Z1 moves the active release back, without an operator, to a release the operator
 already confirmed. Only the monitor's typed ledger signal triggers it; no argument here takes text."""
 
 from __future__ import annotations
@@ -35,7 +35,7 @@ def signal_from(ledger, sequence: int) -> dict:
 
 def target_for(state: State) -> tuple[str, str]:
     """(the one release a rollback may restore, "") or ("", why not): the release before the current one, if the rules
-    still allow it (0077). There is no fall-back to an older one."""
+    still allow it (0102). There is no fall-back to an older one."""
     previous, why = verifier.previous_release(state.history)
     if why:
         return "", why

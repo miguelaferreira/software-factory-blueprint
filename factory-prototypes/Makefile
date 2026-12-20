@@ -37,7 +37,7 @@ help:
 	@echo "make p18      - P18 confirmation flow, everything that needs no touch: unit suite, corpus cases 22-31 and controls, a real replay, M3 to M5, size"
 	@echo "make p18-request - build a Red Zone request from this checkout against the factory state in .factory/state (hand edits go this way too)"
 	@echo "make p18-confirm - OPERATOR STEP: sign a request with one touch (REQUEST=<code> KEY=<handle> OPERATOR=<id>)"
-	@echo "make p18-operator - the operator steps, in order: p18-keys, p18-m1, p18-seed, p18-m2 (each needs a touch; DRY=1 shows what it would do); p18-m1-probe is 0073's probe"
+	@echo "make p18-operator - the operator steps, in order: p18-keys, p18-m1, p18-seed, p18-m2 (each needs a touch; DRY=1 shows what it would do); p18-m1-probe is 0098's probe"
 	@echo "make p14-size - lines of the gate runner core, tests and adapters apart"
 	@echo "make clean-cells - remove any P1 cells or networks left by an interrupted run (both runtimes)"
 
@@ -161,7 +161,7 @@ p18-keys:
 p18-m1: setup
 	host/p18/m1-presence.sh $(if $(DRY),--dry-run) $(if $(KEY),--key $(KEY)) $(if $(PROVIDER),--provider $(PROVIDER))
 
-p18-m1-background: setup  ## OPERATOR STEP: only M1's step for a process outside the GUI session (0080 point 9)
+p18-m1-background: setup  ## OPERATOR STEP: only M1's step for a process outside the GUI session (0105 point 9)
 	host/p18/m1-presence.sh $(if $(DRY),--dry-run) $(if $(KEY),--key $(KEY)) --background-only
 
 p18-m1-probe: setup
@@ -173,7 +173,7 @@ p18-seed: setup
 p18-reseed: setup  ## OPERATOR STEP: a new seed that replaces the state in force (KEY=<handle> OPERATOR=<id> NOTE="why")
 	host/p18/reseed-state.sh $(if $(DRY),--dry-run) $(if $(KEY),--key $(KEY)) $(if $(OPERATOR),--operator $(OPERATOR)) $(if $(NOTE),--note "$(NOTE)")
 
-p18-reinstall-hooks: setup  ## OPERATOR STEP (0080 point 2): the state repository's hook, from the active release
+p18-reinstall-hooks: setup  ## OPERATOR STEP (0105 point 2): the state repository's hook, from the active release
 	host/p18/reinstall-hooks.sh
 
 p18-m2: setup
@@ -183,7 +183,7 @@ p18-operator:
 	@echo "Operator steps, in order (each asks for your touch; add DRY=1 to see what it would do):"
 	@echo "  make p18-keys                       create the Secure Enclave key (and a FIDO2 key if you have one)"
 	@echo "  make p18-m1 KEY=<handle>            M1: 20 signatures and the questions about prompts (about 15 minutes)"
-	@echo "  make p18-m1-probe                   M1, 0073: what an enclave key made with no protection signs like (about 2 minutes)"
+	@echo "  make p18-m1-probe                   M1, 0098: what an enclave key made with no protection signs like (about 2 minutes)"
 	@echo "  make p18-seed KEY=<handle> OPERATOR=<id>   seed the real state repository with your operator list"
 	@echo "  make p18-m2 KEY=<handle> OPERATOR=<id>     M2, the short second round: sign or decline 5 prepared requests (about 15 minutes)"
 	@echo "  make p18-reseed KEY=<handle> OPERATOR=<id> NOTE=\"why\"   a new seed that replaces the state in force (the old one is kept aside)"

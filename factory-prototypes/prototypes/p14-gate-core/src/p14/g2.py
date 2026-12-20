@@ -71,7 +71,7 @@ def network_exceptions(entries: list[dict], base: Baseline, today: date) -> tupl
         if missing:
             problems.append(f"entry {number}: no {', '.join(missing)}")
             continue
-        try:  # 0080 point 1: one form only. `fromisoformat` alone also reads 20261220 and 2026-W52-7, which the differ cannot order
+        try:  # 0105 point 1: one form only. `fromisoformat` alone also reads 20261220 and 2026-W52-7, which the differ cannot order
             if not EXPIRES_FORM.fullmatch(entry["expires"]):
                 raise ValueError(entry["expires"])
             expires = date.fromisoformat(entry["expires"])

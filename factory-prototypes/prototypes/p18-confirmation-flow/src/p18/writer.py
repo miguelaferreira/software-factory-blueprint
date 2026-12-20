@@ -1,5 +1,5 @@
 """The state writer: Z1's one identity for the factory state repository, and the one place a state commit is made
-(0064 point 2). Its key is a file on the operator's disk, like the merge identity's (0029), so its signature is
+(0089 point 2). Its key is a file on the operator's disk, like the merge identity's (0029), so its signature is
 consistency: what gives a state change effect is the operator signatures inside it, which every reader checks."""
 
 from __future__ import annotations

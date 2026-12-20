@@ -1,8 +1,8 @@
-# 0073 A Secure Enclave key is accepted on the presence flag; that a finger is needed rests on enrolment
+# 0098 A Secure Enclave key is accepted on the presence flag; that a finger is needed rests on enrolment
 
 Date: 2026-12-18
 Capability: operator identity and user presence (Z0), P18 step 2, after M1
-Supersedes: 0065 point 2, for Secure Enclave keys only (the user-verification flag). Confirms 0065 as the key kind.
+Supersedes: 0090 point 2, for Secure Enclave keys only (the user-verification flag). Confirms 0090 as the key kind.
 Decided by: the operator (Miguel), on M1's result, between this and requiring a FIDO2 key
 Code (planned): `adapters/presence/secure_enclave/adapter.py`, `prototypes/p18-confirmation-flow/src/p18/{seed,m1}.py`,
 `host/p18/{create-presence-key,seed-state,m1-unprotected-probe}.sh`
@@ -13,7 +13,7 @@ Adopted for P18. Written before the code. Point 4's probe is an operator step an
 
 ## Context
 
-0065 chose a Secure Enclave key made with `sc_auth create-ctk-identity -k p-256-ne -t bio` as the first key kind,
+0090 chose a Secure Enclave key made with `sc_auth create-ctk-identity -k p-256-ne -t bio` as the first key kind,
 provisionally, and expected its signatures to carry the user-verification flag (`0x04`). The adapter and the seed
 therefore list such a key with `user_verification: true`.
 
@@ -27,7 +27,7 @@ OpenSSH_10.5p1, `/usr/lib/ssh-keychain.dylib`, macOS 27.2.1):
 - whether a process outside the GUI session can get a signature was not measured (the launchd job did not load), and
   the operator could not say what the prompt showed.
 
-So as 0065 and the code stand, every confirmation by this key is refused with `no-user-verification`.
+So as 0090 and the code stand, every confirmation by this key is refused with `no-user-verification`.
 
 `0x21` is, in OpenSSH's `sk-api.h`, `SSH_SK_RESIDENT_KEY | SSH_SK_USER_PRESENCE_REQD`: the flags a key is *created*
 with. Together with a counter that never moves, this reads as the provider echoing how the key was made, not the
@@ -38,8 +38,8 @@ enclave reporting what happened at this signature. That is an inference from the
 | Option | What vouches for the finger | Cost | Verdict |
 |---|---|---|---|
 | **List Secure Enclave keys with `user_verification: false`; the verifier asks them for the presence flag only** | The enclave's rule on the key, set at creation, and an honest enrolment. Nothing the verifier reads | None for the operator: the measured key works. The verifier's presence check becomes a check on the key | Chosen |
-| Keep the user-verification rule; a confirming key must be a FIDO2 key made with `verify-required` | The token, per signature, in flags the verifier reads | A hardware key; Homebrew's OpenSSH and provider, which are files the operator's user can replace; a PIN at every confirmation; no measurement yet | Not chosen now. Still accepted as a second kind (0065) |
-| Have the verifier skip the flags for this provider and treat the key as a plain key | Nothing | None | Refused: the key type and the presence flag still separate these keys from every key file on the disk (0065 point 1, corpus case 23) |
+| Keep the user-verification rule; a confirming key must be a FIDO2 key made with `verify-required` | The token, per signature, in flags the verifier reads | A hardware key; Homebrew's OpenSSH and provider, which are files the operator's user can replace; a PIN at every confirmation; no measurement yet | Not chosen now. Still accepted as a second kind (0090) |
+| Have the verifier skip the flags for this provider and treat the key as a plain key | Nothing | None | Refused: the key type and the presence flag still separate these keys from every key file on the disk (0090 point 1, corpus case 23) |
 
 ## Decision
 
@@ -63,14 +63,14 @@ enclave reporting what happened at this signature. That is an inference from the
 6. **M1's script says "not tested" when the background job cannot be loaded.** The first record says `tested: yes`
    for a job that never started; a signed record is not edited, so the README carries the correction.
 
-Not changed: the accepted key types, the namespace, and what binds a key to a person (0065 points 1, 3, 5 and 6).
+Not changed: the accepted key types, the namespace, and what binds a key to a person (0090 points 1, 3, 5 and 6).
 
 ## Consequences
 
 - An enclave key made without protection, enrolled by mistake or by a swap at enrolment, would pass the verifier with
-  no touch at all (if the inference holds). The defences are the ones 0065 point 6 already names: the operator compares
+  no touch at all (if the inference holds). The defences are the ones 0090 point 6 already names: the operator compares
   the fingerprint, and now also sees the protection line. A hook on a real host cannot see either.
-- A swap at enrolment was already enough under 0065: a software key can claim the type and set any flag. This record
+- A swap at enrolment was already enough under 0090: a software key can claim the type and set any flag. This record
   adds no new way in; it removes a check that was believed to do more than it does.
 - With `counter: none` a repeated counter is not refused for this key. A replayed confirmation is stopped by the request
   hash, the base and the applied record (corpus case 24), as before.
@@ -79,7 +79,7 @@ Not changed: the accepted key types, the namespace, and what binds a key to a pe
 - The adapter is runner code, so the gate-set version changes: M2's replays are prepared again and every suite is run
   again from the new commit.
 - Still unmeasured: a process outside the GUI session, an SSH session, and whether the prompt says what is being
-  signed (0068).
+  signed (0093).
 
 ## Re-evaluate when
 

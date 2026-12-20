@@ -2,7 +2,7 @@
 
     python -m p18.m1 --key HANDLE [--provider secure-enclave|fido2]      # the operator runs this and answers its questions
     python -m p18.m1 --dry-run                                           # walks the same steps with a software key; records nothing
-    python -m p18.m1 --unprotected-probe --key PROBE_HANDLE              # 0073 point 4; host/p18/m1-unprotected-probe.sh runs it
+    python -m p18.m1 --unprotected-probe --key PROBE_HANDLE              # 0098 point 4; host/p18/m1-unprotected-probe.sh runs it
 
 Per key kind it measures: 20 signatures in a row, timed, with the flags and counter of each; whether a second signature
 right after a touch needs another touch (a reuse window); whether an agent holding the key signs without a touch;
@@ -34,7 +34,7 @@ PROBE_TIMEOUT_S = 8  # how long a "do not touch" probe waits before it is counte
 PROVIDERS = {"secure-enclave": SecureEnclaveKey, "fido2": Fido2Key}
 YES, NO, SKIPPED = "yes", "no", "not tested"
 RECORD, PROBE_RECORD = "m1-presence", "m1-unprotected-probe"
-BACKGROUND_RECORD = "m1-outside-the-gui-session"  # 0080 point 9: the one step of M1 that the first run did not measure
+BACKGROUND_RECORD = "m1-outside-the-gui-session"  # 0105 point 9: the one step of M1 that the first run did not measure
 PROBE_SIGNATURES, PROBE_WAIT_S = 3, 30
 BACKGROUND_SESSION = "Background"  # launchd's name for a user's session without a GUI; a terminal's is "Aqua"
 
@@ -195,7 +195,7 @@ def protected_reference() -> dict:
 
 
 def unprotected_probe(key, dry: bool) -> dict:
-    """0073 point 4: what do the signatures of an enclave key made with `-t none` say? If they read like the protected
+    """0098 point 4: what do the signatures of an enclave key made with `-t none` say? If they read like the protected
     key's, the flags carry nothing about the finger."""
     print(f"\nProbe: a Secure Enclave key made WITHOUT protection signs {PROBE_SIGNATURES} times. Do NOT touch the sensor unless a "
           f"prompt appears; if one appears, note what it says, then touch once. The script waits up to {PROBE_WAIT_S} s each time.")
@@ -226,7 +226,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--key", type=Path)
     parser.add_argument("--provider", choices=sorted(PROVIDERS), default="secure-enclave")
     parser.add_argument("--dry-run", action="store_true")
-    parser.add_argument("--unprotected-probe", action="store_true", help="--key is the handle of a key made with `-t none` (0073 point 4)")
+    parser.add_argument("--unprotected-probe", action="store_true", help="--key is the handle of a key made with `-t none` (0098 point 4)")
     parser.add_argument("--background-only", action="store_true", help="only the step for a process outside the GUI session")
     args = parser.parse_args(argv)
     if args.dry_run:

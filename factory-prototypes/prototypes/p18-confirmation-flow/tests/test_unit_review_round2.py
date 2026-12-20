@@ -1,4 +1,4 @@
-"""Review round 2 (record 0083): a replay result is named by the whole release it ran. Host-only."""
+"""Review round 2 (record 0108): a replay result is named by the whole release it ran. Host-only."""
 
 from __future__ import annotations
 
@@ -56,7 +56,7 @@ def with_a_suite_result_for(tree_of_the_result):
 
 
 def test_a_request_refuses_the_suite_result_of_another_release(lab):
-    """0083 point 4: the suite's evidence is checked as a replay result is."""
+    """0108 point 4: the suite's evidence is checked as a replay result is."""
     candidate = another_extra(weaker(lab.tree))
     assert _hand_made_request(lab.state(), candidate, with_a_suite_result_for(lambda request: weaker(lab.tree))) == codes.EVIDENCE_FOR_ANOTHER_RELEASE
     assert _hand_made_request(lab.state(), candidate, with_a_suite_result_for(lambda request: candidate)) == ACCEPTED

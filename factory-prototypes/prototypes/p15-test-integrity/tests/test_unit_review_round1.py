@@ -221,7 +221,7 @@ def test_targets_are_new_changed_not_passing_on_base_or_recorded():
 
 # -- 0057: networked tests ---------------------------------------------------------------------------------------------
 
-COMPACT_DATE, WEEK_DATE = "20991231", "2099-W52-7"  # forms `date.fromisoformat` reads and P18's differ cannot order (0080)
+COMPACT_DATE, WEEK_DATE = "20991231", "2099-W52-7"  # forms `date.fromisoformat` reads and P18's differ cannot order (0105)
 
 
 def entry(test: str = full(SPACES), expires: str = LATER, **extra) -> dict:

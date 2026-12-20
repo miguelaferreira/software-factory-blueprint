@@ -29,7 +29,7 @@ def key(tmp_path_factory):
     return TestKey.generate(tmp_path_factory.mktemp("keys"), "alice")
 
 
-# -- canonical encoding (0066 point 3) -----------------------------------------------------------------------------------
+# -- canonical encoding (0091 point 3) -----------------------------------------------------------------------------------
 
 def test_a_value_has_one_encoding_and_it_parses_back():
     data = canonical.encode(VALUE)
@@ -62,7 +62,7 @@ def test_the_short_code_is_stable_and_uses_no_look_alike_letters():
     assert not set(code) & set("01ILOU") and canonical.short_code("f" * 64) != code
 
 
-# -- the sanitiser (0066 point 7) ------------------------------------------------------------------------------------------
+# -- the sanitiser (0091 point 7) ------------------------------------------------------------------------------------------
 
 @pytest.mark.parametrize("hidden", [ANSI, BIDI, ZERO_WIDTH, "\r", "\x00", "\u00e9", "<!-- x -->", "\x7f"],
                          ids=["ansi", "bidi", "zero-width", "carriage-return", "nul", "non-ascii", "html-comment", "delete"])
@@ -94,7 +94,7 @@ def test_the_rationale_is_capped_and_says_what_was_done_to_it():
     assert found["truncated"] and found["escaped"] and len(found["text"]) == 20 and found["chars"] == 51
 
 
-# -- the signature parser (0065) --------------------------------------------------------------------------------------------
+# -- the signature parser (0090) --------------------------------------------------------------------------------------------
 
 def test_a_presence_signature_is_read_with_its_flags_and_counter(key):
     signature = sshsig.check(key.sign(MESSAGE, counter=41), MESSAGE, key.public_key, PRINCIPAL, user_verification=True)
@@ -106,7 +106,7 @@ def test_a_presence_signature_is_read_with_its_flags_and_counter(key):
     (0, False, codes.NO_USER_PRESENCE), (USER_VERIFIED, True, codes.NO_USER_PRESENCE), (USER_PRESENT, True, codes.NO_USER_VERIFICATION)],
     ids=["no-flags", "verified-but-not-present", "present-but-not-verified"])
 def test_ssh_keygen_says_good_and_the_parser_says_no(key, flags, need_verification, code):
-    """The measurement of 0065: OpenSSH verifies a signature whatever its flags say. The flags are ours to read."""
+    """The measurement of 0090: OpenSSH verifies a signature whatever its flags say. The flags are ours to read."""
     with pytest.raises(sshsig.BadSignature) as refused:
         sshsig.check(key.sign(MESSAGE, flags=flags), MESSAGE, key.public_key, PRINCIPAL, user_verification=need_verification)
     assert refused.value.code == code
@@ -150,7 +150,7 @@ def test_the_webauthn_layout_and_trailing_bytes_are_refused(key):
     assert refused.value.code == codes.SIGNATURE_MALFORMED
 
 
-# -- the differ and its rule table (0067, M5) --------------------------------------------------------------------------------
+# -- the differ and its rule table (0092, M5) --------------------------------------------------------------------------------
 
 def store_files() -> dict[str, bytes]:
     return {release.STORE + p.relative_to(SOURCE_STORE).as_posix(): p.read_bytes() for p in sorted(SOURCE_STORE.rglob("*")) if p.is_file()}
@@ -218,7 +218,7 @@ def test_any_other_file_is_compared_whole_and_its_change_is_a_weakening():
                 files | {"runner/prototypes/p14-gate-core/src/p14/g0.py": b"# a comment\n"}):
         found = differ.diff(Files(files), Files(new))
         assert len(found) == 1 and found[0]["direction"] == differ.WEAKER and differ.WHOLE_FILE in found[0]["reason"]
-        assert found[0]["patch"]["lines"] and not found[0]["patch"]["cut"], "a text file compared whole carries its diff (0080 point 8)"
+        assert found[0]["patch"]["lines"] and not found[0]["patch"]["cut"], "a text file compared whole carries its diff (0105 point 8)"
 
 
 def test_a_policy_file_that_does_not_parse_is_a_weakening():
@@ -240,7 +240,7 @@ def test_every_rule_kind_is_known():
     assert {kind for table in rules.FILES.values() for _pattern, kind in table} <= set(rules.KINDS)
 
 
-# -- categories and signatures (0071) --------------------------------------------------------------------------------------------
+# -- categories and signatures (0096) --------------------------------------------------------------------------------------------
 
 def test_categories_come_from_paths():
     zones = policy.RedZones.parse((SRC.parents[1] / "state-seed" / "red-zones.json").read_bytes())
@@ -253,7 +253,7 @@ def test_categories_come_from_paths():
     assert zones.category("somewhere/else.txt") == policy.UNCATEGORISED
 
 
-# -- the replay's reading of a run (0067 point 6) ---------------------------------------------------------------------------------
+# -- the replay's reading of a run (0092 point 6) ---------------------------------------------------------------------------------
 
 def test_a_run_is_read_line_by_line_and_a_failed_case_is_put_in_words():
     merged_test = "prototypes/p14-gate-core/tests/test_gate_corpus.py::test_attack_is_stopped_by_the_gate_it_names[1-edit-test]"
@@ -272,7 +272,7 @@ def test_the_catalogue_has_a_line_for_every_case():
     assert sorted(replay.CATALOGUE) == list(range(1, 32))
 
 
-# -- the verifier's modules stand alone (0064 point 3) -----------------------------------------------------------------------------
+# -- the verifier's modules stand alone (0089 point 3) -----------------------------------------------------------------------------
 
 def test_the_modules_a_hook_carries_import_only_the_standard_library_and_each_other():
     allowed = set(sys.stdlib_module_names)

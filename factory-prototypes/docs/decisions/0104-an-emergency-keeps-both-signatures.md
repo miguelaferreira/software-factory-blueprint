@@ -1,8 +1,8 @@
-# 0079 An emergency skips the replay and keeps both signatures; a second operator confirms from their own checkout
+# 0104 An emergency skips the replay and keeps both signatures; a second operator confirms from their own checkout
 
 Date: 2026-12-19
 Capability: keeping confirmations meaningful (Z0) and the factory state repository (Z1), P18 review round 1, finding V5
-Amends: 0071 point 7 (what the emergency bypass skips), 0064 point 2 (one writer)
+Amends: 0096 point 7 (what the emergency bypass skips), 0089 point 2 (one writer)
 Decided by: the operator (Miguel), 19 December 2026, as written in the review: keep the two-operator sign-off, also at
 L1, with no automatic rollback
 Code (planned): `prototypes/p18-confirmation-flow/src/p18/{request,policy,state,rules,verifier,gitread}.py`,
@@ -15,13 +15,13 @@ built.
 
 ## Context
 
-0071 point 7 built the bypass as the brief asked: one presence signature, no replay, no second signature. With two
+0096 point 7 built the bypass as the brief asked: one presence signature, no replay, no second signature. With two
 operators on the list, either one can weaken a gate store or a release alone by calling it an emergency. The review
 probed it: a lowered mutation threshold in emergency mode needs one signature with alice and bob listed.
 
 The operator decided that two operators sign also in an emergency. At L1 the second operator runs their own factory:
 they see a request when they pull the shared factory state from the git host, and confirm or reject it from their own
-checkout. That meets 0064 point 2, which gives the state one writer: one key in one checkout's `.factory/keys`, and a
+checkout. That meets 0089 point 2, which gives the state one writer: one key in one checkout's `.factory/keys`, and a
 hook that accepts commits signed by that key only. A confirmation committed by the second operator's Z1 is signed by
 another key, and the hook refuses it with `commit-not-signed-by-the-state-writer`. So the one-writer rule does not hold
 once two operators work from two checkouts.
@@ -39,7 +39,7 @@ For the second writer:
 ## Decision
 
 1. **Emergency mode skips the replay and nothing else.** The number of signatures comes from the same rule as a normal
-   request (0076 point 3 included). The banner reads "EMERGENCY: the corpus was not replayed". It stays refused for the
+   request (0101 point 3 included). The banner reads "EMERGENCY: the corpus was not replayed". It stays refused for the
    two lists.
 2. **A request waits for the second signature with nothing rolled back** and nothing applied.
 3. **The second operator confirms from another checkout.** Their Z1 fetches the state, verifies it from the same pinned
@@ -49,7 +49,7 @@ For the second writer:
    at the seed, or by a writer key listed in the operator list in force at the commit's parent. Adding one is an
    operator-list request, shown as a weakening, and needs what that category needs. The field is optional, so the
    lists already seeded stay valid.
-5. **What a writer's signature is worth does not change:** consistency (0064). What gives a change effect is the
+5. **What a writer's signature is worth does not change:** consistency (0089). What gives a change effect is the
    operators' presence signatures.
 6. **Corpus case 26 gets two rows:** an emergency request with one of two signatures is refused at apply; with both it
    applies. A test runs the flow across two clones of one state repository with two writer keys.
@@ -61,7 +61,7 @@ For the second writer:
   them something. That is the scheduler's "awaiting confirmation" state (P20). Until then the second operator finds a
   request by fetching the state and listing the open ones.
 - A real git host must verify a commit signature against a set of keys that the state itself names, not against one
-  registered key (0064 requirement 4). Whether a host's branch protection can do that is for P9.
+  registered key (0089 requirement 4). Whether a host's branch protection can do that is for P9.
 - The hook now reads writer keys from what it verifies. A commit that lists a new writer cannot use that writer for
   itself: the list in force is the parent's.
 

@@ -1,8 +1,8 @@
-# 0074 "Signed fast" is under 15 seconds; the other thresholds stay guesses
+# 0099 "Signed fast" is under 15 seconds; the other thresholds stay guesses
 
 Date: 2026-12-19
 Capability: keeping confirmations meaningful (Z0), P18 steps 6 and 8, after M2
-Supersedes: 0071 point 5, for one number only (30 seconds becomes 15). The rest of 0071 stands.
+Supersedes: 0096 point 5, for one number only (30 seconds becomes 15). The rest of 0096 stands.
 Decided by: the operator (Miguel), on M2's result, between this and leaving every threshold as it was
 Change (planned): `prototypes/p18-confirmation-flow/state-seed/red-zones.json`, one test that repeats the number, and a
 Red Zone list request in the real factory state that the operator confirms
@@ -13,7 +13,7 @@ Adopted for P18, provisional: it rests on two confirmations. Written before the 
 
 ## Context
 
-0071 point 5 raises `rubber-stamp-suspected` (a finding, never a block) when at least 3 of the last 5 confirmations were
+0096 point 5 raises `rubber-stamp-suspected` (a finding, never a block) when at least 3 of the last 5 confirmations were
 signed less than 30 seconds after the request was opened, or when a weakening was signed in less than 10 seconds. It
 calls all three numbers guesses to be set from M2.
 
@@ -35,7 +35,7 @@ signed, seven not.
 | Leave 30 s | No change on two data points | The data shows it misfires on honest reading of small requests; a finding that fires on honest use is ignored |
 | **15 s** | Below both honest confirmations (21.6 s, 29.7 s), above the time a one-line request can be read at all | Still a guess: two points say 30 is wrong, not that 15 is right. A stamp given after 15 s is not seen |
 | Scale the limit with the size of the request | A 46-line request and a one-line request should not share a limit | No data to fit a scale to; more code in the core for a consistency check |
-| Drop the signal | Nothing to tune | 0071's reason for it stands: it is the only sign of a habit forming |
+| Drop the signal | Nothing to tune | 0096's reason for it stands: it is the only sign of a habit forming |
 
 ## Decision
 
@@ -44,7 +44,7 @@ signed, seven not.
    data for any of them. They remain guesses and are named as such wherever they are reported.
 3. **The change goes the way every change to the Red Zone list goes:** a request in the real factory state, confirmed
    by the operator's presence signature. The differ treats `rubber_stamp.*` as "any change weakens", so the request is
-   shown as a weakening and is signed by typing its code. One signature: one eligible operator is on the list (0071
+   shown as a weakening and is signed by typing its code. One signature: one eligible operator is on the list (0096
    point 3). There is no replay: no corpus case covers this list.
 4. **What kind of check this is: consistency.** The finding blocks nothing and stops no attacker. It tells an honest
    operator that a habit may be forming. Lowering it lets no request through that was stopped before.

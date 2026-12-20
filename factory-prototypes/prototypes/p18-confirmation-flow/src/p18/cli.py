@@ -117,7 +117,7 @@ def main(argv: list[str] | None = None) -> int:
     elif args.command == "request-list":
         print(rq.render(ap.load(flow, ap.propose_change(flow, LIST_KINDS[args.kind], args.file.read_bytes(), args.rationale))))
     elif args.command == "reinstall-hooks":
-        # 0080 point 2, an operator step: the state repository's hook, from the bytes of the active release.
+        # 0105 point 2, an operator step: the state repository's hook, from the bytes of the active release.
         flow.repository.reinstall(*st.hook_files(state.release_view(), STATE_HOOK_IN_RELEASE))
         print(f"The state repository's hook is the active release's ({state.control.release[:16]}). A protected remote's hook is "
               "reinstalled by whoever administers that remote, from the same release.")

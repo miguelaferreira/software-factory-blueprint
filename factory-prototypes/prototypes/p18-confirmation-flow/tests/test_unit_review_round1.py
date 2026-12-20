@@ -1,4 +1,4 @@
-"""Review round 1 (records 0075 to 0080): what the review found, as tests that hold the fixes. Host-only."""
+"""Review round 1 (records 0100 to 0105): what the review found, as tests that hold the fixes. Host-only."""
 
 from __future__ import annotations
 
@@ -24,7 +24,7 @@ def writer_key(writer: StateWriter) -> str:
     return " ".join(writer.public.read_text().split()[:2])
 
 
-# -- 0075: a replay runs the candidate's code, in a copy of the factory made of the candidate ---------------------------------
+# -- 0100: a replay runs the candidate's code, in a copy of the factory made of the candidate ---------------------------------
 
 G0_UNIT_TESTS = "prototypes/p14-gate-core/tests/test_unit_g0.py"
 A_TEST_OF_THE_LOCK, ANOTHER_TEST = "does_not_unlock_it", "risk_tier_comes_from"  # one that needs G0's lock on tests, one that does not
@@ -37,7 +37,7 @@ def host_replay(candidate: dict) -> dict:
 
 def test_a_replay_runs_the_candidates_runner_not_the_checkouts(tree):
     """The review's V1 without cells: under a candidate whose G0 lets edited tests through, the test of that lock fails.
-    Run from the checkout, as before 0075, both tests passed and the evidence said nothing gets through."""
+    Run from the checkout, as before 0100, both tests passed and the evidence said nothing gets through."""
     as_it_is, changed = host_replay(tree), host_replay(code_that_admits_edited_tests(tree))
     assert (as_it_is["passed"], as_it_is["cases"], as_it_is["not_replayed"]) == (2, [], [])
     assert changed["passed"] == 1 and len(changed["cases"]) == 1 and A_TEST_OF_THE_LOCK in changed["cases"][0]["test"]
@@ -55,7 +55,7 @@ def test_the_copy_a_replay_runs_in_is_the_candidate_file_for_file(tree, tmp_path
         replay.check_is_candidate(copy, candidate, "after the run")
 
 
-# -- 0080 point 4: new state repositories are SHA-256 ---------------------------------------------------------------------------
+# -- 0105 point 4: new state repositories are SHA-256 ---------------------------------------------------------------------------
 
 def test_a_new_state_repository_uses_the_factory_repositorys_object_format(lab):
     ts = lab.state()
@@ -69,7 +69,7 @@ def test_a_path_that_is_not_utf8_is_a_read_error_not_a_crash():
         gitread._text(b"requests/\xff")
 
 
-# -- 0080 point 2: a hook whose code is not the active release's says so -------------------------------------------------------
+# -- 0105 point 2: a hook whose code is not the active release's says so -------------------------------------------------------
 
 def test_after_a_release_that_changes_the_verifier_the_hook_refuses_until_it_is_reinstalled(lab):
     ts = lab.state()
@@ -90,7 +90,7 @@ def test_a_release_that_leaves_the_verifier_alone_leaves_the_hook_working(lab):
         ts.confirm_and_apply(ap.propose_release(ts.flow, stricter(ts.tree())))
 
 
-# -- 0079: a second operator confirms from their own checkout, with their own state writer -------------------------------------
+# -- 0104: a second operator confirms from their own checkout, with their own state writer -------------------------------------
 
 @pytest.fixture
 def two_checkouts(tmp_path, tree):
@@ -131,7 +131,7 @@ def test_an_emergency_is_confirmed_by_two_operators_from_two_checkouts(two_check
 
 
 def test_a_checkout_whose_writer_no_operator_lists_cannot_write_the_state(two_checkouts, tree):
-    """0064's one-writer rule, as 0079 leaves it: the writer pinned at the seed, and the ones the operator list names."""
+    """0089's one-writer rule, as 0104 leaves it: the writer pinned at the seed, and the ones the operator list names."""
     _keys, flows = two_checkouts
     with pytest.raises(StateRefused) as refused:
         ap.propose_release(flows[CAROL], stricter(tree))
@@ -163,7 +163,7 @@ A_RESULT = {"cases": [], "passed": 1, "not_replayed": [], "errors": 0, "capped":
 
 
 def test_a_replay_result_is_kept_for_one_corpus_and_not_reused_for_another(tree, tmp_path, monkeypatch):
-    """The corpus tests are the checkout's, not the candidate's (0075): a result made by other tests is not this answer."""
+    """The corpus tests are the checkout's, not the candidate's (0100): a result made by other tests is not this answer."""
     replay.cache_file(tree, ANY_RUNTIME, tmp_path).write_text(__import__("json").dumps(A_RESULT))
     assert replay.lookup(tree, ANY_RUNTIME, tmp_path)["passed"] == A_RESULT["passed"]
     monkeypatch.setattr(replay, "corpus_version", lambda *a, **kw: OTHER_CORPUS)

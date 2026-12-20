@@ -95,7 +95,7 @@ touch. Each takes `--dry-run`, which prints what it would do.
 |---|---|---|
 | 1 | `host/p18/create-presence-key.sh` | Creates a Secure Enclave key that asks for your fingerprint on every signature (and, with `--fido2`, a key on a FIDO2 security key). Prints the fingerprints: write them down. Saves what macOS says protects the key beside its handle; run again, it creates nothing and only saves that line |
 | 2 | `host/p18/m1-presence.sh --key <handle>` | M1: 20 signatures in a row and questions about what you saw. About 15 minutes |
-| 2b | `host/p18/m1-unprotected-probe.sh` | M1, record 0073: makes a second enclave key with no protection, signs three times, records what the signatures say, deletes that key. About 2 minutes |
+| 2b | `host/p18/m1-unprotected-probe.sh` | M1, record 0098: makes a second enclave key with no protection, signs three times, records what the signatures say, deletes that key. About 2 minutes |
 | 3 | `host/p18/seed-state.sh --key <handle> --operator <id>` | Makes the first commit of the real factory state repository, with you as its operator. Prints the seed commit: write it down outside this machine |
 | 4 | `host/p18/m2-confirm.sh --key <handle> --operator <id>` | M2, the short second round: five requests to sign or refuse, in exercise state repositories. About 15 minutes. `--round first` is the first round of ten |
 | 5 | `host/p18/m1-presence.sh --key <handle> --background-only` | M1's one step that the first run did not measure: a signature asked by a job outside your GUI session. About 5 minutes |

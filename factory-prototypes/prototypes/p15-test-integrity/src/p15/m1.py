@@ -194,7 +194,7 @@ def main() -> int:
     rt.ensure_ready()
     image, _ = gatecell.ensure_gate_image(rt)
     state = Path(tempfile.mkdtemp(prefix="m1-state-"))
-    # The store comes from a release in a test state, as in every other suite (0069); nothing copies the source folder.
+    # The store comes from a release in a test state, as in every other suite (0094); nothing copies the source folder.
     factory_state = p14_fixture.test_support().TestFactoryState.seed(state / "factory-state", build.tree())
     store = confirmation.install(factory_state.flow, Path(".factory/m1/gate-store").resolve())
     rows, m1b = run(rt, image, store, state)

@@ -1,4 +1,4 @@
-"""A candidate release tree from the factory checkout (0064 point 1). Z1 only: it reads the working tree.
+"""A candidate release tree from the factory checkout (0089 point 1). Z1 only: it reads the working tree.
 
 `store/` is a gate store folder, `runner/` is every file the gate-set version hashes, `extra/` is the rest of a factory
 release (the cell image's recipe and locks, the agent adapters, the control plane, the operator's host scripts), and
@@ -15,12 +15,12 @@ from pathlib import Path
 from p14.store import ROOT, SOURCE_STORE, host_tools_bytes, runner_files
 from p18 import release
 
-# 0075: what a copy of the factory for a replay leaves behind. Version control, the virtual environment, local state
+# 0100: what a copy of the factory for a replay leaves behind. Version control, the virtual environment, local state
 # and the signed records are not what a release holds and are not what a test of the candidate reads.
 NOT_COPIED = (".git", ".venv", ".factory", "__pycache__", ".pytest_cache", ".ruff_cache", ".mypy_cache", ".DS_Store", "node_modules")
 MEASUREMENTS = ("docs", "measurements")
 # The rest of a release: P1's containment. `shared/stub_agent` is here because the cell image is built with it
-# (orchestrator.image_inputs), so every input of that image is in a release (0078 point 4).
+# (orchestrator.image_inputs), so every input of that image is in a release (0103 point 4).
 EXTRA_GLOBS = ("shared/cell/**/*", "shared/stub_agent/*.py", "adapters/agent/**/*.py", "adapters/sandbox/**/*.py", "shared/factory/*.py",
                "shared/factory/*.json", "host/**/*")
 SKIP_PARTS = ("__pycache__", ".DS_Store")
@@ -99,7 +99,7 @@ def same_files(root: Path, candidate: dict[str, bytes]) -> list[str]:
 
 
 def checkout_of(candidate: dict[str, bytes], destination: Path, source: Path = ROOT) -> Path:
-    """A copy of the factory folder `source` in which every file a release holds is the candidate's (0075 point 1):
+    """A copy of the factory folder `source` in which every file a release holds is the candidate's (0100 point 1):
     what a corpus replay runs in, so that the code, the image recipes and the harness under test are the candidate's.
     A file the copy has and the candidate has not is removed. A file both have keeps its mode: a release holds bytes."""
     def left_out(folder: str, names: list[str]) -> set[str]:

@@ -1,6 +1,6 @@
 # Operator key loss (one operator)
 
-Offline procedure for decision record 0065, point 7. Keep a printed copy with the seed
+Offline procedure for decision record 0090, point 7. Keep a printed copy with the seed
 commit hash you wrote down when the state was seeded. No agent takes part in any step,
 and no step asks an agent anything.
 
@@ -24,7 +24,7 @@ This is an ordinary Red Zone change.
 3. Enrol a replacement second key with another operator-list request.
 
 Mark a key `compromised`, not `lost`, if it may be in someone else's hands. Every
-release that key confirmed is then out of reach of automatic rollback (0070).
+release that key confirmed is then out of reach of automatic rollback (0095).
 
 ## Every key lost
 
@@ -55,7 +55,7 @@ is a new seed, which only you can make and only you can make readers accept.
 ## What this procedure does not protect against
 
 Whoever can do steps 4 and 5 owns the factory. On the local stand-in that is anyone with
-your user rights on this machine (0064, consequences). The seed commit on paper is how a
+your user rights on this machine (0089, consequences). The seed commit on paper is how a
 person notices: compare it when something looks wrong.
 
 The dry run of the two paths above is

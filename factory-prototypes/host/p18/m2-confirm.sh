@@ -1,7 +1,7 @@
 #!/bin/sh
 # OPERATOR STEP (P18, M2). Run by the operator, never by an automated suite or an agent.
 #
-# M2, the short second round (decision record 0080 point 9): five Red Zone requests, one after the other. Read each
+# M2, the short second round (decision record 0105 point 9): five Red Zone requests, one after the other. Read each
 # as you would a real one, then sign it (one touch) or refuse it. A request that weakens is signed by typing the number
 # of weakenings it lists; the prompt does not print that number. After each, the script asks you to name one thing the
 # change would let through, or to say none: your answer is recorded beside what the request showed. It records the

@@ -1,4 +1,4 @@
-"""The semantic diff: every change between two trees, each with a direction (0067).
+"""The semantic diff: every change between two trees, each with a direction (0092).
 
 `diff` compares two views (path -> content) file by file. A file with field rules is parsed and compared field by
 field; any other file is compared whole and its change is a weakening. A field with no rule, a file that does not
@@ -19,8 +19,8 @@ ORDER = {WEAKER: 0, STRONGER: 1, NEUTRAL: 2}
 NO_RULE = "no rule covers this"
 EMPTY_WHEN_ABSENT = {"revokes.json": b"[]"}
 ABSENT = object()
-DATE = re.compile(r"\d{4}-\d{2}-\d{2}")  # 0080 point 1: the one form a date has, here and in G2
-PATCH_LINES, PATCH_WIDTH = 200, 80  # 0080 point 8: how much of a changed file a request shows
+DATE = re.compile(r"\d{4}-\d{2}-\d{2}")  # 0105 point 1: the one form a date has, here and in G2
+PATCH_LINES, PATCH_WIDTH = 200, 80  # 0105 point 8: how much of a changed file a request shows
 TWO_PERSON_ENDS = "after this change the two-person rule no longer applies"
 TWO_PERSON_LOST = "after this change a request in this category cannot get two signatures"
 PATH_MOVES = "this path moves to another category"
@@ -28,7 +28,7 @@ WHOLE_FILE = "every byte of code, configuration and locks counts"  # a file with
 
 
 def entry(file: str, field: str, old: object, new: object, direction: str, what: str, patch: dict | None = None) -> dict:
-    """One change. `reason` says what the change does, then which way it points (0080 point 8): "removed (stronger)"."""
+    """One change. `reason` says what the change does, then which way it points (0105 point 8): "removed (stronger)"."""
     def show(value: object) -> str:
         return "(absent)" if value is ABSENT else sanitize.one_line(json.dumps(value, sort_keys=True, ensure_ascii=False), 400)
     found = {"file": sanitize.one_line(file), "field": sanitize.one_line(field), "old": show(old), "new": show(new),
@@ -137,7 +137,7 @@ def _field(file: str, path: tuple[str, ...], old: object, new: object, out: list
             out.append(entry(file, name, old, new, STRONGER if stricter else WEAKER, "lowered" if new < old else "raised"))  # type: ignore[operator]
     elif kind == rules.EARLIER:
         before, after = day(old), day(new)
-        if before is None or after is None:  # any other form, old or new, is not something G2 reads (0080 point 1)
+        if before is None or after is None:  # any other form, old or new, is not something G2 reads (0105 point 1)
             out.append(entry(file, name, old, new, WEAKER, "not a date in the form YYYY-MM-DD on both sides"))
         else:
             out.append(entry(file, name, old, new, STRONGER if after < before else WEAKER, "made earlier" if after < before else "made later"))
@@ -188,7 +188,7 @@ def weakening(entries: list[dict]) -> list[dict]:
 
 
 def two_person_losses(old_operators, new_operators, old_zones, new_zones) -> list[dict]:
-    """0076 point 1: what a list change takes from the two-person rule. One entry when fewer than two operators stay
+    """0101 point 1: what a list change takes from the two-person rule. One entry when fewer than two operators stay
     listed at all; otherwise one for every category that two operators could confirm before and fewer than two can
     after. Every one is a weakening that names what is lost."""
     before, after = len(old_operators.listed()), len(new_operators.listed())
@@ -203,7 +203,7 @@ def two_person_losses(old_operators, new_operators, old_zones, new_zones) -> lis
 
 
 def moved_paths(old_zones, new_zones, paths) -> list[dict]:
-    """0076 point 2: every path of the active release whose category changes with the Red Zone list's patterns. A set
+    """0101 point 2: every path of the active release whose category changes with the Red Zone list's patterns. A set
     comparison of the patterns cannot say what a first-match list does; this can, for the paths that exist."""
     out = []
     for path in sorted(paths):

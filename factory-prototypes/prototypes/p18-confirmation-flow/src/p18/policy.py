@@ -1,5 +1,5 @@
 """The operator list and the Red Zone list: their shape, categories by path, and how many signatures a request needs
-(0065 point 4, 0071). Pure; a list that does not have exactly this shape is no list at all."""
+(0090 point 4, 0096). Pure; a list that does not have exactly this shape is no list at all."""
 
 from __future__ import annotations
 
@@ -19,8 +19,8 @@ COUNTERS = ("none", "monotonic")
 COUNTER_NONE, COUNTER_MONOTONIC = COUNTERS
 ID = re.compile(r"[a-z0-9][a-z0-9-]{0,39}")
 DATE = re.compile(r"\d{4}-\d{2}-\d{2}")
-RULE_NOT_APPLIED = "two-person rule not applied"  # the sentence a request shows when one operator is listed (0071 point 3)
-STATE_WRITERS = "state_writers"  # 0079 point 4: the keys of an operator's own Z1, optional in an operator's entry
+RULE_NOT_APPLIED = "two-person rule not applied"  # the sentence a request shows when one operator is listed (0096 point 3)
+STATE_WRITERS = "state_writers"  # 0104 point 4: the keys of an operator's own Z1, optional in an operator's entry
 WRITER_KEY = re.compile(r"ssh-ed25519 [A-Za-z0-9+/]{60,80}={0,2}")
 OPERATOR_FIELDS = frozenset({"id", "name", "categories", "keys"})
 
@@ -30,7 +30,7 @@ class BadList(ValueError):
 
 
 class TwoPersonNotSatisfiable(ValueError):
-    """0076 point 3: two operators are listed, the request needs two signatures, and fewer than two can give one."""
+    """0101 point 3: two operators are listed, the request needs two signatures, and fewer than two can give one."""
 
 
 @dataclass(frozen=True)
@@ -98,7 +98,7 @@ class Operators:
                     key_type, blob = sshsig.public_key(raw["public_key"])
                 except sshsig.BadSignature as exc:
                     raise BadList(f"{entry['id']}: {exc}") from exc
-                # 0065 point 1: a key without presence is never listed as active, whoever asks and whatever it is for.
+                # 0090 point 1: a key without presence is never listed as active, whoever asks and whatever it is for.
                 _need(key_type in sshsig.PRESENCE_KEY_TYPES, f"{entry['id']}: key-type-without-presence: {key_type}")
                 fingerprint = sshsig.fingerprint(blob)
                 _need(fingerprint not in seen_keys, f"{entry['id']}: the key {fingerprint} is listed twice")
@@ -117,11 +117,11 @@ class Operators:
         return [o for o in self.operators if o.active_keys() and set(categories) <= set(o.categories)]
 
     def listed(self) -> list[Operator]:
-        """Operators who can sign at all: the ones with an active key (0076 point 3)."""
+        """Operators who can sign at all: the ones with an active key (0101 point 3)."""
         return [o for o in self.operators if o.active_keys()]
 
     def writers(self) -> list[str]:
-        """Every state-writer key an operator's entry names (0079 point 4)."""
+        """Every state-writer key an operator's entry names (0104 point 4)."""
         return [w for o in self.operators for w in o.state_writers]
 
     def compromised(self) -> set[str]:
@@ -166,7 +166,7 @@ class RedZones:
         return sorted({self.category(p) for p in paths})
 
     def required(self, operators: Operators, categories: list[str], weakening: bool) -> tuple[int, str]:
-        """How many operators must sign, and the sentence the request shows for it (0071 point 3, 0076 point 3).
+        """How many operators must sign, and the sentence the request shows for it (0096 point 3, 0101 point 3).
         TwoPersonNotSatisfiable when two operators are listed and fewer than two hold what the request touches."""
         eligible, listed = len(operators.eligible(categories)), len(operators.listed())
         why = sorted(set(categories) & set(self.two_person)) + ([WEAKENING] if weakening and WEAKENING in self.two_person else [])
@@ -184,6 +184,6 @@ class RedZones:
 
 
 def control_digest(active_release: str, operators: bytes, red_zones: bytes, revocations: list[str]) -> str:
-    """`base` of every request (0064 point 6): what any apply or rollback changes."""
+    """`base` of every request (0089 point 6): what any apply or rollback changes."""
     return canonical.digest({"active": active_release, "operators": canonical.sha256(operators),
                              "red_zones": canonical.sha256(red_zones), "revocations": sorted(revocations)})

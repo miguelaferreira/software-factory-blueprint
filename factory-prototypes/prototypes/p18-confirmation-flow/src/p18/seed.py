@@ -1,4 +1,4 @@
-"""The first commit of a factory state repository: what the operator makes by hand (0064 point 5, 0065 point 7).
+"""The first commit of a factory state repository: what the operator makes by hand (0089 point 5, 0090 point 7).
 
     python -m p18.seed --operator miguel --name "..." --key ~/.ssh/factory_confirm_sk            # dry run: prints, writes nothing
     python -m p18.seed ... --commit                                                              # creates and protects it
@@ -20,10 +20,10 @@ from p18 import canonical, policy, release, sshsig, verifier
 
 RED_ZONES = Path(__file__).resolve().parents[2] / "state-seed" / "red-zones.json"
 PROVIDER_SECURE_ENCLAVE, PROVIDER_FIDO2 = "secure-enclave", "fido2"
-# Whether a provider's signatures carry the user-verification flag. A Secure Enclave key's do not (M1, 0073); a provider
+# Whether a provider's signatures carry the user-verification flag. A Secure Enclave key's do not (M1, 0098); a provider
 # not named here is asked for it.
 USER_VERIFICATION = {PROVIDER_SECURE_ENCLAVE: False, PROVIDER_FIDO2: True}
-NO_ENROLMENT = ("this Secure Enclave key has no enrolment line that names it and says `bio` (0073 point 3). Run "
+NO_ENROLMENT = ("this Secure Enclave key has no enrolment line that names it and says `bio` (0098 point 3). Run "
                 "host/p18/create-presence-key.sh again: it writes the line for a key that exists and creates nothing new.")
 SEED_SCHEMA = "factory.seed/1"
 SEED_FILE = "seed.json"
@@ -97,7 +97,7 @@ def main(argv: list[str] | None = None) -> int:
     print(f"key:         {public.split()[0]} {fingerprint}")
     print("             compare this fingerprint with the one the key script printed when the key was made")
     if enrolment:
-        print(f"enrolment:   {enrolment}\n             as the key script saved it; the verifier cannot see this (0073)")
+        print(f"enrolment:   {enrolment}\n             as the key script saved it; the verifier cannot see this (0098)")
     print(f"release:     {active['release']}\ngate set:    {active['gate_set']}\nfiles:       {len(files)}")
     if not args.commit:
         print("dry run: nothing written. Add --commit to create the state repository.")

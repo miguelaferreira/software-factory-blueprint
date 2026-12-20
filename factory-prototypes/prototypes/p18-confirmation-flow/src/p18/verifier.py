@@ -1,4 +1,4 @@
-"""The confirmation verifier (0069 point 1): may this request be applied, at this state, now?
+"""The confirmation verifier (0094 point 1): may this request be applied, at this state, now?
 
 One module, four callers: apply, the gate runner's start check, the state repository's hook and the protected
 remote's hook. It trusts nothing in a request but what it recomputes from the change and the base, and nothing in a
@@ -15,7 +15,7 @@ from p18.gitread import Files, Repo, View
 
 ACTIVE_FILE, ACTIVE_SCHEMA = "active.json", "factory.active/1"
 CONFIRMATION_SCHEMA, APPLIED_SCHEMA, ROLLBACK_SCHEMA = "factory.confirmation/1", "factory.applied/1", "factory.rollback/1"
-SIGNAL_SOURCE, SIGNAL_KIND = "monitor", "release-regression"  # 0070 point 3; the same strings as shared/factory/events.py
+SIGNAL_SOURCE, SIGNAL_KIND = "monitor", "release-regression"  # 0095 point 3; the same strings as shared/factory/events.py
 HEX64 = frozenset("0123456789abcdef")
 
 
@@ -160,7 +160,7 @@ def check_request(repo: Repo, commit: str, control: rq.Control, history: rq.Hist
         raise Refused(codes.REQUEST_EXPIRED, envelope["expires"])
     if at < created - 300:
         raise Refused(codes.REQUEST_MALFORMED, "created in the future")
-    # 0083: evidence names the whole tree it is about. Two candidates with one store and one runner share a gate set, so
+    # 0108: evidence names the whole tree it is about. Two candidates with one store and one runner share a gate set, so
     # the gate set alone lets a result for another `extra/` through. Still Z1's word (gap G3).
     for about, result in list(evidence["replay"].items()) + ([("suite", evidence["suite"])] if evidence["suite"] else []):
         if result["gate_set"] != core["gate_set"]:
@@ -273,7 +273,7 @@ def rollback_record(sequence: int, left: str, target: str, signal: dict) -> byte
 
 def previous_release(history: rq.History) -> tuple[str, str]:
     """(the one release a rollback may restore, "") or ("", why there is none): the release that was active just
-    before the current one became active by a request (0077 point 1)."""
+    before the current one became active by a request (0102 point 1)."""
     if len(history.activations) < 2:
         return "", codes.ROLLBACK_NO_VALID_TARGET
     if history.activations[-1]["by"].startswith("rollback:"):
@@ -282,7 +282,7 @@ def previous_release(history: rq.History) -> tuple[str, str]:
 
 
 def valid_target(control: rq.Control, history: rq.History, target: str) -> str:
-    """"" if a rollback may restore `target` (0070 point 2 as 0077 leaves it), else why not."""
+    """"" if a rollback may restore `target` (0095 point 2 as 0102 leaves it), else why not."""
     behind = history.keys_behind(target)
     if not behind:
         return codes.ROLLBACK_TARGET_NEVER_ACTIVE
@@ -302,7 +302,7 @@ def valid_target(control: rq.Control, history: rq.History, target: str) -> str:
 
 
 def check_rollback(data: bytes, control: rq.Control, history: rq.History, sequence_in_path: int) -> dict[str, bytes]:
-    """The effect of a rollback record, if it is one the rules allow (0070)."""
+    """The effect of a rollback record, if it is one the rules allow (0095)."""
     try:
         record = canonical.parse(data)
     except canonical.NotCanonical as exc:

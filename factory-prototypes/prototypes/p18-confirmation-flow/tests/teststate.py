@@ -1,4 +1,4 @@
-"""A test factory state: a state repository of its own, seeded with test operators (0065 point 8, 0069 point 5).
+"""A test factory state: a state repository of its own, seeded with test operators (0090 point 8, 0094 point 5).
 
 This is the only way an automated test gets a confirmation: test keys, listed in a test operator list, in a state
 repository whose seed no real remote pins. The hook and the verifier are the real ones.
@@ -42,7 +42,7 @@ def refusal_code(message: str) -> str:
 
 def stand_in_replay(core: dict) -> dict:
     """Evidence with the shape of a replay, for tests that are about something else. The verifier checks that a
-    weakening request carries a replay for its candidate; whether the replay is true is Z1's word (0069, gap G3)."""
+    weakening request carries a replay for its candidate; whether the replay is true is Z1's word (0094, gap G3)."""
     return {"replay": {STAND_IN_RUNTIME: {"release": core["change"], "gate_set": core["gate_set"], "cases": [], "not_replayed": [], "passed": 0, "errors": 0,
                                          "wall_ms": 0, "cached": True, "capped": False}}, "suite": {}, "consequences": [STAND_IN_NOTE]}
 

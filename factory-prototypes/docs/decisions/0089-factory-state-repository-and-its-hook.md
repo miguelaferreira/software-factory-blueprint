@@ -1,4 +1,4 @@
-# 0064 The factory state repository is an append-only bare repository; every reader verifies its history from a pinned seed
+# 0089 The factory state repository is an append-only bare repository; every reader verifies its history from a pinned seed
 
 Date: 2026-12-18
 Capability: factory state (Z0 records, written by Z1), P18 step 1
@@ -20,7 +20,7 @@ factory state repository" and says any git client must be able to read a request
 The attacker to design against has the operator's user rights on the operator's machine (a process that escaped a
 cell). It can read and write every local file, including the state writer's key and a local bare repository's refs and
 hooks. So a rule that only the local hook enforces is consistency. What such a process cannot do is produce an operator's
-presence signature (0065). The design therefore has to make every reader depend on those signatures and on nothing else
+presence signature (0090). The design therefore has to make every reader depend on those signatures and on nothing else
 that is local.
 
 ## Options considered
@@ -36,13 +36,13 @@ that is local.
 ## Decision
 
 1. **Layout.** One branch, `refs/heads/state`. Top level:
-   - `operators.json` and `red-zones.json` (the lists in force; 0065, 0071);
+   - `operators.json` and `red-zones.json` (the lists in force; 0090, 0096);
    - `active.json`: the active release, and the record that justifies it (`seed`, a confirmation's request, or a rollback);
    - `releases/<change-hash>/`: the full tree of a candidate release (gate store bytes, runner and adapter code, harnesses,
      image recipes and locks, `host-tools.json`, `images.json`). A tree is a release only once `active.json` has named it;
    - `requests/<request-hash>/request.json`, `request.txt`, and `change/` for a change that is not a release tree;
    - `confirmations/<request-hash>/<operator>.json`, `rejections/<request-hash>.json`, `applied/<request-hash>.json`;
-   - `revocations/<release>.json`, `rollbacks/<sequence>.json`, `posthoc/<request-hash>.json` (0071's emergency runs).
+   - `revocations/<release>.json`, `rollbacks/<sequence>.json`, `posthoc/<request-hash>.json` (0096's emergency runs).
 2. **One writer.** Z1 writes through a state-writer identity: `state_writer_ed25519` in `.factory/keys`, a key of its
    own (not 0004's manifest key, not 0029's merge key, not an operator key). Every commit is signed by it and has one
    parent. No cell mounts the repository or that folder, and no cell holds a credential for it.
@@ -53,9 +53,9 @@ that is local.
      minutes (a guess) of the host's clock;
    - every path under the record folders is added, never modified, deleted or renamed, and no path outside the layout
      appears;
-   - a new confirmation record verifies (0069) at the commit that adds it;
+   - a new confirmation record verifies (0094) at the commit that adds it;
    - `operators.json`, `red-zones.json` and `active.json` change, and `applied/` and `revocations/` grow, only in a commit
-     that the verifier accepts as the apply of one confirmed request or as one rollback (0069, 0070), and the change is
+     that the verifier accepts as the apply of one confirmed request or as one rollback (0094, 0095), and the change is
      exactly what that request or rollback says.
 4. **Readers trust the seed, not the tip.** Each reader (the gate runner, the protected remote's hook, the apply step)
    holds the seed commit's hash and the state writer's public key, and walks the history from the seed, re-running the
@@ -78,7 +78,7 @@ that is local.
 4. Verification of an SSH commit signature against one registered key.
 5. The hook's own configuration (the state writer's key, the verifier's code) changeable only by the host's
    administrator, who is the operator, with a credential Z1 does not hold.
-6. Read access for the product remote's check (0069): the same host, or a fetch it can make.
+6. Read access for the product remote's check (0094): the same host, or a fetch it can make.
 7. A clock the state writer does not set.
 
 ## Consequences

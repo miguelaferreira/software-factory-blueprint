@@ -1,7 +1,7 @@
-"""Read an OpenSSH signature and say whether it carries user presence (0065).
+"""Read an OpenSSH signature and say whether it carries user presence (0090).
 
 `ssh-keygen -Y verify` checks the mathematics and the namespace, and answers "good" for a security-key signature whose
-user-presence flag is cleared (measured, 0065). So this module parses the signature itself: key type, namespace, flags
+user-presence flag is cleared (measured, 0090). So this module parses the signature itself: key type, namespace, flags
 and counter. The flags and the counter are inside the signed data, so a signature that verifies proves the signer's
 device stated them. Both checks must pass: the parse here, and `ssh-keygen` for the mathematics.
 """
@@ -105,7 +105,7 @@ def public_key(line: str) -> tuple[str, bytes]:
 
 
 def parse(armored: str) -> Signature:
-    """The fields of an armored SSH signature. Refuses anything it has no test for (0065): other key types, the
+    """The fields of an armored SSH signature. Refuses anything it has no test for (0090): other key types, the
     WebAuthn signature layout, trailing bytes."""
     lines = [line.strip() for line in armored.strip().splitlines()]
     if len(armored) > MAX_SIGNATURE_BYTES or len(lines) < 3 or lines[0] != BEGIN or lines[-1] != END:

@@ -1,5 +1,5 @@
 """Requests: the core Z1 computes from the change and the base, the message an operator signs, and the rendering
-(0066). Pure: the same functions build a request before it is committed and recompute it in a verifier."""
+(0091). Pure: the same functions build a request before it is committed and recompute it in a verifier."""
 
 from __future__ import annotations
 
@@ -56,7 +56,7 @@ def change_hash(name: str, data: bytes) -> str:
 
 @dataclass
 class Control:
-    """What is in force at one commit of the state (0064 point 6)."""
+    """What is in force at one commit of the state (0089 point 6)."""
 
     operators_bytes: bytes
     red_zones_bytes: bytes
@@ -100,7 +100,7 @@ class History:
         return [set(a["keys"]) for a in self.activations if a["release"] == release_id and not a["by"].startswith("rollback:")]
 
     def left_by_rollback(self) -> set[str]:
-        """The releases a rollback moved away from (0077 point 2)."""
+        """The releases a rollback moved away from (0102 point 2)."""
         return {self.activations[i - 1]["release"] for i, a in enumerate(self.activations) if i and a["by"].startswith("rollback:")}
 
     def active_at(self, when: int) -> str:
@@ -115,9 +115,9 @@ class History:
 # -- the core ---------------------------------------------------------------------------------------------------------
 
 def _signatures(control: Control, categories: list[str], weakening: bool, mode: str, kind: str) -> tuple[int, str]:
-    """0071 point 3 and 0076 point 3. An emergency skips the replay and nothing else (0079 point 1)."""
+    """0096 point 3 and 0101 point 3. An emergency skips the replay and nothing else (0104 point 1)."""
     if mode == MODE_EMERGENCY and kind in LIST_KINDS:
-        raise RequestError(codes.EMERGENCY_NOT_FOR_THE_LISTS, "the operator list and the Red Zone list have no bypass (0071)")
+        raise RequestError(codes.EMERGENCY_NOT_FOR_THE_LISTS, "the operator list and the Red Zone list have no bypass (0096)")
     try:
         required, rule = control.red_zones.required(control.operators, categories, weakening)
     except policy.TwoPersonNotSatisfiable as exc:
@@ -162,7 +162,7 @@ def release_core(control: Control, history: History, candidate, releases, create
 
 
 def list_core(control: Control, kind: str, candidate: bytes, mode: str, paths=()) -> dict:
-    """The core of an operator-list or Red Zone list request. `paths` are the active release's (0076 point 2)."""
+    """The core of an operator-list or Red Zone list request. `paths` are the active release's (0101 point 2)."""
     name = LIST_KINDS[kind]
     old = control.operators_bytes if kind == KIND_OPERATORS else control.red_zones_bytes
     if candidate == old:
@@ -199,7 +199,7 @@ def revocation_core(control: Control, history: History, candidate: bytes, mode: 
     if target not in {a["release"] for a in history.activations}:
         raise RequestError(codes.REVOCATION_TARGET_UNKNOWN, "only a release that was active can be revoked")
     if target == control.release:
-        raise RequestError(codes.REVOCATION_OF_THE_ACTIVE_RELEASE, "confirm a new release first (0070 point 5)")
+        raise RequestError(codes.REVOCATION_OF_THE_ACTIVE_RELEASE, "confirm a new release first (0095 point 5)")
     if target in control.revocations:
         raise RequestError(codes.NO_CHANGE, "already revoked")
     entries = [{"file": f"revocations/{target}.json", "field": "", "old": "(absent)", "new": sanitize.one_line(value["reason"]),
@@ -225,7 +225,7 @@ def request_hash(request: dict) -> str:
 
 
 def message(request: dict, operator: str) -> bytes:
-    """What the operator's key signs (0066 point 4). Everything approved is reachable from the request hash."""
+    """What the operator's key signs (0091 point 4). Everything approved is reachable from the request hash."""
     core, envelope = request["core"], request["envelope"]
     lines = [MESSAGE_HEADER, f"mode: {envelope['mode']}", f"request: {request_hash(request)}", f"change: {core['change']}",
              f"base: {core['base']}", f"expires: {envelope['expires']}", f"operator: {operator}"]

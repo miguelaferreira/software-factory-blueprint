@@ -1,4 +1,4 @@
-"""Test keys that look like presence keys (0065 point 8). Test tree only.
+"""Test keys that look like presence keys (0090 point 8). Test tree only.
 
 A real presence key lives in a Secure Enclave or a FIDO2 device and sets the user-presence flag when it is touched. A
 test cannot touch, so these keys are P-256 keys made with the system `openssl`, and the signatures are assembled here in

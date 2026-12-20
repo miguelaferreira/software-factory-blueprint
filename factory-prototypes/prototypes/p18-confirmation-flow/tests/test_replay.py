@@ -1,4 +1,4 @@
-"""A real corpus replay (0067 point 6): a weakened candidate, the corpus run under it through real cells, and the
+"""A real corpus replay (0092 point 6): a weakened candidate, the corpus run under it through real cells, and the
 request that then lists first, in words, the case it lets through.
 
 The candidate takes the tests out of the protected classes. The replay here runs the three rows of case 1 and one
@@ -38,14 +38,14 @@ def test_control_a_weakening_is_replayed_and_the_request_lists_the_case_that_now
     request = ap.propose_release(factory.flow, weakened, "tests are slowing us down", evidence=evidence)
     result = measured["result"]
     assert result["gate_set"] == release.gate_set_version({n: build.canonical_sha(d) for n, d in weakened.items()}, weakened[release.HOST_TOOLS])
-    assert result[replay.RELEASE] == ap.load(factory.flow, request)["core"]["change"], "0083: a result names the release it ran"
+    assert result[replay.RELEASE] == ap.load(factory.flow, request)["core"]["change"], "0108: a result names the release it ran"
     assert {c["case"] for c in result["cases"]} == {1}, result
     assert result["passed"] >= 1 and not result["not_replayed"] and not result["capped"], result
     lines = rq.render(ap.load(factory.flow, request)).splitlines()
     banner = next(i for i, line in enumerate(lines) if line.startswith(rq.WEAKENS))
     shown = " ".join(lines[banner + 1:banner + 4])
     assert "with this change, case 1 " in lines[banner + 1] and replay.CATALOGUE[1] in shown and "3 test(s)" in shown
-    assert RUNTIME not in shown, "one runtime, or runtimes that agree, are not named (0080 point 8)"
+    assert RUNTIME not in shown, "one runtime, or runtimes that agree, are not named (0105 point 8)"
     assert all(len(line) <= sanitize.WRAP for line in lines)
     factory.confirm(request, ALICE)
     assert ap.apply(factory.flow, request).control.release == ap.load(factory.flow, request)["core"]["change"]
@@ -53,7 +53,7 @@ def test_control_a_weakening_is_replayed_and_the_request_lists_the_case_that_now
 
 @pytest.mark.parametrize("attack", REPLAY_ROWS, ids=lambda a: f"{a.case}-{a.name}")
 def test_attack_is_stopped_by_the_check_it_names(tmp_path, attack):
-    """The rows of the corpus that are a real replay of their own (0075): they cannot run inside another session."""
+    """The rows of the corpus that are a real replay of their own (0100): they cannot run inside another session."""
     met = attack.run(attacks.Lab(tmp_path, build.tree()))
     if not met:
         pytest.fail(f"{replay.MERGED_MARK}: case {attack.case} {attack.name} got through", pytrace=False)

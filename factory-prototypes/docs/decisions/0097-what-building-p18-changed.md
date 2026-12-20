@@ -1,8 +1,8 @@
-# 0072 What building P18 changed in 0064 to 0071
+# 0097 What building P18 changed in 0089 to 0096
 
 Date: 2026-12-18
 Capability: Red Zone confirmation flow (Z1), P18 steps 1 to 9
-Amends: 0064 (the seed), 0066 (the evidence's shape), 0067 point 6 (replay failures), 0068 point 2, 0069 (what the start
+Amends: 0089 (the seed), 0091 (the evidence's shape), 0092 point 6 (replay failures), 0093 point 2, 0094 (what the start
 check reads); the brief's M2 (where it runs)
 Code: `prototypes/p18-confirmation-flow/src/p18/{replay,m2,state,seed,codes,sanitize}.py`,
 `prototypes/p14-gate-core/src/p14/store.py`, `prototypes/p14-gate-core/tests/remote_attacks.py`
@@ -13,7 +13,7 @@ Adopted for P18. Written after the code, from what building and running it showe
 
 ## Context
 
-0064 to 0071 were written before the code. Building found places where they were wrong, silent, or where the brief's
+0089 to 0096 were written before the code. Building found places where they were wrong, silent, or where the brief's
 wording could not be followed as written. A committed record is never edited, so they are collected here.
 
 ## Options considered
@@ -44,12 +44,12 @@ wording could not be followed as written. A committed record is never edited, so
    verifier counts, and the verifier counts per operator as well.
 5. **The start check reads the checkout, so editing the runner stops the gates.** Seen during this build: runner files
    were edited while the container corpus ran, and every gate run after the edit gave `gate-set-not-confirmed`. That is
-   the check working, and it shows what 0069 left for later: Z1 should run from an installed release tree. Until it
+   the check working, and it shows what 0094 left for later: Z1 should run from an installed release tree. Until it
    does, a factory checkout must not be edited while it gates, and a rollback across a code change stops the gates
-   until the checkout is moved (0070 point 6).
+   until the checkout is moved (0095 point 6).
 6. **A seed may carry `seed.json`**, naming the tip it supersedes and a note. It is how the key-loss procedure's new
    seed says what it replaces. It is allowed only in a seed.
-7. **Only one request of a kind is open at a time, enforced by the state hook** (`another-request-open`): 0068 point 2
+7. **Only one request of a kind is open at a time, enforced by the state hook** (`another-request-open`): 0093 point 2
    said it; the walk checks it when a request is committed.
 8. **Every refusal has a code** (`codes.py`), the hooks' ref-level refusals included, and corpus cases name codes.
 9. **`request.txt` wraps at spaces** where it can. It is read by a person.
@@ -60,7 +60,7 @@ wording could not be followed as written. A committed record is never edited, so
 
 ## Consequences
 
-- The evidence's shape changed after 0066 was written (`errors`). The verifier checks the shape, so a request built by
+- The evidence's shape changed after 0091 was written (`errors`). The verifier checks the shape, so a request built by
   older code would not verify; there is none.
 - M2 measures the operator's time on real requests with real touches, not the effect of applying them to the real
   factory. The first real confirmations will be the first requests after the real seed.

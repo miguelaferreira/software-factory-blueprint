@@ -1,4 +1,4 @@
-# 0067 Every field has a direction; what has no rule is a weakening; a weakening is shown as the corpus cases it lets through
+# 0092 Every field has a direction; what has no rule is a weakening; a weakening is shown as the corpus cases it lets through
 
 Date: 2026-12-18
 Capability: policy-aware differ and corpus replay (Z1), P18 step 4
@@ -70,7 +70,7 @@ merge, listed first.
   that has the direction wrong is a hole the corpus replay may or may not show.
 - The replay shows what the corpus knows. A weakening that opens a hole no case exercises reads "no corpus case covers
   this", and the operator is back to reading the number.
-- The replay's result is evidence, not core (0066): a verifier cannot recompute it without cells.
+- The replay's result is evidence, not core (0091): a verifier cannot recompute it without cells.
 
 ## Re-evaluate when
 

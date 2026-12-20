@@ -1,13 +1,13 @@
-"""Replay the gate attack corpus against a candidate gate set (0067 point 6), and run the factory's own suite.
+"""Replay the gate attack corpus against a candidate gate set (0092 point 6), and run the factory's own suite.
 
 Before a weakening request is built, Z1 runs the corpus (P14's, P15's and P18's cases and controls) against the
-candidate. It runs in a copy of the factory folder in which every file a release holds is the candidate's (0075): the
+candidate. It runs in a copy of the factory folder in which every file a release holds is the candidate's (0100): the
 modules that run, the image recipes, the in-cell runner and the harness are the candidate's, not the checkout's. Each
 suite there seeds a test state repository with that tree and installs its store from it, then runs every case through
 real cells, the gate runner, the merge function and a remote. The tests of the corpus are the checkout's own. A case the suite reports as
 not stopped by the gate it names is listed in words. A replay stops at the cap; what it did not reach is listed. A
-result names the release it ran, and is cached by that release id, the corpus that was run and the runtime (0083): the
-gate-set version leaves out `extra/`, which the cells of a replay run. The result is evidence: Z1's word (0069, gap G3).
+result names the release it ran, and is cached by that release id, the corpus that was run and the runtime (0108): the
+gate-set version leaves out `extra/`, which the cells of a replay run. The result is evidence: Z1's word (0094, gap G3).
 
 A failed corpus test is listed as a case that gets through, whatever made it fail. That errs towards showing more: a
 corpus test whose own set-up assumes a value of the release the candidate has changed fails too. Corpus tests therefore
@@ -32,7 +32,7 @@ from p18 import build, codes, release
 CAP_S = 900  # 15 minutes per runtime (the brief's cap)
 RELEASE, GATE_SET = "release", "gate_set"  # what a replay result and the suite's evidence say they are about
 STATE_FOLDER = ".factory"
-# 0075 point 4: local caches a replay shares with the checkout, as a gate run in the checkout would use them. Dependency
+# 0100 point 4: local caches a replay shares with the checkout, as a gate run in the checkout would use them. Dependency
 # environments are named by their lock, their builder's declared version and the gate image's digest (0044).
 SHARED_CACHES = ("environments",)
 NOT_INHERITED = ("FACTORY_RECORD", "PYTHONPATH")  # a replay writes no record, and imports nothing from the checkout
@@ -124,7 +124,7 @@ class ReplayError(RuntimeError):
 
 
 def candidate_checkout(tree: dict[str, bytes], folder: Path) -> Path:
-    """The copy of the factory a replay runs in, checked to be the candidate (0075 points 1, 2 and 4)."""
+    """The copy of the factory a replay runs in, checked to be the candidate (0100 points 1, 2 and 4)."""
     copy = build.checkout_of(tree, folder)
     check_is_candidate(copy, tree, "before the run")
     (copy / STATE_FOLDER).mkdir()
@@ -163,7 +163,7 @@ def _pytest(args: list[str], env: dict[str, str], timeout: float, cwd: Path) -> 
 
 
 def names(tree: dict[str, bytes]) -> dict[str, str]:
-    """What a result says it is about: the release (every file of the tree) and its gate-set version (0083)."""
+    """What a result says it is about: the release (every file of the tree) and its gate-set version (0108)."""
     hashes = {name: _sha(data) for name, data in tree.items()}
     return {RELEASE: release.release_id(hashes), GATE_SET: release.gate_set_version(hashes, tree[release.HOST_TOOLS])}
 
@@ -214,7 +214,7 @@ def _sha(data: bytes) -> str:
 
 
 def corpus_version(files: tuple[str, ...] = CORPUS_FILES, root: Path = ROOT) -> str:
-    """One hash over every file beside the corpus files: the tests are the checkout's (0075), not part of a candidate,
+    """One hash over every file beside the corpus files: the tests are the checkout's (0100), not part of a candidate,
     so a result is the answer of one corpus about one candidate."""
     found = []
     for folder in sorted({(root / name).parent for name in files}):
@@ -224,7 +224,7 @@ def corpus_version(files: tuple[str, ...] = CORPUS_FILES, root: Path = ROOT) -> 
 
 
 def cache_file(tree: dict[str, bytes], runtime: str, cache_dir: Path) -> Path:
-    """0083: by the release id, which covers `extra/`. Two candidates with one store and one runner share a gate set."""
+    """0108: by the release id, which covers `extra/`. Two candidates with one store and one runner share a gate set."""
     return cache_dir / f"{names(tree)[RELEASE]}-{corpus_version()[:16]}-{runtime}.json"
 
 
@@ -256,7 +256,7 @@ def cached(tree: dict[str, bytes], runtime: str, cache_dir: Path, ledger=None, r
 
 def suite(tree: dict[str, bytes]) -> dict:
     """The factory's own test suite (`make test`: layout, records, every prototype's host-only suite), as evidence."""
-    with tempfile.TemporaryDirectory(prefix="factory-suite-") as tmp:  # 0075 point 6: the candidate's code, not the checkout's
+    with tempfile.TemporaryDirectory(prefix="factory-suite-") as tmp:  # 0100 point 6: the candidate's code, not the checkout's
         copy = candidate_checkout(tree, Path(tmp) / "factory")
         output, late = _pytest(["tests", "-q", "-p", "no:cacheprovider"], replay_env(), 1200, copy)
         check_is_candidate(copy, tree, "after the suite")
@@ -267,6 +267,6 @@ def suite(tree: dict[str, bytes]) -> dict:
 
 
 def exception_consequence(repository: str, test: str, before: str, after: str) -> str:
-    """0067 point 7: what a network exception changes, shown as G2's verdict on the repository's base."""
+    """0092 point 7: what a network exception changes, shown as G2's verdict on the repository's base."""
     return (f"no corpus case covers a network exception for a real repository's test; G2 on the base of {repository}: "
             f"{before} without the entry, {after} with it ({test})")

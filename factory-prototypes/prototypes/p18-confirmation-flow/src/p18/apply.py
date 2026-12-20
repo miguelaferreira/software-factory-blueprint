@@ -1,4 +1,4 @@
-"""Z1's write side of the confirmation flow: build a request, record a confirmation or a rejection, apply (0066, 0069).
+"""Z1's write side of the confirmation flow: build a request, record a confirmation or a rejection, apply (0091, 0094).
 
 Every function here ends in one commit through the state writer, which the state repository's hook checks again with
 its own copy of the verifier. Apply writes only what the verifier's `expected_effect` says, then the gate store is
@@ -52,7 +52,7 @@ def _request_files(request: dict) -> dict[str, bytes]:
 def propose_release(flow: Flow, tree: dict[str, bytes], rationale: str = "", *, mode: str = rq.MODE_NORMAL, evidence=None,
                     now: int | None = None) -> str:
     """Commit a candidate release tree and the request for it. `evidence(core)` is called once the core is known, so a
-    replay runs only for a weakening request (0067 point 6). Returns the request hash."""
+    replay runs only for a weakening request (0092 point 6). Returns the request hash."""
     now = int(time.time()) if now is None else now
     state = flow.state()
     core = rq.release_core(state.control, state.history, Files(tree), verifier.releases_of(state.repo, state.tip), now, mode)
@@ -114,7 +114,7 @@ def record_confirmation(flow: Flow, request_hash: str, operator: str, signature:
 
 
 def reject(flow: Flow, request_hash: str, reason: str = "rejected by the operator", now: int | None = None) -> None:
-    """One action, no presence needed: an agent can already only block (0068 point 5)."""
+    """One action, no presence needed: an agent can already only block (0093 point 5)."""
     record = canonical.encode({"schema": REJECTION_SCHEMA, "request": request_hash, "reason": reason})
     flow.commit({f"rejections/{request_hash}.json": record}, f"Rejection of {canonical.short_code(request_hash)}")
     flow.log(ev.KIND_REQUEST_REJECTED, request=request_hash, reason=reason)
@@ -138,7 +138,7 @@ def apply(flow: Flow, request_hash: str, now: int | None = None) -> State:
 
 
 def record_posthoc(flow: Flow, request_hash: str, replay: dict, suite: dict) -> None:
-    """The result of the runs an emergency bypass skipped (0071 point 7)."""
+    """The result of the runs an emergency bypass skipped (0096 point 7)."""
     record = canonical.encode({"schema": POSTHOC_SCHEMA, "request": request_hash, "replay": replay, "suite": suite})
     flow.commit({f"posthoc/{request_hash}.json": record}, f"Post-hoc runs for {canonical.short_code(request_hash)}")
     flow.log(ev.KIND_POSTHOC_RUN, request=request_hash, cases=sum(len(r["cases"]) for r in replay.values()))

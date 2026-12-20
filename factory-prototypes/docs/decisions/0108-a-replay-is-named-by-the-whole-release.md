@@ -1,8 +1,8 @@
-# 0083 A replay result is named by the whole release it ran, and a request refuses evidence for another
+# 0108 A replay result is named by the whole release it ran, and a request refuses evidence for another
 
 Date: 2026-12-20
 Capability: Red Zone confirmation flow (Z1), the corpus replay, P18 review round 2, brief W1
-Amends: 0081 point 7 (what names a cached replay result), 0067 point 6 and 0069 (what the verifier asks of the evidence)
+Amends: 0106 point 7 (what names a cached replay result), 0092 point 6 and 0094 (what the verifier asks of the evidence)
 Code (planned): `prototypes/p18-confirmation-flow/src/p18/{replay,verifier,codes}.py`,
 `prototypes/p18-confirmation-flow/tests/{attacks,teststate,test_unit_review_round2,test_replay}.py`
 
@@ -12,11 +12,11 @@ Adopted for P18. Written before the code.
 
 ## Context
 
-0081 point 7 names a cached replay result by the candidate's gate-set version, a hash of the corpus and the runtime. The
+0106 point 7 names a cached replay result by the candidate's gate-set version, a hash of the corpus and the runtime. The
 gate-set version (0035) covers a release's `store/`, its `runner/` and the host tools. It leaves out `extra/`, on
 purpose: no gate result depends on `extra/`.
 
-A replay's result does. Since 0075 a replay runs in a copy of the factory made of the whole candidate, and since 0078
+A replay's result does. Since 0100 a replay runs in a copy of the factory made of the whole candidate, and since 0103
 `extra/` is said to be what the corpus's real cells run: the cell image recipe, the guard, the broker, the gateway. Two
 candidates that differ only in `extra/` have one gate-set version, so they share one cached result. The second review
 round gave the case: a weakening request whose `extra/` changes the broker is answered with the replay of an earlier
@@ -26,7 +26,7 @@ never ran.
 The verifier cannot see it. `check_request` asks that a replay result's `gate_set` equals the core's, and both
 candidates have that gate set. The suite's evidence is checked the same way.
 
-A release already has a name that covers every file: the release id (0066), the hash of the whole tree, which a store
+A release already has a name that covers every file: the release id (0091), the hash of the whole tree, which a store
 or release request carries as `change`.
 
 ## Options considered
@@ -35,17 +35,17 @@ What names a cached result:
 
 | Option | For | Against |
 |---|---|---|
-| The gate-set version, the corpus, the runtime (0081 point 7) | A candidate that changes nothing a gate reads is answered from the cache | Leaves out `extra/`, which the cells of a replay run |
+| The gate-set version, the corpus, the runtime (0106 point 7) | A candidate that changes nothing a gate reads is answered from the cache | Leaves out `extra/`, which the cells of a replay run |
 | The gate-set version and a hash of `extra/` | Covers what runs | Two names where the release id is one; `images.json` and anything a release gains later are again left out |
-| **The release id, the corpus, the runtime** | One name for exactly what the replay's copy was made of and checked against (0075 point 2) | A candidate that differs in a file no cell and no gate reads, such as `extra/host/README.md`, replays again: about 13 minutes per runtime |
+| **The release id, the corpus, the runtime** | One name for exactly what the replay's copy was made of and checked against (0100 point 2) | A candidate that differs in a file no cell and no gate reads, such as `extra/host/README.md`, replays again: about 13 minutes per runtime |
 
 What the verifier asks of the evidence:
 
 | Option | For | Against |
 |---|---|---|
-| The result's gate set equals the core's (0069) | Built | True of a result for another `extra/` |
+| The result's gate set equals the core's (0094) | Built | True of a result for another `extra/` |
 | **The result names the release it ran, and that is the request's `change`** | A result for another tree cannot be attached by mistake, by Z1's own cache or by hand | It is still Z1's word (gap G3): whoever holds the state writer's key writes the right id on a result that never ran |
-| The verifier reruns the replay | Closes G3 | A hook cannot run cells (0069) |
+| The verifier reruns the replay | Closes G3 | A hook cannot run cells (0094) |
 
 ## Decision
 
@@ -70,13 +70,13 @@ What the verifier asks of the evidence:
 - A release request that changes only `extra/` now costs a replay of its own. A change to `extra/host/README.md`
   costs one too; that was already so for the request (any byte is a weakening), and is now so for the compute.
 - The shape of the evidence changes. A state that holds a request with a replay or a suite made before this no longer
-  verifies (0081 point 1). The real state, seeded anew on 20 December, holds no request, so it loses nothing.
+  verifies (0106 point 1). The real state, seeded anew on 20 December, holds no request, so it loses nothing.
 - **This change cannot reach a state through an ordinary release request.** The request that carries it has a replay
   result in the new shape, and it is judged by the verifier of the release in force, which refuses a result with a
   field it does not know (`request-malformed`). Read from the code at `0b8543f`, not run. The ways in are a new seed by
-  the operator (0081 point 1) or an emergency request, which carries no replay. Neither is done here: the brief gives
+  the operator (0106 point 1) or an emergency request, which carries no replay. Neither is done here: the brief gives
   this round no operator time. Until one is, this checkout is not the release the real state has in force, and the
-  real gate runner refuses to gate from it (0069 point 3), as designed.
+  real gate runner refuses to gate from it (0094 point 3), as designed.
 - Replay results cached under the old name are not found again. They are left where they are.
 
 ## Re-evaluate when

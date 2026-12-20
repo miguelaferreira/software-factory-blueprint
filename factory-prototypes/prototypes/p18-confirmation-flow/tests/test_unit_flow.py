@@ -25,7 +25,7 @@ from p18.gitread import Repo
 
 pytestmark = pytest.mark.unit
 YES, NO = "y", "n"
-ONE_WEAKENING = "1"  # what an operator types for a request that lists one weakening (0080 point 6)
+ONE_WEAKENING = "1"  # what an operator types for a request that lists one weakening (0105 point 6)
 REVOKED_REASON = "predates the fix for a hole in G0"
 
 
@@ -48,7 +48,7 @@ def kinds(ledger, request: str = "") -> list[str]:
     return [e["kind"] for e in ledger.events(source=ev.SOURCE_CONFIRMATION) if not request or e["data"].get("request") == request]
 
 
-# -- confirm: one request, one prompt, one signature, all of it in the ledger (0068) -------------------------------------------
+# -- confirm: one request, one prompt, one signature, all of it in the ledger (0093) -------------------------------------------
 
 def test_confirm_shows_the_request_asks_once_and_asks_the_key_once(factory, ledger, tmp_path):
     request = ap.propose_release(factory.flow, stricter(factory.tree()))
@@ -70,7 +70,7 @@ def test_a_no_asks_the_key_for_nothing(factory, ledger, tmp_path):
 
 
 def test_a_weakening_is_signed_by_typing_how_many_it_lists_and_the_prompt_does_not_say(factory, tmp_path):
-    """0080 point 6: neither `y` nor the code signs a weakening, and the prompt prints neither the code nor the count."""
+    """0105 point 6: neither `y` nor the code signs a weakening, and the prompt prints neither the code nor the count."""
     request = ap.propose_release(factory.flow, weaker(factory.tree()), evidence=stand_in_replay)
     key = TestPresenceKey(factory.keys[ALICE])
     code, asked = canonical.short_code(request), []
@@ -123,7 +123,7 @@ def test_only_one_request_of_a_kind_is_open(factory):
     assert ap.propose_release(factory.flow, stricter(stricter(factory.tree()))) != first
 
 
-# -- the two-person rule (0071 point 3) ---------------------------------------------------------------------------------------
+# -- the two-person rule (0096 point 3) ---------------------------------------------------------------------------------------
 
 def test_a_weakening_needs_two_operators_when_two_are_listed_and_says_so(pair):
     request = ap.propose_release(pair.flow, weaker(pair.tree()), evidence=stand_in_replay)
@@ -165,12 +165,12 @@ def test_an_operator_is_added_by_a_confirmed_list_change_and_can_then_sign(facto
     assert ap.apply(factory.flow, after).history.applied[after]["operators"] == ["carol"]
 
 
-# -- the emergency bypass (0071 point 7) ----------------------------------------------------------------------------------------
+# -- the emergency bypass (0096 point 7) ----------------------------------------------------------------------------------------
 
 def test_an_emergency_skips_the_replay_keeps_both_signatures_is_recorded_and_stays_open_until_the_posthoc_run(pair, ledger, tmp_path):
     request = ap.propose_release(pair.flow, weaker(pair.tree()), mode=rq.MODE_EMERGENCY)
     loaded = ap.load(pair.flow, request)
-    assert loaded["core"]["required_signatures"] == 2 and not loaded["evidence"]["replay"]  # 0079: the replay is all it skips
+    assert loaded["core"]["required_signatures"] == 2 and not loaded["evidence"]["replay"]  # 0104: the replay is all it skips
     assert loaded["core"]["signature_rule"].startswith(rq.EMERGENCY_RULE)
     assert rq.render(loaded).splitlines()[1] == rq.EMERGENCY_BANNER
     with pytest.raises(verifier.Refused, match=codes.NOT_ENOUGH_SIGNATURES):
@@ -202,7 +202,7 @@ def test_a_normal_signature_does_not_confirm_the_emergency_request_for_the_same_
         ap.record_confirmation(factory.flow, emergency, ALICE, signature)
 
 
-# -- revocation (0070 point 5) ---------------------------------------------------------------------------------------------------
+# -- revocation (0095 point 5) ---------------------------------------------------------------------------------------------------
 
 def test_a_revocation_is_a_strengthening_request_with_one_signature(pair, ledger):
     first = pair.flow.state().control.release
@@ -236,7 +236,7 @@ def test_a_release_can_revoke_the_ones_before_it(factory, ledger):
 
 
 def test_a_rollback_does_not_reach_past_a_revoked_release(factory, ledger):
-    """0077: when the release before this one is revoked there is no target. 0070 point 4's older release is gone."""
+    """0102: when the release before this one is revoked there is no target. 0095 point 4's older release is gone."""
     second = factory.confirm_and_apply(ap.propose_release(factory.flow, stricter(factory.tree()))).control.release
     third = factory.confirm_and_apply(ap.propose_release(factory.flow, stricter(factory.tree()))).control.release
     factory.confirm_and_apply(ap.propose_change(factory.flow, rq.KIND_REVOCATION, ap.revocation(second, REVOKED_REASON)))
@@ -247,7 +247,7 @@ def test_a_rollback_does_not_reach_past_a_revoked_release(factory, ledger):
 
 
 def test_one_rollback_then_none_until_a_request_is_applied(factory, ledger):
-    """0077 points 1 and 2: one step back; then nothing automatic until the operator confirms a release again."""
+    """0102 points 1 and 2: one step back; then nothing automatic until the operator confirms a release again."""
     first = factory.flow.state().control.release
     second = factory.confirm_and_apply(ap.propose_release(factory.flow, stricter(factory.tree()))).control.release
 
@@ -261,7 +261,7 @@ def test_one_rollback_then_none_until_a_request_is_applied(factory, ledger):
     assert rb.rollback(factory.flow, ledger, signal()).control.release == first
 
 
-# -- health findings (0071 point 5, 0068 point 3) ----------------------------------------------------------------------------------
+# -- health findings (0096 point 5, 0093 point 3) ----------------------------------------------------------------------------------
 
 def test_fast_confirmations_raise_a_finding_and_block_nothing(factory, ledger, tmp_path):
     key = TestPresenceKey(factory.keys[ALICE])
@@ -308,7 +308,7 @@ def test_more_requests_than_the_weekly_budget_is_a_finding(factory, ledger):
     assert ev.FINDING_VOLUME in {f["finding"] for f in health.findings(factory.flow.state(), ledger.events(), factory.now())}
 
 
-# -- the walk: seed, cache and clock (0064 points 3 and 4) -----------------------------------------------------------------------
+# -- the walk: seed, cache and clock (0089 points 3 and 4) -----------------------------------------------------------------------
 
 def walk(factory, **kw) -> st.State:
     return st.walk(Repo(Path(factory.pin.repository)), factory.pin.seed, Path(factory.pin.signers), **kw)
@@ -354,7 +354,7 @@ def test_a_cache_made_by_another_verifier_is_not_used(factory, tmp_path, monkeyp
     stored = json.loads(cache.read_text())
     stored["history"]["rejected"].append(A_REQUEST_NOBODY_MADE)
     cache.write_text(json.dumps(stored))
-    assert A_REQUEST_NOBODY_MADE in walk(factory, cache=cache).history.rejected, "what a cache holds is taken: consistency (0064 point 4)"
+    assert A_REQUEST_NOBODY_MADE in walk(factory, cache=cache).history.rejected, "what a cache holds is taken: consistency (0089 point 4)"
     monkeypatch.setattr(st, "code_version", lambda: OTHER_VERIFIER)
     assert walk(factory, cache=cache).history.rejected == cold.history.rejected
 
@@ -373,7 +373,7 @@ def test_the_hosts_clock_judges_new_commits_and_expiry(factory):
     assert late.value.code == codes.REQUEST_EXPIRED
 
 
-# -- key loss, one operator: the offline procedure as a dry run (0065 point 7) ------------------------------------------------------
+# -- key loss, one operator: the offline procedure as a dry run (0090 point 7) ------------------------------------------------------
 
 def test_losing_one_of_two_keys_is_an_ordinary_list_change_signed_with_the_other(lab, tmp_path):
     first, spare = TestKey.generate(tmp_path, "enclave"), TestKey.generate(tmp_path, "spare")
@@ -414,7 +414,7 @@ def test_with_every_key_lost_a_new_seed_carries_the_release_over_and_old_pins_re
     assert ap.apply(renewed.flow, request).control.active["sequence"] == 1
 
 
-# -- the seed script and a Secure Enclave key as M1 found it (0073) ----------------------------------------------------------------
+# -- the seed script and a Secure Enclave key as M1 found it (0098) ----------------------------------------------------------------
 
 HANDLE, SEED_OPERATOR, SEED_NAME, SEED_DATE, SEED_STATE = "handle", "miguel", "Miguel", "2026-12-18", "state"
 ENCLAVE_LABEL = "factory-confirmation"

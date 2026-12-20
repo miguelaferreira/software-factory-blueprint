@@ -1,4 +1,4 @@
-# 0065 Confirmations are signed by security-key type keys; the verifier reads the presence flags itself
+# 0090 Confirmations are signed by security-key type keys; the verifier reads the presence flags itself
 
 Date: 2026-12-18
 Capability: operator identity and user presence (Z0), P18 step 2
@@ -71,7 +71,7 @@ Measured while writing this record, with a throwaway software key built by hand:
    operator should enrol two keys (the Secure Enclave key and a FIDO2 key kept elsewhere). Losing one is then an
    ordinary operator-list request signed with the other. With every key lost nothing can sign, so the procedure is a
    new seed: a first commit by hand that names the old tip it replaces and carries over the active release, then every
-   reader's pin is changed by the operator. No agent can do either on a real host (0064 point 5).
+   reader's pin is changed by the operator. No agent can do either on a real host (0089 point 5).
 8. **Test keys.** `tests/presence_keys.py` builds `sk-ecdsa` keys and signatures with the system `openssl` and chooses
    the flags and counter. They verify with the real `ssh-keygen`. They exist only in the test tree and are listed only
    in test operator lists of test state repositories. The verifier has no branch for them: a test key of a plain type,

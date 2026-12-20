@@ -9,7 +9,7 @@ It accepts an update only if all of this holds, and refuses the whole push other
   * the new tip is a merge: two parents, the first being the branch's old tip;
   * the merge's `Factory-Gate-Set` trailer is the gate-set version of the release that is active in the factory state
     this remote is configured with. The hook walks that state from its pinned seed and verifies the operators'
-    signatures itself, with the copy of the verifier beside it (0069 point 4).
+    signatures itself, with the copy of the verifier beside it (0094 point 4).
 Nothing in a pushed commit can configure the checks: git runs here with no user configuration.
 """
 

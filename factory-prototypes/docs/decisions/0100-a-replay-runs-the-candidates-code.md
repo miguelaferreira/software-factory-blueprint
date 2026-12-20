@@ -1,8 +1,8 @@
-# 0075 A corpus replay runs the candidate's code, from a copy of the factory made of the candidate
+# 0100 A corpus replay runs the candidate's code, from a copy of the factory made of the candidate
 
 Date: 2026-12-19
 Capability: corpus replay as evidence for a weakening (Z1), P18 review round 1, finding V1
-Amends: 0067 point 6 (what a replay runs). 0072 points 1 and 2 stand.
+Amends: 0092 point 6 (what a replay runs). 0097 points 1 and 2 stand.
 Code (planned): `prototypes/p18-confirmation-flow/src/p18/{replay,build}.py`, `prototypes/p14-gate-core/src/p14/session.py`,
 `prototypes/p18-confirmation-flow/tests/{attacks,test_replay}.py`
 
@@ -12,7 +12,7 @@ Adopted for P18. Written before the code.
 
 ## Context
 
-0067 point 6 says the corpus is run "with the candidate release tree in force". The review found what that meant in the
+0092 point 6 says the corpus is run "with the candidate release tree in force". The review found what that meant in the
 code. `replay.run` starts pytest in the checkout. The candidate reaches P14's and P15's sessions as the gate store and as
 the files the gate-set version is hashed from. Every module that runs, the gate image, the in-cell runner and the
 harness are the checkout's. P18's own corpus builds its tree from the checkout and ignores the candidate. `replay.suite`

@@ -1,9 +1,9 @@
-# 0066 A request is recomputed from the change and the base; one byte encoding verifies
+# 0091 A request is recomputed from the change and the base; one byte encoding verifies
 
 Date: 2026-12-18
 Capability: Red Zone confirmation request (Z1), P18 step 3
 Code (planned): `prototypes/p18-confirmation-flow/src/p18/{canonical,sanitize,release,request}.py`
-Relates to: 0027 (the patch hash, which canonicalises nothing), 0064 (where requests live)
+Relates to: 0027 (the patch hash, which canonicalises nothing), 0089 (where requests live)
 
 ## Status
 
@@ -34,13 +34,13 @@ fields and says Z1 builds every one deterministically, with the proposer's ratio
    adapters, hook, harnesses, image recipes, locks and digests, host tools), `operator-list`, `red-zone-list`,
    `revocation`. The kind is computed from the paths that differ, never taken from the proposer.
 2. **Three parts.**
-   - **Core**, a pure function of the base's control state and the change: kind, `base` (0064 point 6), `change` (the hash
+   - **Core**, a pure function of the base's control state and the change: kind, `base` (0089 point 6), `change` (the hash
      of the candidate tree or file), Red Zone categories by path, the semantic diff, the weakening flags, the
-     cumulative diff (0067), the candidate's gate-set version, the required signatures and the reason for that number
-     (0071). The verifier recomputes the core from the state repository alone and compares.
-   - **Evidence**, what Z1 measured: the corpus replay per runtime (0067), the factory test suite's result, each with the
+     cumulative diff (0092), the candidate's gate-set version, the required signatures and the reason for that number
+     (0096). The verifier recomputes the core from the state repository alone and compares.
+   - **Evidence**, what Z1 measured: the corpus replay per runtime (0092), the factory test suite's result, each with the
      gate-set version it was made for. The verifier checks its shape and that it is for this candidate; it cannot
-     rerun it. Evidence is consistency (0069 says what that leaves open).
+     rerun it. Evidence is consistency (0094 says what that leaves open).
    - **Envelope:** created, expires (created plus `expiry_days` from the Red Zone list; 7 is a guess), mode (`normal` or
      `emergency`), and the rationale: untrusted, sanitised, capped at 2000 characters (a guess), with the SHA-256 and
      length of what the proposer sent.
@@ -49,12 +49,12 @@ fields and says Z1 builds every one deterministically, with the proposer's ratio
    `request.json` verifies only if its bytes equal the canonical encoding of what it parses to, with a parser that
    refuses duplicate keys, floats and non-finite numbers. So a second encoding of the same request (other key order,
    white space, an escaped letter, a duplicate key) does not verify, and the path `requests/<hash>/` must match.
-4. **The signed message** is a short fixed text, signed in namespace `factory-confirmation` (0065): version, mode,
+4. **The signed message** is a short fixed text, signed in namespace `factory-confirmation` (0090): version, mode,
    request hash, change hash, base, expiry and operator id, one per line. Everything the operator approves is reachable
    from the request hash; the other fields are there so a signature read alone says what it is.
 5. **The short code.** Eight characters from the request hash (base32 without look-alike letters), shown on the first
    line of `request.txt`, by the `confirm` command and in the confirmation record. It lets the operator compare what
-   two devices show (0068).
+   two devices show (0093).
 6. **`request.txt`** is rendered from `request.json` by a pure function, and the verifier checks it is that
    rendering. Order: short code and kind; weakening flags, each with the corpus cases that would now merge, in words, or
    "no corpus case covers this" with the consequence shown another way; required signatures and why; expiry; the

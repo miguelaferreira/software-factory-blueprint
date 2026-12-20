@@ -19,7 +19,7 @@ EFFECT_WITHOUT_RECORD = "effect-without-record"
 EMERGENCY_NOT_FOR_THE_LISTS = "emergency-not-for-the-lists"
 EMPTY_COMMIT = "empty-commit"
 EVIDENCE_FOR_ANOTHER_GATE_SET = "evidence-for-another-gate-set"
-EVIDENCE_FOR_ANOTHER_RELEASE = "evidence-for-another-release"  # 0083: a replay or suite result that names another tree
+EVIDENCE_FOR_ANOTHER_RELEASE = "evidence-for-another-release"  # 0108: a replay or suite result that names another tree
 GATE_SET_NOT_CONFIRMED = "gate-set-not-confirmed"
 HISTORY_NOT_LINEAR = "history-not-linear"
 INSTALLED_STORE_DIFFERS = "installed-store-differs"
@@ -74,7 +74,7 @@ VERIFIER_UNAVAILABLE = "verifier-unavailable"
 WEAKENING_WITHOUT_REPLAY = "weakening-without-replay"
 WRONG_NAMESPACE = "wrong-namespace"
 
-# Review round 1 (0075 to 0080).
+# Review round 1 (0100 to 0105).
 EXTRA_NOT_CONFIRMED = "extra-not-confirmed"
 HOOK_NOT_THE_RELEASES = "hook-code-not-the-active-releases"
 REPLAY_TREE_NOT_THE_CANDIDATE = "replay-tree-not-the-candidate"

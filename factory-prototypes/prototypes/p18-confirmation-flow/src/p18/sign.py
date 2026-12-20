@@ -1,4 +1,4 @@
-"""Ask one presence key for one signature over one request, with the ledger around it (0068).
+"""Ask one presence key for one signature over one request, with the ledger around it (0093).
 
 One signing at a time: a lock file in the state's folder. The intent is written to the ledger before the key is asked,
 the outcome after, and the signature is checked by the verifier before it is committed. A confirmation that reaches the
@@ -26,7 +26,7 @@ class SigningBusy(RuntimeError):
 
 @contextmanager
 def one_at_a_time(folder: Path):
-    """0068 point 2: a second `confirm` on this machine stops instead of queueing a second prompt behind the first."""
+    """0093 point 2: a second `confirm` on this machine stops instead of queueing a second prompt behind the first."""
     folder.mkdir(parents=True, exist_ok=True)
     handle = os.open(folder / LOCK_NAME, os.O_CREAT | os.O_RDWR, 0o600)
     try:
