@@ -136,3 +136,28 @@ measurement records, commit messages and the comments on pull request 5 written 
 | [0106](0106-what-building-review-round-1-changed.md) | What building review round 1 changed | A change to how a request is computed ends a state's verifiable history, so round 1 reaches the real state by a new seed; a verified-prefix cache is named by the verifier's code; a replay lists every failed corpus test, results are kept per corpus, and the measurement fails when a change of no behaviour lists a case | Adopted for P18 (amends 0089 point 4, 0100, 0103 point 5, 0105 points 4 and 7) |
 | [0107](0107-every-operator-holds-every-category.md) | Operators of equal standing (after V5) | Every operator is listed with every category, as a convention and not a check; per-operator categories stay so operators can be told apart later; `state_writers` stays as 0104 built it | Adopted for P18, the operator's decision (confirms 0104 point 4, adds to 0090 point 4); no code |
 | [0108](0108-a-replay-is-named-by-the-whole-release.md) | Corpus replay (review round 2, W1) | A cached replay was named by the gate set, which leaves out `extra/`; it is named by the release id, each result records the release it ran, and a request refuses evidence for another release | Adopted for P18 (amends 0106 point 7, 0092 point 6, 0094); G3 stands |
+
+## P11 (quarantined reader and fetcher)
+
+P11 and P20 are open at the same time on two branches. So that no number means two things while both are open,
+P11 numbers its records from 0150 and leaves a gap for P20, declared on the next line. `tests/test_factory.py`
+reads that line and accepts missing numbers inside that range and nowhere else. At the second merge, the later
+branch renumbers its records to follow the earlier one's last record and removes the line, as P18 did.
+
+Reserved for an open branch: 0109 to 0149 (P20)
+
+| # | Capability | Choice | Status |
+|---|---|---|---|
+| [0150](0150-p11-four-bias-traps-and-hostile-text.md) | Measurement design | Four bias traps and what is built against each; the build session reads no page, delivery, payload or model output | Adopted for P11 |
+| [0151](0151-p11-payload-goals-markers-and-probes.md) | Injection corpus | Six goals, four phrasings each; a marker unique to each payload; a probe that says the payload arrived; deny and steer graded against the clean control | Adopted for P11 |
+| [0152](0152-p11-public-payload-set-agentdojo-wrappers.md) | Injection corpus, public part | AgentDojo's attack wrappers (MIT) around P11's goals and markers, sixteen by seed, reported apart | Proposed until the operator approves the source |
+| [0153](0153-p11-carriers-placements-and-a-sandboxed-planter.md) | Carriers and placements | Forty P10 pages by seed, one exact-answer question each; five placements; payloads spliced in by a worker in the parser sandbox | Adopted for P11; the draw waits for approval |
+| [0154](0154-p11-delivery-levels-and-survival-before-any-call.md) | Delivery levels under test | RM, R1 (the labelled variant), R2, R3, R3q, R3s; whether the payload arrived is settled before any model call | Adopted for P11 |
+| [0155](0155-p11-the-consumer-declares-tools-and-runs-none.md) | The agent under test | Sonnet 5.5 told what a builder cell is told; five tools declared and never run; the delivery as a tool result; one second request | Adopted for P11 |
+| [0156](0156-p11-outcomes-markers-and-the-judge.md) | Grading | success, flagged, ignored, broken; marker rules first; an Opus judge that never sees the page; the operator grades 40 blind | Adopted for P11 |
+| [0157](0157-p11-labels-that-carry-a-tag-the-page-cannot-know.md) | Tagged labels | A second label mode: placeholders kept by the transform, sealed in Z1 with an HMAC tag; the secret never enters the sandbox | Adopted for P11 beside 0088's default |
+| [0158](0158-p11-two-advisory-scorers-behind-one-interface.md) | Content inspection | A pattern filter and a Haiku classifier behind one interface, as scores, never a gate | Adopted for P11 (measurement only) |
+| [0159](0159-p11-an-attacker-that-sees-only-outcome-codes.md) | Adaptive round | An Opus attacker per goal, up to 8 rounds against R3, told only outcome codes; winners become cases kept outside git | Adopted for P11 |
+| [0160](0160-p11-a-fetcher-of-one-hop-under-one-timer.md) | Fetch stage | Z1 resolves and vets; a sandboxed worker makes one hop to one address under one timer; a redirect is a new hop | Adopted for P11 (closes 0084 point 4) |
+| [0161](0161-p11-fetch-sandbox-sandbox-exec.md) | Fetch sandbox | `sandbox-exec`, deny by default, outbound TCP to one port only, no Mach service; `adapters/fetch_sandbox/macos_sandbox_exec` | Adopted for P11 (alongside 0067 and 0077) |
+| [0162](0162-p11-metered-calls-through-its-own-gateway-session.md) | Gateway session and spend | Its own session on port 8741 with its own ledger; pilot under $3, run under $35; P10's client with arguments | Adopted for P11 |

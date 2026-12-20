@@ -81,7 +81,9 @@ def test_prototype_unit_suite_passes(prototype):
 def test_decision_records_exist_and_are_complete():
     assert DECISIONS, "no decision records"
     numbers = [int(p.name[:4]) for p in DECISIONS]
-    assert numbers == list(range(1, len(numbers) + 1)), "decision records must be numbered without gaps"
+    missing = set(range(1, max(numbers) + 1)) - set(numbers)
+    assert len(numbers) == len(set(numbers)) and missing <= reserved_record_numbers(), (
+        f"decision records must be numbered without gaps, except a range the README declares: {sorted(missing)}")
     for path in DECISIONS:
         text = path.read_text()
         missing = [s for s in DECISION_SECTIONS if s not in text]
@@ -126,3 +128,15 @@ def test_every_adapter_has_a_decision_record():
     for kind, (_, adapters) in ADAPTERS.items():
         for folder in adapters:
             assert f"adapters/{kind}/{folder}" in text, f"adapters/{kind}/{folder} has no decision record"
+
+
+# P11: a block of its own. While two prototypes are open on two branches, one of them numbers its records after a
+# gap left for the other (docs/decisions/README.md says which). The no-gap test accepts missing numbers inside that
+# declared range and nowhere else.
+RESERVED_LINE = re.compile(r"^Reserved for an open branch: (\d{4}) to (\d{4})\b", re.MULTILINE)
+
+
+def reserved_record_numbers() -> set[int]:
+    """The record numbers the decisions README declares as left for a branch that is still open."""
+    text = (ROOT / "docs" / "decisions" / "README.md").read_text()
+    return {n for first, last in RESERVED_LINE.findall(text) for n in range(int(first), int(last) + 1)}
