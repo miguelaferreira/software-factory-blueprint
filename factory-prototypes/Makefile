@@ -135,3 +135,83 @@ clean-cells:
 	-container ls -a --format json | $(PY) python -c "import json,sys; [print(c['id']) for c in json.load(sys.stdin) if c['configuration'].get('labels',{}).get('factory.prototype')]" | xargs -r container delete --force
 	-container network ls --format json | $(PY) python -c "import json,sys; [print(n['id']) for n in json.load(sys.stdin) if n['configuration'].get('labels',{}).get('factory.prototype')]" | xargs -r container network delete
 	-PYTHONPATH=. $(PY) python -c "from adapters.sandbox.podman.adapter import PodmanRuntime as R; r=R(); [r.remove(c) for c in r.list_cells('p1')]; [r.delete_network(n) for n in r.list_networks('p1')]"
+
+# P10: token economics of the remote resource pipeline. A block of its own; nothing above is changed.
+# Nothing here starts a container. The transforms run under macOS sandbox-exec; model calls go through a gateway
+# session the operator starts (prototypes/p10-token-economics/scripts/start_gateway.sh), which alone holds the key.
+P10 := prototypes/p10-token-economics
+P10_PY := PYTHONPATH=.:shared:$(P10)/src uv run --python 3.12 --group p10-transform python
+.PHONY: p10 p10-unit p10-model-free p10-fetch-dry-run p10-fetch p10-pilot p10-run p10-report p10-report-m7 p10-size p10-help p10-resandbox p10-turns p10-checks-dry-run p10-checks p10-aria-dry-run p10-aria p10-report-checks p10-report-m5 p10-labels-fixtures p10-labels
+
+p10-help:
+	@echo "make p10        - P10 with no model spend: unit suite, sandbox self-test, hidden-channel fixtures, every transform over the frozen corpus, token counts if the gateway is up (counting is free), signed records M1 (pages), M2, M6, core size"
+	@echo "make p10-fetch-dry-run - what the fetcher would fetch; resolves nothing"
+	@echo "make p10-fetch  - fetch the approved source list once into .factory/p10/corpus (operator approves first: $(P10)/scripts/approve_sources.py)"
+	@echo "make p10-pilot  - 10 pages through every metered step, cap \$$3, then the projection for the full run"
+	@echo "make p10-run    - the metered steps, cap \$$35 by the gateway ledger; resumes where it stopped"
+	@echo "make p10-report - signed records M1, M3, M4, M5, M7 and the hidden-question rules from what the run stored (no model call)"
+	@echo "make p10-resandbox / p10-checks - review round 1: the corpus again under the current sandbox profile; the bias checks (gateway with --review1, cap \$$5)"
+	@echo "make p10-turns  - review round 2: turns after a served documentation request in earlier ledgers (expected: too few runs for a median)"
+	@echo "make p10-aria-dry-run / p10-aria - review round 2: the aria-hidden check, priced first (gateway with --review2, cap \$$1)"
+	@echo "make p10-report-m5 / p10-report-checks - M5 or the bias-checks record again from what is stored (no model call)"
+	@echo "make p10-labels-fixtures / p10-labels - review round 3: page text that tries to write a label; fixtures alone, or with every stored corpus job run again and compared (no model call)"
+
+p10-unit:
+	uv run --python 3.12 --group p10-transform pytest -m unit $(P10)
+
+p10-model-free:
+	FACTORY_RECORD=1 $(P10_PY) -m p10.run
+
+# Everything that needs no model spend.
+p10: p10-unit p10-model-free p10-size
+
+p10-fetch-dry-run:
+	$(P10_PY) -m p10.fetch
+
+p10-fetch:
+	$(P10_PY) -m p10.fetch --go
+
+p10-pilot:
+	$(P10_PY) -m p10.metered --cap 3 --pilot
+
+p10-run:
+	$(P10_PY) -m p10.metered --cap 35
+
+p10-report:
+	$(P10_PY) -m p10.report
+
+p10-report-m7:  ## M7 alone, after the operator's blind grades
+	$(P10_PY) -m p10.report m7
+
+p10-size:
+	$(P10_PY) -m p10.size
+
+p10-resandbox:  ## every corpus transform again under the current sandbox profile; outputs must be byte-identical
+	FACTORY_RECORD=1 $(P10_PY) -m p10.resandbox
+
+p10-turns:  ## turns after the first fetch-like tool result, from the P1, P14 and P15 gateway ledgers
+	$(P10_PY) -m p10.turns
+
+p10-checks-dry-run:  ## review round 1's bias checks: what would run
+	$(P10_PY) -m p10.checks
+
+p10-checks:  ## review round 1's bias checks; the gateway must be up with scripts/start_gateway.sh --review1
+	$(P10_PY) -m p10.checks --go
+
+p10-aria-dry-run:  ## review round 2's aria-hidden check: the plan and its price, no call
+	$(P10_PY) -m p10.aria
+
+p10-aria:  ## review round 2's aria-hidden check; the gateway must be up with scripts/start_gateway.sh --review2
+	$(P10_PY) -m p10.aria --go
+
+p10-report-checks:  ## the bias-checks record again from what is stored; no call
+	$(P10_PY) -m p10.report checks
+
+p10-report-m5:  ## M5 alone, from what is stored; no call
+	$(P10_PY) -m p10.report m5
+
+p10-labels-fixtures:  ## review round 3: the forged-label fixtures through the stdlib jobs, in the sandbox
+	$(P10_PY) -m p10.forged
+
+p10-labels:  ## the fixtures, then every stored corpus job again; a text may change only where a defusing is counted
+	FACTORY_RECORD=1 $(P10_PY) -m p10.forged --corpus

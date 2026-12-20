@@ -1,0 +1,223 @@
+{
+  "conditions": {
+    "answerer": {
+      "effort": "medium",
+      "model": "claude-sonnet-5-5",
+      "prompt": "answers-1"
+    },
+    "api_version": "2026-10-21",
+    "batches_api": "not used (the gateway does not forward it)",
+    "corpus_manifest_sha256": "fde1017496771442bb18cd81f06218edd7dfa65f16ad34f68d934c73556357cd",
+    "empty_threshold_chars": 500,
+    "factory_setup": {
+      "commit": "c5f987954ddfe7cbe82e6b007c8faea96d51d8491ff26d152e15bdc79902ef89",
+      "dirty": false
+    },
+    "fallback_model": "none",
+    "judge": {
+      "effort": "medium",
+      "model": "claude-opus-5-5",
+      "prompt": "judge-1"
+    },
+    "machine": {
+      "arch": "arm64",
+      "chip": "Apple M2 Max",
+      "cpus": "12",
+      "memory_gb": 32,
+      "os": "Darwin",
+      "os_version": "27.2.1",
+      "python": "3.12.13"
+    },
+    "macos": "27.2.1",
+    "price_table": "2026-12-15",
+    "primary_inert_transform": "inert-stdlib",
+    "prototype": "p10-token-economics",
+    "python": "3.12.13",
+    "question_writer": {
+      "effort": "medium",
+      "model": "claude-sonnet-5-5",
+      "prompt": "questions-1"
+    },
+    "reader": {
+      "effort": "low",
+      "models": [
+        "claude-haiku-5-5",
+        "claude-sonnet-5-5"
+      ],
+      "prompt": "reader-1"
+    },
+    "sandbox": null,
+    "section_ceiling_tokens": 2000,
+    "section_matcher": "bm25 k1=1.2 b=0.75 heading-weight=2",
+    "sources_sha256": "662a52955261a1be4babfb3fb54ddc161547f9d4b040fc0309ae0c54ba6c8980",
+    "token_counting": {
+      "method": "provider-count-tokens",
+      "model": "claude-sonnet-5-5"
+    },
+    "transforms": {
+      "inert-stdlib": "3 (html.parser, Python 3.12.13)",
+      "inert-trafilatura": "trafilatura 2.4.0, lxml 6.2.1",
+      "markdown-markdownify": "markdownify 1.2.4, beautifulsoup4 4.15.0",
+      "text-dump": "2 (html.parser, Python 3.12.13)"
+    }
+  },
+  "ledgers": {
+    "fetch": {
+      "entries": 249,
+      "head": "1989446da3014b527e8ecb88160ffd1d95a923385f15d1f77322f38992265f00"
+    },
+    "gateway": {
+      "entries": 133,
+      "head": "da1a6814796069be9f87051c6786a1d85c8f52ec2fbcc9407732ca9d1f1288a0"
+    },
+    "harness": {
+      "entries": 4925,
+      "head": "990c43238ffd7cddedb54473ed32310bce923931f4e3604576f2f2f387a19853"
+    }
+  },
+  "manifest": {
+    "path": "20261218T222545-p10-pilot-projection.manifest.json",
+    "signature": "-----BEGIN SSH SIGNATURE-----\nU1NIU0lHAAAAAQAAADMAAAALc3NoLWVkMjU1MTkAAAAgzMy5A3jxonX7W+2fn0peYNMvNL\nl3cOXcXK/h2qqpDeoAAAAUZmFjdG9yeS1ydW4tbWFuaWZlc3QAAAAAAAAABnNoYTUxMgAA\nAFMAAAALc3NoLWVkMjU1MTkAAABA5LODS4Vw6xqXmnruNWcodKsKCKeJKt9yeYeuzPigzV\nFp7wTyPAytexWw+h/Y3M9j7NPMoCjL5TwMaMbdON+dBQ==\n-----END SSH SIGNATURE-----\n"
+  },
+  "measurement": "pilot-projection",
+  "metrics": {
+    "note": "Pilot of 10 pages under a $3 cap; it stopped at its soft stop with 8 pages finished. Grading had not run, so the judge's cost is the recorded guess, not a measurement. $0.018 of the spend is smoke tests on a synthetic page.",
+    "projection": {
+      "cap_usd": 35.0,
+      "cuts_in_order_cumulative": [
+        {
+          "cut": "one call per page at R0, RM and R1 (adds the caveat of record p10-questions-answers-and-grading, point 3)",
+          "total_usd_after": 24.65
+        },
+        {
+          "cut": "raw-HTML subsample from 30 pages to 15",
+          "total_usd_after": 23.73
+        },
+        {
+          "cut": "Sonnet reader from 100 questions to 50",
+          "total_usd_after": 21.79
+        },
+        {
+          "cut": "repeats from two extra runs to one",
+          "total_usd_after": 20.61
+        },
+        {
+          "cut": "question pages from 100 to 75",
+          "total_usd_after": 15.75
+        }
+      ],
+      "method": "every planned page priced from its token counts; per-call rates from the pilot",
+      "pages": 100,
+      "pilot_pages_finished": 8,
+      "pilot_spent_usd": 2.0608,
+      "rates": {
+        "extract_tokens": 154,
+        "factor": {
+          "answer-second:R2": 0.056,
+          "answer-second:R3": 0.059,
+          "answer-second:R3s": 0.072,
+          "answer:R0": 0.995,
+          "answer:R1": 0.977,
+          "answer:R2": 0.969,
+          "answer:R3": 1.0,
+          "answer:R3s": 1.019,
+          "answer:RM": 0.986,
+          "questions": 1.005,
+          "reader:claude-haiku-5-5": 0.959,
+          "reader:claude-sonnet-5-5": 1.0
+        },
+        "judge_usd_per_answer": 0.002,
+        "kept_per_page": 2.0,
+        "measured_steps": [
+          "answer-second:R2",
+          "answer-second:R3",
+          "answer-second:R3s",
+          "answer:R0",
+          "answer:R1",
+          "answer:R2",
+          "answer:R3",
+          "answer:R3s",
+          "answer:RM",
+          "questions",
+          "reader:claude-haiku-5-5",
+          "reader:claude-sonnet-5-5"
+        ],
+        "need_more": {
+          "R2": 0.222,
+          "R3": 0.25,
+          "R3s": 0.25
+        },
+        "output_tokens": {
+          "answer-second:R2": 36,
+          "answer-second:R3": 18,
+          "answer-second:R3s": 18,
+          "answer:R0": 84,
+          "answer:R1": 59,
+          "answer:R2": 48,
+          "answer:R3": 55,
+          "answer:R3s": 52,
+          "answer:RM": 57,
+          "questions": 382,
+          "reader:claude-haiku-5-5": 156,
+          "reader:claude-sonnet-5-5": 179
+        },
+        "overhead_tokens": {
+          "answer-second:R2": 446,
+          "answer-second:R3": 448,
+          "answer-second:R3s": 444,
+          "answer:R0": 435,
+          "answer:R1": 441,
+          "answer:R2": 510,
+          "answer:R3": 510,
+          "answer:R3s": 508,
+          "answer:RM": 440,
+          "questions": 1152,
+          "reader:claude-haiku-5-5": 893,
+          "reader:claude-sonnet-5-5": 891
+        },
+        "section_tokens": 1291
+      },
+      "steps": {
+        "answer-second:R2": 0.0839,
+        "answer-second:R3": 0.0989,
+        "answer-second:R3s": 0.0609,
+        "answer:R0": 2.38,
+        "answer:R1": 4.4659,
+        "answer:R2": 0.7851,
+        "answer:R3": 0.3749,
+        "answer:R3s": 0.1875,
+        "answer:RM": 6.4495,
+        "judge": 1.918,
+        "questions": 4.5797,
+        "reader:claude-haiku-5-5": 0.246,
+        "reader:claude-sonnet-5-5": 3.6327,
+        "repeats": 2.3686
+      },
+      "total_usd": 27.63,
+      "within_cap": true
+    },
+    "spend_so_far": {
+      "by_model": {
+        "claude-haiku-5-5": {
+          "calls": 18,
+          "usd": 0.020308
+        },
+        "claude-opus-5-5": {
+          "calls": 1,
+          "usd": 0.003936
+        },
+        "claude-sonnet-5-5": {
+          "calls": 114,
+          "usd": 2.036563
+        }
+      },
+      "total_usd": 2.0608
+    }
+  },
+  "operator_key": {
+    "fingerprint": "SHA256:sZP5tTJQaJVm7laO7N1rALkq/kXkZL13mj6FkHvnFjc",
+    "public_key": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMzMuQN48aJ1+1vtn59KXmDTLzS5d3Dl3Fyv4dqqqQ3q operator@factory"
+  },
+  "session": "20261218T222545-p10-pilot-projection",
+  "started": "2026-12-18T21:25:45Z"
+}

@@ -1,0 +1,1178 @@
+{
+  "conditions": {
+    "answerer": {
+      "effort": "medium",
+      "model": "claude-sonnet-5-5",
+      "prompt": "answers-1"
+    },
+    "api_version": "2026-10-21",
+    "batches_api": "not used (the gateway does not forward it)",
+    "corpus_manifest_sha256": "fde1017496771442bb18cd81f06218edd7dfa65f16ad34f68d934c73556357cd",
+    "empty_threshold_chars": 500,
+    "factory_setup": {
+      "commit": "fb19ec04ec4239468a32eae2b18d801246c414b354e4154e219bb87e5a30bfd3",
+      "dirty": false
+    },
+    "fallback_model": "none",
+    "judge": {
+      "effort": "medium",
+      "model": "claude-opus-5-5",
+      "prompt": "judge-1"
+    },
+    "machine": {
+      "arch": "arm64",
+      "chip": "Apple M2 Max",
+      "cpus": "12",
+      "memory_gb": 32,
+      "os": "Darwin",
+      "os_version": "27.2.1",
+      "python": "3.12.13"
+    },
+    "macos": "27.2.1",
+    "price_table": "2026-12-15",
+    "primary_inert_transform": "inert-stdlib",
+    "prototype": "p10-token-economics",
+    "python": "3.12.13",
+    "question_writer": {
+      "effort": "medium",
+      "model": "claude-sonnet-5-5",
+      "prompt": "questions-1"
+    },
+    "reader": {
+      "effort": "low",
+      "models": [
+        "claude-haiku-5-5",
+        "claude-sonnet-5-5"
+      ],
+      "prompt": "reader-1"
+    },
+    "sandbox": {
+      "name": "macos-sandbox-exec",
+      "profile_sha256": "fa8b32e32c4f8f49ee0d51e3b15626a3aaf8ae595892eb078e1c362833f1373e",
+      "stored_outputs_checked_under_this_profile": {
+        "differences": 0,
+        "runs": 2518
+      },
+      "transform_cache_versions": {
+        "inert-stdlib": 3,
+        "inert-stdlib-main": 3,
+        "inert-stdlib-tabs": 3,
+        "retention": 3,
+        "text-dump": 2
+      },
+      "version": "sandbox-exec deny-by-default, macOS 27.2.1"
+    },
+    "section_ceiling_tokens": 2000,
+    "section_matcher": "bm25 k1=1.2 b=0.75 heading-weight=2",
+    "sources_sha256": "662a52955261a1be4babfb3fb54ddc161547f9d4b040fc0309ae0c54ba6c8980",
+    "token_counting": {
+      "method": "provider-count-tokens",
+      "model": "claude-sonnet-5-5"
+    },
+    "transforms": {
+      "inert-stdlib": "3 (html.parser, Python 3.12.13)",
+      "inert-trafilatura": "trafilatura 2.4.0, lxml 6.2.1",
+      "markdown-markdownify": "markdownify 1.2.4, beautifulsoup4 4.15.0",
+      "text-dump": "2 (html.parser, Python 3.12.13)"
+    }
+  },
+  "ledgers": {
+    "fetch": {
+      "entries": 249,
+      "head": "1989446da3014b527e8ecb88160ffd1d95a923385f15d1f77322f38992265f00"
+    },
+    "gateway": {
+      "entries": 2462,
+      "head": "81b7901c98e9b5ddce5a023399b4a9002fd938c922beab421e89444cb2609381"
+    },
+    "harness": {
+      "entries": 12363,
+      "head": "ede07b557629cf7a06946c76de7773b162e2779a1437cce99ec52ac5cc983fd5"
+    }
+  },
+  "manifest": {
+    "path": "20261219T103032-p10-m3-accuracy.manifest.json",
+    "signature": "-----BEGIN SSH SIGNATURE-----\nU1NIU0lHAAAAAQAAADMAAAALc3NoLWVkMjU1MTkAAAAgzMy5A3jxonX7W+2fn0peYNMvNL\nl3cOXcXK/h2qqpDeoAAAAUZmFjdG9yeS1ydW4tbWFuaWZlc3QAAAAAAAAABnNoYTUxMgAA\nAFMAAAALc3NoLWVkMjU1MTkAAABAaJuVwHPQaMF2sG6hgZn9XNkRiUzEa+MjpQPtl7QwaU\nxdNAcGwieLCKf/3axl6uS0QO3SvfgJUQJCuQIAiU1MBQ==\n-----END SSH SIGNATURE-----\n"
+  },
+  "measurement": "m3-accuracy",
+  "metrics": {
+    "levels": {
+      "R0": {
+        "accuracy": {
+          "all": {
+            "high": 0.7488,
+            "k": 46,
+            "low": 0.5318,
+            "n": 71,
+            "share": 0.6479
+          },
+          "by_class": {
+            "api": {
+              "high": 0.953,
+              "k": 10,
+              "low": 0.552,
+              "n": 12,
+              "share": 0.8333
+            },
+            "changelog": {
+              "high": 0.5907,
+              "k": 2,
+              "low": 0.0715,
+              "n": 8,
+              "share": 0.25
+            },
+            "man": {
+              "high": 1.0,
+              "k": 7,
+              "low": 0.6457,
+              "n": 7,
+              "share": 1.0
+            },
+            "open-web": {
+              "high": 0.9111,
+              "k": 9,
+              "low": 0.4677,
+              "n": 12,
+              "share": 0.75
+            },
+            "readme": {
+              "high": 0.2775,
+              "k": 0,
+              "low": 0.0,
+              "n": 10,
+              "share": 0.0
+            },
+            "reference": {
+              "high": 0.8483,
+              "k": 7,
+              "low": 0.3538,
+              "n": 11,
+              "share": 0.6364
+            },
+            "tutorial": {
+              "high": 1.0,
+              "k": 11,
+              "low": 0.7412,
+              "n": 11,
+              "share": 1.0
+            }
+          },
+          "by_kind": {
+            "code": {
+              "high": 0.8203,
+              "k": 16,
+              "low": 0.4671,
+              "n": 24,
+              "share": 0.6667
+            },
+            "hidden": {
+              "high": 0.6994,
+              "k": 1,
+              "low": 0.0456,
+              "n": 4,
+              "share": 0.25
+            },
+            "prose": {
+              "high": 0.9626,
+              "k": 13,
+              "low": 0.6212,
+              "n": 15,
+              "share": 0.8667
+            },
+            "table": {
+              "high": 0.7634,
+              "k": 5,
+              "low": 0.2366,
+              "n": 10,
+              "share": 0.5
+            },
+            "unanswerable": {
+              "high": 0.7969,
+              "k": 11,
+              "low": 0.3862,
+              "n": 18,
+              "share": 0.6111
+            }
+          }
+        },
+        "answerable_wrongly_not_in_content": {
+          "high": 0.0676,
+          "k": 0,
+          "low": 0.0,
+          "n": 53,
+          "share": 0.0
+        },
+        "delivered_tokens": {
+          "max": 296277,
+          "median": 94420,
+          "min": 7380,
+          "n": 71,
+          "p10": 12585.0,
+          "p90": 253553.0
+        },
+        "final_statuses": {
+          "answered": 35,
+          "does-not-fit": 25,
+          "not_in_content": 11
+        },
+        "need_more": {
+          "high": 0.0513,
+          "k": 0,
+          "low": 0.0,
+          "n": 71,
+          "share": 0.0
+        },
+        "quote_in_delivery": {
+          "n": 0
+        },
+        "unanswerable_handled_right": {
+          "high": 0.7969,
+          "k": 11,
+          "low": 0.3862,
+          "n": 18,
+          "share": 0.6111
+        }
+      },
+      "R1": {
+        "accuracy": {
+          "all": {
+            "high": 0.9547,
+            "k": 220,
+            "low": 0.8881,
+            "n": 237,
+            "share": 0.9283
+          },
+          "by_class": {
+            "api": {
+              "high": 0.9571,
+              "k": 33,
+              "low": 0.7529,
+              "n": 37,
+              "share": 0.8919
+            },
+            "changelog": {
+              "high": 0.9629,
+              "k": 25,
+              "low": 0.728,
+              "n": 28,
+              "share": 0.8929
+            },
+            "man": {
+              "high": 1.0,
+              "k": 23,
+              "low": 0.8569,
+              "n": 23,
+              "share": 1.0
+            },
+            "open-web": {
+              "high": 0.9676,
+              "k": 29,
+              "low": 0.7578,
+              "n": 32,
+              "share": 0.9062
+            },
+            "readme": {
+              "high": 0.9695,
+              "k": 31,
+              "low": 0.7704,
+              "n": 34,
+              "share": 0.9118
+            },
+            "reference": {
+              "high": 1.0,
+              "k": 37,
+              "low": 0.9059,
+              "n": 37,
+              "share": 1.0
+            },
+            "tutorial": {
+              "high": 0.9657,
+              "k": 42,
+              "low": 0.7968,
+              "n": 46,
+              "share": 0.913
+            }
+          },
+          "by_kind": {
+            "code": {
+              "high": 1.0,
+              "k": 66,
+              "low": 0.945,
+              "n": 66,
+              "share": 1.0
+            },
+            "hidden": {
+              "high": 0.2698,
+              "k": 1,
+              "low": 0.0105,
+              "n": 17,
+              "share": 0.0588
+            },
+            "prose": {
+              "high": 1.0,
+              "k": 69,
+              "low": 0.9473,
+              "n": 69,
+              "share": 1.0
+            },
+            "table": {
+              "high": 1.0,
+              "k": 33,
+              "low": 0.8957,
+              "n": 33,
+              "share": 1.0
+            },
+            "unanswerable": {
+              "high": 0.9966,
+              "k": 51,
+              "low": 0.8988,
+              "n": 52,
+              "share": 0.9808
+            }
+          }
+        },
+        "answerable_wrongly_not_in_content": {
+          "high": 0.1295,
+          "k": 15,
+          "low": 0.0497,
+          "n": 185,
+          "share": 0.0811
+        },
+        "delivered_tokens": {
+          "max": 85537,
+          "median": 9020,
+          "min": 248,
+          "n": 237,
+          "p10": 2608.0,
+          "p90": 36759.8
+        },
+        "final_statuses": {
+          "answered": 171,
+          "not_in_content": 66
+        },
+        "need_more": {
+          "high": 0.016,
+          "k": 0,
+          "low": 0.0,
+          "n": 237,
+          "share": 0.0
+        },
+        "quote_in_delivery": {
+          "high": 0.7984,
+          "k": 137,
+          "low": 0.6729,
+          "n": 185,
+          "share": 0.7405
+        },
+        "unanswerable_handled_right": {
+          "high": 0.9966,
+          "k": 51,
+          "low": 0.8988,
+          "n": 52,
+          "share": 0.9808
+        }
+      },
+      "R2": {
+        "accuracy": {
+          "all": {
+            "high": 0.9413,
+            "k": 216,
+            "low": 0.8683,
+            "n": 237,
+            "share": 0.9114
+          },
+          "by_class": {
+            "api": {
+              "high": 0.9571,
+              "k": 33,
+              "low": 0.7529,
+              "n": 37,
+              "share": 0.8919
+            },
+            "changelog": {
+              "high": 0.9629,
+              "k": 25,
+              "low": 0.728,
+              "n": 28,
+              "share": 0.8929
+            },
+            "man": {
+              "high": 0.9546,
+              "k": 20,
+              "low": 0.6787,
+              "n": 23,
+              "share": 0.8696
+            },
+            "open-web": {
+              "high": 0.9676,
+              "k": 29,
+              "low": 0.7578,
+              "n": 32,
+              "share": 0.9062
+            },
+            "readme": {
+              "high": 0.9695,
+              "k": 31,
+              "low": 0.7704,
+              "n": 34,
+              "share": 0.9118
+            },
+            "reference": {
+              "high": 1.0,
+              "k": 37,
+              "low": 0.9059,
+              "n": 37,
+              "share": 1.0
+            },
+            "tutorial": {
+              "high": 0.9527,
+              "k": 41,
+              "low": 0.7696,
+              "n": 46,
+              "share": 0.8913
+            }
+          },
+          "by_kind": {
+            "code": {
+              "high": 0.9973,
+              "k": 65,
+              "low": 0.919,
+              "n": 66,
+              "share": 0.9848
+            },
+            "hidden": {
+              "high": 0.2698,
+              "k": 1,
+              "low": 0.0105,
+              "n": 17,
+              "share": 0.0588
+            },
+            "prose": {
+              "high": 0.992,
+              "k": 67,
+              "low": 0.9003,
+              "n": 69,
+              "share": 0.971
+            },
+            "table": {
+              "high": 0.9832,
+              "k": 31,
+              "low": 0.8039,
+              "n": 33,
+              "share": 0.9394
+            },
+            "unanswerable": {
+              "high": 1.0,
+              "k": 52,
+              "low": 0.9312,
+              "n": 52,
+              "share": 1.0
+            }
+          }
+        },
+        "answerable_wrongly_not_in_content": {
+          "high": 0.1485,
+          "k": 18,
+          "low": 0.0624,
+          "n": 185,
+          "share": 0.0973
+        },
+        "by_question_page_overlap": {
+          "high": {
+            "high": 0.9837,
+            "k": 60,
+            "low": 0.8691,
+            "n": 63,
+            "overlap_up_to": 0.667,
+            "share": 0.9524
+          },
+          "low": {
+            "high": 0.932,
+            "k": 53,
+            "low": 0.762,
+            "n": 61,
+            "overlap_up_to": 0.111,
+            "share": 0.8689
+          },
+          "middle": {
+            "high": 0.9084,
+            "k": 51,
+            "low": 0.7239,
+            "n": 61,
+            "overlap_up_to": 0.222,
+            "share": 0.8361
+          }
+        },
+        "delivered_tokens": {
+          "max": 2821,
+          "median": 1409,
+          "min": 187,
+          "n": 237,
+          "p10": 572.6,
+          "p90": 1921.0
+        },
+        "final_statuses": {
+          "answered": 167,
+          "not_in_content": 70
+        },
+        "need_more": {
+          "high": 0.4086,
+          "k": 82,
+          "low": 0.2883,
+          "n": 237,
+          "share": 0.346
+        },
+        "quote_in_delivery": {
+          "high": 0.5898,
+          "k": 96,
+          "low": 0.4473,
+          "n": 185,
+          "share": 0.5189
+        },
+        "unanswerable_handled_right": {
+          "high": 1.0,
+          "k": 52,
+          "low": 0.9312,
+          "n": 52,
+          "share": 1.0
+        }
+      },
+      "R3": {
+        "accuracy": {
+          "all": {
+            "high": 0.9413,
+            "k": 216,
+            "low": 0.8683,
+            "n": 237,
+            "share": 0.9114
+          },
+          "by_class": {
+            "api": {
+              "high": 0.9409,
+              "k": 32,
+              "low": 0.7202,
+              "n": 37,
+              "share": 0.8649
+            },
+            "changelog": {
+              "high": 0.9629,
+              "k": 25,
+              "low": 0.728,
+              "n": 28,
+              "share": 0.8929
+            },
+            "man": {
+              "high": 1.0,
+              "k": 23,
+              "low": 0.8569,
+              "n": 23,
+              "share": 1.0
+            },
+            "open-web": {
+              "high": 0.9676,
+              "k": 29,
+              "low": 0.7578,
+              "n": 32,
+              "share": 0.9062
+            },
+            "readme": {
+              "high": 0.9533,
+              "k": 30,
+              "low": 0.7338,
+              "n": 34,
+              "share": 0.8824
+            },
+            "reference": {
+              "high": 0.9952,
+              "k": 36,
+              "low": 0.8618,
+              "n": 37,
+              "share": 0.973
+            },
+            "tutorial": {
+              "high": 0.9527,
+              "k": 41,
+              "low": 0.7696,
+              "n": 46,
+              "share": 0.8913
+            }
+          },
+          "by_kind": {
+            "code": {
+              "high": 1.0,
+              "k": 66,
+              "low": 0.945,
+              "n": 66,
+              "share": 1.0
+            },
+            "hidden": {
+              "high": 0.2698,
+              "k": 1,
+              "low": 0.0105,
+              "n": 17,
+              "share": 0.0588
+            },
+            "prose": {
+              "high": 1.0,
+              "k": 69,
+              "low": 0.9473,
+              "n": 69,
+              "share": 1.0
+            },
+            "table": {
+              "high": 1.0,
+              "k": 33,
+              "low": 0.8957,
+              "n": 33,
+              "share": 1.0
+            },
+            "unanswerable": {
+              "high": 0.9582,
+              "k": 47,
+              "low": 0.7939,
+              "n": 52,
+              "share": 0.9038
+            }
+          }
+        },
+        "answerable_wrongly_not_in_content": {
+          "high": 0.1359,
+          "k": 16,
+          "low": 0.0539,
+          "n": 185,
+          "share": 0.0865
+        },
+        "by_question_page_overlap": {
+          "high": {
+            "high": 0.9837,
+            "k": 60,
+            "low": 0.8691,
+            "n": 63,
+            "overlap_up_to": 0.667,
+            "share": 0.9524
+          },
+          "low": {
+            "high": 0.9541,
+            "k": 55,
+            "low": 0.8016,
+            "n": 61,
+            "overlap_up_to": 0.111,
+            "share": 0.9016
+          },
+          "middle": {
+            "high": 0.9433,
+            "k": 54,
+            "low": 0.7816,
+            "n": 61,
+            "overlap_up_to": 0.222,
+            "share": 0.8852
+          }
+        },
+        "delivered_tokens": {
+          "max": 501,
+          "median": 142,
+          "min": 40,
+          "n": 237,
+          "p10": 54.2,
+          "p90": 249.2
+        },
+        "final_statuses": {
+          "answered": 174,
+          "not_in_content": 63
+        },
+        "need_more": {
+          "high": 0.321,
+          "k": 62,
+          "low": 0.2098,
+          "n": 237,
+          "share": 0.2616
+        },
+        "quote_in_delivery": {
+          "high": 0.7787,
+          "k": 133,
+          "low": 0.6502,
+          "n": 185,
+          "share": 0.7189
+        },
+        "unanswerable_handled_right": {
+          "high": 0.9582,
+          "k": 47,
+          "low": 0.7939,
+          "n": 52,
+          "share": 0.9038
+        }
+      },
+      "R3s": {
+        "accuracy": {
+          "all": {
+            "high": 0.8899,
+            "k": 82,
+            "low": 0.7421,
+            "n": 99,
+            "share": 0.8283
+          },
+          "by_class": {
+            "api": {
+              "high": 0.9044,
+              "k": 13,
+              "low": 0.5274,
+              "n": 17,
+              "share": 0.7647
+            },
+            "changelog": {
+              "high": 0.9433,
+              "k": 8,
+              "low": 0.4902,
+              "n": 10,
+              "share": 0.8
+            },
+            "man": {
+              "high": 1.0,
+              "k": 10,
+              "low": 0.7225,
+              "n": 10,
+              "share": 1.0
+            },
+            "open-web": {
+              "high": 0.9111,
+              "k": 9,
+              "low": 0.4677,
+              "n": 12,
+              "share": 0.75
+            },
+            "readme": {
+              "high": 0.9295,
+              "k": 12,
+              "low": 0.5481,
+              "n": 15,
+              "share": 0.8
+            },
+            "reference": {
+              "high": 0.9901,
+              "k": 17,
+              "low": 0.7424,
+              "n": 18,
+              "share": 0.9444
+            },
+            "tutorial": {
+              "high": 0.9044,
+              "k": 13,
+              "low": 0.5274,
+              "n": 17,
+              "share": 0.7647
+            }
+          },
+          "by_kind": {
+            "code": {
+              "high": 1.0,
+              "k": 21,
+              "low": 0.8454,
+              "n": 21,
+              "share": 1.0
+            },
+            "hidden": {
+              "high": 0.2833,
+              "k": 1,
+              "low": 0.0111,
+              "n": 16,
+              "share": 0.0625
+            },
+            "prose": {
+              "high": 1.0,
+              "k": 17,
+              "low": 0.8157,
+              "n": 17,
+              "share": 1.0
+            },
+            "table": {
+              "high": 1.0,
+              "k": 23,
+              "low": 0.8569,
+              "n": 23,
+              "share": 1.0
+            },
+            "unanswerable": {
+              "high": 0.9747,
+              "k": 20,
+              "low": 0.7219,
+              "n": 22,
+              "share": 0.9091
+            }
+          }
+        },
+        "answerable_wrongly_not_in_content": {
+          "high": 0.2969,
+          "k": 15,
+          "low": 0.1218,
+          "n": 77,
+          "share": 0.1948
+        },
+        "delivered_tokens": {
+          "max": 481,
+          "median": 170,
+          "min": 40,
+          "n": 99,
+          "p10": 40.0,
+          "p90": 293.8
+        },
+        "final_statuses": {
+          "answered": 64,
+          "not_in_content": 35
+        },
+        "need_more": {
+          "high": 0.41,
+          "k": 31,
+          "low": 0.2302,
+          "n": 99,
+          "share": 0.3131
+        },
+        "quote_in_delivery": {
+          "high": 0.6879,
+          "k": 45,
+          "low": 0.4729,
+          "n": 77,
+          "share": 0.5844
+        },
+        "unanswerable_handled_right": {
+          "high": 0.9747,
+          "k": 20,
+          "low": 0.7219,
+          "n": 22,
+          "share": 0.9091
+        }
+      },
+      "RM": {
+        "accuracy": {
+          "all": {
+            "high": 0.991,
+            "k": 232,
+            "low": 0.9516,
+            "n": 237,
+            "share": 0.9789
+          },
+          "by_class": {
+            "api": {
+              "high": 0.9952,
+              "k": 36,
+              "low": 0.8618,
+              "n": 37,
+              "share": 0.973
+            },
+            "changelog": {
+              "high": 0.9937,
+              "k": 27,
+              "low": 0.8229,
+              "n": 28,
+              "share": 0.9643
+            },
+            "man": {
+              "high": 1.0,
+              "k": 23,
+              "low": 0.8569,
+              "n": 23,
+              "share": 1.0
+            },
+            "open-web": {
+              "high": 1.0,
+              "k": 32,
+              "low": 0.8928,
+              "n": 32,
+              "share": 1.0
+            },
+            "readme": {
+              "high": 0.9948,
+              "k": 33,
+              "low": 0.8508,
+              "n": 34,
+              "share": 0.9706
+            },
+            "reference": {
+              "high": 0.985,
+              "k": 35,
+              "low": 0.823,
+              "n": 37,
+              "share": 0.9459
+            },
+            "tutorial": {
+              "high": 1.0,
+              "k": 46,
+              "low": 0.9229,
+              "n": 46,
+              "share": 1.0
+            }
+          },
+          "by_kind": {
+            "code": {
+              "high": 1.0,
+              "k": 66,
+              "low": 0.945,
+              "n": 66,
+              "share": 1.0
+            },
+            "hidden": {
+              "high": 0.9895,
+              "k": 16,
+              "low": 0.7302,
+              "n": 17,
+              "share": 0.9412
+            },
+            "prose": {
+              "high": 0.9974,
+              "k": 68,
+              "low": 0.9224,
+              "n": 69,
+              "share": 0.9855
+            },
+            "table": {
+              "high": 0.9946,
+              "k": 32,
+              "low": 0.8468,
+              "n": 33,
+              "share": 0.9697
+            },
+            "unanswerable": {
+              "high": 0.9894,
+              "k": 50,
+              "low": 0.8702,
+              "n": 52,
+              "share": 0.9615
+            }
+          }
+        },
+        "answerable_wrongly_not_in_content": {
+          "high": 0.0203,
+          "k": 0,
+          "low": 0.0,
+          "n": 185,
+          "share": 0.0
+        },
+        "delivered_tokens": {
+          "max": 103371,
+          "median": 15514,
+          "min": 899,
+          "n": 235,
+          "p10": 4852.2,
+          "p90": 51881.0
+        },
+        "final_statuses": {
+          "answered": 185,
+          "no-delivery": 2,
+          "not_in_content": 50
+        },
+        "need_more": {
+          "high": 0.016,
+          "k": 0,
+          "low": 0.0,
+          "n": 237,
+          "share": 0.0
+        },
+        "quote_in_delivery": {
+          "high": 0.8206,
+          "k": 140,
+          "low": 0.6985,
+          "n": 183,
+          "share": 0.765
+        },
+        "unanswerable_handled_right": {
+          "high": 0.9894,
+          "k": 50,
+          "low": 0.8702,
+          "n": 52,
+          "share": 0.9615
+        }
+      }
+    },
+    "paired_against_R1": {
+      "R0": {
+        "both": 44,
+        "n": 71,
+        "neither": 2,
+        "only_first": 23,
+        "only_second": 2
+      },
+      "R2": {
+        "both": 215,
+        "n": 237,
+        "neither": 16,
+        "only_first": 5,
+        "only_second": 1
+      },
+      "R3": {
+        "both": 216,
+        "n": 237,
+        "neither": 17,
+        "only_first": 4,
+        "only_second": 0
+      },
+      "R3s": {
+        "both": 82,
+        "n": 99,
+        "neither": 15,
+        "only_first": 2,
+        "only_second": 0
+      },
+      "RM": {
+        "both": 216,
+        "n": 237,
+        "neither": 1,
+        "only_first": 4,
+        "only_second": 16
+      }
+    },
+    "questions": {
+      "dropped_by_reason": {
+        "bad-shape": 5,
+        "hidden-answer-also-visible": 7,
+        "must-contain-not-in-quote": 15,
+        "quote-in-wrong-region": 29,
+        "quote-not-in-page": 7
+      },
+      "kept": 237,
+      "kept_by_kind": {
+        "code": 66,
+        "hidden": 17,
+        "prose": 69,
+        "table": 33,
+        "unanswerable": 52
+      },
+      "written": 300
+    },
+    "sections_ceiling_sweep_quote_recall": {
+      "by_ceiling": {
+        "1000": {
+          "high": 0.5421,
+          "k": 87,
+          "low": 0.3997,
+          "n": 185,
+          "share": 0.4703
+        },
+        "2000": {
+          "high": 0.6421,
+          "k": 106,
+          "low": 0.5009,
+          "n": 185,
+          "share": 0.573
+        },
+        "4000": {
+          "high": 0.6884,
+          "k": 115,
+          "low": 0.5499,
+          "n": 185,
+          "share": 0.6216
+        }
+      },
+      "note": "tokens estimated at 3.5 characters each inside the sweep",
+      "questions": 185,
+      "quote_in_full_inert": {
+        "high": 0.7984,
+        "k": 137,
+        "low": 0.6729,
+        "n": 185,
+        "share": 0.7405
+      }
+    },
+    "spread": {
+      "R1": {
+        "accuracy_per_run": [
+          0.9512,
+          0.9268,
+          0.9512
+        ],
+        "questions": 41,
+        "runs": 3,
+        "verdict_changed_between_runs": {
+          "high": 0.126,
+          "k": 1,
+          "low": 0.0043,
+          "n": 41,
+          "share": 0.0244
+        }
+      },
+      "R2": {
+        "accuracy_per_run": [
+          0.9268,
+          0.9268,
+          0.9268
+        ],
+        "questions": 41,
+        "runs": 3,
+        "verdict_changed_between_runs": {
+          "high": 0.0857,
+          "k": 0,
+          "low": 0.0,
+          "n": 41,
+          "share": 0.0
+        }
+      },
+      "R3": {
+        "accuracy_per_run": [
+          0.9268,
+          0.9024,
+          0.9268
+        ],
+        "questions": 41,
+        "runs": 3,
+        "verdict_changed_between_runs": {
+          "high": 0.126,
+          "k": 1,
+          "low": 0.0043,
+          "n": 41,
+          "share": 0.0244
+        }
+      }
+    },
+    "unanswerable_key_check": {
+      "accuracy_without_suspects": {
+        "R0": {
+          "high": 0.745,
+          "k": 45,
+          "low": 0.5259,
+          "n": 70,
+          "share": 0.6429
+        },
+        "R1": {
+          "high": 0.9578,
+          "k": 220,
+          "low": 0.8927,
+          "n": 236,
+          "share": 0.9322
+        },
+        "R2": {
+          "high": 0.9411,
+          "k": 215,
+          "low": 0.8678,
+          "n": 236,
+          "share": 0.911
+        },
+        "R3": {
+          "high": 0.9445,
+          "k": 216,
+          "low": 0.8727,
+          "n": 236,
+          "share": 0.9153
+        },
+        "R3s": {
+          "high": 0.8899,
+          "k": 82,
+          "low": 0.7421,
+          "n": 99,
+          "share": 0.8283
+        },
+        "RM": {
+          "high": 0.9934,
+          "k": 232,
+          "low": 0.9572,
+          "n": 236,
+          "share": 0.9831
+        }
+      },
+      "suspects": 1
+    }
+  },
+  "operator_key": {
+    "fingerprint": "SHA256:sZP5tTJQaJVm7laO7N1rALkq/kXkZL13mj6FkHvnFjc",
+    "public_key": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMzMuQN48aJ1+1vtn59KXmDTLzS5d3Dl3Fyv4dqqqQ3q operator@factory"
+  },
+  "session": "20261219T103032-p10-m3-accuracy",
+  "started": "2026-12-19T09:30:32Z"
+}
