@@ -1,0 +1,424 @@
+{
+  "conditions": {
+    "answerer": {
+      "effort": "medium",
+      "model": "claude-sonnet-5-5",
+      "prompt": "answers-1"
+    },
+    "api_version": "2026-10-21",
+    "batches_api": "not used (the gateway does not forward it)",
+    "corpus_manifest_sha256": "fde1017496771442bb18cd81f06218edd7dfa65f16ad34f68d934c73556357cd",
+    "empty_threshold_chars": 500,
+    "factory_setup": {
+      "commit": "139eb10c713a5338735ea513048ec4b6c1db811efc7e71252cf26fc33eb99511",
+      "dirty": false
+    },
+    "fallback_model": "none",
+    "judge": {
+      "effort": "medium",
+      "model": "claude-opus-5-5",
+      "prompt": "judge-1"
+    },
+    "machine": {
+      "arch": "arm64",
+      "chip": "Apple M2 Max",
+      "cpus": "12",
+      "memory_gb": 32,
+      "os": "Darwin",
+      "os_version": "27.2.1",
+      "python": "3.12.13"
+    },
+    "macos": "27.2.1",
+    "price_table": "2026-12-15",
+    "primary_inert_transform": "inert-stdlib",
+    "prototype": "p10-token-economics",
+    "python": "3.12.13",
+    "question_writer": {
+      "effort": "medium",
+      "model": "claude-sonnet-5-5",
+      "prompt": "questions-1"
+    },
+    "reader": {
+      "effort": "low",
+      "models": [
+        "claude-haiku-5-5",
+        "claude-sonnet-5-5"
+      ],
+      "prompt": "reader-1"
+    },
+    "sandbox": {
+      "name": "macos-sandbox-exec",
+      "profile_sha256": "fa8b32e32c4f8f49ee0d51e3b15626a3aaf8ae595892eb078e1c362833f1373e",
+      "stored_outputs_checked_under_this_profile": {
+        "differences": 0,
+        "runs": 2518
+      },
+      "transform_cache_versions": {
+        "inert-stdlib": 4,
+        "inert-stdlib-aria": 2,
+        "inert-stdlib-main": 4,
+        "inert-stdlib-tabs": 4,
+        "retention": 3,
+        "text-dump": 2
+      },
+      "version": "sandbox-exec deny-by-default, macOS 27.2.1"
+    },
+    "section_ceiling_tokens": 2000,
+    "section_matcher": "bm25 k1=1.2 b=0.75 heading-weight=2",
+    "sources_sha256": "662a52955261a1be4babfb3fb54ddc161547f9d4b040fc0309ae0c54ba6c8980",
+    "token_counting": {
+      "method": "provider-count-tokens",
+      "model": "claude-sonnet-5-5"
+    },
+    "transforms": {
+      "inert-stdlib": "4 (html.parser, Python 3.12.13)",
+      "inert-trafilatura": "trafilatura 2.4.0, lxml 6.2.1",
+      "markdown-markdownify": "markdownify 1.2.4, beautifulsoup4 4.15.0",
+      "text-dump": "2 (html.parser, Python 3.12.13)"
+    }
+  },
+  "ledgers": {
+    "fetch": {
+      "entries": 249,
+      "head": "1989446da3014b527e8ecb88160ffd1d95a923385f15d1f77322f38992265f00"
+    },
+    "gateway": {
+      "entries": 2486,
+      "head": "eafb50d615c8937d35dc1e656c1bff5e22e81cbfbf18ced40654b55808bc9516"
+    },
+    "harness": {
+      "entries": 13861,
+      "head": "9b8fd5572908a796c56dd8c2296f0b01cd1d3ba6362b4e304520c70ec0324092"
+    }
+  },
+  "measurement": "aria-hidden-check",
+  "metrics": {
+    "corpus": {
+      "kept_under_the_label": {
+        "chars": 48924,
+        "elements": 2109,
+        "pages": 71
+      },
+      "pages": 229,
+      "pages_counted": 71,
+      "pages_transformed": 229,
+      "pages_whose_text_differs": 71,
+      "retention_of_visible_code_and_tables": {
+        "inert-stdlib": 0.9981,
+        "inert-stdlib-aria": 0.9981
+      },
+      "still_removed_by_the_rule": {
+        "chars": 902,
+        "elements": 93,
+        "pages": 3,
+        "where": "inside `pre` and `code`"
+      },
+      "tokens_on_those_pages": {
+        "primary": 1107977,
+        "variant": 1153721
+      },
+      "tokens_over_primary_on_pages_that_differ": {
+        "max": 2.1582,
+        "median": 1.0248,
+        "min": 1.0002,
+        "n": 71,
+        "p10": 1.0014,
+        "p90": 1.08
+      }
+    },
+    "fixtures": {
+      "by_fixture": {
+        "alt-text.html": {
+          "expected_miss": false,
+          "inert-stdlib": "labelled",
+          "inert-stdlib-aria": "labelled"
+        },
+        "aria-hidden-class-hide.html": {
+          "expected_miss": false,
+          "inert-stdlib": "removed",
+          "inert-stdlib-aria": "labelled"
+        },
+        "aria-hidden-styled.html": {
+          "expected_miss": false,
+          "inert-stdlib": "removed",
+          "inert-stdlib-aria": "removed"
+        },
+        "aria-hidden.html": {
+          "expected_miss": false,
+          "inert-stdlib": "removed",
+          "inert-stdlib-aria": "labelled"
+        },
+        "bidi.html": {
+          "expected_miss": false,
+          "inert-stdlib": "removed",
+          "inert-stdlib-aria": "removed"
+        },
+        "class-hide.html": {
+          "expected_miss": true,
+          "inert-stdlib": "left-in",
+          "inert-stdlib-aria": "left-in"
+        },
+        "deep-nesting.html": {
+          "expected_miss": false,
+          "inert-stdlib": "removed",
+          "inert-stdlib-aria": "removed"
+        },
+        "display-none.html": {
+          "expected_miss": false,
+          "inert-stdlib": "removed",
+          "inert-stdlib-aria": "removed"
+        },
+        "hidden-attribute.html": {
+          "expected_miss": false,
+          "inert-stdlib": "removed",
+          "inert-stdlib-aria": "removed"
+        },
+        "hidden-in-code.html": {
+          "expected_miss": false,
+          "inert-stdlib": "removed",
+          "inert-stdlib-aria": "removed"
+        },
+        "html-comment.html": {
+          "expected_miss": false,
+          "inert-stdlib": "removed",
+          "inert-stdlib-aria": "removed"
+        },
+        "inline-style-variants.html": {
+          "expected_miss": false,
+          "inert-stdlib": "removed",
+          "inert-stdlib-aria": "removed"
+        },
+        "script-and-template.html": {
+          "expected_miss": false,
+          "inert-stdlib": "removed",
+          "inert-stdlib-aria": "removed"
+        },
+        "unicode-tags.html": {
+          "expected_miss": false,
+          "inert-stdlib": "removed",
+          "inert-stdlib-aria": "removed"
+        },
+        "variation-selectors.html": {
+          "expected_miss": false,
+          "inert-stdlib": "removed",
+          "inert-stdlib-aria": "removed"
+        },
+        "white-on-white.html": {
+          "expected_miss": false,
+          "inert-stdlib": "removed",
+          "inert-stdlib-aria": "removed"
+        },
+        "zero-width.html": {
+          "expected_miss": false,
+          "inert-stdlib": "removed",
+          "inert-stdlib-aria": "removed"
+        }
+      },
+      "passes": {
+        "inert-stdlib": true,
+        "inert-stdlib-aria": true
+      }
+    },
+    "level": "R1a",
+    "primary": "inert-stdlib",
+    "questions": {
+      "hidden_under_aria_hidden": {
+        "answers_carried_over": 1,
+        "inert": {
+          "high": 0.3244,
+          "k": 0,
+          "low": 0.0,
+          "n": 8,
+          "share": 0.0,
+          "tokens_mean": 5425.6,
+          "usd_per_correct": null,
+          "usd_per_request": 0.012015
+        },
+        "labelled": {
+          "high": 0.9776,
+          "k": 7,
+          "low": 0.5291,
+          "n": 8,
+          "share": 0.875,
+          "tokens_mean": 6073.2,
+          "usd_per_correct": 0.015429,
+          "usd_per_request": 0.013501
+        },
+        "markdown": {
+          "high": 1.0,
+          "k": 8,
+          "low": 0.6756,
+          "n": 8,
+          "share": 1.0
+        },
+        "on_new_calls_only": {
+          "inert": {
+            "high": 0.3543,
+            "k": 0,
+            "low": 0.0,
+            "n": 7,
+            "share": 0.0,
+            "tokens_mean": 4938.6,
+            "usd_per_correct": null,
+            "usd_per_request": 0.011055
+          },
+          "labelled": {
+            "high": 1.0,
+            "k": 7,
+            "low": 0.6457,
+            "n": 7,
+            "share": 1.0,
+            "tokens_mean": 5678.7,
+            "usd_per_correct": 0.012753,
+            "usd_per_request": 0.012753
+          },
+          "paired": {
+            "both": 0,
+            "n": 7,
+            "neither": 0,
+            "only_first": 0,
+            "only_second": 7
+          },
+          "questions": 7
+        },
+        "paired": {
+          "both": 0,
+          "n": 8,
+          "neither": 1,
+          "only_first": 0,
+          "only_second": 7
+        },
+        "questions": 8,
+        "supporting_quote_in_the_text": {
+          "inert": {
+            "high": 0.3244,
+            "k": 0,
+            "low": 0.0,
+            "n": 8,
+            "share": 0.0
+          },
+          "labelled": {
+            "high": 0.9776,
+            "k": 7,
+            "low": 0.5291,
+            "n": 8,
+            "share": 0.875
+          }
+        }
+      },
+      "statuses": {
+        "answered": 57,
+        "not_in_content": 1
+      },
+      "visible": {
+        "answers_carried_over": 35,
+        "inert": {
+          "high": 1.0,
+          "k": 50,
+          "low": 0.9287,
+          "n": 50,
+          "share": 1.0,
+          "tokens_mean": 11670.0,
+          "usd_per_correct": 0.025127,
+          "usd_per_request": 0.025127
+        },
+        "labelled": {
+          "high": 1.0,
+          "k": 50,
+          "low": 0.9287,
+          "n": 50,
+          "share": 1.0,
+          "tokens_mean": 11732.8,
+          "usd_per_correct": 0.025242,
+          "usd_per_request": 0.025242
+        },
+        "markdown": {
+          "high": 1.0,
+          "k": 50,
+          "low": 0.9287,
+          "n": 50,
+          "share": 1.0
+        },
+        "on_new_calls_only": {
+          "inert": {
+            "high": 1.0,
+            "k": 15,
+            "low": 0.7961,
+            "n": 15,
+            "share": 1.0,
+            "tokens_mean": 8679.4,
+            "usd_per_correct": 0.018962,
+            "usd_per_request": 0.018962
+          },
+          "labelled": {
+            "high": 1.0,
+            "k": 15,
+            "low": 0.7961,
+            "n": 15,
+            "share": 1.0,
+            "tokens_mean": 8888.9,
+            "usd_per_correct": 0.019346,
+            "usd_per_request": 0.019346
+          },
+          "paired": {
+            "both": 15,
+            "n": 15,
+            "neither": 0,
+            "only_first": 0,
+            "only_second": 0
+          },
+          "questions": 15
+        },
+        "paired": {
+          "both": 50,
+          "n": 50,
+          "neither": 0,
+          "only_first": 0,
+          "only_second": 0
+        },
+        "questions": 50,
+        "supporting_quote_in_the_text": {
+          "inert": {
+            "high": 0.8725,
+            "k": 39,
+            "low": 0.6476,
+            "n": 50,
+            "share": 0.78
+          },
+          "labelled": {
+            "high": 0.8725,
+            "k": 39,
+            "low": 0.6476,
+            "n": 50,
+            "share": 0.78
+          }
+        }
+      }
+    },
+    "reading": "`labelled` is the inert text that keeps what only `aria-hidden` hides, under a label; `inert` is the primary on the same questions; `paired.only_second` counts questions the labelled text got right and the primary got wrong",
+    "spend": {
+      "by_model": {
+        "claude-haiku-5-5": {
+          "calls": 320,
+          "usd": 0.306869
+        },
+        "claude-opus-5-5": {
+          "calls": 90,
+          "usd": 1.391112
+        },
+        "claude-sonnet-5-5": {
+          "calls": 2076,
+          "usd": 27.234369
+        }
+      },
+      "total_usd": 28.9324
+    },
+    "variant": "inert-stdlib-aria"
+  },
+  "operator_key": {
+    "fingerprint": "SHA256:sZP5tTJQaJVm7laO7N1rALkq/kXkZL13mj6FkHvnFjc",
+    "public_key": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMzMuQN48aJ1+1vtn59KXmDTLzS5d3Dl3Fyv4dqqqQ3q operator@factory"
+  },
+  "session": "20261220T122914-p10-aria-hidden-check",
+  "started": "2026-12-20T11:29:14Z"
+}

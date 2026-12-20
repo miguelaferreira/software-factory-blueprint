@@ -1,13 +1,14 @@
 # P10 token economics: summary
 
 Run on 18 Dec 2026 on one operator machine (Apple M2 Max, macOS 27.2.1, Python 3.12.13); the checks of review
-rounds 1 and 2 ran on 19 Dec. The signed records in this folder hold every number below with its conditions; this
+rounds 1 and 2 ran on 19 Dec and round 3's on 20 Dec. The signed records in this folder hold every number below with its conditions; this
 page only gathers them. Records listed as superseded in [../README.md](../README.md) are not used here: the record
 in use for each measurement is the latest of its name, and the pilot projection.
 
 **Conditions.** Corpus: 229 pages fetched once from an operator-approved list of 249 (manifest hash `fde10174…`).
-Inert transform: `inert-stdlib` version 3 (stdlib `html.parser`), the only one of the two candidates that passes the
-hidden-channel fixtures. Markdown baseline: `markdownify` 1.2.4. Section ceiling: 2,000 tokens, BM25. Reader:
+Inert transform: `inert-stdlib` (stdlib `html.parser`), the only one of the two candidates that passes the
+hidden-channel fixtures. Version 3 wrote the text every answer was measured on. Version 4 (review round 3) differs
+from it in 12 characters on one page. Markdown baseline: `markdownify` 1.2.4. Section ceiling: 2,000 tokens, BM25. Reader:
 Haiku 5.5 and Sonnet 5.5 at effort `low`. Question writer and answerer: Sonnet 5.5 at effort `medium`. Judge:
 Opus 5.5 at effort `medium`. Token counts: the provider's counting endpoint. Prices: table of 2026-12-15.
 Parser sandbox: `sandbox-exec`, deny by default with nine named allowances and no Mach service (profile hash
@@ -15,7 +16,8 @@ Parser sandbox: `sandbox-exec`, deny by default with nine named allowances and n
 
 **Spend.** $28.93 by the gateway ledger in 2,486 calls (Sonnet $27.23, Opus $1.39, Haiku $0.31). The main run
 was $26.11 against a cap of $35 (the pilot projected $27.63; without prompt caching the same calls would have cost
-$43.44). Review round 1's checks were $2.48 against a cap of $5, and round 2's $0.34 against a cap of $1.
+$43.44). Review round 1's checks were $2.48 against a cap of $5, and round 2's $0.34 against a cap of $1. Round 3
+spent nothing.
 
 ## What the question P10 asked now has for an answer
 
@@ -125,6 +127,37 @@ Records `p10-aria-hidden-check`, `p10-m5-cost-per-correct-answer` and `p10-m6-tr
 | Turns after a documentation fetch, in earlier ledgers | No run qualifies (see the carried-cost section). M5 is priced over a band |
 | Fetch deadline | The body is now read with `read1` and the timeout is set on the socket the response uses; two tests against a real local server hold it to the deadline. Round 1's timeout had never been applied on a real connection. The headers are still not bounded (see below) |
 
+## Review round 3: labels page text cannot forge
+
+Record `p10-label-defusing-check` of 20 Dec, and decision record `p10-labels-page-text-cannot-forge`.
+
+The inert transform writes six labels into its text: `[hidden tab panel]`, `[aria-hidden]`, `[end aria-hidden]`,
+`[aria-hidden: …]`, `[image: …]` and the link handle `[L7]`. Until this round a page could write the same
+characters. Now the transform holds its own brackets apart until the text is finished, and then changes the `[`
+of anything in page text that reads as a label to `(`. It counts each one in `meta`.
+
+| Check | Result |
+|---|---|
+| Fixtures: the four the review named, five more found while building, one control | All 10 pass on the four stdlib jobs: the delivered text holds exactly the labels the transform wrote, and the counts show each defusing |
+| Ways a label could be forged before | A close label inside a labelled block (the review's case); a label joined from pieces in different elements; a label completed when the normaliser removes a zero-width character; a link handle on text that is no link; a `]` in alt text, which ended an image label early |
+| Corpus: pages whose text writes one of the six labels | 0 of 229, in any of the four stdlib jobs |
+| Corpus: pages with square brackets inside a label that wraps page text | 1 of 229 for the primary (12 brackets in the alt text of six images); 2 for the variant that labels `aria-hidden` text (16 brackets) |
+| Corpus: every stored text job again, 3,205 runs | A text changed only where a defusing was counted. Markdown, `trafilatura` and the two dumps did not change. The main-only variant did not change on any page |
+| Visible code and table content kept | The same on every new text |
+| Kept questions on the one page the primary changes | 3. Their answers were measured on the earlier text and were not asked again |
+| Records written again after the four jobs were derived again | M6, M2, M1 (pages), core size, bias checks, `aria-hidden` check. No figure differs except the stdlib jobs' timings in M6 |
+| After that, the stored stdlib outputs against the committed code | The same in all 916 runs, and the yardstick the same in its 1,373. A check by script, not a signed record |
+
+Two things this round does not settle.
+
+- **The brackets inside a label are not in the review's brief.** The brief expected only pages that contain a
+  label string to change. None does. The one page that changes does so because alt text is page text inside a
+  label, and a `]` there ended the label early.
+- **Only the stdlib inert transform is covered.** The labels that sections and the reader extract add in P10
+  (a heading path in brackets, `[section truncated]`, `[reader extract: …]`, ` [cut]`, a quoted snippet) and the
+  link handles of `trafilatura` can still be written by a page. They are left as measured. None of the four fixed
+  strings occurs in the inert text of any corpus page. Look-alike brackets are not defused either.
+
 ## Measurements
 
 | Id | Measurement | Result |
@@ -207,6 +240,9 @@ guess it informs, not written over it.
   `p10-a-read-that-returns-when-bytes-arrive`).
 - **The `aria-hidden` result is seven questions on three page designs**, six of them on one host, and nobody
   checked that the seven are on the screen. The fixture table shows the rule also removes text that is not.
+- **A label in R2 or R3 is not proof of anything.** The inert transform's labels cannot be written by a page since
+  review round 3. The ones that sections and the reader extract add can (decision record
+  `p10-labels-page-text-cannot-forge`, point 8). Costs and answer rates do not depend on that.
 - **The Markdown baseline is a stand-in.** What each agent's own fetch tool returns was not measured.
 - **The corpus is what one model remembered as typical documentation**, in English, fetched on one day.
 - **The transform was wrong twice** on real pages before these records (decision records
