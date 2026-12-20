@@ -61,6 +61,9 @@ changed. [0075](../../docs/decisions/0075-a-replay-runs-the-candidates-code.md) 
 review round and were pushed before its code;
 [0081](../../docs/decisions/0081-what-building-review-round-1-changed.md) records what
 building it changed.
+[0082](../../docs/decisions/0082-every-operator-holds-every-category.md) is the
+operator's decision after it: every operator is listed with every category, and a second
+operator's writer keys stay in the operator list.
 
 - **Factory state repository** (0064): a bare repository with one branch. Its commits are
   signed by a state-writer key: the seed's, or one that the operator list in force at the
@@ -557,7 +560,10 @@ records what building changed. No model was called.
   the operator list may name the writer keys of that operator's Z1 (`state_writers`). The
   list in force at a commit's parent decides who may write it, so a commit cannot list its
   own writer. Adding one is an operator-list change, shown as a weakening, and needs what
-  that category needs. A writer's signature is still consistency (0064).
+  that category needs. A writer's signature is still consistency (0064). **Confirmed by
+  the operator on 20 December** (0082), together with a rule for filling in the list:
+  every operator holds every category. That rule is a convention; no check refuses a list
+  that breaks it, and the per-category checks of V2 stay for the day operators differ.
 
 **What is missing for a second operator**, and not built:
 
