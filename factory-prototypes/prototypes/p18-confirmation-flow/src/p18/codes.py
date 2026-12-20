@@ -19,6 +19,7 @@ EFFECT_WITHOUT_RECORD = "effect-without-record"
 EMERGENCY_NOT_FOR_THE_LISTS = "emergency-not-for-the-lists"
 EMPTY_COMMIT = "empty-commit"
 EVIDENCE_FOR_ANOTHER_GATE_SET = "evidence-for-another-gate-set"
+EVIDENCE_FOR_ANOTHER_RELEASE = "evidence-for-another-release"  # 0083: a replay or suite result that names another tree
 GATE_SET_NOT_CONFIRMED = "gate-set-not-confirmed"
 HISTORY_NOT_LINEAR = "history-not-linear"
 INSTALLED_STORE_DIFFERS = "installed-store-differs"

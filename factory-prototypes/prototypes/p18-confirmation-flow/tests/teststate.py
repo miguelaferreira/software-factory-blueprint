@@ -43,7 +43,7 @@ def refusal_code(message: str) -> str:
 def stand_in_replay(core: dict) -> dict:
     """Evidence with the shape of a replay, for tests that are about something else. The verifier checks that a
     weakening request carries a replay for its candidate; whether the replay is true is Z1's word (0069, gap G3)."""
-    return {"replay": {STAND_IN_RUNTIME: {"gate_set": core["gate_set"], "cases": [], "not_replayed": [], "passed": 0, "errors": 0,
+    return {"replay": {STAND_IN_RUNTIME: {"release": core["change"], "gate_set": core["gate_set"], "cases": [], "not_replayed": [], "passed": 0, "errors": 0,
                                          "wall_ms": 0, "cached": True, "capped": False}}, "suite": {}, "consequences": [STAND_IN_NOTE]}
 
 

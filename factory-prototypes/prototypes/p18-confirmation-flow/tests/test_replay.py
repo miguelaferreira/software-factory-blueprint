@@ -38,6 +38,7 @@ def test_control_a_weakening_is_replayed_and_the_request_lists_the_case_that_now
     request = ap.propose_release(factory.flow, weakened, "tests are slowing us down", evidence=evidence)
     result = measured["result"]
     assert result["gate_set"] == release.gate_set_version({n: build.canonical_sha(d) for n, d in weakened.items()}, weakened[release.HOST_TOOLS])
+    assert result[replay.RELEASE] == ap.load(factory.flow, request)["core"]["change"], "0083: a result names the release it ran"
     assert {c["case"] for c in result["cases"]} == {1}, result
     assert result["passed"] >= 1 and not result["not_replayed"] and not result["capped"], result
     lines = rq.render(ap.load(factory.flow, request)).splitlines()

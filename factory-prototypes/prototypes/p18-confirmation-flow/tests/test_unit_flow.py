@@ -17,8 +17,8 @@ from adapters.presence.interface import PresenceUnavailable
 from adapters.presence.secure_enclave import adapter as enclave
 from factory import events as ev
 from factory.ledger import Ledger
-from p18 import (apply as ap, canonical, codes, differ, health, m1, policy, posthoc, release, request as rq, rollback as rb, seed, sign,
-                 state as st, verifier)
+from p18 import (apply as ap, canonical, codes, differ, health, m1, policy, posthoc, release, replay, request as rq, rollback as rb, seed,
+                 sign, state as st, verifier)
 from p18.active import StateStore
 from p18.confirm import ASK_COUNT, EMERGENCY_WORD, ONE_TOUCH, confirm
 from p18.gitread import Repo
@@ -186,8 +186,8 @@ def test_an_emergency_skips_the_replay_keeps_both_signatures_is_recorded_and_sta
     assert [e["data"]["request"] for e in ledger.events(kind=ev.KIND_EMERGENCY_BYPASS)] == [request]
     assert ev.FINDING_EMERGENCY_OPEN in {f["finding"] for f in health.findings(pair.flow.state(), ledger.events(), pair.now())}
     ran = posthoc.run(pair.flow, request, [STAND_IN_RUNTIME], tmp_path,
-                      replay_fn=lambda tree, runtime, cache, ledger: stand_in_replay({"gate_set": loaded["core"]["gate_set"]})["replay"][runtime],
-                      suite_fn=lambda tree: {"result": "passed", "passed": 1, "failed": 0, "gate_set": loaded["core"]["gate_set"]})
+                      replay_fn=lambda tree, runtime, cache, ledger: stand_in_replay(loaded["core"])["replay"][runtime],
+                      suite_fn=lambda tree: replay.names(tree) | {"result": "passed", "passed": 1, "failed": 0})
     assert ran["suite"]["result"] == "passed" and request in pair.flow.state().history.posthoc
     assert ev.FINDING_EMERGENCY_OPEN not in {f["finding"] for f in health.findings(pair.flow.state(), ledger.events(), pair.now())}
 

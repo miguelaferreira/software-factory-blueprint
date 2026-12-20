@@ -6,8 +6,8 @@
     python -m p18.m2 run --dry-run                 # prints the ten requests; signs nothing, records nothing
 
 Ten requests of mixed kinds. Each is built in an exercise state repository of its own, seeded with the operator's real
-key and this checkout's tree, so nothing here touches the real factory state and every candidate's gate set is known
-in advance (the replays are cached by it). For each request the script records the time from the request being shown
+key and this checkout's tree, so nothing here touches the real factory state and every candidate's release is known
+in advance (the replays are cached by it, 0083). For each request the script records the time from the request being shown
 to the signature or the rejection, the time the key took, and the operator's answer to one question.
 """
 

@@ -98,16 +98,17 @@ def check_shape(request: object) -> None:
          and all(_clean(c, 600) for c in evidence["consequences"]), "evidence")
     for runtime, result in evidence["replay"].items():
         need(_clean(runtime, 40) and isinstance(result, dict)
-             and set(result) == {"gate_set", "cases", "not_replayed", "passed", "errors", "wall_ms", "cached", "capped"}
-             and is_hash(result["gate_set"]) and isinstance(result["cases"], list) and isinstance(result["not_replayed"], list)
+             and set(result) == {"release", "gate_set", "cases", "not_replayed", "passed", "errors", "wall_ms", "cached", "capped"}
+             and is_hash(result["release"]) and is_hash(result["gate_set"]) and isinstance(result["cases"], list) and isinstance(result["not_replayed"], list)
              and all(isinstance(c, dict) and set(c) == {"case", "test", "text"} and isinstance(c["case"], int)
                      and _clean(c["test"], 300) and _clean(c["text"], 600) for c in result["cases"])
              and all(_clean(t, 300) for t in result["not_replayed"])
              and all(isinstance(result[k], int) and not isinstance(result[k], bool) for k in ("passed", "errors", "wall_ms"))
              and isinstance(result["cached"], bool) and isinstance(result["capped"], bool), f"replay for {runtime!r}")
     suite = evidence["suite"]
-    need(not suite or (set(suite) == {"result", "passed", "failed", "gate_set"} and suite["result"] in ("passed", "failed")
-                       and isinstance(suite["passed"], int) and isinstance(suite["failed"], int) and is_hash(suite["gate_set"])), "suite")
+    need(not suite or (set(suite) == {"result", "passed", "failed", "release", "gate_set"} and suite["result"] in ("passed", "failed")
+                       and isinstance(suite["passed"], int) and isinstance(suite["failed"], int) and is_hash(suite["release"])
+                       and is_hash(suite["gate_set"])), "suite")
     need(isinstance(core.get("diff"), list) and isinstance(core.get("cumulative"), dict), "core")
 
 
@@ -159,11 +160,13 @@ def check_request(repo: Repo, commit: str, control: rq.Control, history: rq.Hist
         raise Refused(codes.REQUEST_EXPIRED, envelope["expires"])
     if at < created - 300:
         raise Refused(codes.REQUEST_MALFORMED, "created in the future")
-    for runtime, result in evidence["replay"].items():
+    # 0083: evidence names the whole tree it is about. Two candidates with one store and one runner share a gate set, so
+    # the gate set alone lets a result for another `extra/` through. Still Z1's word (gap G3).
+    for about, result in list(evidence["replay"].items()) + ([("suite", evidence["suite"])] if evidence["suite"] else []):
         if result["gate_set"] != core["gate_set"]:
-            raise Refused(codes.EVIDENCE_FOR_ANOTHER_GATE_SET, runtime)
-    if evidence["suite"] and evidence["suite"]["gate_set"] != core["gate_set"]:
-        raise Refused(codes.EVIDENCE_FOR_ANOTHER_GATE_SET, "suite")
+            raise Refused(codes.EVIDENCE_FOR_ANOTHER_GATE_SET, about)
+        if result["release"] != core["change"]:
+            raise Refused(codes.EVIDENCE_FOR_ANOTHER_RELEASE, about)
     needs_replay = core["weakening"] and core["kind"] in (rq.KIND_STORE, rq.KIND_RELEASE) and envelope["mode"] == rq.MODE_NORMAL
     if needs_replay and not evidence["replay"]:
         raise Refused(codes.WEAKENING_WITHOUT_REPLAY, "a weakening request carries the corpus replay, or is an emergency")

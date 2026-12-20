@@ -135,7 +135,7 @@ p18-corpus: setup  ## cases 22 to 31 and the honest controls: the state reposito
 p18-replay: setup  ## one real corpus replay against a weakened candidate, and the request it gives
 	FACTORY_RUNTIME=$(RUNTIME) $(PYTEST) $(P18)/tests/test_replay.py
 
-p18-measure: setup  ## M3 (a whole replay, capped at 15 minutes; cached by gate set), M4 (verifier, start check, hooks), M5 (differ coverage), core size
+p18-measure: setup  ## M3 (a whole replay, capped at 15 minutes; cached by release, corpus and runtime), M4 (verifier, start check, hooks), M5 (differ coverage), core size
 	PYTHONPATH=$(P18_PATH) $(PY) python -m p18.measure $(RUNTIME)
 
 p18-size:

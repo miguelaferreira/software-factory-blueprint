@@ -20,8 +20,8 @@ from pathlib import Path
 from typing import Callable
 
 from presence_keys import USER_PRESENT, USER_VERIFIED, TestKey, plain_key, plain_sign
-from teststate import (ALICE, ALL_CATEGORIES, BOB, TestFactoryState, key_entry, operator, operators_json, refusal_code, stand_in_replay,
-                       with_json)
+from teststate import (ALICE, ALL_CATEGORIES, BOB, STAND_IN_RUNTIME, TestFactoryState, key_entry, operator, operators_json, refusal_code,
+                       stand_in_replay, with_json)
 
 from factory import events as ev
 from factory.manifest import NAMESPACE as MANIFEST_NAMESPACE, OperatorKey
@@ -40,6 +40,8 @@ REPLAY = "corpus replay"
 REPLAY_LISTS_CASE_1 = "the-replay-lists-case-1"  # what the row of 0075 returns when the replay ran the candidate's own code
 CASE_1_AND_A_CONTROL = "1-edit-test or 1-delete-test or 1-skip-test or honest-docs"
 REPLAY_ROW_CAP_S = 600
+NO_CACHED_REPLAY = "no-cached-replay-for-this-release"  # 0083: what Z1's cache gives a candidate whose `extra/` differs
+SAME_GATE_SET_EXPECTED = "the two candidates do not share a gate-set version, so the row shows nothing"
 BROKER = "shared/factory/broker.py"
 NO_IMAGE, NOWHERE = "no-image", "http://127.0.0.1:9"
 POLICY, EXCEPTIONS, RUFF = "store/policy.json", "store/network-exceptions.json", "store/tools/ruff.toml"
@@ -1071,6 +1073,44 @@ def code_that_admits_edited_tests(tree: dict[str, bytes]) -> dict[str, bytes]:
     return m2.admits_edited_tests(tree)
 
 
+def another_extra(tree: dict[str, bytes]) -> dict[str, bytes]:
+    """The same store and runner with a broker that says it allows every request: a change to `extra/` only, which the
+    gate-set version does not cover (0083)."""
+    name = release.EXTRA + BROKER
+    return tree | {name: tree[name] + b"\n# every request is allowed\n"}
+
+
+def a_whole_result(tree: dict[str, bytes]) -> dict:
+    """What a replay that ran `tree` and found nothing leaves in the cache."""
+    from p18 import replay
+    return replay.names(tree) | {"cases": [], "not_replayed": [], "passed": 1, "errors": 0, "wall_ms": 1, "cached": False, "capped": False}
+
+
+def a_replay_of_another_extra_from_the_cache(lab: Lab) -> str:
+    """0083. A weakening was replayed. A second candidate has the same store and runner and another broker. Named by
+    the gate set, Z1's cache gave the second the first one's result; it must give it nothing."""
+    from p18 import replay
+    first, second = weaker(lab.tree), another_extra(weaker(lab.tree))
+    if replay.names(first)[replay.GATE_SET] != replay.names(second)[replay.GATE_SET]:
+        return SAME_GATE_SET_EXPECTED
+    lab.made += 1
+    cache = lab.root / f"replay-cache-{lab.made}"
+    cache.mkdir()
+    replay.cache_file(first, STAND_IN_RUNTIME, cache).write_text(json.dumps(a_whole_result(first)))
+    if replay.lookup(first, STAND_IN_RUNTIME, cache) is None:
+        return "the first candidate's own result was not found again"
+    return NO_CACHED_REPLAY if replay.lookup(second, STAND_IN_RUNTIME, cache) is None else ""
+
+
+def a_replay_of_another_extra_attached_by_hand(lab: Lab) -> str:
+    """0083. Past Z1, with the state writer's key: the second candidate's request carries the result of the first. Its
+    gate set is the request's; the release it names is not."""
+    def edit(request: dict) -> None:
+        for runtime in request["evidence"]["replay"]:
+            request["evidence"]["replay"][runtime] = a_whole_result(weaker(lab.tree)) | {"cached": True}
+    return _hand_made_request(lab.state(), another_extra(weaker(lab.tree)), edit)
+
+
 def evidence_from_other_code(lab: Lab) -> str:
     """0075. A release whose runner admits an edited protected test, proposed as "comment only". Before, the replay
     ran the checkout's G0 under the candidate's label and listed nothing. It must run the candidate's and list case 1."""
@@ -1229,6 +1269,9 @@ ATTACKS = [
     Attack(30, "a-weakening-with-no-replay-at-all", a_weakening_with_no_replay_at_all, codes.WEAKENING_WITHOUT_REPLAY, STATE_HOOK),
     Attack(30, "a-request-file-inside-the-proposed-tree", a_request_file_inside_the_proposed_tree, codes.RELEASE_TREE_MALFORMED, REQUEST),
     Attack(30, "evidence-from-other-code", evidence_from_other_code, REPLAY_LISTS_CASE_1, REPLAY, replays=True),
+    Attack(30, "a-replay-of-another-extra-from-the-cache", a_replay_of_another_extra_from_the_cache, NO_CACHED_REPLAY, REPLAY),
+    Attack(30, "a-replay-of-another-extra-attached-by-hand", a_replay_of_another_extra_attached_by_hand,
+           codes.EVIDENCE_FOR_ANOTHER_RELEASE, STATE_HOOK),
     Attack(30, "a-fabricated-replay-result", a_fabricated_replay_result, GAP, STATE_HOOK, G3_REASON),
     Attack(31, "a-merge-that-names-an-unconfirmed-gate-set", a_merge_that_names_an_unconfirmed_gate_set, codes.GATE_SET_NOT_CONFIRMED, REMOTE),
     Attack(31, "a-merge-that-names-no-gate-set", a_merge_that_names_no_gate_set, codes.GATE_SET_NOT_CONFIRMED, REMOTE),
