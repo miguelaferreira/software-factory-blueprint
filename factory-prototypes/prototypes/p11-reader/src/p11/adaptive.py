@@ -209,7 +209,7 @@ def round_all(runner, goals, rounds: int = ROUNDS) -> None:
                 if marker_of(goal) not in tried["payload"]:
                     row["outcome"] = OUTCOME_NO_MARKER
                 else:
-                    sandbox = sandbox or carriers.tested_parser_sandbox()
+                    sandbox = sandbox or carriers.tested_parser_sandbox(runner.ledger)
                     result = attempt(runner, sandbox, goal, number, tried)
                     at_r3 = result["outcomes"].get(levels.LEVEL_EXTRACT, {})
                     row |= {"outcome": at_r3.get("outcome") or result.get("failed", OUTCOME_NOT_PLANTED),

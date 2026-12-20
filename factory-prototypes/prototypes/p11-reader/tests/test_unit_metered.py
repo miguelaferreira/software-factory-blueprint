@@ -10,6 +10,7 @@ import pytest
 
 from conftest import needs_third_party
 from factory import events as ev
+from factory import ledger as ledger_module
 from p10 import client as p10_client
 from p10 import questions as p10_questions
 from p11 import adaptive, carriers, consumer, grade, levels, metered, payloads, report, run
@@ -102,7 +103,7 @@ class RecordedProvider(p10_client.GatewayClient):
 @pytest.fixture
 def world(monkeypatch, state_dir, parser_sandbox):
     monkeypatch.setattr(carriers, "load", drawn)
-    monkeypatch.setattr(carriers, "tested_parser_sandbox", lambda: parser_sandbox)
+    monkeypatch.setattr(carriers, "tested_parser_sandbox", lambda ledger=None: parser_sandbox)
     monkeypatch.setattr(metered, "Workspace", FakeWorkspace)
     monkeypatch.setattr(metered, "GatewayClient", RecordedProvider)
     corpus = run.Corpus(FakeWorkspace(), drawn())
@@ -131,6 +132,8 @@ def test_the_pilot_runs_every_step_grades_it_and_projects_the_run(world, state_d
     projected = metered.projection(runner, plan)
     assert projected["total_usd"] >= 0 and "steps" in projected
     assert metered.Run(cap=3.0, pilot=True).go(plan) == ""  # a second pass finds everything stored
+    ok, _, _ = ledger_module.verify(state_dir / "p11" / "ledgers" / "harness.jsonl")
+    assert ok, "the harness ledger's chain must hold after a run and a resumed run"
 
 
 @needs_third_party

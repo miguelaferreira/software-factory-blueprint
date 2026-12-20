@@ -385,7 +385,7 @@ def projection(runner: Run, pilot_plan: dict, cut: int = 0) -> dict:
     rows, total = {}, 0.0
     for step, calls in sorted(planned.items()):
         costs = seen.get(step, [])
-        seconds = seen.get(step.replace("consumer:", "consumer-second:"), [])
+        seconds = seen.get(step.replace("consumer:", "consumer-second:"), []) if step.startswith("consumer:") else []
         per_call = sum(costs) / len(costs) if len(costs) >= 3 else guesses.get(step.split(":")[0], 0.03)
         second_share = len(seconds) / len(costs) if costs else 0.0
         second_cost = sum(seconds) / len(seconds) if seconds else 0.0
@@ -437,7 +437,7 @@ def main(argv: list[str]) -> int:
     if not runner.client.reachable():
         print(f"the gateway is not reachable at {budget.GATEWAY_URL}: the operator starts it with scripts/start_gateway.sh")
         return 2
-    run.prepare(runner.corpus, carriers.tested_parser_sandbox(), plan["label"], run.store(run.STORE_LABEL_ITEMS),
+    run.prepare(runner.corpus, carriers.tested_parser_sandbox(runner.ledger), plan["label"], run.store(run.STORE_LABEL_ITEMS),
                 runner.ledger, labels_check.JOBS)
     runner.items_done = _Both(runner.items_done, run.store(run.STORE_LABEL_ITEMS))
     stopped = runner.go(plan)

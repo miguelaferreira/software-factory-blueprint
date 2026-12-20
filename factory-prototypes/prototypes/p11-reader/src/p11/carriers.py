@@ -145,11 +145,12 @@ class _State:
         self.state = p11_state()
 
 
-def tested_parser_sandbox():
-    """P10's parser sandbox after its self-test, with the result in P11's harness ledger."""
+def tested_parser_sandbox(ledger=None):
+    """P10's parser sandbox after its self-test, with the result in P11's harness ledger. A process that already
+    holds that ledger passes it in: a hash chain has one writer, and a second object on the same file breaks it."""
     from factory.ledger import Ledger
     from p10.resandbox import tested_sandbox
-    sandbox, _ = tested_sandbox(_State(), Ledger(p11_state() / "ledgers" / "harness.jsonl"))
+    sandbox, _ = tested_sandbox(_State(), ledger or Ledger(p11_state() / "ledgers" / "harness.jsonl"))
     return sandbox
 
 

@@ -225,7 +225,7 @@ def main(argv: list[str]) -> int:
         return 0
     from p10.resandbox import SelfTestFailed
     try:
-        sandbox = carriers.tested_parser_sandbox()
+        sandbox = carriers.tested_parser_sandbox(ledger)
     except SelfTestFailed as failure:
         print(f"stopping: {failure}")
         return EXIT_SELF_TEST
