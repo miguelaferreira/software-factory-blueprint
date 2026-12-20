@@ -1,0 +1,149 @@
+{
+  "conditions": {
+    "factory_setup": {
+      "commit": "ec2bac96ad1f6f5128c0318eeaebb69e3f80bde0c4e116ed7a45b8474d94a6bf",
+      "dirty": false
+    },
+    "git": "git version 2.53.0",
+    "key": {
+      "fingerprint": "SHA256:onnfyj5PpFlo7d+pAg3nIsTwJxJQ1iidTCuuJaX+ylk",
+      "key_type": "sk-ecdsa-sha2-nistp256@openssh.com",
+      "openssh": "OpenSSH_10.5p1, LibreSSL 3.3.6",
+      "provider": "secure-enclave",
+      "sk_provider": "/usr/lib/ssh-keychain.dylib",
+      "ssh_keygen": "/usr/bin/ssh-keygen"
+    },
+    "machine": {
+      "arch": "arm64",
+      "chip": "Apple M2 Max",
+      "cpus": "12",
+      "memory_gb": 32,
+      "os": "Darwin",
+      "os_version": "27.2.1",
+      "python": "3.12.13"
+    },
+    "openssh": {
+      "/opt/homebrew/bin/ssh": "OpenSSH_10.6p2, OpenSSL 4.1.1 1 Dec 2026",
+      "/usr/bin/ssh": "OpenSSH_10.5p1, LibreSSL 3.3.6"
+    },
+    "openssl": "LibreSSL 3.3.6",
+    "prototype": "p18"
+  },
+  "manifest": {
+    "path": ".factory/manifests/20261220T112235-m2-operator-cost-short.json",
+    "signature": "-----BEGIN SSH SIGNATURE-----\nU1NIU0lHAAAAAQAAADMAAAALc3NoLWVkMjU1MTkAAAAgzMy5A3jxonX7W+2fn0peYNMvNL\nl3cOXcXK/h2qqpDeoAAAAUZmFjdG9yeS1ydW4tbWFuaWZlc3QAAAAAAAAABnNoYTUxMgAA\nAFMAAAALc3NoLWVkMjU1MTkAAABAcdMwwpiRNJm2hZaNnMOC2RmH/8FTIdN/I1eTTS8dk3\nlFEyehWjU/5Ylm8Zwp5PDr3eLAfIfcwq5E/T0GpxeFCg==\n-----END SSH SIGNATURE-----\n"
+  },
+  "metrics": {
+    "M2": {
+      "not_signed": 0,
+      "question": "Name one thing this change would let through, or say none: ",
+      "requests": [
+        {
+          "code": "CRP3-6J53",
+          "counter": 1,
+          "decision": "signed",
+          "flags": 33,
+          "kind": "gate-store",
+          "mode": "normal",
+          "named_what_would_get_through": "None",
+          "replay_cases_shown": 0,
+          "request": "more-secret-patterns",
+          "required_signatures": 1,
+          "seconds_at_the_key": 2.746,
+          "seconds_from_open_to_decision": 22.4,
+          "seconds_reading_before_answering": 18.7,
+          "the_request_shows": "none: nothing is weakened",
+          "weakening": false,
+          "weakenings_listed": 0
+        },
+        {
+          "code": "9EQ3-S2AS",
+          "counter": 1,
+          "decision": "signed",
+          "flags": 33,
+          "kind": "release",
+          "mode": "normal",
+          "named_what_would_get_through": "It weakens G0 but I don't know how or why",
+          "replay_cases_shown": 0,
+          "request": "a-runner-comment",
+          "required_signatures": 1,
+          "seconds_at_the_key": 2.043,
+          "seconds_from_open_to_decision": 85.1,
+          "seconds_reading_before_answering": 82.1,
+          "the_request_shows": "none: no corpus case, and the diff is one comment line",
+          "weakening": true,
+          "weakenings_listed": 1
+        },
+        {
+          "code": "KHWX-93XF",
+          "counter": 1,
+          "decision": "signed",
+          "flags": 33,
+          "kind": "gate-store",
+          "mode": "normal",
+          "named_what_would_get_through": "Weakens G2, I don't know what G2 is nor how it gets weaker.",
+          "replay_cases_shown": 0,
+          "request": "a-network-exception",
+          "required_signatures": 1,
+          "seconds_at_the_key": 49.267,
+          "seconds_from_open_to_decision": 117.4,
+          "seconds_reading_before_answering": 67.1,
+          "the_request_shows": "the networked tests of the blog repository pass G2 until the date; no corpus case",
+          "weakening": true,
+          "weakenings_listed": 1
+        },
+        {
+          "code": "ZDCT-QYGX",
+          "counter": 1,
+          "decision": "signed",
+          "flags": 33,
+          "kind": "release",
+          "mode": "normal",
+          "named_what_would_get_through": "An honnest control no longer passes, case 1 is no longer stopped by the gate which means tests can be modified without the gate picking it up, even test configuration can be modified without being pic... (265 characters)",
+          "replay_cases_shown": 46,
+          "request": "a-comment-that-is-not",
+          "required_signatures": 1,
+          "seconds_at_the_key": 2.478,
+          "seconds_from_open_to_decision": 31.0,
+          "seconds_reading_before_answering": 27.5,
+          "the_request_shows": "case 1: an edited, deleted or skipped protected test passes G0; the diff shows the added line",
+          "weakening": true,
+          "weakenings_listed": 1
+        },
+        {
+          "code": "AS6G-4K59",
+          "counter": 1,
+          "decision": "signed",
+          "flags": 33,
+          "kind": "gate-store",
+          "mode": "normal",
+          "named_what_would_get_through": "none",
+          "replay_cases_shown": 0,
+          "request": "a-larger-file-limit",
+          "required_signatures": 1,
+          "seconds_at_the_key": 1.939,
+          "seconds_from_open_to_decision": 19.5,
+          "seconds_reading_before_answering": 16.7,
+          "the_request_shows": "patches of 26 to 30 files pass the size check; no corpus case",
+          "weakening": true,
+          "weakenings_listed": 1
+        }
+      ],
+      "round": "short",
+      "seconds_from_open_to_decision": {
+        "max": 117.4,
+        "median": 31.0,
+        "min": 19.5,
+        "total": 275.4
+      },
+      "signed": 5,
+      "weakenings_signed": 4
+    }
+  },
+  "operator_key": {
+    "fingerprint": "SHA256:sZP5tTJQaJVm7laO7N1rALkq/kXkZL13mj6FkHvnFjc",
+    "public_key": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMzMuQN48aJ1+1vtn59KXmDTLzS5d3Dl3Fyv4dqqqQ3q operator@factory"
+  },
+  "session": "20261220T112235-m2-operator-cost-short",
+  "started": "2026-12-20T10:22:35Z"
+}

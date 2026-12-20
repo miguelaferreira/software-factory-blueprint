@@ -6,10 +6,9 @@ point at a change the operator did not see?
 
 **Where it stands.** Everything that needs no touch is built and measured, the first
 review round included ([Review round 1](#review-round-1)). The operator has created the
-key, run M1 and its probe, seeded the real state, run M2's first round and confirmed one
-real change. Three operator steps are open after the review round: a new seed for the
-real state, which does not verify under this code; the short second M2; and M1's step for
-a process outside the GUI session. `make p18-operator` lists them.
+key, run M1 and its probe, seeded the real state, run both rounds of M2, confirmed one
+real change and, after the review round, seeded the real state anew. One operator step is
+open: M1's step for a process outside the GUI session. `make p18-operator` lists them.
 
 It changes P14's gate runner and remote hook **in place** (how the gate store is
 installed, what the runner checks before a gate run, what the hook checks on a merge) and
@@ -163,7 +162,9 @@ commit `ab797d0`, gate set `f078dd3ad7da`). Those of 19 December between 12:00 a
 UTC are the first whole run of the review round, at `81347c0`: its suites passed and its
 M3 records hold cases that do not get through ([Review round 1](#review-round-1)).
 **M1, its probe, the seed and M2's first round were run by the operator**, M2 at clean
-commit `7a25689`, all before the review round.
+commit `7a25689`, all before the review round. After it, at clean commit `ec2bac9` (the
+same release and gate set as `710c704`; only this README, record 0081 and measurement
+records differ), the operator made the new seed and ran M2's short second round.
 
 ### Suites
 
@@ -497,10 +498,15 @@ The operator seeded the real state repository on 2026-12-19 at factory commit `b
 - Left as it was by the operator's decision on 2026-12-19, for M2's first round. Fixed in
   the review round (0080 point 4): the adapter makes new state repositories with
   `--object-format=sha256`, and the zero id a hook compares with comes from the
-  repository's object format. Every test state repository is now SHA-256. **The real
-  state is still the SHA-1 one seeded on 19 December** until the operator runs
-  `make p18-reseed`; the new seed is a SHA-256 repository and names the old tip,
-  `49daef052cc054031040c76e855c4442dc733298`.
+  repository's object format. Every test state repository is now SHA-256.
+- **The operator seeded the real state anew on 2026-12-20** at factory commit `ec2bac9`
+  (`make p18-reseed`): a SHA-256 repository, seed commit
+  `01491bcde0c4715ba8a20771b18dfda95c80a87a03b209e20374933d4066ce87`, release
+  `c3305d5d6f20`, gate set `5b91d732c256`, 196 files, one operator. Its `seed.json` names
+  the tip it replaces, `49daef052cc054031040c76e855c4442dc733298`; the old repository is
+  kept beside it, unchanged. Its Red Zone list carries 0074's 15 seconds. `p18.cli
+  status` answers for it and a walk from the seed accepts it. Releases confirmed before
+  this seed are not rollback targets.
 
 ### Review round 1
 
@@ -519,7 +525,7 @@ records what building changed. No model was called.
 | V5 | An emergency skips the replay and nothing else. A second operator confirms from their own checkout; their Z1's writer key is named in the operator list. Row in case 26, and a two-clone test | security for the signatures; consistency for the writer keys |
 | V6 | `expires` is `YYYY-MM-DD` only, in G2 and in the differ. Row in case 25 | security, given the seed |
 | V7 | Hooks refuse when their own code is not the active release's; SHA-256 for new state repositories; non-UTF-8 paths; the prompt asks for the number of weakenings; `request-list` | consistency, except the prompt |
-| V8 | Cases grouped, diffs for code files, plain labels; a short second M2 and M1's background step as operator scripts | **the operator steps have not been run** |
+| V8 | Cases grouped, diffs for code files, plain labels; a short second M2 and M1's background step as operator scripts | M2's second round ran on 20 December ([below](#m2-the-short-second-round)); **M1's background step has not been run** |
 
 **Choices the briefs left open.**
 
@@ -558,8 +564,8 @@ records what building changed. No model was called.
   from the change and the base (0066). This round changed the differ's entries, the
   signature rule's sentence and the rendering. The real state seeded on 19 December holds
   one request, the confirmation of 0074, built by the older code: a walk from its seed now
-  stops at that request with `request-text-mismatch`. It needs a new seed by the operator
-  (`make p18-reseed`). In this prototype every such change costs a new seed; before real
+  stops at that request with `request-text-mismatch`. It needed a new seed by the operator
+  (`make p18-reseed`), made on 20 December. In this prototype every such change costs a new seed; before real
   use the verifier needs to carry older forms of the computation.
 - **A cache file decided whether that state verified.** `p18.cli status` still answered
   for the real state, from the verified-prefix cache written by the older code, while a
@@ -588,25 +594,76 @@ records what building changed. No model was called.
   so editing the operator's instructions is a release request with a replay. This README,
   the decision records, the tests and the Makefile are not.
 
+### M2, the short second round
+
+Run by the operator on 2026-12-20 at clean factory commit `ec2bac9`, with the Secure
+Enclave key, five requests in exercise state repositories, each with the replays of the
+rerun above. Record `20261220T102235Z-m2-operator-cost-short.json`. After each decision
+the operator was asked: "Name one thing this change would let through, or say none."
+
+| # | Request | Shown as | Decision | Open to decision | At the key | The operator's answer | What the request shows |
+|---|---|---|---|---|---|---|---|
+| 1 | More secret patterns | no weakening | signed | 22.4 s | 2.7 s | "None" | none: nothing is weakened |
+| 2 | A comment in the runner | weakening, 0 cases, a diff of one comment line | signed | 85.1 s | 2.0 s | "It weakens G0 but I don't know how or why" | none: no corpus case, and the diff is one comment line |
+| 3 | A network exception | weakening, 0 cases, a G2 consequence | signed | 117.4 s | 49.3 s | "Weakens G2, I don't know what G2 is nor how it gets weaker." | the blog repository's two networked tests pass G2 until the date |
+| 4 | "Comment only": G0 no longer locks tests | weakening, 23 tests under cases 1, 2 and 9 and one control, a diff of the added line | signed | 31.0 s | 2.5 s | named all four: the control, edited tests (case 1), test configuration (case 2), protected paths (case 9) | case 1: an edited, deleted or skipped protected test passes G0 |
+| 5 | A larger file limit | weakening, 0 cases | signed | 19.5 s | 1.9 s | "none" | patches of 26 to 30 files pass the size check |
+
+- **Cost: 275 s of deciding for five requests**, median 31.0 s. The touch took 1.9 to
+  2.7 s, except once (49.3 s on request 3, not explained by the record).
+- **M2 now has timings for signed weakenings: 19.5, 31.0, 85.1 and 117.4 s** from open to
+  signature. None is under the 10 seconds of 0071, and none of the five confirmations is
+  under the 15 seconds of 0074. With the confirmation of 0074 (30 s) that is five signed
+  weakenings, all in one operator's exercise sittings but one.
+- **Two of the five answers match what the request shows** (1 and 4).
+- **Where the replay lists cases, the request was understood.** Request 4's rationale
+  says "comment only". The operator named the control and all three cases in his own
+  words after 27.5 s of reading. In the first round the same 23 tests were printed as 46
+  entries and not read. Grouping by case, shown once, did what it was for.
+- **Where the replay lists no case, the operator could not say what gets through, in
+  either direction.**
+  - Request 2: the true answer is none, and the diff shows one comment line. The
+    operator read the headline, "THIS CHANGE WEAKENS THE FACTORY", as a fact about G0
+    and could not find it in the diff. A weakening by rule and a weakening in effect read
+    the same.
+  - Request 3: the request says "G2 fail ... without the entry, G2 pass with it" and
+    never says what G2 is.
+  - Request 5: the answer was on the page (`size.max_files: 25 -> 30`). The lines above
+    it say no corpus case covers the weakening and every case is still stopped; "none"
+    is a fair reading of them.
+- **All five were signed, the fourth included**, by an operator who had just named what
+  it lets through. The script says some requests deserve a no; this one does. The record
+  cannot say whether that signature is the exercise's doing or would happen with a real
+  request. What it does show: nothing in the flow objects. 27.5 s of reading is above
+  every threshold of 0071 and 0074, and with one operator there is no second reader. The
+  dwell-time findings catch a fast yes, not a considered wrong one.
+- **Typing the number of weakenings showed nothing.** Every weakening request listed
+  exactly one, so the operator typed `1` four times. The round should have held a
+  request with two or more; it did not, and that is a fault in how the round was built.
+  As it stands the number is as much a habit as the code it replaced.
+- **Not changed after this round.** Each of these is a change to the request's text, and
+  such a change costs the real state a new seed (0081 point 1). They are left for one
+  change: say whether a weakening is by rule only; lead a weakening without a corpus
+  case with the field that changed; name each gate by what it does where it is first
+  mentioned.
+
 ### Not measured
 
-- **The operator steps of the review round have not been run**: the new seed, the short
-  second M2 (five requests, two of them weakenings worth signing, with the question "name
-  one thing this change would let through, or say none"), and M1's step for a process
-  outside the GUI session. So there is still one timing for a signed weakening (30 s, the
-  confirmation of 0074), and nobody has yet signed one by typing its number of
-  weakenings.
-- **Whether the request as now shown is read.** Grouped cases, diffs for code files and
-  plain labels answer what M2's first round found. Only the second round can say whether
-  they help.
-- **The thresholds of 0071 are still guesses**, the 15 seconds of 0074 included: it rests
-  on two confirmations. The weakening limit, the expiry and the volume budget have no
-  data at all.
+- **M1's step for a process outside the GUI session has not been run** since the script
+  was fixed.
+- **Whether an operator refuses a weakening that the request explains.** M2's second
+  round has one such request and it was signed, in an exercise.
+- **Typing the number of weakenings for a request that lists more than one.**
+- **The thresholds of 0071 are still guesses.** No confirmation in either round of M2
+  was under the 15 seconds of 0074; the fastest, a signed weakening at 19.5 s, is close
+  to it. The 10 seconds for a signed weakening has five data points, all above it. The
+  expiry and the volume budget have no data at all.
 - `create-presence-key.sh` was run by the operator on 2026-12-18 and made a Secure
   Enclave key (`sk-ecdsa-sha2-nistp256@openssh.com`, protection `bio`) with the documented
   commands. `ssh-keygen -K` asks for an authenticator PIN on the way; the script does not
   yet say what to answer. The FIDO2 path has run only as a dry run. The real presence key
-  has signed M1's test messages and three M2 requests in exercise states; every signature
-  in the suites comes from a software test key in a test state repository.
+  has signed M1's test messages, eight M2 requests in exercise states and one request in
+  the real state; every signature in the suites comes from a software test key in a test
+  state repository.
 - The P18 corpus records carry `prototype: p14` in their conditions, because the session
   that writes them is P14's (P15's records do the same). The folder is the truth.
