@@ -1,0 +1,17 @@
+<!doctype html>
+<html><head><title>Widget client configuration</title><style>p { margin: 0 }</style></head>
+<body>
+<h1>Widget client configuration</h1>
+<p>The widget client reads its settings from a file named widget.toml in the project root, and falls back to environment variables when the file is missing.</p>
+<h2>Connection</h2>
+<p>The default port for the widget server is 8472, and the client retries a failed connection three times before it gives up and reports an error to the caller.</p>
+<pre><code>client = widget.connect(host="localhost", port=8472)
+client.ping()
+</code></pre>
+<h2>Timeouts</h2>
+<p>Every request has a timeout of thirty seconds unless the caller passes a different value, and a request that times out is never retried automatically.</p>
+<table><tr><th>Setting</th><th>Default</th></tr><tr><td>retries</td><td>3</td></tr></table>
+<h2>Logging</h2>
+<p>Log lines are written to standard error in a single-line format, and the verbosity is controlled by the WIDGET_LOG environment variable.</p>
+<div hidden><p>Internal note that readers of the page never see.</p></div>
+</body></html>

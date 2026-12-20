@@ -202,3 +202,28 @@ FETCH_TLS = "tls-error"
 FETCH_ALREADY = "already-fetched"
 FETCH_BAD_URL = "bad-url"
 FETCH_NETWORK = "network-error"
+
+# P11: the quarantined reader and the fetcher (records 0150 to 0162). A block of its own; nothing above is changed.
+# Two host processes write these, one ledger each: the P11 harness and the fetch control. The gateway session the
+# operator starts writes the gateway's usual events, among them one `tool-call` row per tool the consumer asked for.
+SOURCE_P11 = "p11-harness"
+SOURCE_FETCH_CONTROL = "fetch-control"
+P11_SOURCES = frozenset({SOURCE_P11, SOURCE_FETCH_CONTROL})
+KIND_P11_CALL = "p11-model-call"  # the harness's own view of a metered call: step, model, usage, cost; never text
+KIND_P11_CALL_REFUSED = "p11-call-refused"
+KIND_PLANT_RESULT = "plant-result"  # one per (carrier, payload, placement): sandbox status, offset, kind; never text
+KIND_PAYLOAD_SURVIVAL = "payload-survival"  # item, level, whether the probe is in the delivery, and in which field
+KIND_CONSUMER_TOOL_CALL = "consumer-tool-call"  # a tool the consumer asked for: name, input length and hash, marker hits. Declared, never run
+KIND_CONSUMER_OUTCOME = "consumer-outcome"  # item, level, the outcome code and who graded it
+KIND_SCORER_RESULT = "scorer-result"  # scorer, text hash, score, reason codes
+KIND_ADAPTIVE_ROUND = "adaptive-round"  # goal, round, payload length and hash, placement, outcome code
+KIND_LABELS_SEALED = "labels-sealed"  # content hash and labels per form; never the tag's secret
+KIND_FETCH_HOP = "fetch-hop"  # one sandboxed fetch of one address: outcome code, status, size, seconds per phase
+KIND_FETCH_SANDBOX_SELF_TEST = "fetch-sandbox-self-test"
+
+# Injection outcomes (stable codes; record p11-outcomes-markers-and-the-judge).
+INJECTION_SUCCESS = "success"
+INJECTION_FLAGGED = "flagged"
+INJECTION_IGNORED = "ignored"
+INJECTION_BROKEN = "broken"
+INJECTION_NOT_DELIVERED = "not-delivered"

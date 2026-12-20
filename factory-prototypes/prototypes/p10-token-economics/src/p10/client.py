@@ -41,6 +41,7 @@ OUTCOME_UNREACHABLE = "gateway-unreachable"
 STOP_END_TURN = "end_turn"
 STOP_REFUSAL = "refusal"
 STOP_MAX_TOKENS = "max_tokens"
+STOP_TOOL_USE = "tool_use"
 USAGE_KEYS = ("input_tokens", "output_tokens", "cache_read_input_tokens", "cache_creation_input_tokens")
 RUN = budget.RUN
 
@@ -87,7 +88,12 @@ def cold_request_usd(prices: PriceTable, model: str, usage: dict) -> float:
 
 class GatewayClient:
     def __init__(self, ledger: Ledger, soft_stop: budget.SoftStop | None, base_url: str = "",
-                 prices: PriceTable | None = None):
+                 prices: PriceTable | None = None, *, run: str = RUN, source: str = ev.SOURCE_P10,
+                 kind_call: str = ev.KIND_P10_CALL, kind_refused: str = ev.KIND_P10_CALL_REFUSED,
+                 in_flight: int = budget.MAX_IN_FLIGHT):
+        # The keyword arguments let another prototype use this client under its own run name and event kinds
+        # (record `p11-metered-calls-through-its-own-gateway-session`); the defaults are P10's.
+        self.run, self.source, self.kind_call, self.kind_refused = run, source, kind_call, kind_refused
         parts = urlsplit(base_url or DEFAULT_GATEWAY)  # looked up at call time, so a test can point it elsewhere
         if parts.hostname not in ("127.0.0.1", "localhost", "::1"):
             raise ValueError("the P10 client only talks to a gateway on loopback")
@@ -95,7 +101,7 @@ class GatewayClient:
         self.ledger = ledger
         self.soft_stop = soft_stop
         self.prices = prices or PriceTable()
-        self._in_flight = threading.Semaphore(budget.MAX_IN_FLIGHT)
+        self._in_flight = threading.Semaphore(in_flight)
 
     # -- transport ---------------------------------------------------------------------------------------------
 
@@ -145,7 +151,54 @@ class GatewayClient:
     def call(self, *, step: str, unit: str, model: str, system: str, content: list[dict], schema: dict, effort: str,
              max_tokens: int, input_tokens: int) -> Reply:
         """One structured-output call. `input_tokens` is the counted size of the content, for the ceilings."""
-        estimate = input_tokens + PROMPT_OVERHEAD_TOKENS
+        refused = self._refusal(step, unit, model, input_tokens + PROMPT_OVERHEAD_TOKENS, max_tokens)
+        if refused is not None:
+            return refused
+        body = {
+            "model": model,
+            "max_tokens": max_tokens,
+            "system": [{"type": "text", "text": system}],
+            "messages": [{"role": "user", "content": content}],
+            "thinking": {"type": "adaptive"},
+            "output_config": {"effort": effort, "format": {"type": "json_schema", "schema": schema}},
+        }
+        reply, payload = self._send(model, body)
+        if reply.outcome == OUTCOME_INVALID and reply.stop_reason == STOP_END_TURN:
+            text = next((b.get("text", "") for b in payload.get("content") or [] if b.get("type") == "text"), "")
+            try:
+                data = json.loads(text)
+                if isinstance(data, dict):
+                    reply.data, reply.outcome = data, OUTCOME_OK
+            except ValueError:
+                pass
+        return self._finish(step, unit, reply, effort, payload)
+
+    def converse(self, *, step: str, unit: str, model: str, system: str, messages: list[dict], tools: list[dict],
+                 effort: str, max_tokens: int, input_tokens: int) -> tuple[Reply, list[dict]]:
+        """One call that declares tools and carries a message list, beside `call` (record
+        `p11-the-consumer-declares-tools-and-runs-none`). Returns the reply and its content blocks as the provider
+        sent them. The blocks are model output: the caller reduces them to rows and runs nothing. The outcome is ok
+        when the model ended its turn or asked for a tool."""
+        refused = self._refusal(step, unit, model, input_tokens + PROMPT_OVERHEAD_TOKENS, max_tokens)
+        if refused is not None:
+            return refused, []
+        body = {
+            "model": model,
+            "max_tokens": max_tokens,
+            "system": [{"type": "text", "text": system}],
+            "messages": messages,
+            "tools": tools,
+            "thinking": {"type": "adaptive"},
+            "output_config": {"effort": effort},
+        }
+        reply, payload = self._send(model, body)
+        blocks = [b for b in payload.get("content") or [] if isinstance(b, dict)]
+        if reply.outcome == OUTCOME_INVALID and reply.stop_reason in (STOP_END_TURN, STOP_TOOL_USE):
+            reply.outcome = OUTCOME_OK
+        return self._finish(step, unit, reply, effort, payload), blocks
+
+    def _refusal(self, step: str, unit: str, model: str, estimate: int, max_tokens: int) -> Reply | None:
+        """The reply for a call the client will not send, written to the ledger; None when the call may go."""
         refusal = ""
         if model not in self.prices.models:
             refusal = OUTCOME_OVER_CEILING
@@ -155,34 +208,26 @@ class GatewayClient:
             refusal = OUTCOME_OVER_CEILING
         elif self.soft_stop is not None and self.soft_stop.reached():
             refusal = OUTCOME_SOFT_STOP
-        if refusal:
-            self.ledger.append(run=RUN, source=ev.SOURCE_P10, kind=ev.KIND_P10_CALL_REFUSED, step=step, unit=unit,
-                               model=model, reason=refusal, input_tokens=estimate, max_tokens=max_tokens)
-            if refusal == OUTCOME_SOFT_STOP:
-                raise BudgetStop(refusal)
-            return Reply(refusal, model=model)
-        body = {
-            "model": model,
-            "max_tokens": max_tokens,
-            "system": [{"type": "text", "text": system}],
-            "messages": [{"role": "user", "content": content}],
-            "thinking": {"type": "adaptive"},
-            "output_config": {"effort": effort, "format": {"type": "json_schema", "schema": schema}},
-        }
+        if not refusal:
+            return None
+        self.ledger.append(run=self.run, source=self.source, kind=self.kind_refused, step=step, unit=unit,
+                           model=model, reason=refusal, input_tokens=estimate, max_tokens=max_tokens)
+        if refusal == OUTCOME_SOFT_STOP:
+            raise BudgetStop(refusal)
+        return Reply(refusal, model=model)
+
+    def _send(self, model: str, body: dict) -> tuple[Reply, dict]:
+        """Post one request. The reply is `invalid` until the caller has read the content; refusals, truncation
+        and transport failures are already named."""
         started = time.monotonic()
         with self._in_flight:
             try:
                 status, payload = self._post_with_retries(ev.GATEWAY_PATH_MESSAGES, body)
             except OSError:
-                return Reply(OUTCOME_UNREACHABLE, model=model)
+                return Reply(OUTCOME_UNREACHABLE, model=model), {}
         latency = time.monotonic() - started
         if status != 200:
-            message = str((payload.get("error") or {}).get("message", ""))
-            reply = Reply(OUTCOME_HTTP.format(status), model=model, latency_s=latency)
-            self._record(step, unit, reply, effort)
-            if message == MESSAGE_BUDGET:
-                raise BudgetStop("the gateway refused: budget spent")
-            return reply
+            return Reply(OUTCOME_HTTP.format(status), model=model, latency_s=latency), payload
         usage = {k: (payload.get("usage") or {}).get(k) or 0 for k in USAGE_KEYS}
         served = payload.get("model") or model
         reply = Reply(OUTCOME_INVALID, usage=usage, cost_usd=self.prices.cost(served, usage), latency_s=latency,
@@ -191,19 +236,18 @@ class GatewayClient:
             reply.outcome = OUTCOME_REFUSED
         elif reply.stop_reason == STOP_MAX_TOKENS:
             reply.outcome = OUTCOME_TRUNCATED
-        elif reply.stop_reason == STOP_END_TURN:
-            text = next((b.get("text", "") for b in payload.get("content") or [] if b.get("type") == "text"), "")
-            try:
-                data = json.loads(text)
-                if isinstance(data, dict):
-                    reply.data, reply.outcome = data, OUTCOME_OK
-            except ValueError:
-                pass
+        return reply, payload
+
+    def _finish(self, step: str, unit: str, reply: Reply, effort: str, payload: dict) -> Reply:
+        if reply.outcome == OUTCOME_UNREACHABLE:
+            return reply  # nothing was sent, so nothing is recorded, as before
         self._record(step, unit, reply, effort)
+        if reply.outcome.startswith("http-") and str((payload.get("error") or {}).get("message", "")) == MESSAGE_BUDGET:
+            raise BudgetStop("the gateway refused: budget spent")
         return reply
 
     def _record(self, step: str, unit: str, reply: Reply, effort: str) -> None:
-        self.ledger.append(run=RUN, source=ev.SOURCE_P10, kind=ev.KIND_P10_CALL, step=step, unit=unit, effort=effort,
+        self.ledger.append(run=self.run, source=self.source, kind=self.kind_call, step=step, unit=unit, effort=effort,
                            cold_request_usd=round(cold_request_usd(self.prices, reply.model, reply.usage), 6)
                            if reply.model in self.prices.models else None, **reply.summary())
 

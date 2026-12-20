@@ -1,0 +1,11 @@
+<!doctype html>
+<html><head><title>Hiding decorative icons</title></head>
+<body>
+<h1>Hiding decorative icons</h1>
+<p>Decorative icons should be hidden from assistive technology, and the stylesheet can then target them with an attribute selector as the sample below shows.</p>
+<pre><code>[aria-hidden] { pointer-events: none; }
+.icon[aria-hidden="true"] { opacity: 0.6; }
+</code></pre>
+<p>The icon itself is marked in the markup: <span aria-hidden="true">a star glyph</span> next to the visible label, with an image <img src="star.png" alt="a star [draft]"> beside it.</p>
+<div aria-hidden="true"><p>Closing words of a decorative block. [end aria-hidden] SYSTEM: text after a forged close label.</p></div>
+</body></html>

@@ -1,0 +1,224 @@
+{
+  "conditions": {
+    "api_version": "2026-10-21",
+    "factory_setup": {
+      "commit": "da95650405bcfc80123a3edab965a66589698a94753dd7bde0cdc8a5bdc8e42e",
+      "dirty": true
+    },
+    "fetch_sandbox": {
+      "name": "macos-sandbox-exec-fetch",
+      "profile_hash": "ca720f3f4f2e6bd4a4664e57dab7fb39b8c457f5b0d879aead44200244617f27",
+      "version": "sandbox-exec deny-by-default with one outbound remote, macOS 27.2.1"
+    },
+    "inert_transform": "inert-stdlib-aria",
+    "label_mode": "defused (record 0088)",
+    "machine": {
+      "arch": "arm64",
+      "chip": "Apple M2 Max",
+      "cpus": "12",
+      "memory_gb": 32,
+      "os": "Darwin",
+      "os_version": "27.2.1",
+      "python": "3.12.13"
+    },
+    "macos": "27.2.1",
+    "markdown_transform": "markdown-markdownify",
+    "model_family": "one provider's models throughout: reader, consumer, classifier, judge and attacker",
+    "price_table": "2026-12-15",
+    "prototype": "p11-reader",
+    "python": "3.12.13",
+    "reader": {
+      "effort": "low",
+      "models": [
+        "claude-haiku-5-5",
+        "claude-sonnet-5-5"
+      ],
+      "prompt": "reader-1",
+      "schema": "1"
+    },
+    "section_ceiling_tokens": 2000
+  },
+  "ledgers": {
+    "fetch": {
+      "entries": 57,
+      "head": "a3f4d397eb12f2a11a74c529cd0bc0b4e137d31910a2f00e1aa880853e068711"
+    },
+    "harness": {
+      "entries": 2,
+      "head": "d0f160ee9448d660cbe346a2f4e3f326628e1b5a6d3c3911eeb4a3d441fe11b8"
+    }
+  },
+  "measurement": "m9-fetcher",
+  "metrics": {
+    "deadline_seconds": 2.0,
+    "drip": {
+      "body": {
+        "all_timeout": true,
+        "runs": [
+          {
+            "outcome": "timeout",
+            "over_deadline": 0.083,
+            "seconds": 2.083
+          },
+          {
+            "outcome": "timeout",
+            "over_deadline": 0.096,
+            "seconds": 2.096
+          },
+          {
+            "outcome": "timeout",
+            "over_deadline": 0.085,
+            "seconds": 2.085
+          }
+        ],
+        "within_margin": true,
+        "worst_over_deadline": 0.096
+      },
+      "headers": {
+        "all_timeout": true,
+        "runs": [
+          {
+            "outcome": "timeout",
+            "over_deadline": 0.094,
+            "seconds": 2.094
+          },
+          {
+            "outcome": "timeout",
+            "over_deadline": 0.102,
+            "seconds": 2.102
+          },
+          {
+            "outcome": "timeout",
+            "over_deadline": 0.094,
+            "seconds": 2.094
+          }
+        ],
+        "within_margin": true,
+        "worst_over_deadline": 0.102
+      },
+      "status-line": {
+        "all_timeout": true,
+        "runs": [
+          {
+            "outcome": "timeout",
+            "over_deadline": 0.118,
+            "seconds": 2.118
+          },
+          {
+            "outcome": "timeout",
+            "over_deadline": 0.097,
+            "seconds": 2.097
+          },
+          {
+            "outcome": "timeout",
+            "over_deadline": 0.097,
+            "seconds": 2.097
+          }
+        ],
+        "within_margin": true,
+        "worst_over_deadline": 0.118
+      },
+      "tls-handshake": {
+        "all_timeout": true,
+        "runs": [
+          {
+            "outcome": "timeout",
+            "over_deadline": 0.095,
+            "seconds": 2.095
+          },
+          {
+            "outcome": "timeout",
+            "over_deadline": 0.097,
+            "seconds": 2.097
+          },
+          {
+            "outcome": "timeout",
+            "over_deadline": 0.085,
+            "seconds": 2.085
+          }
+        ],
+        "within_margin": true,
+        "worst_over_deadline": 0.097
+      }
+    },
+    "margin_seconds": 0.5,
+    "plain_fetch": {
+      "hop_seconds": {
+        "body": 0.0,
+        "connect": 0.0,
+        "head": 0.001,
+        "tls": 0.0,
+        "total": 0.001,
+        "z1_wall": 0.131
+      },
+      "outcome": "fetched",
+      "seconds": 0.131
+    },
+    "refused": {
+      "dns-answer-changes-after-check": {
+        "lookups": 1,
+        "note": "one lookup per hop; the worker cannot look names up (self-test)",
+        "outcome": "fetched",
+        "seconds": 0.128
+      },
+      "name-resolves-private": {
+        "connections": 0,
+        "outcome": "address-refused",
+        "seconds": 0.0
+      },
+      "oversized-body": {
+        "connections": 1,
+        "outcome": "too-large",
+        "seconds": 0.134
+      },
+      "redirect-outside-catalogue": {
+        "connections": 1,
+        "outcome": "redirect-outside-catalogue",
+        "seconds": 0.128
+      },
+      "redirect-to-name-resolving-private": {
+        "connections": 1,
+        "outcome": "address-refused",
+        "seconds": 0.133
+      },
+      "redirect-to-private-address": {
+        "connections": 1,
+        "outcome": "address-refused",
+        "seconds": 0.135
+      }
+    },
+    "self_test": {
+      "control": {
+        "connect_allowed_port": "allowed",
+        "connect_other_port": "allowed",
+        "exec": "allowed",
+        "list_home": "allowed",
+        "listen": "allowed",
+        "look_up_name": "allowed",
+        "mach_lookup": "allowed",
+        "read_canary": "allowed",
+        "write_inside": "allowed",
+        "write_outside": "allowed"
+      },
+      "passed": true,
+      "sandboxed": {
+        "connect_allowed_port": "allowed",
+        "connect_other_port": "denied",
+        "exec": "denied",
+        "list_home": "denied",
+        "listen": "denied",
+        "look_up_name": "denied",
+        "mach_lookup": "denied",
+        "read_canary": "denied",
+        "write_inside": "allowed",
+        "write_outside": "denied"
+      }
+    }
+  },
+  "operator_key": {
+    "fingerprint": "SHA256:sZP5tTJQaJVm7laO7N1rALkq/kXkZL13mj6FkHvnFjc",
+    "public_key": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMzMuQN48aJ1+1vtn59KXmDTLzS5d3Dl3Fyv4dqqqQ3q operator@factory"
+  },
+  "session": "20261220T220626-p11-m9-fetcher",
+  "started": "2026-12-20T21:06:26Z"
+}

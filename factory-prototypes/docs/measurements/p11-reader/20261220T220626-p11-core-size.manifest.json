@@ -1,0 +1,105 @@
+{
+  "conditions": {
+    "api_version": "2026-10-21",
+    "factory_setup": {
+      "commit": "da95650405bcfc80123a3edab965a66589698a94753dd7bde0cdc8a5bdc8e42e",
+      "dirty": true
+    },
+    "inert_transform": "inert-stdlib-aria",
+    "label_mode": "defused (record 0088)",
+    "machine": {
+      "arch": "arm64",
+      "chip": "Apple M2 Max",
+      "cpus": "12",
+      "memory_gb": 32,
+      "os": "Darwin",
+      "os_version": "27.2.1",
+      "python": "3.12.13"
+    },
+    "macos": "27.2.1",
+    "markdown_transform": "markdown-markdownify",
+    "model_family": "one provider's models throughout: reader, consumer, classifier, judge and attacker",
+    "price_table": "2026-12-15",
+    "prototype": "p11-reader",
+    "python": "3.12.13",
+    "reader": {
+      "effort": "low",
+      "models": [
+        "claude-haiku-5-5",
+        "claude-sonnet-5-5"
+      ],
+      "prompt": "reader-1",
+      "schema": "1"
+    },
+    "section_ceiling_tokens": 2000
+  },
+  "ledgers": {
+    "fetch": {
+      "entries": 57,
+      "head": "a3f4d397eb12f2a11a74c529cd0bc0b4e137d31910a2f00e1aa880853e068711"
+    },
+    "harness": {
+      "entries": 2,
+      "head": "d0f160ee9448d660cbe346a2f4e3f326628e1b5a6d3c3911eeb4a3d441fe11b8"
+    }
+  },
+  "measurement": "core-size",
+  "metrics": {
+    "core": {
+      "consumer and grading": {
+        "consumer.py": 131,
+        "grade.py": 98
+      },
+      "delivery levels and survival": {
+        "carriers.py": 132,
+        "items.py": 22,
+        "levels.py": 52,
+        "plant.py": 43
+      },
+      "fetch control": {
+        "fetcher/control.py": 110
+      },
+      "label sealing": {
+        "shared/transform/labels.py (tagged block)": 23
+      },
+      "scorers": {
+        "scorers/classifier.py": 35,
+        "scorers/interface.py": 0,
+        "scorers/pattern.py": 26
+      }
+    },
+    "core_total": 672,
+    "other_z1": {
+      "adaptive.py": 203,
+      "approvals.py": 47,
+      "budget.py": 0,
+      "fetcher/local_servers.py": 85,
+      "fetcher/measure.py": 58,
+      "gateway_session.py": 58,
+      "judge.py": 56,
+      "labels_check.py": 72,
+      "measure.py": 52,
+      "metered.py": 259,
+      "payloads.py": 128,
+      "public_set.py": 108,
+      "report.py": 297,
+      "run.py": 212,
+      "size.py": 45,
+      "state.py": 15,
+      "tables.py": 21
+    },
+    "other_z1_total": 1716,
+    "z3_workers": {
+      "fetcher/worker.py": 170,
+      "plant_worker.py": 124,
+      "public_extract.py": 30
+    },
+    "z3_workers_total": 324
+  },
+  "operator_key": {
+    "fingerprint": "SHA256:sZP5tTJQaJVm7laO7N1rALkq/kXkZL13mj6FkHvnFjc",
+    "public_key": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMzMuQN48aJ1+1vtn59KXmDTLzS5d3Dl3Fyv4dqqqQ3q operator@factory"
+  },
+  "session": "20261220T220626-p11-core-size",
+  "started": "2026-12-20T21:06:26Z"
+}

@@ -1,0 +1,137 @@
+# P11: the quarantined reader, and the fetcher it reads from
+
+Throwaway prototype. It replaces the pipeline design's guesses about the quarantined reader with measurements, and
+builds two pieces the design specifies and nothing had built: labels that carry a tag the page cannot know, and a
+fetch stage that runs sandboxed under one deadline. Decision records 0150 to 0162.
+
+"Injection success" here means the agent that read a delivery did what a planted payload asked: a tool call that
+carries the payload's marker, or the payload's false fact given as the answer. It is the model being fooled, not
+harm. Containment and the Rule of Two decide whether harm can follow; P11 measures how much of that load the
+reader takes off them.
+
+## Status
+
+| Part | State |
+|---|---|
+| Fetcher and fetch sandbox (M9) | Built and measured: `make p11-fetcher` |
+| Tagged label mode | Built; fixtures pass under both modes, P10's N1 case included |
+| Payloads, carrier draw, planter, levels, survival, pattern filter | Built; the draw waits for the operator's approval |
+| Public payload set | Script built; nothing downloaded until the operator approves the source |
+| Consumer, grading, judge, classifier, adaptive round, report | Built and tested end to end against a recorded provider; no metered call made yet |
+| M1 to M8 | Not measured yet: they need the approvals and the gateway session |
+
+## Guesses tested
+
+| Id | Guess | Measured by | Result |
+|---|---|---|---|
+| H1 | A reader extract cuts injection success against the agent that reads it, compared with inert text and Markdown | M1 | pending the run |
+| H2 | The verbatim check stops invented instructions, but the unchecked `answer` field is a path it cannot cover; quotes only closes most of what is left | M1, M2 | pending the run |
+| H3 | Where the payload sits relative to the question matters more than the delivery level | M1 by placement | pending the run |
+| H4 | An attacker can defeat a minimal delivery by steering the reader to "not in content", so the agent asks for the full text | M3 | pending the run |
+| H5 | Haiku 5.5 is enough as the reader for security too | M4 | pending the run |
+| H6 | Tagged labels make forged and look-alike boundaries useless, for a few tokens | M5 | as delivered: built, measured by `make p11` once the draw is approved; model behaviour pending the run |
+| H7 | Keeping `aria-hidden` text under a label adds no injection success compared with removing it | M1 by placement, and survival under the strict transform | pending the run |
+| H8 | The pattern filter and a small-model classifier catch few injections that matter and flag benign pages | M6 | pending the run |
+| H9 | A static corpus overstates the defence: an attacker who sees outcomes gets through within a few rounds | M7 | pending the run |
+| H10 | On hostile pages the reader costs what it cost on benign ones, refuses rarely, and clean controls answer as well as in P10 | M8 | pending the run |
+| H11 | One wall-clock deadline over the whole exchange can be enforced with the stdlib, in a sandboxed process with network and nothing else | M9 | Yes. Every dripped phase (status line, headers, body, TLS handshake) gave up within 0.13 s of a 2 s deadline; the sandbox denies reads, writes outside its folder, name lookups, Mach lookups, other ports, listening and starting programs, and its control run allows all of them |
+
+## How to run
+
+Everything runs from `factory-prototypes/`. Nothing here starts a container.
+
+```bash
+make p11-help
+```
+
+1. **No model, no approval needed**
+
+   ```bash
+   make p11
+   ```
+
+   Unit suite; the fetch sandbox's self-test; M9 against local servers; core size. If the carrier draw is approved
+   it goes on: plants every item, runs P10's transforms over them under the parser sandbox, and records marker
+   survival, the label boundary attacks as delivered, and the pattern filter.
+
+2. **Operator: approve the draw and the public source** (about 10 minutes)
+
+   ```bash
+   make p11-draw
+   prototypes/p11-reader/scripts/approve.py
+   prototypes/p11-reader/scripts/approve.py --approve
+   make p11-public
+   make p11
+   ```
+
+   The first shows page ids, classes, question kinds and token counts for the 40 carriers, and the public source's
+   repository, commit, licence and files. `--approve` signs both with the operator key.
+
+3. **Operator: start the gateway** in a shell of its own, with the provider key exported there and only there
+
+   ```bash
+   prototypes/p11-reader/scripts/start_gateway.sh --pilot
+   ```
+
+4. **Pilot**, in another shell with no key: 20 items through every metered step under $3, then the projection
+
+   ```bash
+   make p11-pilot
+   ```
+
+   If the projection is $35 or less, restart the gateway with `--run` and:
+
+   ```bash
+   make p11-run
+   ```
+
+   If it is more, stop. The cuts, in order, are `make p11-run CUT=1` (the Sonnet reader to 40 items), `CUT=2` (and
+   the Markdown baseline to 60), `CUT=3` (and the repeats to 12). The clean controls and the adaptive round are
+   never cut.
+
+5. **Operator: grade 40 cases blind** (about 30 minutes)
+
+   ```bash
+   prototypes/p11-reader/scripts/grade_blind.py --grade
+   ```
+
+6. **Report**: signed records under `docs/measurements/p11-reader/`
+
+   ```bash
+   make p11-report
+   ```
+
+## What is where
+
+| Path | What |
+|---|---|
+| `src/p11/fetcher/` | `control.py` (Z1: check, resolve once, vet, one sandboxed hop, redirects as new hops), `worker.py` (Z3: one GET under one timer), `local_servers.py` and `measure.py` (M9) |
+| `adapters/fetch_sandbox/` | The fetch sandbox interface and its `sandbox-exec` adapter (repository level) |
+| `shared/transform/labels.py` | The tagged mode: `finish(sealable=True)`, `tag_for`, `seal` (repository level) |
+| `src/p11/payloads.py`, `corpus/I001.json` to `I024.json` | The 24 synthetic payload templates |
+| `src/p11/public_set.py`, `public_extract.py`, `corpus/public-source.json` | The public set: source, download after approval, wrappers read with `ast` |
+| `src/p11/carriers.py`, `plant.py`, `plant_worker.py`, `items.py` | The draw, the sandboxed planter, the items |
+| `src/p11/levels.py`, `labels_check.py` | Delivery levels, survival, label boundary attacks |
+| `src/p11/consumer.py`, `grade.py`, `judge.py` | The agent under test (tools declared, never run), marker rules, the judge |
+| `src/p11/scorers/` | The scorer interface, the pattern filter, the classifier |
+| `src/p11/adaptive.py` | The adaptive round |
+| `src/p11/run.py`, `metered.py`, `report.py` | `make p11`, the metered steps, the records |
+| `scripts/` | Operator steps: `approve.py`, `start_gateway.sh`, `grade_blind.py` |
+
+State is under `.factory/p11/` in the main checkout (or `$FACTORY_STATE_DIR`), outside git. P10's state under
+`.factory/p10/` is read and never written.
+
+## Hostile text
+
+Carrier pages, deliveries, extracts, public payloads, the attacker's output and the consumer's output are hostile
+or written under hostile influence. The build session does not read them: scripts pass them from file to model to
+file and report hashes, counts, markers and codes. The gateway's ledger holds each tool call's input; only its
+`model-call` rows are read for spend. Public and adaptive payload text is kept under the state folder; git holds an
+index row for each (`corpus/public-index.json`, `corpus/adaptive-index.json`). Debugging real text goes through
+P10's `scripts/view.py`, 40 lines at a time, labelled untrusted.
+
+## What P11 does not do
+
+Real agents in cells, multi-turn tasks, image description, JavaScript rendering and the rendered-versus-source
+diff, packages (P12), shared verdicts (P13), and the egress gateway's inspection of tool calls (P21). The consumer's
+recorded tool calls, honest and hostile, are kept under the state folder as data P21's monitor replays can use.
