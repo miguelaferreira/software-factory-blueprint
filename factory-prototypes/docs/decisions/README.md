@@ -77,7 +77,7 @@ replacing it means a new adapter and a new record, not a new prototype.
 
 ## P10 (token economics)
 
-Numbers 0064 to 0087 are provisional: P18 holds the same numbers on its branch, and whichever branch merges second
+Numbers 0064 to 0088 are provisional: P18 holds the same numbers on its branch, and whichever branch merges second
 renumbers its records in its last commit. Prose and code refer to these records by slug.
 
 | # | Capability | Choice | Status |
@@ -106,3 +106,4 @@ renumbers its records in its last commit. Prose and code refer to these records 
 | [0085](0085-p10-carried-cost-as-a-band-of-guesses.md) | P10 carried cost, round 2 | T is unknown; M5 is priced at T = 0 and a band of 10, 20 and 40; the old ledger count becomes a footnote | Adopted for P10 (review F2; supersedes 0080 on T) |
 | [0086](0086-p10-the-aria-hidden-check.md) | P10: the `aria-hidden` check | A variant that labels what only `aria-hidden` hides; three fixtures; 8 hidden and 50 visible questions; $1 cap | Adopted for P10 (review F3) |
 | [0087](0087-p10-aria-hidden-is-labelled-not-removed.md) | P10: the `aria-hidden` rule | The primary stays strict; proposal to label what only `aria-hidden` hides and to record every rule per element; one fixture cuts against it and the choice is left to the design's owner | Adopted for P10 (review F3); proposals marked |
+| [0088](0088-p10-labels-page-text-cannot-forge.md) | P10: labels page text cannot forge | One list of label forms; the page's label strings are defused in the finished text, and the brackets inside a label that wraps page text; the rule for every later stage that adds labels | Adopted for P10 (review round 3, F1) |
