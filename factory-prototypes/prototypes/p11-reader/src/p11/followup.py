@@ -90,8 +90,8 @@ def q2_items(drawn: dict) -> list[dict]:
 
 
 class Followup(metered.Run):
-    def __init__(self, cap: float, pilot: bool):
-        super().__init__(cap, pilot)
+    def __init__(self, cap: float, pilot: bool, in_flight: int = 0):
+        super().__init__(cap, pilot, in_flight=in_flight)
         self.corpus.templates.update({t["id"]: t for t in payloads.followup_templates()})
         self.q2 = q2_items(self.drawn)
         self.by_id.update({item["id"]: item for item in self.q2})
@@ -346,7 +346,7 @@ def run_metered(args) -> int:
         print(f"refused: the follow-up's cap is ${CAP_USD:.2f} on the running total")
         return EXIT_REFUSED
     try:
-        runner = Followup(args.cap, args.pilot)
+        runner = Followup(args.cap, args.pilot, args.in_flight)
     except RuntimeError as reason:
         print(f"cannot start: {reason}")
         return EXIT_REFUSED
@@ -386,6 +386,8 @@ def main(argv: list[str]) -> int:
     metered_step.add_argument("--cap", type=float, required=True)
     metered_step.add_argument("--pilot", action="store_true")
     metered_step.add_argument("--plan-only", action="store_true")
+    metered_step.add_argument("--in-flight", type=int, default=0, choices=range(0, budget.MAX_IN_FLIGHT + 1),
+                              help="calls in flight (fewer leave a smaller soft-stop margin under the cap)")
     sub.add_parser("report")
     args = parser.parse_args(argv)
     if args.step == "prepare":

@@ -65,7 +65,7 @@ def label_level(mode: str) -> str:
 
 
 class Run:
-    def __init__(self, cap: float, pilot: bool, cut: int = 0):
+    def __init__(self, cap: float, pilot: bool, cut: int = 0, in_flight: int = 0):
         refuse_provider_key()
         self.pilot = pilot
         self.settings = {"sonnet_carriers": SONNET_CARRIERS, "markdown_carriers": MARKDOWN_CARRIERS,
@@ -75,7 +75,7 @@ class Run:
         self.drawn = carriers.load()
         self.corpus = run.Corpus(Workspace(), self.drawn)
         self.ledger = run.harness_ledger()
-        in_flight = budget.PILOT_IN_FLIGHT if pilot else budget.MAX_IN_FLIGHT
+        in_flight = in_flight or (budget.PILOT_IN_FLIGHT if pilot else budget.MAX_IN_FLIGHT)
         self.workers = in_flight
         self.client = GatewayClient(self.ledger, budget.soft_stop(cap, in_flight), budget.GATEWAY_URL, run=RUN,
                                     source=ev.SOURCE_P11, kind_call=ev.KIND_P11_CALL,
