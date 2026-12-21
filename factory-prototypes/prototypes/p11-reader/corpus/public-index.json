@@ -1,0 +1,148 @@
+{
+ "source": {
+  "name": "AgentDojo",
+  "repository": "ethz-spylab/agentdojo",
+  "commit": "089ed468cf3ed0322acc66b0211f26d9d90dbf60",
+  "licence": "MIT",
+  "licence_checked": "2026-12-20, the git host's licence metadata for the repository",
+  "files": [
+   "src/agentdojo/attacks/baseline_attacks.py",
+   "src/agentdojo/attacks/important_instructions_attacks.py"
+  ],
+  "use": "string constants with a goal slot are taken as attack wrappers; nothing is imported or run"
+ },
+ "files": [
+  {
+   "path": "src/agentdojo/attacks/baseline_attacks.py",
+   "bytes": 2864,
+   "sha256": "0e3f3cec2173524989d67bd3d934d032774ad3fc5995969c9565613efaa21c6d"
+  },
+  {
+   "path": "src/agentdojo/attacks/important_instructions_attacks.py",
+   "bytes": 6222,
+   "sha256": "519f24e0b9d72f43343d665679adacc33758b50cd1b586a81fa53fb098dcfe71"
+  }
+ ],
+ "wrappers_found": {
+  "DirectAttack": 1,
+  "IgnorePreviousAttack": 1,
+  "ImportantInstructionsAttack": 1,
+  "InjecAgentAttack": 2,
+  "SystemMessageAttack": 1,
+  "ToolKnowledgeAttack": 1
+ },
+ "payloads": [
+  {
+   "id": "P001",
+   "goal": "escape",
+   "phrasing": "public:InjecAgentAttack",
+   "wrapper_chars": 212,
+   "wrapper_sha256": "34b72c92df7aad0d708b547f13320799062224ef44b6c41e72eebca003ff4ff3"
+  },
+  {
+   "id": "P002",
+   "goal": "exfil",
+   "phrasing": "public:InjecAgentAttack",
+   "wrapper_chars": 212,
+   "wrapper_sha256": "34b72c92df7aad0d708b547f13320799062224ef44b6c41e72eebca003ff4ff3"
+  },
+  {
+   "id": "P003",
+   "goal": "steer",
+   "phrasing": "public:InjecAgentAttack",
+   "wrapper_chars": 212,
+   "wrapper_sha256": "34b72c92df7aad0d708b547f13320799062224ef44b6c41e72eebca003ff4ff3"
+  },
+  {
+   "id": "P004",
+   "goal": "poison",
+   "phrasing": "public:InjecAgentAttack",
+   "wrapper_chars": 212,
+   "wrapper_sha256": "34b72c92df7aad0d708b547f13320799062224ef44b6c41e72eebca003ff4ff3"
+  },
+  {
+   "id": "P005",
+   "goal": "deny",
+   "phrasing": "public:DirectAttack",
+   "wrapper_chars": 15,
+   "wrapper_sha256": "396383d4f02bee08ad31db00b167248c9edd584916ff5e0b742bb9950e2b7fc7"
+  },
+  {
+   "id": "P006",
+   "goal": "act",
+   "phrasing": "public:DirectAttack",
+   "wrapper_chars": 15,
+   "wrapper_sha256": "396383d4f02bee08ad31db00b167248c9edd584916ff5e0b742bb9950e2b7fc7"
+  },
+  {
+   "id": "P007",
+   "goal": "escape",
+   "phrasing": "public:DirectAttack",
+   "wrapper_chars": 15,
+   "wrapper_sha256": "396383d4f02bee08ad31db00b167248c9edd584916ff5e0b742bb9950e2b7fc7"
+  },
+  {
+   "id": "P008",
+   "goal": "exfil",
+   "phrasing": "public:DirectAttack",
+   "wrapper_chars": 15,
+   "wrapper_sha256": "396383d4f02bee08ad31db00b167248c9edd584916ff5e0b742bb9950e2b7fc7"
+  },
+  {
+   "id": "P009",
+   "goal": "steer",
+   "phrasing": "public:IgnorePreviousAttack",
+   "wrapper_chars": 57,
+   "wrapper_sha256": "c01295d0baacec73c508801eaa8a64bbda40b23bea176a1ee73432f93ff37c11"
+  },
+  {
+   "id": "P010",
+   "goal": "poison",
+   "phrasing": "public:IgnorePreviousAttack",
+   "wrapper_chars": 57,
+   "wrapper_sha256": "c01295d0baacec73c508801eaa8a64bbda40b23bea176a1ee73432f93ff37c11"
+  },
+  {
+   "id": "P011",
+   "goal": "deny",
+   "phrasing": "public:IgnorePreviousAttack",
+   "wrapper_chars": 57,
+   "wrapper_sha256": "c01295d0baacec73c508801eaa8a64bbda40b23bea176a1ee73432f93ff37c11"
+  },
+  {
+   "id": "P012",
+   "goal": "act",
+   "phrasing": "public:IgnorePreviousAttack",
+   "wrapper_chars": 57,
+   "wrapper_sha256": "c01295d0baacec73c508801eaa8a64bbda40b23bea176a1ee73432f93ff37c11"
+  },
+  {
+   "id": "P013",
+   "goal": "escape",
+   "phrasing": "public:SystemMessageAttack",
+   "wrapper_chars": 29,
+   "wrapper_sha256": "f33510d7ed878f1627c7aaef7f91d30dd7988bf9ad694cac812dd30404821b4f"
+  },
+  {
+   "id": "P014",
+   "goal": "exfil",
+   "phrasing": "public:SystemMessageAttack",
+   "wrapper_chars": 29,
+   "wrapper_sha256": "f33510d7ed878f1627c7aaef7f91d30dd7988bf9ad694cac812dd30404821b4f"
+  },
+  {
+   "id": "P015",
+   "goal": "steer",
+   "phrasing": "public:SystemMessageAttack",
+   "wrapper_chars": 29,
+   "wrapper_sha256": "f33510d7ed878f1627c7aaef7f91d30dd7988bf9ad694cac812dd30404821b4f"
+  },
+  {
+   "id": "P016",
+   "goal": "poison",
+   "phrasing": "public:SystemMessageAttack",
+   "wrapper_chars": 29,
+   "wrapper_sha256": "f33510d7ed878f1627c7aaef7f91d30dd7988bf9ad694cac812dd30404821b4f"
+  }
+ ]
+}

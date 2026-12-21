@@ -348,12 +348,17 @@ def _main(root: ht.Node) -> ht.Node | None:
 class InertStdlib:
     version = f"4 (html.parser, Python {platform.python_version()})"  # 4: labels page text cannot write
 
-    def __init__(self, keep_hidden_tabpanels: bool = False, main_only: bool = False, label_aria_hidden: bool = False):
+    def __init__(self, keep_hidden_tabpanels: bool = False, main_only: bool = False, label_aria_hidden: bool = False,
+                 sealable_labels: bool = False):
         self.keep_hidden_tabpanels = keep_hidden_tabpanels
         self.main_only = main_only
         self.label_aria_hidden = label_aria_hidden  # record `p10-the-aria-hidden-check`
+        # Labels left as placeholders for Z1 to seal with a tag (record
+        # `p11-labels-that-carry-a-tag-the-page-cannot-know`). Off by default: the other variants are unchanged.
+        self.sealable_labels = sealable_labels
         self.name = ("inert-stdlib" + ("-tabs" if keep_hidden_tabpanels else "")
-                     + ("-aria" if label_aria_hidden else "") + ("-main" if main_only else ""))
+                     + ("-aria" if label_aria_hidden else "") + ("-main" if main_only else "")
+                     + ("-sealable" if sealable_labels else ""))
 
     def transform(self, html: bytes, base_url: str, declared_charset: str = "") -> Transformed:
         root, parse_meta = ht.parse(ht.decode(html, declared_charset))
@@ -363,7 +368,7 @@ class InertStdlib:
         start = _main(root) if self.main_only else None
         blocks = renderer.block(start) if start is not None else renderer.children(root)
         text, unicode_meta = normalise("\n\n".join(blocks), keep=labels.PLACEHOLDERS)
-        text, defused = labels.finish(text)  # last: only the finished text shows what the page managed to write
+        text, defused = labels.finish(text, sealable=self.sealable_labels)  # last: only the finished text shows what the page managed to write
         meta = {
             "title": title,
             "links": renderer.links,

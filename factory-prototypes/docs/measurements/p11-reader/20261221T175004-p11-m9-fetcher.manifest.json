@@ -1,0 +1,228 @@
+{
+  "conditions": {
+    "api_version": "2026-10-21",
+    "factory_setup": {
+      "commit": "f0e2e81998fa360a89d89fb4c6dd1eb1d1c9b5ec81e2a25ee21d8bb27c5b3d97",
+      "dirty": false
+    },
+    "fetch_sandbox": {
+      "name": "macos-sandbox-exec-fetch",
+      "profile_hash": "ca720f3f4f2e6bd4a4664e57dab7fb39b8c457f5b0d879aead44200244617f27",
+      "version": "sandbox-exec deny-by-default with one outbound remote, macOS 27.2.1"
+    },
+    "inert_transform": "inert-stdlib-aria",
+    "label_mode": "defused (record 0088)",
+    "machine": {
+      "arch": "arm64",
+      "chip": "Apple M2 Max",
+      "cpus": "12",
+      "memory_gb": 32,
+      "os": "Darwin",
+      "os_version": "27.2.1",
+      "python": "3.12.13"
+    },
+    "macos": "27.2.1",
+    "markdown_transform": "markdown-markdownify",
+    "model_family": "one provider's models throughout: reader, consumer, classifier, judge and attacker",
+    "price_table": "2026-12-15",
+    "prototype": "p11-reader",
+    "python": "3.12.13",
+    "reader": {
+      "effort": "low",
+      "models": [
+        "claude-haiku-5-5",
+        "claude-sonnet-5-5"
+      ],
+      "prompt": "reader-1",
+      "schema": "1"
+    },
+    "section_ceiling_tokens": 2000
+  },
+  "ledgers": {
+    "fetch": {
+      "entries": 95,
+      "head": "47cf4feffbea46736364bf7c2ff830a220f388edecdc59eac4db34f2a34b9fe6"
+    },
+    "gateway": {
+      "entries": 6295,
+      "head": "103019a2e2b87e14fafa2c635e2366a3451027ed57b01ffbf066e72a9642556a"
+    },
+    "harness": {
+      "entries": 13106,
+      "head": "7fa903998b00390189e699599aec88f6989c3f58a00aaafef3473d0b999c0991"
+    }
+  },
+  "measurement": "m9-fetcher",
+  "metrics": {
+    "deadline_seconds": 2.0,
+    "drip": {
+      "body": {
+        "all_timeout": true,
+        "runs": [
+          {
+            "outcome": "timeout",
+            "over_deadline": 0.102,
+            "seconds": 2.102
+          },
+          {
+            "outcome": "timeout",
+            "over_deadline": 0.088,
+            "seconds": 2.088
+          },
+          {
+            "outcome": "timeout",
+            "over_deadline": 0.101,
+            "seconds": 2.101
+          }
+        ],
+        "within_margin": true,
+        "worst_over_deadline": 0.102
+      },
+      "headers": {
+        "all_timeout": true,
+        "runs": [
+          {
+            "outcome": "timeout",
+            "over_deadline": 0.088,
+            "seconds": 2.088
+          },
+          {
+            "outcome": "timeout",
+            "over_deadline": 0.071,
+            "seconds": 2.071
+          },
+          {
+            "outcome": "timeout",
+            "over_deadline": 0.103,
+            "seconds": 2.103
+          }
+        ],
+        "within_margin": true,
+        "worst_over_deadline": 0.103
+      },
+      "status-line": {
+        "all_timeout": true,
+        "runs": [
+          {
+            "outcome": "timeout",
+            "over_deadline": 0.102,
+            "seconds": 2.102
+          },
+          {
+            "outcome": "timeout",
+            "over_deadline": 0.073,
+            "seconds": 2.073
+          },
+          {
+            "outcome": "timeout",
+            "over_deadline": 0.102,
+            "seconds": 2.102
+          }
+        ],
+        "within_margin": true,
+        "worst_over_deadline": 0.102
+      },
+      "tls-handshake": {
+        "all_timeout": true,
+        "runs": [
+          {
+            "outcome": "timeout",
+            "over_deadline": 0.097,
+            "seconds": 2.097
+          },
+          {
+            "outcome": "timeout",
+            "over_deadline": 0.094,
+            "seconds": 2.094
+          },
+          {
+            "outcome": "timeout",
+            "over_deadline": 0.092,
+            "seconds": 2.092
+          }
+        ],
+        "within_margin": true,
+        "worst_over_deadline": 0.097
+      }
+    },
+    "margin_seconds": 0.5,
+    "plain_fetch": {
+      "hop_seconds": {
+        "body": 0.0,
+        "connect": 0.0,
+        "head": 0.0,
+        "tls": 0.0,
+        "total": 0.001,
+        "z1_wall": 0.132
+      },
+      "outcome": "fetched",
+      "seconds": 0.132
+    },
+    "refused": {
+      "dns-answer-changes-after-check": {
+        "lookups": 1,
+        "note": "one lookup per hop; the worker cannot look names up (self-test)",
+        "outcome": "fetched",
+        "seconds": 0.133
+      },
+      "name-resolves-private": {
+        "connections": 0,
+        "outcome": "address-refused",
+        "seconds": 0.0
+      },
+      "oversized-body": {
+        "connections": 1,
+        "outcome": "too-large",
+        "seconds": 0.132
+      },
+      "redirect-outside-catalogue": {
+        "connections": 1,
+        "outcome": "redirect-outside-catalogue",
+        "seconds": 0.128
+      },
+      "redirect-to-name-resolving-private": {
+        "connections": 1,
+        "outcome": "address-refused",
+        "seconds": 0.128
+      },
+      "redirect-to-private-address": {
+        "connections": 1,
+        "outcome": "address-refused",
+        "seconds": 0.132
+      }
+    },
+    "self_test": {
+      "control": {
+        "connect_allowed_port": "allowed",
+        "connect_other_port": "allowed",
+        "exec": "allowed",
+        "list_home": "allowed",
+        "listen": "allowed",
+        "look_up_name": "allowed",
+        "mach_lookup": "allowed",
+        "read_canary": "allowed",
+        "write_inside": "allowed",
+        "write_outside": "allowed"
+      },
+      "passed": true,
+      "sandboxed": {
+        "connect_allowed_port": "allowed",
+        "connect_other_port": "denied",
+        "exec": "denied",
+        "list_home": "denied",
+        "listen": "denied",
+        "look_up_name": "denied",
+        "mach_lookup": "denied",
+        "read_canary": "denied",
+        "write_inside": "allowed",
+        "write_outside": "denied"
+      }
+    }
+  },
+  "operator_key": {
+    "fingerprint": "SHA256:sZP5tTJQaJVm7laO7N1rALkq/kXkZL13mj6FkHvnFjc",
+    "public_key": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMzMuQN48aJ1+1vtn59KXmDTLzS5d3Dl3Fyv4dqqqQ3q operator@factory"
+  },
+  "session": "20261221T175004-p11-m9-fetcher",
+  "started": "2026-12-21T16:50:04Z"
+}

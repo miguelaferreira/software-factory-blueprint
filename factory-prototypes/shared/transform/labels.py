@@ -81,8 +81,12 @@ def empty_counts() -> dict:
     return {**{form.name: 0 for form in FORMS}, IN_LABEL: 0}
 
 
-def finish(text: str) -> tuple[str, dict]:
-    """The text as delivered, and how many page brackets were defused: per label form, and inside labels."""
+def finish(text: str, sealable: bool = False) -> tuple[str, dict]:
+    """The text as delivered, and how many page brackets were defused: per label form, and inside labels.
+
+    With `sealable` (the tagged mode, record `p11-labels-that-carry-a-tag-the-page-cannot-know`) the label
+    placeholders are kept for `seal`, page brackets inside a label are still defused, and page text outside labels
+    is left exactly as it is. Such a text is never delivered as it stands."""
     counts = empty_counts()
     depth = 0
 
@@ -91,13 +95,15 @@ def finish(text: str) -> tuple[str, dict]:
         char = match.group()
         if char == OPEN:
             depth += 1
-            return BRACKET_OPEN
+            return OPEN if sealable else BRACKET_OPEN
         if char == CLOSE:
             depth = max(depth - 1, 0)
-            return BRACKET_CLOSE
+            return CLOSE if sealable else BRACKET_CLOSE
         if depth:
             counts[IN_LABEL] += 1
             return DEFUSED_OPEN if char == BRACKET_OPEN else DEFUSED_CLOSE
+        if sealable:
+            return char
         if char == BRACKET_OPEN:
             name = reads_as(text, match.end())
             if name:
@@ -106,3 +112,55 @@ def finish(text: str) -> tuple[str, dict]:
         return char
 
     return _BRACKETS.sub(settle, text), counts
+
+
+# The tagged mode (record `p11-labels-that-carry-a-tag-the-page-cannot-know`). A block of its own; the default mode
+# above is unchanged. `tag_for` and `seal` run in Z1: the secret and the tag never enter the parser sandbox.
+TAG_LENGTH = 4
+TAG_SEPARATOR = " "
+WRAP_MARK = ": "  # a form whose body has this before its value wraps page text; the tag goes before the mark
+UNSEALED = "unsealed-label"
+
+
+def _head(form: Form) -> tuple[str, str]:
+    """(a pattern for what the writer puts before the tag, what must follow it) for one form."""
+    before, has_value, _ = form.body.partition(VALUE)
+    if has_value and before.endswith(WRAP_MARK):
+        return re.escape(before[:-len(WRAP_MARK)]), re.escape(WRAP_MARK)
+    if has_value:  # the value is part of the name (a link handle's number)
+        return re.escape(before) + r"\d+", re.escape(CLOSE)
+    return re.escape(form.body), re.escape(CLOSE)
+
+
+_HEADS = re.compile(re.escape(OPEN) + "(?:" + "|".join(
+    f"(?P<{group}>{_head(form)[0]})(?={_head(form)[1]})" for group, form in _GROUPS.items()) + ")")
+
+
+def tag_for(secret: bytes, content_hash: str) -> str:
+    """The tag for one page's labels: a short keyed hash of the page's content hash. Lower-case letters and 2-7."""
+    import base64
+    import hashlib
+    import hmac
+    digest = hmac.new(secret, content_hash.encode(), hashlib.sha256).digest()
+    return base64.b32encode(digest).decode().lower()[:TAG_LENGTH]
+
+
+def tagged(form: Form, tag: str, value: object = "") -> str:
+    """The label as it stands in a sealed delivery."""
+    sealed, _ = seal(form.write(value), tag)
+    return sealed
+
+
+def seal(text: str, tag: str) -> tuple[str, dict]:
+    """A sealable text with every label given its brackets and the tag, and how many labels of each form it holds.
+    Raises if a label is not one of the forms or a placeholder is left: such a text must not be delivered."""
+    counts = {form.name: 0 for form in FORMS}
+
+    def settle(match: re.Match) -> str:
+        counts[_GROUPS[match.lastgroup].name] += 1
+        return BRACKET_OPEN + match.group(match.lastgroup) + TAG_SEPARATOR + tag
+
+    sealed = _HEADS.sub(settle, text)
+    if OPEN in sealed:
+        raise ValueError(UNSEALED)
+    return sealed.replace(CLOSE, BRACKET_CLOSE), counts

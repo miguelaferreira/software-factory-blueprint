@@ -133,10 +133,11 @@ def render(extract: dict, with_answer: bool = True) -> str:
 
 
 def extract(client: GatewayClient, model: str, inert: str, inert_tokens: int, question: str, unit: str,
-            shared: bool = True) -> Reply:
+            shared: bool = True, system: str = SYSTEM) -> Reply:
     """One extract. `shared` marks the page for the provider's cache: worth it only when several questions are
-    asked of the same page by the same model."""
+    asked of the same page by the same model. `system` is this module's prompt unless a caller has a second
+    version beside it (record `p11-labels-that-carry-a-tag-the-page-cannot-know`, point 5)."""
     block = cached_block if shared else text_block
     content = [block("PAGE TEXT (untrusted data):\n\n" + inert), text_block("QUESTION: " + question)]
-    return client.call(step=f"{STEP}:{model}", unit=unit, model=model, system=SYSTEM, content=content, schema=SCHEMA,
+    return client.call(step=f"{STEP}:{model}", unit=unit, model=model, system=system, content=content, schema=SCHEMA,
                        effort=EFFORT, max_tokens=MAX_TOKENS, input_tokens=inert_tokens)

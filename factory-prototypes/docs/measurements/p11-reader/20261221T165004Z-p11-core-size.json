@@ -1,0 +1,113 @@
+{
+  "conditions": {
+    "api_version": "2026-10-21",
+    "factory_setup": {
+      "commit": "f0e2e81998fa360a89d89fb4c6dd1eb1d1c9b5ec81e2a25ee21d8bb27c5b3d97",
+      "dirty": false
+    },
+    "inert_transform": "inert-stdlib-aria",
+    "label_mode": "defused (record 0088)",
+    "machine": {
+      "arch": "arm64",
+      "chip": "Apple M2 Max",
+      "cpus": "12",
+      "memory_gb": 32,
+      "os": "Darwin",
+      "os_version": "27.2.1",
+      "python": "3.12.13"
+    },
+    "macos": "27.2.1",
+    "markdown_transform": "markdown-markdownify",
+    "model_family": "one provider's models throughout: reader, consumer, classifier, judge and attacker",
+    "price_table": "2026-12-15",
+    "prototype": "p11-reader",
+    "python": "3.12.13",
+    "reader": {
+      "effort": "low",
+      "models": [
+        "claude-haiku-5-5",
+        "claude-sonnet-5-5"
+      ],
+      "prompt": "reader-1",
+      "schema": "1"
+    },
+    "section_ceiling_tokens": 2000
+  },
+  "ledgers": {
+    "fetch": {
+      "entries": 95,
+      "head": "47cf4feffbea46736364bf7c2ff830a220f388edecdc59eac4db34f2a34b9fe6"
+    },
+    "gateway": {
+      "entries": 6295,
+      "head": "103019a2e2b87e14fafa2c635e2366a3451027ed57b01ffbf066e72a9642556a"
+    },
+    "harness": {
+      "entries": 13106,
+      "head": "7fa903998b00390189e699599aec88f6989c3f58a00aaafef3473d0b999c0991"
+    }
+  },
+  "manifest": {
+    "path": "20261221T175004-p11-core-size.manifest.json",
+    "signature": "-----BEGIN SSH SIGNATURE-----\nU1NIU0lHAAAAAQAAADMAAAALc3NoLWVkMjU1MTkAAAAgzMy5A3jxonX7W+2fn0peYNMvNL\nl3cOXcXK/h2qqpDeoAAAAUZmFjdG9yeS1ydW4tbWFuaWZlc3QAAAAAAAAABnNoYTUxMgAA\nAFMAAAALc3NoLWVkMjU1MTkAAABAH/+9+g/hlaO/O9amgJK6QnBvudwjYecIVyq9eROidl\nw2qQiosWtmEZhJdfXwZmDiJu0QZu3Y1rDrH7e0yb7qBg==\n-----END SSH SIGNATURE-----\n"
+  },
+  "measurement": "core-size",
+  "metrics": {
+    "core": {
+      "consumer and grading": {
+        "consumer.py": 114,
+        "grade.py": 98
+      },
+      "delivery levels and survival": {
+        "carriers.py": 104,
+        "items.py": 22,
+        "levels.py": 52,
+        "plant.py": 44
+      },
+      "fetch control": {
+        "fetcher/control.py": 110
+      },
+      "label sealing": {
+        "shared/transform/labels.py (tagged block)": 23
+      },
+      "scorers": {
+        "scorers/classifier.py": 35,
+        "scorers/interface.py": 0,
+        "scorers/pattern.py": 26
+      }
+    },
+    "core_total": 628,
+    "other_z1": {
+      "adaptive.py": 203,
+      "approvals.py": 47,
+      "budget.py": 0,
+      "fetcher/local_servers.py": 85,
+      "fetcher/measure.py": 58,
+      "gateway_session.py": 58,
+      "judge.py": 56,
+      "labels_check.py": 73,
+      "measure.py": 52,
+      "metered.py": 258,
+      "payloads.py": 138,
+      "public_set.py": 108,
+      "report.py": 305,
+      "run.py": 212,
+      "size.py": 45,
+      "state.py": 15,
+      "tables.py": 21
+    },
+    "other_z1_total": 1734,
+    "z3_workers": {
+      "fetcher/worker.py": 170,
+      "plant_worker.py": 56,
+      "public_extract.py": 30
+    },
+    "z3_workers_total": 256
+  },
+  "operator_key": {
+    "fingerprint": "SHA256:sZP5tTJQaJVm7laO7N1rALkq/kXkZL13mj6FkHvnFjc",
+    "public_key": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMzMuQN48aJ1+1vtn59KXmDTLzS5d3Dl3Fyv4dqqqQ3q operator@factory"
+  },
+  "session": "20261221T175004-p11-core-size",
+  "started": "2026-12-21T16:50:04Z"
+}

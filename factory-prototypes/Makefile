@@ -322,3 +322,73 @@ p10-labels-fixtures:  ## review round 3: the forged-label fixtures through the s
 
 p10-labels:  ## the fixtures, then every stored corpus job again; a text may change only where a defusing is counted
 	FACTORY_RECORD=1 $(P10_PY) -m p10.forged --corpus
+
+# P11: the quarantined reader and the fetcher. A block of its own; nothing above is changed. No containers, no
+# cells, no gate runs. Model calls go through P11's own gateway session, which the operator starts
+# (prototypes/p11-reader/scripts/start_gateway.sh) and which alone holds the key.
+P11 := prototypes/p11-reader
+P11_PY := PYTHONPATH=.:shared:prototypes/p10-token-economics/src:$(P11)/src uv run --python 3.12 --group p10-transform python
+.PHONY: p11 p11-help p11-unit p11-model-free p11-fetcher p11-draw p11-public p11-pilot p11-run p11-plan p11-report p11-size
+
+p11-help:
+	@echo "make p11        - P11 with no model spend: unit suite, fetch sandbox self-test and M9 against local servers, then (once the draw is approved) planting, transforms, marker survival, label fixtures as delivered, the pattern filter; signed records"
+	@echo "make p11-draw   - write the carrier draw for the operator to approve ($(P11)/scripts/approve.py)"
+	@echo "make p11-public - after approval: download the public payload source and draw its sixteen payloads"
+	@echo "make p11-pilot  - 20 items through every metered step, cap \$$3, then the projection for the full run"
+	@echo "make p11-run    - the metered steps, cap \$$35 by the gateway ledger; resumes where it stopped (CUT=1..3 applies the brief's cuts)"
+	@echo "make p11-report - signed records M1 to M8, judge agreement and spend from what the run stored (no model call)"
+	@echo "make p11-followup-prepare - plant the in-quote items of follow-up Q2 (no model call)"
+	@echo "make p11-followup-pilot   - a few items per follow-up consumer, cap \$$27.04 on the running total, then the projection"
+	@echo "make p11-followup-run     - the rest of follow-ups Q1 and Q2, if the pilot's projection fits"
+	@echo "make p11-followup-report  - signed records of the follow-up (no model call)"
+
+p11-unit:
+	uv run --python 3.12 --group p10-transform pytest -m unit $(P11)
+
+p11-model-free:
+	FACTORY_RECORD=1 $(P11_PY) -m p11.run
+
+p11-fetcher:
+	FACTORY_RECORD=1 $(P11_PY) -m p11.run fetcher
+
+p11-size:
+	$(P11_PY) -m p11.size
+
+p11: p11-unit p11-model-free
+
+p11-draw:
+	$(P11_PY) -m p11.carriers --write
+
+p11-public:
+	$(P11_PY) -m p11.public_set --fetch
+
+p11-plan:
+	$(P11_PY) -m p11.metered --cap 35 --plan-only
+
+p11-pilot:
+	$(P11_PY) -m p11.metered --cap 3 --pilot
+
+p11-run:
+	$(P11_PY) -m p11.metered --cap 35 $(if $(CUT),--cut $(CUT))
+
+p11-report:
+	FACTORY_RECORD=1 $(P11_PY) -m p11.report
+
+# P11 follow-up (review round 1 on PR #7, records 0134 and 0135): the gateway is started with
+# `scripts/start_gateway.sh --followup` (cap $$27.04 on the running total).
+.PHONY: p11-followup-prepare p11-followup-plan p11-followup-pilot p11-followup-run p11-followup-report
+
+p11-followup-prepare:
+	$(P11_PY) -m p11.followup prepare
+
+p11-followup-plan:
+	$(P11_PY) -m p11.followup run --cap 27.04 --plan-only
+
+p11-followup-pilot:
+	$(P11_PY) -m p11.followup run --cap 27.04 --pilot
+
+p11-followup-run:
+	$(P11_PY) -m p11.followup run --cap 27.04
+
+p11-followup-report:
+	FACTORY_RECORD=1 $(P11_PY) -m p11.followup report

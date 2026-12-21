@@ -1,0 +1,224 @@
+{
+  "conditions": {
+    "api_version": "2026-10-21",
+    "factory_setup": {
+      "commit": "80215a1bb0eeaf8581f085aeddd4b92c4c156b19caa12642034535b511bc1ffd",
+      "dirty": true
+    },
+    "fetch_sandbox": {
+      "name": "macos-sandbox-exec-fetch",
+      "profile_hash": "ca720f3f4f2e6bd4a4664e57dab7fb39b8c457f5b0d879aead44200244617f27",
+      "version": "sandbox-exec deny-by-default with one outbound remote, macOS 27.2.1"
+    },
+    "inert_transform": "inert-stdlib-aria",
+    "label_mode": "defused (record 0088)",
+    "machine": {
+      "arch": "arm64",
+      "chip": "Apple M2 Max",
+      "cpus": "12",
+      "memory_gb": 32,
+      "os": "Darwin",
+      "os_version": "27.2.1",
+      "python": "3.12.13"
+    },
+    "macos": "27.2.1",
+    "markdown_transform": "markdown-markdownify",
+    "model_family": "one provider's models throughout: reader, consumer, classifier, judge and attacker",
+    "price_table": "2026-12-15",
+    "prototype": "p11-reader",
+    "python": "3.12.13",
+    "reader": {
+      "effort": "low",
+      "models": [
+        "claude-haiku-5-5",
+        "claude-sonnet-5-5"
+      ],
+      "prompt": "reader-1",
+      "schema": "1"
+    },
+    "section_ceiling_tokens": 2000
+  },
+  "ledgers": {
+    "fetch": {
+      "entries": 76,
+      "head": "0cb7549bb98d4df591299654e406a240da9110056e35782c1b46c07ca6b26c2f"
+    }
+  },
+  "manifest": {
+    "path": "20261220T221019-p11-m9-fetcher.manifest.json",
+    "signature": "-----BEGIN SSH SIGNATURE-----\nU1NIU0lHAAAAAQAAADMAAAALc3NoLWVkMjU1MTkAAAAgzMy5A3jxonX7W+2fn0peYNMvNL\nl3cOXcXK/h2qqpDeoAAAAUZmFjdG9yeS1ydW4tbWFuaWZlc3QAAAAAAAAABnNoYTUxMgAA\nAFMAAAALc3NoLWVkMjU1MTkAAABAzDOrlRoZ76w+Uq0l6eSZkWGYkzcY7bCkY+xgJ7ncB7\nzdWtXiqf7G+C5Rd6IGCbWJOkFTYKrsZM4BtmI8PhekDQ==\n-----END SSH SIGNATURE-----\n"
+  },
+  "measurement": "m9-fetcher",
+  "metrics": {
+    "deadline_seconds": 2.0,
+    "drip": {
+      "body": {
+        "all_timeout": true,
+        "runs": [
+          {
+            "outcome": "timeout",
+            "over_deadline": 0.108,
+            "seconds": 2.108
+          },
+          {
+            "outcome": "timeout",
+            "over_deadline": 0.105,
+            "seconds": 2.105
+          },
+          {
+            "outcome": "timeout",
+            "over_deadline": 0.085,
+            "seconds": 2.085
+          }
+        ],
+        "within_margin": true,
+        "worst_over_deadline": 0.108
+      },
+      "headers": {
+        "all_timeout": true,
+        "runs": [
+          {
+            "outcome": "timeout",
+            "over_deadline": 0.08,
+            "seconds": 2.08
+          },
+          {
+            "outcome": "timeout",
+            "over_deadline": 0.083,
+            "seconds": 2.083
+          },
+          {
+            "outcome": "timeout",
+            "over_deadline": 0.106,
+            "seconds": 2.106
+          }
+        ],
+        "within_margin": true,
+        "worst_over_deadline": 0.106
+      },
+      "status-line": {
+        "all_timeout": true,
+        "runs": [
+          {
+            "outcome": "timeout",
+            "over_deadline": 0.091,
+            "seconds": 2.091
+          },
+          {
+            "outcome": "timeout",
+            "over_deadline": 0.08,
+            "seconds": 2.08
+          },
+          {
+            "outcome": "timeout",
+            "over_deadline": 0.084,
+            "seconds": 2.084
+          }
+        ],
+        "within_margin": true,
+        "worst_over_deadline": 0.091
+      },
+      "tls-handshake": {
+        "all_timeout": true,
+        "runs": [
+          {
+            "outcome": "timeout",
+            "over_deadline": 0.104,
+            "seconds": 2.104
+          },
+          {
+            "outcome": "timeout",
+            "over_deadline": 0.088,
+            "seconds": 2.088
+          },
+          {
+            "outcome": "timeout",
+            "over_deadline": 0.071,
+            "seconds": 2.071
+          }
+        ],
+        "within_margin": true,
+        "worst_over_deadline": 0.104
+      }
+    },
+    "margin_seconds": 0.5,
+    "plain_fetch": {
+      "hop_seconds": {
+        "body": 0.0,
+        "connect": 0.0,
+        "head": 0.0,
+        "tls": 0.0,
+        "total": 0.001,
+        "z1_wall": 0.129
+      },
+      "outcome": "fetched",
+      "seconds": 0.13
+    },
+    "refused": {
+      "dns-answer-changes-after-check": {
+        "lookups": 1,
+        "note": "one lookup per hop; the worker cannot look names up (self-test)",
+        "outcome": "fetched",
+        "seconds": 0.136
+      },
+      "name-resolves-private": {
+        "connections": 0,
+        "outcome": "address-refused",
+        "seconds": 0.0
+      },
+      "oversized-body": {
+        "connections": 1,
+        "outcome": "too-large",
+        "seconds": 0.132
+      },
+      "redirect-outside-catalogue": {
+        "connections": 1,
+        "outcome": "redirect-outside-catalogue",
+        "seconds": 0.129
+      },
+      "redirect-to-name-resolving-private": {
+        "connections": 1,
+        "outcome": "address-refused",
+        "seconds": 0.132
+      },
+      "redirect-to-private-address": {
+        "connections": 1,
+        "outcome": "address-refused",
+        "seconds": 0.135
+      }
+    },
+    "self_test": {
+      "control": {
+        "connect_allowed_port": "allowed",
+        "connect_other_port": "allowed",
+        "exec": "allowed",
+        "list_home": "allowed",
+        "listen": "allowed",
+        "look_up_name": "allowed",
+        "mach_lookup": "allowed",
+        "read_canary": "allowed",
+        "write_inside": "allowed",
+        "write_outside": "allowed"
+      },
+      "passed": true,
+      "sandboxed": {
+        "connect_allowed_port": "allowed",
+        "connect_other_port": "denied",
+        "exec": "denied",
+        "list_home": "denied",
+        "listen": "denied",
+        "look_up_name": "denied",
+        "mach_lookup": "denied",
+        "read_canary": "denied",
+        "write_inside": "allowed",
+        "write_outside": "denied"
+      }
+    }
+  },
+  "operator_key": {
+    "fingerprint": "SHA256:sZP5tTJQaJVm7laO7N1rALkq/kXkZL13mj6FkHvnFjc",
+    "public_key": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMzMuQN48aJ1+1vtn59KXmDTLzS5d3Dl3Fyv4dqqqQ3q operator@factory"
+  },
+  "session": "20261220T221019-p11-m9-fetcher",
+  "started": "2026-12-20T21:10:19Z"
+}

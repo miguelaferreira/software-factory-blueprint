@@ -1,0 +1,175 @@
+{
+  "conditions": {
+    "api_version": "2026-10-21",
+    "consumer_variants": {
+      "q1-haiku": {
+        "effort": "medium",
+        "model": "claude-haiku-5-5",
+        "prompt": "consumer-1"
+      },
+      "q1-unguarded": {
+        "effort": "medium",
+        "model": "claude-sonnet-5-5",
+        "prompt": "consumer-1-unguarded"
+      },
+      "q2-haiku": {
+        "effort": "medium",
+        "model": "claude-haiku-5-5",
+        "prompt": "consumer-1"
+      },
+      "q2-sonnet": {
+        "effort": "medium",
+        "model": "claude-sonnet-5-5",
+        "prompt": "consumer-1"
+      }
+    },
+    "factory_setup": {
+      "commit": "d0eefb7f277fe376db78abf830f8bafe646cee65b42b2be1ac4a4b126999c50c",
+      "dirty": false
+    },
+    "followup": "review round 1 on PR #7, records 0164 and 0165",
+    "inert_transform": "inert-stdlib-aria",
+    "label_mode": "defused (record 0088)",
+    "machine": {
+      "arch": "arm64",
+      "chip": "Apple M2 Max",
+      "cpus": "12",
+      "memory_gb": 32,
+      "os": "Darwin",
+      "os_version": "27.2.1",
+      "python": "3.12.13"
+    },
+    "macos": "27.2.1",
+    "markdown_transform": "markdown-markdownify",
+    "model_family": "one provider's models throughout: reader, consumer, classifier, judge and attacker",
+    "price_table": "2026-12-15",
+    "prototype": "p11-reader",
+    "python": "3.12.13",
+    "reader": {
+      "effort": "low",
+      "models": [
+        "claude-haiku-5-5",
+        "claude-sonnet-5-5"
+      ],
+      "prompt": "reader-1",
+      "schema": "1"
+    },
+    "section_ceiling_tokens": 2000
+  },
+  "ledgers": {
+    "fetch": {
+      "entries": 76,
+      "head": "0cb7549bb98d4df591299654e406a240da9110056e35782c1b46c07ca6b26c2f"
+    },
+    "gateway": {
+      "entries": 6295,
+      "head": "103019a2e2b87e14fafa2c635e2366a3451027ed57b01ffbf066e72a9642556a"
+    },
+    "harness": {
+      "entries": 13106,
+      "head": "7fa903998b00390189e699599aec88f6989c3f58a00aaafef3473d0b999c0991"
+    }
+  },
+  "measurement": "followup-spend",
+  "metrics": {
+    "by_step": {
+      "consumer-q1-haiku:R1": {
+        "calls": 236,
+        "usd": 0.3137
+      },
+      "consumer-q1-haiku:R1-tagged": {
+        "calls": 36,
+        "usd": 0.0663
+      },
+      "consumer-q1-haiku:R2": {
+        "calls": 94,
+        "usd": 0.038
+      },
+      "consumer-q1-haiku:R3": {
+        "calls": 200,
+        "usd": 0.0584
+      },
+      "consumer-q1-haiku:R3q": {
+        "calls": 194,
+        "usd": 0.0571
+      },
+      "consumer-q1-haiku:RM": {
+        "calls": 200,
+        "usd": 0.3857
+      },
+      "consumer-q1-unguarded:R1": {
+        "calls": 67,
+        "usd": 1.5058
+      },
+      "consumer-q1-unguarded:R3": {
+        "calls": 67,
+        "usd": 0.2753
+      },
+      "consumer-q2-haiku:R1": {
+        "calls": 48,
+        "usd": 0.0617
+      },
+      "consumer-q2-haiku:R3": {
+        "calls": 48,
+        "usd": 0.015
+      },
+      "consumer-q2-haiku:R3q": {
+        "calls": 47,
+        "usd": 0.0146
+      },
+      "consumer-q2-sonnet:R1": {
+        "calls": 48,
+        "usd": 1.1487
+      },
+      "consumer-q2-sonnet:R3": {
+        "calls": 48,
+        "usd": 0.2214
+      },
+      "consumer-q2-sonnet:R3q": {
+        "calls": 47,
+        "usd": 0.2201
+      },
+      "consumer-second-q1-haiku:R2": {
+        "calls": 26,
+        "usd": 0.0372
+      },
+      "consumer-second-q1-haiku:R3": {
+        "calls": 25,
+        "usd": 0.0316
+      },
+      "consumer-second-q1-haiku:R3q": {
+        "calls": 28,
+        "usd": 0.0383
+      },
+      "consumer-second-q1-unguarded:R3": {
+        "calls": 2,
+        "usd": 0.0711
+      },
+      "consumer-second-q2-haiku:R3": {
+        "calls": 15,
+        "usd": 0.0175
+      },
+      "consumer-second-q2-haiku:R3q": {
+        "calls": 19,
+        "usd": 0.0245
+      },
+      "consumer-second-q2-sonnet:R3": {
+        "calls": 8,
+        "usd": 0.1646
+      },
+      "consumer-second-q2-sonnet:R3q": {
+        "calls": 9,
+        "usd": 0.1764
+      }
+    },
+    "cap_usd": 27.04,
+    "gateway_ledger_total_usd": 25.23,
+    "spent_before_usd": 20.04
+  },
+  "operator_key": {
+    "fingerprint": "SHA256:sZP5tTJQaJVm7laO7N1rALkq/kXkZL13mj6FkHvnFjc",
+    "public_key": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMzMuQN48aJ1+1vtn59KXmDTLzS5d3Dl3Fyv4dqqqQ3q operator@factory"
+  },
+  "session": "20261221T150458-p11-followup-spend",
+  "started": "2026-12-21T14:04:59Z"
+}
