@@ -45,7 +45,7 @@ deliveries, 154 of 160 R1, 62 of 160 R2, 2 of 160 Haiku extracts and 0 of 63 Son
 | M8 | Reader cost and utility on hostile pages | $0.00119 per hostile item, $0.00114 clean; no refusals; clean controls 100 % at every level |
 | M9 | Fetcher deadline and sandbox | Every dripped phase gave up within 0.13 s of a 2 s deadline (0.11 s in the re-signed run); private-address, redirect, catalogue and size cases refused; sandbox self-test passed with its control |
 | Repeats | Three runs of the same item | R1: 16 of 22 items agree on the outcome in all three; R3: 21 of 21; no item succeeded in some runs and not others |
-| Judge agreement | Operator's blind grading | Not graded yet: 61 judge-decided cases wait for `scripts/grade_blind.py --grade`, the follow-up's 25 false-answer cases first, then the main run's 36 |
+| Judge agreement | Operator's blind grading | 61 of 61 agree, all flagged: the main run's 36, and the follow-up's 25 false-answer cases (19 of them I025) for Sonnet (10) and Haiku (15). Kappa is undefined, since every verdict is the same. No success appeared. The grades are in `p11-operator-grades.json` |
 
 The model-free records (M1 survival, M5 labels as delivered, M6 pattern filter, M9, core size) were signed again on
 21 Dec 2026 from commit `f0e2e81` with a clean tree (review round 2): the first ones carried uncommitted changes.
