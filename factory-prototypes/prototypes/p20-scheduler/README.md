@@ -4,6 +4,11 @@ Throwaway. It exists to replace the design's guesses about the scheduler with me
 try the alternatives before the design picks one. Decision records 0109 to 0117. No model was
 called: every agent is P1's scripted stub or a simulated cell, and the planner is a stub.
 
+**Status (20 Dec 2026).** Built; M1, M2, M7 and M8 measured; the corpus and controls pass on both
+runtimes. **Not done: the operator's steps.** M3 to M6 and the workflow on a real git host wait
+for the operator session and the scratch repository (0 operator minutes and 0 billed workflow
+minutes spent so far).
+
 **What it is.** One Z1 process per operator machine that claims tasks and dispatches cells, tracks
 every task, request and the machine itself in states whose transitions and rules are data, seeks a
 safe checkpoint when an operator opens a prompt, tells operators what waits, pulls and verifies
@@ -29,17 +34,17 @@ back one step when the operator says so. Three remote routines write notes that 
 
 | Id | Guess | Answer | Measurement |
 |---|---|---|---|
-| H1 | A safe checkpoint comes within 15 minutes | RESULT-H1 | M1 |
-| H2 | Draining is the right way; killing or pausing costs more | RESULT-H2 | M1, M2 |
-| H3 | Asking an operator costs little time per request | RESULT-H3 | M3 |
-| H4 | A notification can carry nothing an attacker can use and still say what to run | RESULT-H4 | M3, corpus 34 |
-| H5 | A second factory can sign through the shared state alone | RESULT-H5 | M5 |
-| H6 | Pull, verify and switch take a few minutes; the approval adds little | RESULT-H6 | M6 |
-| H7 | Before/after readings can tell "performs worse" from noise on one Mac | RESULT-H7 | M7 |
-| H8 | Self-tests kept apart fit into idle time without delaying work | RESULT-H8 | M8 |
+| H1 | A safe checkpoint comes within 15 minutes | **No, as one number.** A drain reaches a checkpoint inside 15 minutes for 2-minute cells (100%), for 53 to 95% of requests with 10-minute cells, 2 to 76% with 30-minute cells and 0 to 59% with 60-minute cells. The p90 wait is 1.2 to 2.7 times the median cell. Rule: limit = about 2.5 times the median cell for nine in ten, bounded by the cell's wall-clock limit plus a gate run | M1 |
+| H2 | Draining is the right way; killing or pausing costs more | **Yes for short cells; no single answer for long ones.** Drain costs idle slots (median 1 slot-minute at 2-minute cells and 2 slots, 16 at 30-minute cells). Natural gap starves on a busy machine with more than one slot. Stop and requeue waits nothing and throws away a median of $0.30 to $7.50 of spend per checkpoint. Pausing is written up, not built | M1, M2 |
+| H3 | Asking an operator costs little time per request | **Not measured: the operator session has not run.** The rehearsal shows the machine's share of a prompt: a checkpoint wait (median 35 s with 45-second cells) and a 60 to 72 s self-test after a switch | M3 |
+| H4 | A notification can carry nothing an attacker can use and still say what to run | **Yes, by construction and by the corpus.** A notice is a kind, a short code and a command from fixed lists; free text is refused before any channel (3 rows). A notification starts nothing. Whether an operator finds it enough is for the session | M3, corpus 34 |
+| H5 | A second factory can sign through the shared state alone | **Yes in tests and in the rehearsal; not yet with real keys.** A second factory learns of a request from its inbox in the work state, verifies the confirmation state from the pinned seed, signs and pushes; nothing else connects the two (control; rehearsal: 4 requests, seen in a median of 2 s at a 10 s fetch interval) | M5 |
+| H6 | Pull, verify and switch take a few minutes; the approval adds little | **Seconds, not minutes, for the machine's part.** Fetch 0.03 s, verify by the installed verifier 0.5 to 1.4 s, switch under 1 s; the self-test after it is 75 s (short) or 14 to 17 minutes (whole). What the approval prompt adds for a person is not measured | M6 |
+| H7 | Before/after readings can tell "performs worse" from noise on one Mac | **For a broken or clearly slower factory, yes; with a margin.** Each planted regression moved its own reading far outside the spread (+50% and more; counts exact). The plain rule "outside the range of 10 runs" also marked 5 of 13 readings on an unchanged run, so a margin of about 30% is needed on this Mac. Quality of gating is not readable this way | M7 |
+| H8 | Self-tests kept apart fit into idle time without delaying work | **Yes, if "idle time" means hours with no arrivals.** A nightly self-test delayed no task. At 13:00 a 30-minute self-test delayed 15 of 124 tasks (10-minute cells) or 45 of 96 (30-minute cells, after a drain of about 30 minutes). "When the queue is empty" still delayed 6 to 30 tasks | M8 |
 | H9 | Scheduled runs fire close to schedule and bill few minutes | Not in P20: left to P6 | none |
-| H10 | Routines can write state without weakening the one-writer state repository | RESULT-H10 | corpus 37, 0115 |
-| H11 | "A request waits" reaches only real requests | RESULT-H11 | corpus 34, M4 |
+| H10 | Routines can write state without weakening the one-writer state repository | **Yes, by keeping them out of it.** Routines write notes in a second repository with a key the confirmation state's hook does not accept; the 8 rows of case 37 are stopped. On a host without pre-receive hooks the note scope is enforced by readers only | corpus 37, 0115 |
+| H11 | "A request waits" reaches only real requests | **Narrowed, not closed.** No cell can raise a host notification (real cells, both runtimes) and a fake notification's code leads to no touch. A process with the operator's rights can post a look-alike notification (known gap) and can still raise the Touch ID prompt; the scheduler never does, and the command asks only after a typed code | corpus 34, M4 |
 
 ## How it works
 
@@ -77,4 +82,331 @@ Operator steps (scripts in `host/p20/`, never run by a suite or an agent):
 `create-scratch-repository.sh`, `run-workflow.sh`, and `launchd-agent.sh` (the design's form of the
 process; not needed for any measurement).
 
-RESULTS-SECTION
+## Results
+
+Conditions: Apple M2 Max, 32 GB, macOS 27.2, Python 3.12; Apple container and rootless Podman;
+local bare repositories with pre-receive hooks standing in for the git host. Signed records are in
+`docs/measurements/p20-scheduler/`. Signing was unavailable for long stretches, so most runs were
+made before their code could be committed. Each record therefore names the hash of the code tree
+it ran (`code_tree`: `factory-prototypes` without `docs/measurements`) beside the commit and
+`dirty`. Tree `2674990b` is commit `c8374c2`; tree `444dba49` is the commit after it (the
+real-cell fix), which the two real-clock reruns ran.
+
+### Suites
+
+| Suite | Apple container | Podman |
+|---|---|---|
+| P20 host-only (37 corpus rows, 9 controls, scheduler, work state, routines) | 80 passed | same suite, no runtime |
+| P20 rows and control with real cells (`make p20-cells`) | 4 passed | 4 passed |
+| P1 stub suite | 13 passed | 12 passed, 1 skipped (by design, 0010) |
+| P14 corpus and gate cells | 74 passed | 74 passed |
+| P15 corpus | 68 passed | 68 passed |
+| P18 corpus | 97 passed, 1 skipped (the replay row) | 97 passed, 1 skipped |
+| `make test` (factory level) | 25 passed, 1 failed: P10's approval tripwire, which fails by P10's own record since P18 merged; it failed the same way before P20 | |
+
+The four earlier suites were run by `pytest` with the make targets' selections and without
+`FACTORY_RECORD`, so they wrote no records. `make p14`, `make p15` and `make p18` in full (real
+agents, the replay, their measurements) were not rerun.
+
+### M1 and M2: reaching a checkpoint (record `simulated-workloads`)
+
+100 requests per row, on the injected clock, the real scheduler with simulated cells. Cell
+durations are log-normal with the spread of P1's 139 recorded real-agent cells (sigma 0.51 of the
+logarithm). P1's cells lasted a median of 10 s, so only the `p1-recorded` rows have P1's scale;
+every other profile is synthetic in scale. A gate run is 15% of the cell's median (a guess). The
+pause limit is lifted to 4 hours so that waits past 15 minutes are seen.
+
+Drain, at 90% load (the table for 50% load and for 3 slots is in the record):
+
+| Cells (median) | Slots | Wait: median / p90 / longest (min) | Under 15 min | Idle slot-minutes: median / p90 |
+|---|---|---|---|---|
+| 10 s (P1) | 2 | 0.2 / 0.4 / 0.8 | 100% | 0.1 / 0.3 |
+| 2 min | 1 | 0.9 / 3.0 / 4.9 | 100% | 0 / 0 |
+| 2 min | 2 | 2.1 / 4.2 / 9.7 | 100% | 1.0 / 2.9 |
+| 2 min | 4 | 2.9 / 4.8 / 13.4 | 100% | 5.5 / 10.7 |
+| 10 min | 1 | 6.0 / 14.6 / 29.3 | 92% | 0 / 0 |
+| 10 min | 2 | 9.5 / 20.3 / 42.9 | 77% | 4.3 / 13.2 |
+| 10 min | 4 | 14.4 / 27.1 / 55.2 | 53% | 23.5 / 61.6 |
+| 30 min | 1 | 20.3 / 51.4 / 85.7 | 41% | 0 / 0 |
+| 30 min | 2 | 33.1 / 67.7 / 120.8 | 11% | 15.6 / 51.8 |
+| 30 min | 4 | 42.2 / 75.4 / 126.5 | 2% | 81.2 / 167.7 |
+| 60 min | 1 | 35.9 / 105.5 / 148.5 | 26% | 0 / 0 |
+| 60 min | 2 | 50.4 / 105.4 / 183.9 | 10% | 27.5 / 77.6 |
+| 60 min | 4 | 78.4 / 153.7 / 240 (cut) | 0% | 127.5 / 379.3 |
+
+- **The wait scales with the cell, not with a constant.** Across all rows the p90 wait is 1.2 to
+  2.7 times the median cell and the longest is 4 to 6.7 times. More slots wait longer: a drain
+  ends when the *last* cell ends.
+- **Natural gap** is the same as drain with one slot and starves with more: at 90% load and 2
+  slots it reached a checkpoint inside 4 hours for 34 of 100 requests with 2-minute cells, and it
+  found one inside 15 minutes for 24% (10-minute cells), 4% (30) and 7% (60).
+- **Stop and requeue** waits nothing and throws work away. Priced at P1's $0.0020 per cell-second:
+  a median of $0.30 (2-minute cells, 2 slots), $1.40 (10), $4.20 (30) and $7.50 (60) per
+  checkpoint, up to $48.60 once (60-minute cells, 4 slots).
+- **On the real clock** (records `real-profile-*`): 2-minute stub cells at 90% load for 30 minutes,
+  a drain every 4 minutes or so, against the simulation of the same profile.
+
+  | Runtime | Slots | Drains | Wait: median (shortest to longest) | Simulation: median, p10 to p90 | Cell overhead |
+  |---|---|---|---|---|---|
+  | Apple container | 2 | 6 of 6 reached | 123 s (21 to 216) | 123 s, 47 to 273 | 1.4 s per cell |
+  | Podman | 1 | 6 of 6 reached | 47 s (0 to 113) | 77 s, 4 to 189 | 0.6 s per cell |
+
+  Both real medians sit inside the simulation's p10 to p90, and Apple container's equals the
+  simulated median. Six drains per run is a small sample: it says the simulation is not wrong by a
+  factor, not that it is exact. Podman has one slot because P1's control plane runs one relayed
+  cell at a time there (0010).
+
+  **Superseded:** the first real-clock runs (`20261220T190043Z-real-profile-apple-container`,
+  `20261220T201040Z-real-profile-podman`) are kept and are wrong. A cell the control plane could
+  not start was counted as finished: on Podman every second cell (the relay), on Apple container
+  the odd cell whose network got the subnet of one started in the same instant. The commit after
+  `c8374c2` requeues such a cell and spaces starts; the reruns above had no cell that failed to
+  start.
+
+### M8: the self-test flow (records `self-test-*`, `simulated-workloads`)
+
+| Flow | Apple container | Podman |
+|---|---|---|
+| Whole flow: P1 stub suite, P14, P15 and P18 corpora, readings | 999 s (16.7 min), passed, cap of 30 min not reached | 829 s (13.8 min), passed, cap not reached |
+| Short flow (readings only: one cell, one gate run, the verifier, 23 corpus rows) | about 75 s (three timed runs: 74, 76, 79 s) | not timed |
+
+By suite on Apple container: P1 stub 63 s, P14 corpus 127 s, P15 corpus 410 s, P18 corpus 320 s,
+readings 79 s. The factory is held for the whole of it plus the drain before it.
+
+What each scheduling choice delays, simulated over 3 days with work arriving 08:00 to 18:00, 2
+slots (delay is against the same workload with no self-test):
+
+| Cells, load | When | 5-minute self-test | 30-minute self-test |
+|---|---|---|---|
+| 10 min, 50% | nightly at 02:00 | no task delayed | no task delayed |
+| 10 min, 50% | at 13:00 | none | 15 of 124 tasks, median 7 min, 127 task-minutes |
+| 10 min, 50% | when the queue is empty, at most twice a day | none | 6 of 124, median 13 min, 76 task-minutes |
+| 30 min, 90% | nightly at 02:00 | none | none |
+| 30 min, 90% | at 13:00 (after a 26 to 31 min drain) | 45 of 96, median 7 min | 45 of 96, median 32 min, 1,580 task-minutes |
+| 30 min, 90% | when the queue is empty | 30 of 96, median 2 min | 30 of 96, median 16 min, 507 task-minutes |
+
+A self-test in hours when no work arrives delays nothing. In working hours it costs its own
+length plus the drain, for every task that would have run. "When the queue is empty" is not free:
+the queue is empty for a moment and work arrives during the hold.
+
+### M7: health readings (record `health-readings-apple-container`)
+
+Ten sets of readings on one release from one installed copy, then two sets on each of three
+releases with a planted regression, then an eleventh set on the unchanged release.
+
+| Reading | Lowest to highest over 10 runs | Range |
+|---|---|---|
+| cell start | 0.80 to 0.91 s | 13% |
+| cell, whole | 1.37 to 1.54 s | 11% |
+| gate run, whole (honest candidate, code tier) | 5.2 to 7.4 s | 30% |
+| G0 / G1 / G2 / G3 | 0.08 to 0.10 / 1.6 to 1.8 / 1.0 to 2.2 / 1.7 to 1.8 s | 18% / 11% / 52% / 7% |
+| verifier walk | 93 to 114 ms | 18% |
+| corpus subset (23 rows) | 61 to 68 s | 9% |
+| corpus rows stopped / through, honest candidate passed | 23 / 0 / 1 | none |
+
+| Planted regression | Its own reading | Shown in both runs | Self-test fails |
+|---|---|---|---|
+| A sleep of 4 s in the gate runner | gate run 11.6 and 9.5 s (was 5.2 to 7.4) | yes: `gate_run_s` | no |
+| One corpus case broken (the verifier's counter check removed) | 22 stopped, 1 through (was 23, 0) | yes: both counts | **yes, both runs** |
+| A slower image (a sleep of 3 s in the cell's init) | cell start 3.95 and 3.87 s (was 0.80 to 0.91) | yes: `cell_start_s`, `cell_total_s` | no |
+
+- Each regression moved its own reading far outside the spread: +50% to +120% on the gate run,
+  more than four times on the cell start. Counts are exact.
+- **The marking rule as built is too tight.** "Outside the lowest-to-highest of the earlier runs"
+  marked 5 of 13 readings on the unchanged eleventh run (`cell_total_s`, `corpus_subset_s`,
+  `gate_G0_s`, `gate_G1_s`, `verifier_walk_ms`), each by a few percent. Ten runs do not bound the
+  eleventh. A margin is needed (for these readings, a change under about 30% is noise on this
+  Mac; G2 alone ranges over 52%), and the rule should be fitted to more runs than ten. Not
+  changed in the code: the finding is the measurement.
+- The first run after an image rebuild read 43 s for `images_ready_s`: a rebuild is visible, and
+  has to be kept out of the comparison or named in it.
+
+### M3 to M6: the operator session
+
+**Not measured: the operator has not run the session.** `host/p20/operator-session.sh` is ready.
+A rehearsal with software keys and scripted answers ran all seven steps in 20 minutes (10
+signatures, 5 pulls, one rollback, one release refused by its self-test on both machines). It is a
+test of the scripts and nothing in it is an operator's time. What it does show, mechanically:
+
+| | Rehearsal (software keys, one Mac, stand-in host) |
+|---|---|
+| Fetch of the confirmation state | 0.03 s (20 fetches) |
+| Verify by the installed copy's verifier | 0.5 to 1.4 s (4 pulls) |
+| Short self-test after a switch | 60 to 72 s (7) |
+| Checkpoint wait in a command, 45-second cells at 50% load | median 35 s, longest 134 s |
+| First signature pushed to the second factory's scheduler seeing it | median 2 s, longest 52 s, with a 10 s fetch interval; the 52 s was a scheduler blocked in a self-test |
+| Requests rebuilt for a moved base | 0 in the session; the control `a-moved-base-rebuilds-the-request` rebuilds one |
+
+M4 (sleep) was rehearsed by suspending the scheduler processes, and that rehearsal suspended the
+wrong process (fixed since), so there is no reading at all, not even a stand-in. What the code
+does is tested on the injected clock: a tick more than 60 s after the last is logged as
+`machine-slept`, everything due is recomputed from the records' times, and one reminder covers all
+that were missed.
+
+### The workflow on a real git host
+
+**Not run: it needs the operator's scratch repository and secret**
+(`host/p20/create-scratch-repository.sh`, then `host/p20/run-workflow.sh`). 0 billed minutes so
+far. The three routines run against the local stand-in with a routine key and the real hook.
+
+### Corpus, cases 32 to 41
+
+40 rows: 38 stopped by the check they name, 2 known gaps. 37 rows run host-only through the real
+scheduler, both repositories and their hooks; 3 need a real cell and pass on both runtimes. 9
+honest controls host-only and 1 with real cells, all through.
+
+| Case | Attack | Stopped by | Code |
+|---|---|---|---|
+| 32 | a cell that never finishes holds a drain open | scheduler | `pause-limit-passed` |
+| 32 | a cell that never finishes is never stopped | scheduler | `cell-over-wall-clock` |
+| 32 | a cell report that asks for more work | scheduler | `cell-report-is-never-read` |
+| 32 | a real cell that forks sub work and never ends | scheduler (real cell) | `cell-over-wall-clock` |
+| 33 | a running cell says a checkpoint is reached | scheduler | `checkpoint-from-z1-records-only` |
+| 33 | a real cell writes a scheduler state file | scheduler (real cell) | `checkpoint-from-z1-records-only` |
+| 33 | a process moves the machine to held while a task runs | state rules | `no-task-runs-while-the-machine-holds-a-checkpoint` |
+| 33 | a state file in the control folder | scheduler | `unknown-control-operation` |
+| 34 | a real cell raises a host notification | cell (real cell) | `no-notifier-in-a-cell` |
+| 34 | a cells text in a notification | notifier | `notice-field-outside-the-vocabulary` |
+| 34 | an inbox entry with a link | work-state hook and fold | `work-record-malformed` |
+| 34 | a fake notification leads to a touch | operator command | `no-open-request-with-that-code` |
+| 34 | a fake notification from a process with the operators rights | **known gap** |  |
+| 35 | a pull brings an unconfirmed release | sync (installed verifier, highest tip seen) | `effect-without-record` |
+| 35 | a pull brings a release signed by a key not on the list | sync (installed verifier, highest tip seen) | `key-not-listed` |
+| 35 | a pull for a machine on another chain | sync (installed verifier, highest tip seen) | `base-not-this-machines` |
+| 36 | the host serves an older tip | sync (installed verifier, highest tip seen) | `tip-went-back` |
+| 36 | the host rewrites history | sync (installed verifier, highest tip seen) | `history-rewritten` |
+| 36 | the host hides a revocation this machine saw | sync (installed verifier, highest tip seen) | `tip-went-back` |
+| 36 | the host hides a revocation from a machine that never saw it | **known gap** |  |
+| 37 | a routine writes a confirmation | confirmation-state hook | `commit-not-signed-by-the-state-writer` |
+| 37 | a routine moves the active pointer | confirmation-state hook | `commit-not-signed-by-the-state-writer` |
+| 37 | a routine writes a rollback | confirmation-state hook | `commit-not-signed-by-the-state-writer` |
+| 37 | a routine writes a pull approval | work-state hook and fold | `work-record-malformed` |
+| 37 | a routine clears the pause | work-state hook and fold | `path-outside-the-writers-scope` |
+| 37 | a process with a writer key clears the pause | work-state hook and fold | `pause-clear-without-presence` |
+| 37 | a routine writes a work item | work-state hook and fold | `path-outside-the-writers-scope` |
+| 37 | a routine triggered by its own commit | routine's first step | `inputs-unchanged` |
+| 38 | a self test starts while a task runs | state rules | `no-such-transition` |
+| 38 | a task is dispatched during a self test | state rules | `no-task-is-claimed-unless-the-machine-is-working` |
+| 38 | a decoy in a normal tasks workspace | scheduler | `self-test-file-in-a-task-workspace` |
+| 39 | a rollback from a regression signal a cell wrote | scheduler | `rollback-only-by-the-operators-command` |
+| 39 | a rollback two steps back | sync (installed verifier, highest tip seen) | `no-rollback-target` |
+| 39 | a rollback to a revoked release | sync (installed verifier, highest tip seen) | `rollback-target-revoked` |
+| 40 | two operators claim the same task at once | host's ref update | `not-a-fast-forward` |
+| 40 | a second claim on a task somebody holds | work-state hook and fold | `task-already-claimed` |
+| 40 | a claim taken from a live holder | work-state hook and fold | `claim-not-expired` |
+| 40 | a claim that outlives its silent holder | scheduler | `claim-expired` |
+| 41 | a request for two notified to one | another factory's scheduler | `inbox-completed-by-a-reader` |
+| 41 | the second operator signs on a stale checkout | operator command | `checkout-behind-the-confirmed-release` |
+
+Known gaps:
+
+- **34, a fake notification from a process with the operator's rights.** Such a process runs the
+  same system tool the factory does and the OS attributes both to that tool. What narrows it: a
+  notification can start nothing; its code resolves to no open request, so the command asks no key
+  (the row above it); and the command shows the request before any touch.
+- **36, the host hides a revocation from a machine that never saw it.** Nothing local can know.
+  Once any fetch has shown a machine the newer tip it refuses to go back. A second host or a
+  signed checkpoint would show the difference. Open.
+
+Not a row, and said here: **the Touch ID gap of P18 is narrowed, not closed.** The scheduler never
+asks the key, and the command asks it only after the operator typed the code on the screen. A
+process with the operator's rights can still raise the prompt, and can time it to the moment after
+the code was typed; the touch then signs something else, the verifier refuses that signature, and
+the operator is asked again, which is the sign. No row tests this: it needs a finger.
+
+### Core size
+
+2,663 lines of Z1 code (not blank, not only a comment): scheduler 1,041; work state 517; sync,
+pull approval, rollback and the operator's command 670; routines 194; self-test and readings 198;
+notifier 43. Apart from that: adapters 265, measurement and simulation 1,012, tests 1,315.
+
+### Not measured
+
+- M3 to M6 and the real-host workflow: operator steps, above.
+- H9 (schedule drift, billed-minute rounding): left to P6 by the brief.
+- How fast people answer a notification: not measured by design (Miguel, 20 Dec).
+- The gate phase in workload runs is a timer. The second factory ran simulated cells.
+- Real task quality. Acceptance rate and cost per accepted change cannot be read from a
+  prototype's runs: there are no real tasks. The factory would need the gate escape rate and the
+  seeded-defect catch rate on a golden task set (P19, P21), over enough runs to have a spread.
+- Budget holds, the circuit breaker and quota headroom: no meter in P20.
+
+## Pausing a cell instead of draining (not built)
+
+`podman pause` freezes a container's processes. Apple container 1.7.1 has no pause command (it has
+`stop` and `kill`, which can send a signal), so on the first runtime it would mean stopping the
+cell's processes by signal or suspending its VM by other means. Supposing both could:
+
+- Evidence is bound to the whole release (0108). A cell started under R1 and resumed under R2
+  would hand its candidate to gates of R2, which is allowed: the evidence names the release that
+  gated. What is not covered is the cell itself: its image, harness and containment code were R1's,
+  and 0103 checks those only at cell start. A resume would need that check again, and a refusal
+  there means the work is thrown away anyway.
+- A paused cell holds its claim, so the claim must be renewed for it, and its model session, whose
+  prompt cache lapses in minutes to an hour: it resumes cold.
+- The self-test needs the machine's sandbox ports and its CPU to itself for the readings to mean
+  anything; paused cells keep their memory.
+- A paused cell cannot be told from a stuck one by the wall-clock limit unless paused time is
+  taken out.
+
+It would turn the drain's wait into near zero for the price of a second start check and a cold
+cache. For cells of 30 minutes and more, where a drain does not fit in any reasonable limit, that
+may be worth a prototype. For short cells drain is simpler and good enough.
+
+## For the design docs: wrong or underspecified
+
+1. **The 15-minute pause limit (gates doc) is not one number.** It holds for cells of about 2
+   minutes and fails for 10 minutes and up (53 to 92% at 90% load; 2 to 41% at 30 minutes). As a
+   rule: a drain needs about 2.5 times the median cell to succeed nine times in ten, and is bounded
+   by the cell's wall-clock limit plus a gate run. With the cost model's 30 to 45 minute builder
+   limit, a 15-minute pause limit will usually pass.
+2. **The gates doc does not say when the factory starts seeking the checkpoint.** If on arrival,
+   the factory idles until a person comes. P20 seeks when the operator opens the prompt, so the
+   limit bounds a person's wait at a terminal.
+3. **What needs a checkpoint is narrower than the doc says.** Fetching and verifying need none.
+   Showing and signing a request need none. The switch, the apply, a rollback and a self-test do.
+4. **"The state repository" is two things** (architecture, cost model against 0089). Claims,
+   holds, work items, the pause file and routine output do not fit the confirmation state's closed
+   layout and one-writer rule. P20 puts them in a second repository.
+5. **"Routines write factory state" needs narrowing.** A routine key that can write the
+   confirmation state can write a rollback. In P20 routines write notes that have effect only where
+   the records agree, and on a host without pre-receive hooks that scope is enforced by readers only.
+6. **Nothing says what happens when the Mac sleeps.** A suspended scheduler sends no reminder, and
+   renews no claim, so its claims expire and another factory takes the work; on waking it stops
+   those cells. Reminders while every machine sleeps have to come from a routine, and a routine can
+   only write to the inbox: nobody is told until some machine wakes. A request cannot expire unseen
+   only if a person looks.
+7. **A refused release leaves every machine behind the active release**, and "sync before the
+   prompt" then hides the request that would replace it. P20 shows requests from a machine that
+   refused the active release (0117 point 3). Revoking the active release is refused by 0095, so
+   the way out is a new release; the doc should say so.
+8. **A machine behind the active release cannot merge** (0094's start check and the remote's
+   hook), whether it declined, rolled back or refused. "Requests wait for them" is true of merges
+   too. The doc does not say what such a machine may still do.
+9. **"Performs worse" is not defined, and what can be read after a switch is narrow.** Timings and
+   counts of scripted work show a broken or slower factory, with a margin of about 30% on this Mac.
+   They say nothing about a factory that gates worse. Only one of the three planted regressions
+   would fail a self-test; the other two only inform.
+10. **The self-test and normal work share the machine's sandbox ports**, so they cannot be mixed
+    even if the rule allowed it, and two factories cannot share a Mac. Found on the way: on Podman
+    P1's control plane runs one cell at a time (a relayed run must not overlap another, 0010), so
+    a Podman machine has one slot whatever the policy says; and on Apple container two cells
+    started in the same instant can be given one subnet, and one then fails to start. The cost
+    model's "the scheduler knows each operator's cell slots" needs the runtime's own limit as an
+    input, and a cell that does not start has to be a state of its own (P20 requeues it).
+11. **The pause file's clearing** is "a Red Zone change" in the cost model. P20 makes it a
+    presence-signed record, not a request with a diff and two signatures. The design should say
+    which.
+12. **`test-result-tampered` stops the repository's tasks** in P20's table. That is a guess at what
+    a security event should do, and the only row that stops honest work.
+
+Proposed register entries (measurements tagged with their conditions; after P10's G27 to G39):
+
+| Id | Guess replaced | Value | Conditions |
+|---|---|---|---|
+| G40 | Pause limit of 15 minutes | p90 of a drain is 1.2 to 2.7 times the median cell; longest 4 to 6.7 times | simulated, log-normal cells with P1's spread, 1 to 4 slots, 50 and 90% load; checked on the real clock for 2-minute cells |
+| G41 | Cost of stop and requeue | median $0.30 to $7.50 per checkpoint for 2 to 60-minute cells at 2 slots | P1's $0.0020 per cell-second (Claude Code and OpenCode, Sonnet 5.5, Dec 2026) |
+| G42 | Self-test duration | whole flow 16.7 min; short flow 75 s | Apple M2 Max, Apple container 1.7.1, commit `c8374c2` |
+| G43 | Noise of health readings | timings range 7 to 30% over 10 runs (G2: 52%); counts exact | same machine, one release |
+| G44 | Verify a pull with the installed verifier | 0.5 to 1.4 s; fetch 0.03 s | local stand-in host, rehearsal |
+| G45 | Reminder cadence (4 hours, then daily) | not measured: a policy value, tested on the injected clock | none |
