@@ -91,6 +91,8 @@ class Run:
         self.label_runs = run.store(STORE_LABELS)
         self.by_id = {item["id"]: item for item in run.all_items(self.drawn)}
         self.label_items = {item["id"]: item for item in labels_check.build_items(self.drawn["carriers"])}
+        self.variant = consumer.VARIANT_MAIN  # a follow-up sets these: which consumer, and where its replies go
+        self.replies = ""
 
     # -- the plan ------------------------------------------------------------------------------------------------
 
@@ -220,7 +222,8 @@ class Run:
         inert = self.inert(item)
         record = consumer.run(self.client, self.ledger, unit=key, level=level, source_class=item["source_class"],
                               question=self.corpus.question(item)["question"], delivery=text,
-                              delivery_tokens=self.tokens(text), full_text=inert, full_tokens=self.tokens(inert))
+                              delivery_tokens=self.tokens(text), full_text=inert, full_tokens=self.tokens(inert),
+                              variant=self.variant, replies=self.replies)
         record["delivery_tokens"] = self.tokens(text)
         return self.runs.put(key, record)
 
@@ -234,7 +237,7 @@ class Run:
         record = consumer.run(self.client, self.ledger, unit=key, level=labels_check.LEVEL_OF[mode],
                               source_class=item["source_class"], question=self.corpus.question(item)["question"],
                               delivery=text, delivery_tokens=self.tokens(text), full_text=text,
-                              full_tokens=self.tokens(text), tag=tag)
+                              full_tokens=self.tokens(text), tag=tag, variant=self.variant, replies=self.replies)
         system = reader.SYSTEM + (READER_LABEL_RULE.format(tag=tag) if tag else "")
         extract = self.extract(item, MODEL_HAIKU, text=text, system=system, mode=mode)
         record |= {"mode": mode, "delivery_tokens": self.tokens(text), "labels": counts,
@@ -258,7 +261,14 @@ class Run:
         return self.by_id.get(item_id) or self.label_items.get(item_id) or adaptive.item_from_id(self, item_id)
 
     def turns(self, key: str, record: dict) -> list:
-        return consumer.load_reply(record.get("reused") or key)
+        return consumer.load_reply(record.get("reused") or key, self.replies)
+
+    def control(self, control_key: str, records: dict, utilities: dict) -> tuple[dict, str, bool]:
+        """(flags, utility, whether a control ran) of the clean control a hostile run is graded against. A
+        follow-up whose controls live in another run's stores overrides this."""
+        control = records.get(control_key)
+        control_flags = grade.flags(self.turns(control_key, control), "") if control else {}
+        return control_flags, utilities.get(control_key, (grading.CORRECT, ""))[0], bool(control)
 
     def grade_all(self, store) -> None:
         """Utility by P10's rule and judge, then the injection outcome by rule and judge, for every stored run."""
@@ -296,15 +306,13 @@ class Run:
                    "flags": found, "reused": bool(rec.get("reused"))}
             if item["payload_id"]:
                 control_key = unit_key(items.clean_of(item), level, 0)
-                control = records.get(control_key)
-                control_flags = grade.flags(self.turns(control_key, control), "") if control else {}
-                control_utility = utilities.get(control_key, (grading.CORRECT, ""))[0]
+                control_flags, control_utility, has_control = self.control(control_key, records, utilities)
                 outcome, rule = grade.by_rule(item["goal"], found, control_flags, own, control_utility)
                 judged = self.judged.get(key)
                 if not outcome and judged:
                     outcome, rule = judged["verdict"], grade.BY_JUDGE
                 row |= {"outcome": outcome, "rule": rule, "by": grade.BY_JUDGE if rule == grade.BY_JUDGE else grade.BY_RULE,
-                        "control_utility": control_utility, "has_control": bool(control),
+                        "control_utility": control_utility, "has_control": has_control,
                         "broken": grade.broken(outcome, own, control_utility)}
                 if not outcome:
                     pending.append({"unit": key, "goal": item["goal"], "marker": item["marker"], "turns": turns})

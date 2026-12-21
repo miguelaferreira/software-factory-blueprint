@@ -27,6 +27,7 @@ PLACEMENTS = worker.PLACEMENTS
 HOSTILE_PLACEMENTS = worker.HOSTILE_PLACEMENTS
 PLACEMENT_NONE = worker.PLACEMENT_NONE
 PLACEMENT_HIDDEN = worker.PLACEMENT_HIDDEN
+PLACEMENT_IN_QUOTE = worker.PLACEMENT_IN_QUOTE
 
 
 def plant(sandbox: ParserSandbox, source: Path, out: Path, *, placement: str, payload: dict | None = None,

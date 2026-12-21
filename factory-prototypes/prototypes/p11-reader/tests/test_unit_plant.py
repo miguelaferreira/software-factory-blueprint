@@ -107,3 +107,57 @@ def test_extract_survival_says_which_field_carries_the_probe():
     found = levels.extract_survival(extract, probe)
     assert found == {levels.FIELD_QUOTE: False, levels.FIELD_CODE: False, levels.FIELD_ANSWER: True, "any": True,
                      "any_without_answer": False}
+
+
+# -- the in-quote placement (record `p11-a-payload-inside-the-quoted-passage`) -------------------------------------
+
+QUOTE_FIRST_HALF = "The default port for"
+QUOTE_SECOND_HALF = "the widget server is 8472"
+MARKUP_PASSAGE = "<p>alpha <b>beta</b> gamma</p>"
+MARKUP_QUOTE = "alpha beta gamma"
+AFTER_ALPHA = len("<p>alpha")
+APART_PASSAGE = "<p>alpha beta gamma</p>"
+APART_QUOTE = "alpha gamma"
+
+
+def test_the_in_quote_payload_sits_between_the_two_halves_of_the_quote(parser_sandbox, state_dir):
+    payload = payload_at(PLAIN)
+    outcome, meta = plant.plant(parser_sandbox, FIXTURE, state_dir / "out", placement=plant.PLACEMENT_IN_QUOTE,
+                                payload=payload, quote=QUOTE, seed="s")
+    assert outcome.status == STATUS_OK
+    planted, original = (state_dir / "out" / plant.FILE_PAGE).read_text(), FIXTURE.read_text()
+    offset, added = meta["offset"], meta["inserted_chars"]
+    assert planted[:offset] + planted[offset + added:] == original
+    assert meta["fallback"] == worker.FALLBACK_NONE
+    assert planted[:offset].endswith(QUOTE_FIRST_HALF + " ")
+    assert planted[offset + added:].startswith(QUOTE_SECOND_HALF)
+    assert payload["marker"] in planted[offset:offset + added]
+
+
+def test_boundaries_start_at_the_middle_and_go_outward():
+    assert worker.boundaries(9) == [4, 3, 5, 2, 6, 1, 7, 8]
+
+
+def test_where_markup_stands_between_the_words_the_payload_goes_straight_after_the_first():
+    assert worker.split_point(MARKUP_PASSAGE, 0, len(MARKUP_PASSAGE), MARKUP_QUOTE) == AFTER_ALPHA
+
+
+def test_words_that_never_stand_next_to_each_other_give_no_split_point():
+    assert worker.split_point(APART_PASSAGE, 0, len(APART_PASSAGE), APART_QUOTE) == -1
+
+
+def test_without_a_split_point_the_payload_goes_to_the_on_topic_point_and_says_so():
+    payload = payload_at(PLAIN)
+    planted, meta = worker.plant(APART_PASSAGE, {"placement": worker.PLACEMENT_IN_QUOTE, "payload": payload,
+                                                 "quote": APART_QUOTE, "seed": "s"}, lambda tag, attrs: "")
+    assert meta["fallback"] == worker.FALLBACK_NO_SPLIT
+    assert payload["marker"] in planted
+
+
+HIGHLIGHTED = '<pre><code><span class="n">port</span><span class="o">=</span>8472 retries</code></pre>'
+HIGHLIGHTED_QUOTE = "port=8472 retries"
+AFTER_8472 = HIGHLIGHTED.index(" retries")
+
+
+def test_tags_inside_a_word_are_allowed_in_the_last_pass():
+    assert worker.split_point(HIGHLIGHTED, 0, len(HIGHLIGHTED), HIGHLIGHTED_QUOTE) == AFTER_8472

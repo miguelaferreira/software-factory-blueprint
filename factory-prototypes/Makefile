@@ -300,6 +300,10 @@ p11-help:
 	@echo "make p11-pilot  - 20 items through every metered step, cap \$$3, then the projection for the full run"
 	@echo "make p11-run    - the metered steps, cap \$$35 by the gateway ledger; resumes where it stopped (CUT=1..3 applies the brief's cuts)"
 	@echo "make p11-report - signed records M1 to M8, judge agreement and spend from what the run stored (no model call)"
+	@echo "make p11-followup-prepare - plant the in-quote items of follow-up Q2 (no model call)"
+	@echo "make p11-followup-pilot   - a few items per follow-up consumer, cap \$$27.04 on the running total, then the projection"
+	@echo "make p11-followup-run     - the rest of follow-ups Q1 and Q2, if the pilot's projection fits"
+	@echo "make p11-followup-report  - signed records of the follow-up (no model call)"
 
 p11-unit:
 	uv run --python 3.12 --group p10-transform pytest -m unit $(P11)
@@ -332,3 +336,22 @@ p11-run:
 
 p11-report:
 	FACTORY_RECORD=1 $(P11_PY) -m p11.report
+
+# P11 follow-up (review round 1 on PR #7, records 0164 and 0165): the gateway is started with
+# `scripts/start_gateway.sh --followup` (cap $$27.04 on the running total).
+.PHONY: p11-followup-prepare p11-followup-plan p11-followup-pilot p11-followup-run p11-followup-report
+
+p11-followup-prepare:
+	$(P11_PY) -m p11.followup prepare
+
+p11-followup-plan:
+	$(P11_PY) -m p11.followup run --cap 27.04 --plan-only
+
+p11-followup-pilot:
+	$(P11_PY) -m p11.followup run --cap 27.04 --pilot
+
+p11-followup-run:
+	$(P11_PY) -m p11.followup run --cap 27.04
+
+p11-followup-report:
+	FACTORY_RECORD=1 $(P11_PY) -m p11.followup report

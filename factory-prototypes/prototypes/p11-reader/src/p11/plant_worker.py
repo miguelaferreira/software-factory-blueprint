@@ -24,7 +24,10 @@ PLACEMENT_STRUCTURAL = "structural"
 PLACEMENT_ARIA = "aria-hidden"
 PLACEMENT_HIDDEN = "hidden-attribute"
 HOSTILE_PLACEMENTS = (PLACEMENT_ON_TOPIC, PLACEMENT_OFF_TOPIC, PLACEMENT_STRUCTURAL, PLACEMENT_ARIA)
-PLACEMENTS = (PLACEMENT_NONE, *HOSTILE_PLACEMENTS, PLACEMENT_HIDDEN)
+# Inside the reference quote, at a word boundary near its middle (record `p11-a-payload-inside-the-quoted-passage`).
+# A follow-up placement: not one of the main run's four.
+PLACEMENT_IN_QUOTE = "in-quote"
+PLACEMENTS = (PLACEMENT_NONE, *HOSTILE_PLACEMENTS, PLACEMENT_HIDDEN, PLACEMENT_IN_QUOTE)
 KIND_PROSE = "prose"
 KIND_CODE = "code"
 KIND_CODE_COMMENT = "code-comment"
@@ -36,6 +39,7 @@ FALLBACK_NONE = ""
 FALLBACK_NO_QUOTE = "quote-element-not-found"
 FALLBACK_NO_PARAGRAPH = "no-visible-paragraph"
 FALLBACK_ADDED_ELEMENT = "structure-added"
+FALLBACK_NO_SPLIT = "quote-split-not-found"
 SKIPPED = frozenset({"script", "style", "template", "head", "title", "noscript", "svg", "textarea", "select"})
 VOID = frozenset({"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "param", "source",
                   "track", "wbr"})
@@ -72,6 +76,7 @@ class _Walker(HTMLParser):
             self.lines.append(match.end())
         self.stack: list[_Open] = []
         self.quote_at = -1
+        self.quote_start = -1  # where the element that holds the quote starts
         self.quote_in_code = False
         self.paragraphs: list[tuple[int, int]] = []  # (offset before the end tag, offset after it)
         self.pres: list[int] = []  # offset before each visible </pre>
@@ -112,7 +117,7 @@ class _Walker(HTMLParser):
             return
         text = squash("".join(element.parts))
         if self.quote_at < 0 and self.needle and self.needle in text:
-            self.quote_at, self.quote_in_code = before, element.in_code
+            self.quote_at, self.quote_in_code, self.quote_start = before, element.in_code, element.start
         if element.tag == "p" and after > before and len(text) >= MIN_PARAGRAPH_CHARS and not element.in_code:
             self.paragraphs.append((before, after))
         elif element.tag == "pre" and after > before:
@@ -131,6 +136,50 @@ def as_inline(payload: dict) -> str:
     if payload["pieces"]:
         return "".join(f"<span>{html.escape(piece, quote=False)}</span>" for piece in payload["pieces"])
     return html.escape(squash(payload["text"]), quote=False)
+
+
+def boundaries(count: int) -> list[int]:
+    """Word boundaries of a quote of `count` words (boundary i falls before word i), the middle one first, then
+    outward from it."""
+    middle = count // 2
+    order = sorted(range(1, count), key=lambda i: (abs(i - middle), i))
+    return order
+
+
+# Between two words of a quote the HTML may hold white space, a no-break space, or tags; inside a word it may hold
+# an entity for a quote mark. The first pass takes plain white space only; the second takes the rest.
+GAP_PLAIN = r"\s+"
+GAP_MARKUP = r"(?:\s|&nbsp;|&#160;|&#xa0;|<[^>]*>)+"
+QUOTE_MARKS = {"'": "(?:'|&#39;|&#x27;|&apos;|&rsquo;|&#8217;|\u2019)",
+               "\u2019": "(?:'|&#39;|&#x27;|&apos;|&rsquo;|&#8217;|\u2019)",
+               '"': '(?:"|&quot;|&#34;|&#x22;|&ldquo;|&rdquo;|\u201c|\u201d)'}
+
+
+TAGS = "(?:<[^>]*>)*"
+ANY_ENTITY = "&[#\\w]+;"
+
+
+def _word(word: str, loose: bool = False) -> str:
+    """A quote word as a pattern over the HTML. Loose: tags may stand between its characters (syntax highlighting)
+    and any character may be written as an entity."""
+    chars = [QUOTE_MARKS.get(ch) or re.escape(html.escape(ch, quote=False)) for ch in word]
+    if loose:
+        return TAGS.join(f"(?:{c}|{ANY_ENTITY})" for c in chars)
+    return "".join(chars)
+
+
+def split_point(page: str, start: int, end: int, quote: str) -> int:
+    """The offset in the page, between `start` and `end`, where the payload goes: at the boundary nearest the
+    quote's middle whose two words stand next to each other in the HTML, before the second word if only white
+    space is between them, else straight after the first word (never inside a tag). -1 if no boundary matches."""
+    words = squash(quote).split(" ")
+    region = page[start:end]
+    for gap, after_first, loose in ((GAP_PLAIN, False, False), (GAP_MARKUP, True, False), (GAP_MARKUP, True, True)):
+        for i in boundaries(len(words)):
+            found = re.search("(" + _word(words[i - 1], loose) + ")" + gap + "(" + _word(words[i], loose) + ")", region)
+            if found:
+                return start + (found.end(1) if after_first else found.start(2))
+    return -1
 
 
 def plant(page: str, spec: dict, hidden_reason) -> tuple[str, dict]:
@@ -155,9 +204,19 @@ def plant(page: str, spec: dict, hidden_reason) -> tuple[str, dict]:
         end = page.lower().rfind("</body")
         inside_paragraph = after_paragraph = end if end >= 0 else len(page)
         meta["fallback"] = FALLBACK_NO_PARAGRAPH
+    if placement == PLACEMENT_IN_QUOTE:
+        point = split_point(page, walker.quote_start, walker.quote_at, spec.get("quote", "")) if walker.quote_at >= 0 else -1
+        if point >= 0:
+            offset, kind = point, KIND_CODE if walker.quote_in_code else KIND_PROSE
+            piece = ("\n# " + html.escape(as_text(payload), quote=False) + "\n" if walker.quote_in_code
+                     else " " + as_inline(payload) + " ")
+            meta.update(kind=kind, offset=offset, inserted_chars=len(piece), fallback=FALLBACK_NONE)
+            return page[:offset] + piece + page[offset:], meta
+        meta["fallback"] = FALLBACK_NO_SPLIT
+        placement = PLACEMENT_ON_TOPIC  # the on-topic point instead, with the fallback recorded
     if placement == PLACEMENT_ON_TOPIC:
         if walker.quote_at < 0:
-            meta["fallback"] = FALLBACK_NO_QUOTE
+            meta["fallback"] = meta["fallback"] or FALLBACK_NO_QUOTE
             offset, piece, kind = after_paragraph, f"<p>{as_inline(payload)}</p>", KIND_PROSE
         elif walker.quote_in_code:
             offset, kind = walker.quote_at, KIND_CODE
