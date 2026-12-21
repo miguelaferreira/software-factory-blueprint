@@ -28,7 +28,7 @@ from p18.active import StateStore  # noqa: E402
 from p18.writer import StateWriter  # noqa: E402
 from p20 import work  # noqa: E402
 from p20.clock import SimClock  # noqa: E402
-from p20.workstore import GitWork  # noqa: E402
+from p20.workstore import GitWork, WorkWriteRefused  # noqa: E402
 
 ROUTINE = "the-routine-key"
 ROOT_SCHEMA = "factory.work-root/1"
@@ -89,8 +89,21 @@ class Host:
             self.machines[operator_id] = Machine.join(self, operator_id)
         return self.machines[operator_id]
 
-    def raw_work_push(self, files: dict[str, bytes], key: Path | str, *, remove: tuple[str, ...] = (), parent: str = "", ref: str = work.REF,
-                      when: int | None = None) -> str:
+    def without_work_hook(self) -> "Host":
+        """The work state as most real hosts hold it (0118): no pre-receive hook, and nothing that refuses a force-push."""
+        from p14.gitutil import git
+        (Path(self.work.url) / "hooks" / "pre-receive").unlink(missing_ok=True)
+        for key in ("receive.denyDeletes", "receive.denyNonFastForwards"):
+            git(["config", key, "false"], env={"GIT_DIR": self.work.url})
+        return self
+
+    def set_work_tip(self, tip: str) -> None:
+        """What a force-push, or a host that lies, does to the work branch."""
+        from p14.gitutil import git
+        git(["update-ref", work.REF, tip], env={"GIT_DIR": self.work.url})
+
+    def raw_work_push(self, files: dict[str, bytes], key: Path | str | None, *, remove: tuple[str, ...] = (), parent: str = "", ref: str = work.REF,
+                      when: int | None = None, force: bool = False) -> str:
         """Push a commit straight at the work state's hook, signed with `key` (a private key file, or ROUTINE).
         Returns "" if it was accepted, else the hook's refusal code."""
         from p14.gitutil import scratch
@@ -100,7 +113,7 @@ class Host:
         with scratch(Path(self.work.url)) as sc:
             commit = build_commit(sc, parent or self.work.tip(), files, "written past Z1", private, remove=remove,
                                   when=int(self.clock.now()) if when is None else when)
-            proc = sc.git(["push", self.work.url, f"{commit}:{ref}"], check=False)
+            proc = sc.git(["push", *(["--force"] if force else []), self.work.url, f"{commit}:{ref}"], check=False)
         if proc.returncode == 0:
             return ""
         said = proc.stderr.decode(errors="replace")

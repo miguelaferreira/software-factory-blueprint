@@ -19,6 +19,8 @@ from p20 import work
 NOT_FAST_FORWARD = ("non-fast-forward", "fetch first", "not-fast-forward", "failed to update ref", "cannot lock ref", "incorrect old value",
                     "failed to lock", "reference already exists")
 RETRIES = 4
+# What a reader says when the host serves a tip that is not the one it accepted or a descendant of it (0118 point 1).
+TIP_WENT_BACK, HISTORY_REWRITTEN = "work-tip-went-back", "work-history-rewritten"
 
 
 class WorkWriteRefused(RuntimeError):
@@ -157,9 +159,11 @@ class GitWork(WorkBase):
     _known: work.WorkState | None = field(default=None, repr=False)
     _key: str = ""
     refused: list[str] = field(default_factory=list)  # the host's words for pushes it refused
+    held: list[dict] = field(default_factory=list)  # tips the host served that this reader did not follow: code, served, kept
 
     def read(self) -> work.WorkState:
-        """Fetch, fold what was fetched, and move the reader's ref only if it folds. WorkInvalid if it does not."""
+        """Fetch, fold what was fetched, and move the reader's ref only if it folds. WorkInvalid if it does not.
+        A tip that is neither the one this reader accepted last nor a descendant of it is not followed (0118 point 1)."""
         authority = self.authority()
         if authority.digest() != self._key:
             self._known, self._key = None, authority.digest()
@@ -167,7 +171,16 @@ class GitWork(WorkBase):
         if self._known is not None and self._known.tip == fetched:
             return self._known
         pin = self.repository.pin()
-        state = work.fold(Repo(Path(pin.repository)), pin.root, authority, fetched, known=self._known)
+        repo = Repo(Path(pin.repository))
+        accepted = self.repository.tip()
+        if accepted != fetched and repo.rev(accepted) and not repo.is_ancestor(accepted, fetched):
+            code = TIP_WENT_BACK if repo.is_ancestor(fetched, accepted) else HISTORY_REWRITTEN
+            if not self.held or self.held[-1]["served"] != fetched:
+                self.held.append({"code": code, "served": fetched, "kept": accepted})
+            fetched = accepted
+            if self._known is not None and self._known.tip == fetched:
+                return self._known
+        state = work.fold(repo, pin.root, authority, fetched, known=self._known, reader_now=self.now())
         self.repository.accept(fetched)
         self._known = state
         return state

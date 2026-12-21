@@ -1,9 +1,9 @@
 """The work-state repository: claims, the inbox, the pause file and routine notes, folded from its history (0110, 0115).
 
 `fold` walks the commits from the pinned root to a tip and refuses one that breaks a rule. The hook runs it on a push
-(strict: any broken rule refuses the push); a scheduler runs it on what it fetched (a routine's commit that breaks a
-rule is ignored whole and listed, so a stolen routine key cannot make the work state unreadable; a scheduler writer's
-commit that breaks one gives no state). This module imports the standard library and P18's core modules only, so the
+(strict: any broken rule refuses the push); a scheduler runs it on what it fetched (a routine-signed commit that breaks
+a rule, a time rule included, is ignored whole and listed; a scheduler writer's commit that breaks one gives no state).
+What readers hold on a host without hooks, and what they do not, is in 0118. This module imports the standard library and P18's core modules only, so the
 hook carries a copy.
 """
 
@@ -88,6 +88,7 @@ ALREADY_CLAIMED, CLAIM_NUMBER, CLAIM_NOT_EXPIRED, NO_SUCH_CLAIM, NO_SUCH_TASK = 
                                                                               "claim-not-expired", "no-such-live-claim", "no-such-task")
 TASK_NOT_CLAIMABLE, PAUSE_NOT_SIGNED, NOT_LINEAR, TIME, NOT_WAITING = ("task-not-claimable", "pause-clear-without-presence",
                                                                       "work-history-not-linear", "commit-time-not-the-hosts", "request-not-waiting")
+TIME_AHEAD = "commit-time-ahead-of-the-readers-clock"
 NOT_FROM_ROOT, NOTE_DISAGREES, SEQUENCE = "work-not-from-the-pinned-root", "note-disagrees-with-the-records", "record-number-out-of-order"
 
 
@@ -356,9 +357,10 @@ def _copy(state: WorkState) -> WorkState:
 
 
 def fold(repo: Repo, root: str, authority: Authority, tip: str = "", *, strict: bool = False, now: int | None = None, new_after: str = "",
-         known: WorkState | None = None) -> WorkState:
+         known: WorkState | None = None, reader_now: int | None = None) -> WorkState:
     """The work state at `tip`, folded from the pinned root (or from `known`, a state folded earlier under the same
-    authority). `now` is the receiving host's clock, for the commits after `new_after`."""
+    authority). `now` is the receiving host's clock, for the commits after `new_after`. `reader_now` is a reader's own
+    clock: no commit it folds may be dated ahead of it (0118 points 3 to 5)."""
     tip = tip or repo.rev(REF)
     try:
         if not tip or not repo.rev(root) or (tip != root and not repo.is_ancestor(root, tip)):
@@ -369,27 +371,51 @@ def fold(repo: Repo, root: str, authority: Authority, tip: str = "", *, strict: 
             state = _copy(known)
         fresh = {c for c, _p, _t in repo.commits(new_after, tip)} if new_after and repo.is_ancestor(new_after, tip) else set()
         previous = state.tip
-        for commit, parents, ctime in repo.commits(previous, tip):
+        commits = repo.commits(previous, tip)
+        signers: dict[str, str] = {}
+
+        def signer(commit: str) -> str:
+            if commit not in signers:
+                signers[commit] = _signer(repo, commit, authority)
+            return signers[commit]
+
+        def latest_a_routine_may_say(index: int) -> int | None:
+            """The earlier of the reader's clock and the time of the next commit a scheduler writer signed."""
+            bounds = [reader_now] if reader_now is not None else []
+            bounds += [t for c, _p, t in commits[index + 1:] if signer(c) == "scheduler"][:1]
+            return min(bounds) if bounds else None
+
+        for index, (commit, parents, ctime) in enumerate(commits):
             code = ""
             try:
                 _need(parents == [previous], NOT_LINEAR, "every commit has exactly one parent")
-                _need(ctime >= state.tip_time, TIME, "commit times do not go back")
-                _need(now is None or commit not in fresh or abs(ctime - now) <= CLOCK_SKEW_S, TIME, f"{abs(ctime - (now or 0))} s from the host's clock")
-                who = _signer(repo, commit, authority)
+                who = signer(commit)
                 _need(bool(who), NOT_SIGNED, commit[:10])
-                trial = _copy(state)
-                try:
-                    check_commit(repo, previous, commit, trial, authority, who == "routine", ctime)
-                    state = trial
-                except WorkRefused as exc:
-                    if strict or who != "routine":
-                        raise
-                    code = exc.code
+                at_the_host = now is None or commit not in fresh or abs(ctime - now) <= CLOCK_SKEW_S
+                if who == "routine":
+                    try:
+                        _need(ctime >= state.tip_time, TIME, "a routine's commit is not older than the last scheduler commit")
+                        _need(at_the_host, TIME, f"{abs(ctime - (now or 0))} s from the host's clock")
+                        latest = latest_a_routine_may_say(index)
+                        _need(latest is None or ctime <= latest + CLOCK_SKEW_S, TIME_AHEAD, f"{ctime - (latest or 0)} s ahead")
+                        trial = _copy(state)
+                        check_commit(repo, previous, commit, trial, authority, True, ctime)
+                        state = trial
+                    except WorkRefused as exc:
+                        if strict:
+                            raise
+                        code = exc.code
+                else:
+                    _need(ctime >= state.tip_time, TIME, "commit times do not go back")
+                    _need(at_the_host, TIME, f"{abs(ctime - (now or 0))} s from the host's clock")
+                    _need(reader_now is None or ctime <= reader_now + CLOCK_SKEW_S, TIME_AHEAD, f"{ctime - (reader_now or 0)} s ahead")
+                    check_commit(repo, previous, commit, state, authority, False, ctime)
+                    state.tip_time = ctime  # only a scheduler writer's commit moves the time the next one is ordered against
             except WorkRefused as exc:
                 raise WorkInvalid(exc.code, commit, str(exc)) from exc
             if code:
                 state.ignored.append({"commit": commit, "code": code, "time": ctime})
-            previous, state.tip, state.tip_time = commit, commit, ctime
+            previous, state.tip = commit, commit
         return state
     except GitReadError as exc:
         raise WorkInvalid("work-state-unreadable", "", str(exc)) from exc

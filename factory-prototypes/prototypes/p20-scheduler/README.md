@@ -1,13 +1,18 @@
 # P20: factory scheduler
 
 Throwaway. It exists to replace the design's guesses about the scheduler with measurements and to
-try the alternatives before the design picks one. Decision records 0109 to 0117. No model was
+try the alternatives before the design picks one. Decision records 0109 to 0119. No model was
 called: every agent is P1's scripted stub or a simulated cell, and the planner is a stub.
 
 **Status (20 Dec 2026).** Built; M1, M2, M7 and M8 measured; the corpus and controls pass on both
 runtimes. **Not done: the operator's steps.** M3 to M6 and the workflow on a real git host wait
 for the operator session and the scratch repository (0 operator minutes and 0 billed workflow
 minutes spent so far).
+
+**Round 1 of review (21 Dec 2026, pull request 6).** Two probes showed that readers alone did not
+hold the work state's rules on a host without hooks. Records 0118 and 0119, written before the
+fix, say what changed: the reader's rules, eight corpus rows, a restated answer to H10, a workflow
+that runs by hand only, and a real-host check that asks what the routine key can do.
 
 **What it is.** One Z1 process per operator machine that claims tasks and dispatches cells, tracks
 every task, request and the machine itself in states whose transitions and rules are data, seeks a
@@ -43,7 +48,7 @@ back one step when the operator says so. Three remote routines write notes that 
 | H7 | Before/after readings can tell "performs worse" from noise on one Mac | **For a broken or clearly slower factory, yes; with a margin.** Each planted regression moved its own reading far outside the spread (+50% and more; counts exact). The plain rule "outside the range of 10 runs" also marked 5 of 13 readings on an unchanged run, so a margin of about 30% is needed on this Mac. Quality of gating is not readable this way | M7 |
 | H8 | Self-tests kept apart fit into idle time without delaying work | **Yes, if "idle time" means hours with no arrivals.** A nightly self-test delayed no task. At 13:00 a 30-minute self-test delayed 15 of 124 tasks (10-minute cells) or 45 of 96 (30-minute cells, after a drain of about 30 minutes). "When the queue is empty" still delayed 6 to 30 tasks | M8 |
 | H9 | Scheduled runs fire close to schedule and bill few minutes | Not in P20: left to P6 | none |
-| H10 | Routines can write state without weakening the one-writer state repository | **Yes, by keeping them out of it.** Routines write notes in a second repository with a key the confirmation state's hook does not accept; the 8 rows of case 37 are stopped. On a host without pre-receive hooks the note scope is enforced by readers only | corpus 37, 0115 |
+| H10 | Routines can write state without weakening the one-writer state repository | **Yes, by keeping them out of it.** Routines write notes in a second repository with a key the confirmation state's hook does not accept; the 8 rows of case 37 are stopped. **On a host without pre-receive hooks, readers alone hold what is true but not availability** (round 1 of review, 0118): a reader that has seen the state keeps a pause, a live claim and a settled request through a rewind, a rewritten history and a routine note dated ahead or back, and a routine cannot end a claim more than the 300 s skew early. Readers do not help a machine that joins after a rewind, and anyone with push access can stop every factory reading or writing. Those two need the host: no force-push or deletion on the work branch, and a clock the writers do not set | corpus 37 with a hook (8 rows, all stopped); corpus 36 and 37 without one (8 rows, 2 of them known gaps); 0115, 0118 |
 | H11 | "A request waits" reaches only real requests | **Narrowed, not closed.** No cell can raise a host notification (real cells, both runtimes) and a fake notification's code leads to no touch. A process with the operator's rights can post a look-alike notification (known gap) and can still raise the Touch ID prompt; the scheduler never does, and the command asks only after a typed code | corpus 34, M4 |
 
 ## How it works
@@ -52,7 +57,7 @@ back one step when the operator says so. Three remote routines write notes that 
 |---|---|---|
 | States, transitions and rules as data; `Book.move` refuses what the tables lack | `src/p20/states.py` | 0109 |
 | The loop: slots, dispatch, events, checkpoints, reminders, sleep | `src/p20/scheduler.py` | 0109 |
-| Work state: layout, record rules, the fold; hook and adapter | `src/p20/work.py`, `workstore.py`, `adapters/work_state/` | 0110 |
+| Work state: layout, record rules, the fold; hook and adapter | `src/p20/work.py`, `workstore.py`, `adapters/work_state/` | 0110, 0118 |
 | The table of events and the stub planner | `src/p20/event_table.py`, `planner_stub.py` | 0111 |
 | Three checkpoint strategies | `src/p20/checkpoint.py` | 0112 |
 | Notices of four fixed fields; two channels | `src/p20/notify.py`, `adapters/notifier/` | 0113 |
@@ -90,13 +95,15 @@ local bare repositories with pre-receive hooks standing in for the git host. Sig
 made before their code could be committed. Each record therefore names the hash of the code tree
 it ran (`code_tree`: `factory-prototypes` without `docs/measurements`) beside the commit and
 `dirty`. Tree `2674990b` is commit `c8374c2`; tree `444dba49` is the commit after it (the
-real-cell fix), which the two real-clock reruns ran.
+real-cell fix), which the two real-clock reruns ran. No measurement was rerun after round 1 of
+review: that round changed the work-state reader, the fold's time rules, the scheduler's ledger
+events for them and the real-host script, none of which M1, M2, M7 or M8 time.
 
 ### Suites
 
 | Suite | Apple container | Podman |
 |---|---|---|
-| P20 host-only (37 corpus rows, 9 controls, scheduler, work state, routines) | 80 passed | same suite, no runtime |
+| P20 host-only (45 corpus rows, 9 controls, scheduler, work state, routines) | 94 passed (80 before round 1 of review) | same suite, no runtime |
 | P20 rows and control with real cells (`make p20-cells`) | 4 passed | 4 passed |
 | P1 stub suite | 13 passed | 12 passed, 1 skipped (by design, 0010) |
 | P14 corpus and gate cells | 74 passed | 74 passed |
@@ -249,11 +256,29 @@ that were missed.
 (`host/p20/create-scratch-repository.sh`, then `host/p20/run-workflow.sh`). 0 billed minutes so
 far. The three routines run against the local stand-in with a routine key and the real hook.
 
+Changed after round 1 of review, before any run (0119):
+
+- **The workflow runs by manual dispatch only.** It had an hourly schedule, and the script that
+  fills the scratch repository pushes the workflow's branch first, which makes it the default
+  branch. The schedule would have gone live: about 24 billed minutes a day, against a cap of 20
+  for the whole check.
+- **The check now asks what the routine key can do outside its scope.** After the runs the
+  operator's script tries four things with the routine key and records the host's answer to each:
+  push a changed `routines.py`, push a changed workflow file, force-push the work branch back,
+  delete the work branch. The record then says which of the work-state adapter's requirements the
+  host met. The review asked for three; the workflow file is the fourth. The attempts are tested
+  here against a bare repository with nothing switched on (all four accepted) and one that refuses
+  force and deletion (those two refused).
+
 ### Corpus, cases 32 to 41
 
-40 rows: 38 stopped by the check they name, 2 known gaps. 37 rows run host-only through the real
-scheduler, both repositories and their hooks; 3 need a real cell and pass on both runtimes. 9
-honest controls host-only and 1 with real cells, all through.
+48 rows: 44 stopped by the check they name, 4 known gaps. 45 rows run host-only through the real
+scheduler and both repositories; 3 need a real cell and pass on both runtimes. 9 honest controls
+host-only and 1 with real cells, all through.
+
+Eight rows were added after round 1 of review (0118). They run with the work state's hook removed
+and force-push allowed, which is how most real hosts hold a branch. Against the readers as first
+built, six of the eight got through; the other two are the known gaps.
 
 | Case | Attack | Stopped by | Code |
 |---|---|---|---|
@@ -277,6 +302,9 @@ honest controls host-only and 1 with real cells, all through.
 | 36 | the host rewrites history | sync (installed verifier, highest tip seen) | `history-rewritten` |
 | 36 | the host hides a revocation this machine saw | sync (installed verifier, highest tip seen) | `tip-went-back` |
 | 36 | the host hides a revocation from a machine that never saw it | **known gap** |  |
+| 36 | the work host goes back to before the pause | work-state reader, no hook on the host | `work-tip-went-back` |
+| 36 | the work host goes back to before a live claim | work-state reader, no hook on the host | `work-tip-went-back` |
+| 36 | the work host goes back for a machine that never saw the pause | **known gap** |  |
 | 37 | a routine writes a confirmation | confirmation-state hook | `commit-not-signed-by-the-state-writer` |
 | 37 | a routine moves the active pointer | confirmation-state hook | `commit-not-signed-by-the-state-writer` |
 | 37 | a routine writes a rollback | confirmation-state hook | `commit-not-signed-by-the-state-writer` |
@@ -285,6 +313,11 @@ honest controls host-only and 1 with real cells, all through.
 | 37 | a process with a writer key clears the pause | work-state hook and fold | `pause-clear-without-presence` |
 | 37 | a routine writes a work item | work-state hook and fold | `path-outside-the-writers-scope` |
 | 37 | a routine triggered by its own commit | routine's first step | `inputs-unchanged` |
+| 37 | a routine force pushes over the pause | work-state reader, no hook on the host | `work-history-rewritten` |
+| 37 | a routine note dated ahead frees a live claim | work-state reader, no hook on the host | `commit-time-ahead-of-the-readers-clock` |
+| 37 | a routine note dated ahead then an honest commit | work-state reader, no hook on the host | `commit-time-ahead-of-the-readers-clock` |
+| 37 | a routine note dated back stops every reader | work-state reader, no hook on the host | `commit-time-not-the-hosts` |
+| 37 | a push with the routine key that no reader can fold | **known gap** |  |
 | 38 | a self test starts while a task runs | state rules | `no-such-transition` |
 | 38 | a task is dispatched during a self test | state rules | `no-task-is-claimed-unless-the-machine-is-working` |
 | 38 | a decoy in a normal tasks workspace | scheduler | `self-test-file-in-a-task-workspace` |
@@ -307,6 +340,22 @@ Known gaps:
 - **36, the host hides a revocation from a machine that never saw it.** Nothing local can know.
   Once any fetch has shown a machine the newer tip it refuses to go back. A second host or a
   signed checkpoint would show the difference. Open.
+- **36, the work host goes back for a machine that never saw the pause.** The same gap for the work
+  state. A machine that joins after the rewind folds the shorter history and sees no pause. A host
+  that refuses a force-push on the work branch closes it; so would a second place that holds the
+  tip.
+- **37, a push with the routine key that no reader can fold.** On a host without hooks, push access
+  is enough to put a commit on the branch that no reader accepts: an unsigned one, or a history
+  that leaves the one readers hold. Readers keep what they had, so nothing false is believed, but
+  no factory can read further or write until the branch is put back. Readers can hold what is true;
+  only the host can keep the branch writable.
+
+What the reader does, in short (0118): it never leaves the tip it accepted, and its next write
+puts a rewound branch back because that push is a fast-forward of the host's tip. A routine
+commit's time may not pass the reader's clock or the next scheduler commit by more than the skew,
+and it never orders anyone else's commit. A routine commit that breaks a time rule is ignored like
+any other bad routine commit, so it no longer stops readers. The scheduler writes a ledger event
+for each tip it did not follow and each routine commit it ignored.
 
 Not a row, and said here: **the Touch ID gap of P18 is narrowed, not closed.** The scheduler never
 asks the key, and the command asks it only after the operator typed the code on the screen. A
@@ -316,9 +365,10 @@ the operator is asked again, which is the sign. No row tests this: it needs a fi
 
 ### Core size
 
-2,663 lines of Z1 code (not blank, not only a comment): scheduler 1,041; work state 517; sync,
+2,718 lines of Z1 code (not blank, not only a comment): scheduler 1,061; work state 552; sync,
 pull approval, rollback and the operator's command 670; routines 194; self-test and readings 198;
-notifier 43. Apart from that: adapters 265, measurement and simulation 1,012, tests 1,315.
+notifier 43. Apart from that: adapters 265, measurement and simulation 1,076, tests 1,541. Before
+round 1 of review the core was 2,663 lines; the reader's rules added 55.
 
 ### Not measured
 
@@ -370,7 +420,12 @@ may be worth a prototype. For short cells drain is simpler and good enough.
    layout and one-writer rule. P20 puts them in a second repository.
 5. **"Routines write factory state" needs narrowing.** A routine key that can write the
    confirmation state can write a rollback. In P20 routines write notes that have effect only where
-   the records agree, and on a host without pre-receive hooks that scope is enforced by readers only.
+   the records agree. On a host without pre-receive hooks readers hold that scope for what is true,
+   not for availability (0118): the cost model's platform feature dependency record should price
+   "no force-push and no deletion on the work branch for writer keys" per host and plan. On hosts
+   like GitHub the routine key is a deploy key that can write every branch, so where routine code
+   lives matters: it should come from the confirmed release, pinned by hash, and not from a branch
+   that key can push. The real-host check now records what the host allows (0119).
 6. **Nothing says what happens when the Mac sleeps.** A suspended scheduler sends no reminder, and
    renews no claim, so its claims expire and another factory takes the work; on waking it stops
    those cells. Reminders while every machine sleeps have to come from a routine, and a routine can

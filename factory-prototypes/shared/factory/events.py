@@ -240,3 +240,4 @@ KIND_ROUTINE_NOTE_READ = "routine-note-read"
 KIND_ROUTINE_NOTE_IGNORED = "routine-note-ignored"
 KIND_ROUTINE_PAUSED = "routine-paused"  # more notes per hour than policy allows (0115 point 6)
 KIND_PAUSE_SEEN = "pause-seen"
+KIND_WORK_TIP_HELD = "work-tip-held"  # the host served a work tip this reader did not follow (0118 point 1)

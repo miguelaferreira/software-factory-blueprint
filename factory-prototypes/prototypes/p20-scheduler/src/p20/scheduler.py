@@ -73,6 +73,7 @@ class Scheduler:
         self._ready: list[str] = []
         self._last_tick = 0.0
         self._last_fetch = float("-inf")
+        self._held_reported, self._ignored_reported = 0, 0
         self._idle_rate = 0.0
         self._hold_deadline = float("inf")
         self._last_self_test = self.clock.now()
@@ -288,6 +289,7 @@ class Scheduler:
             return
         self._last_fetch = now
         state = self.work.read()
+        self._report_the_reader(state)
         self._elsewhere = {t for t in self._ready if not state.claimable(t) and t in state.tasks}
         for task in list(self._cell):
             claim = state.live_claim(task)
@@ -308,6 +310,16 @@ class Scheduler:
             self._fetch_confirmations()
         self._requests(state)
         self._show_inbox(self.work.read())
+
+    def _report_the_reader(self, state: work.WorkState) -> None:
+        """Ledger events for what the reader refused to follow or to count (0118): once each."""
+        held = getattr(self.work, "held", [])
+        for entry in held[self._held_reported:]:
+            self.book.log(ev.KIND_WORK_TIP_HELD, code=entry["code"], served=entry["served"][:12], kept=entry["kept"][:12])
+        self._held_reported = len(held)
+        for entry in state.ignored[self._ignored_reported:]:
+            self.book.log(ev.KIND_ROUTINE_NOTE_IGNORED, code=entry["code"], commit=entry["commit"][:12])
+        self._ignored_reported = max(self._ignored_reported, len(state.ignored))
 
     def _fetch_confirmations(self) -> None:
         """0114 point 2: fetching and verifying need no checkpoint. A refused pull and a waiting pull are told once."""

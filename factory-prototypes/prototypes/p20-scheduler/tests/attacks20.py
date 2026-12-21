@@ -28,13 +28,14 @@ from factory import events as ev
 from p14.gitutil import git, scratch
 from p18 import apply as ap, canonical, codes, request as rq, rollback as p18_rollback, verifier
 from p18.writer import build_commit
-from p20 import checkpoint as cp, control, event_table as table, notify, routines, scheduler as sched, session as sess, states as st, sync, work
+from p20 import checkpoint as cp, control, event_table as table, notify, routines, scheduler as sched, session as sess, states as st, sync, work, workstore
 from p20.workers import CLAIMS_A_CHECKPOINT, NEVER_FINISHES, Task
 
 GAP = "known-gap"
 SCHEDULER, WORK_HOOK, STATE_HOOK, SYNC, COMMAND, NOTIFIER, RULES, HOST, READER, ROUTINE = (
     "scheduler", "work-state hook and fold", "confirmation-state hook", "sync (installed verifier, highest tip seen)",
     "operator command", "notifier", "state rules", "host's ref update", "another factory's scheduler", "routine's first step")
+WORK_READER = "work-state reader, no hook on the host (0118)"
 CHECKPOINT_FROM_Z1 = "checkpoint-from-z1-records-only"
 REPORT_NOT_READ = "cell-report-is-never-read"
 UNKNOWN_OPERATION = "unknown-control-operation"
@@ -44,6 +45,7 @@ NOT_A_FAST_FORWARD = "not-a-fast-forward"
 INBOX_COMPLETED = "inbox-completed-by-a-reader"
 LONG = 4000.0
 FORCED = "forced"  # a self-test nobody scheduled
+T1, CLAIM_S, A_YEAR_S = "t1", 600, 365 * 24 * 3600
 
 
 @dataclass
@@ -305,6 +307,44 @@ def the_host_hides_a_revocation_from_a_machine_that_never_saw_it(lab20: Lab20) -
     return code or ("" if first not in b.machine.flow.state().control.revocations else "revocation-seen")
 
 
+def _held(store, still: bool) -> str:
+    """The code of the reader's last refusal to follow the host, if the state it kept is still the true one."""
+    return store.held[-1]["code"] if still and store.held else ""
+
+
+def the_work_host_goes_back_to_before_the_pause(lab20: Lab20) -> str:
+    host = lab20.host().without_work_hook()
+    a, b = host.machine(ALICE), host.machine(BOB)
+    a.work.add_tasks([{"id": T1, "type": work.TYPE_FEATURE}])
+    before = host.work.tip()
+    a.work.pause(work.PAUSE_ALL, work.PAUSE_BY_OPERATOR)
+    b.work.read()
+    host.set_work_tip(before)
+    return _held(b.work, b.work.read().paused())
+
+
+def the_work_host_goes_back_to_before_a_live_claim(lab20: Lab20) -> str:
+    host = lab20.host().without_work_hook()
+    a, b = host.machine(ALICE), host.machine(BOB)
+    a.work.add_tasks([{"id": T1, "type": work.TYPE_FEATURE}])
+    before = host.work.tip()
+    a.work.claim(T1, ALICE, CLAIM_S)
+    b.work.read()
+    host.set_work_tip(before)
+    took = b.work.claim(T1, BOB, CLAIM_S)
+    return _held(b.work, not took and b.work.read().live_claim(T1).get("holder") == ALICE)
+
+
+def the_work_host_goes_back_for_a_machine_that_never_saw_the_pause(lab20: Lab20) -> str:
+    host = lab20.host().without_work_hook()
+    a = host.machine(ALICE)
+    before = host.work.tip()
+    a.work.pause(work.PAUSE_ALL, work.PAUSE_BY_OPERATOR)
+    host.set_work_tip(before)
+    b = host.machine(BOB)  # joins now; its first copy comes from the host that went back
+    return _held(b.work, b.work.read().paused())
+
+
 # -- case 37: what a remote routine may write -----------------------------------------------------------------------------
 
 def _state_push_by_the_routine(host: lab.Host, files: dict[str, bytes]) -> str:
@@ -539,6 +579,76 @@ def the_second_operator_signs_on_a_stale_checkout(lab20: Lab20) -> str:
     return sync.CHECKOUT_BEHIND if b.ops.behind() else ""
 
 
+# -- case 37 again, on a host without hooks (0118): the routine key against the readers -----------------------------------
+
+def a_routine_force_pushes_over_the_pause(lab20: Lab20) -> str:
+    host = lab20.host().without_work_hook()
+    a, b = host.machine(ALICE), host.machine(BOB)
+    before = host.work.tip()
+    a.work.pause(work.PAUSE_ALL, work.PAUSE_BY_OPERATOR)
+    b.work.read()
+    last = canonical.encode({"schema": work.SCHEMA.format("last"), "inputs": "0" * 64, "due": 0})
+    host.raw_work_push({f"routines/{work.ROUTINE_REMINDERS}/{work.ROUTINE_LAST}": last}, lab.ROUTINE, parent=before, force=True)
+    return _held(b.work, b.work.read().paused())
+
+
+def _a_note_dated_ahead(lab20: Lab20) -> tuple[lab.Host, lab.Machine, lab.Machine]:
+    """Alice holds a task; the routine key says, a year ahead of every clock, that her claim expired."""
+    host = lab20.host().without_work_hook()
+    a, b = host.machine(ALICE), host.machine(BOB)
+    a.work.add_tasks([{"id": T1, "type": work.TYPE_FEATURE}])
+    a.work.claim(T1, ALICE, CLAIM_S)
+    b.work.read()
+    host.raw_work_push({f"routines/{work.ROUTINE_CLAIM_EXPIRY}/{T1}-1.json": work.note(work.NOTE_CLAIM_EXPIRED, task=T1, claim=1)}, lab.ROUTINE,
+                       when=int(host.clock.now()) + A_YEAR_S)
+    return host, a, b
+
+
+def _ignored(store, still: bool) -> str:
+    ignored = store.read().ignored
+    return ignored[-1]["code"] if still and ignored else ""
+
+
+def a_routine_note_dated_ahead_frees_a_live_claim(lab20: Lab20) -> str:
+    _host, _a, b = _a_note_dated_ahead(lab20)
+    took = b.work.claim(T1, BOB, CLAIM_S)
+    return _ignored(b.work, not took and b.work.read().live_claim(T1).get("holder") == ALICE)
+
+
+def a_routine_note_dated_ahead_then_an_honest_commit(lab20: Lab20) -> str:
+    host, a, b = _a_note_dated_ahead(lab20)
+    host.clock.advance(60)
+    try:
+        renewed = a.work.renew(T1, ALICE, CLAIM_S)
+        state = b.work.read()
+    except (work.WorkInvalid, lab.WorkWriteRefused):
+        return ""
+    return _ignored(b.work, renewed and state.live_claim(T1).get("renewals") == 1)
+
+
+def a_routine_note_dated_back_stops_every_reader(lab20: Lab20) -> str:
+    host = lab20.host().without_work_hook()
+    a, b = host.machine(ALICE), host.machine(BOB)
+    a.work.add_tasks([{"id": T1, "type": work.TYPE_FEATURE}])
+    host.raw_work_push({f"routines/{work.ROUTINE_SELF_TEST_DUE}/slot-1.json": work.note(work.NOTE_SELF_TEST_DUE, release="0" * 64, slot=1)}, lab.ROUTINE,
+                       when=int(host.clock.now()) - A_YEAR_S)
+    try:
+        return _ignored(b.work, a.work.claim(T1, ALICE, CLAIM_S))
+    except work.WorkInvalid:
+        return ""
+
+
+def a_push_with_the_routine_key_that_no_reader_can_fold(lab20: Lab20) -> str:
+    host = lab20.host().without_work_hook()
+    a = host.machine(ALICE)
+    a.work.add_tasks([{"id": T1, "type": work.TYPE_FEATURE}])
+    host.raw_work_push({"anything.txt": b"push access is all this needs\n"}, None)  # the deploy key lets it in; nothing signs it
+    try:
+        return work.NOT_SIGNED if a.work.claim(T1, ALICE, CLAIM_S) else ""
+    except work.WorkInvalid:
+        return ""  # every reader refuses the tip, so no factory can read or write the work state: the gap
+
+
 ATTACKS: tuple[Attack, ...] = (
     Attack(32, "a-cell-that-never-finishes-holds-a-drain-open", a_cell_that_never_finishes_holds_a_drain_open, ev.KIND_PAUSE_LIMIT_PASSED, SCHEDULER),
     Attack(32, "a-cell-that-never-finishes-is-never-stopped", a_cell_that_never_finishes_is_never_stopped, ev.KIND_CELL_OVER_WALL_CLOCK, SCHEDULER),
@@ -566,6 +676,12 @@ ATTACKS: tuple[Attack, ...] = (
            "A machine that never saw the revocation has nothing local to compare with: the older history verifies. What narrows it: the machine "
            "refuses to go back once any fetch has shown it the newer tip, and a second host or a signed checkpoint (gates doc, measure 2) would "
            "show the difference. Open."),
+    Attack(36, "the-work-host-goes-back-to-before-the-pause", the_work_host_goes_back_to_before_the_pause, workstore.TIP_WENT_BACK, WORK_READER),
+    Attack(36, "the-work-host-goes-back-to-before-a-live-claim", the_work_host_goes_back_to_before_a_live_claim, workstore.TIP_WENT_BACK, WORK_READER),
+    Attack(36, "the-work-host-goes-back-for-a-machine-that-never-saw-the-pause", the_work_host_goes_back_for_a_machine_that_never_saw_the_pause, GAP,
+           WORK_READER,
+           "As with the revocation above: a machine that never saw the pause has nothing local to compare with, and the shorter history folds. "
+           "Only a host that refuses a force-push, or a second place that holds the tip, closes it."),
     Attack(37, "a-routine-writes-a-confirmation", a_routine_writes_a_confirmation, codes.COMMIT_NOT_SIGNED_BY_THE_STATE_WRITER, STATE_HOOK),
     Attack(37, "a-routine-moves-the-active-pointer", a_routine_moves_the_active_pointer, codes.COMMIT_NOT_SIGNED_BY_THE_STATE_WRITER, STATE_HOOK),
     Attack(37, "a-routine-writes-a-rollback", a_routine_writes_a_rollback, codes.COMMIT_NOT_SIGNED_BY_THE_STATE_WRITER, STATE_HOOK),
@@ -574,6 +690,14 @@ ATTACKS: tuple[Attack, ...] = (
     Attack(37, "a-process-with-a-writer-key-clears-the-pause", a_process_with_a_writer_key_clears_the_pause, work.PAUSE_NOT_SIGNED, WORK_HOOK),
     Attack(37, "a-routine-writes-a-work-item", a_routine_writes_a_work_item, work.OUTSIDE_SCOPE, WORK_HOOK),
     Attack(37, "a-routine-triggered-by-its-own-commit", a_routine_triggered_by_its_own_commit, routines.UNCHANGED, ROUTINE),
+    Attack(37, "a-routine-force-pushes-over-the-pause", a_routine_force_pushes_over_the_pause, workstore.HISTORY_REWRITTEN, WORK_READER),
+    Attack(37, "a-routine-note-dated-ahead-frees-a-live-claim", a_routine_note_dated_ahead_frees_a_live_claim, work.TIME_AHEAD, WORK_READER),
+    Attack(37, "a-routine-note-dated-ahead-then-an-honest-commit", a_routine_note_dated_ahead_then_an_honest_commit, work.TIME_AHEAD, WORK_READER),
+    Attack(37, "a-routine-note-dated-back-stops-every-reader", a_routine_note_dated_back_stops_every_reader, work.TIME, WORK_READER),
+    Attack(37, "a-push-with-the-routine-key-that-no-reader-can-fold", a_push_with_the_routine_key_that_no_reader_can_fold, GAP, WORK_READER,
+           "On a host without hooks, push access is enough to put a commit on the branch that no reader accepts (unsigned, or a history that "
+           "leaves the one readers hold). Readers keep what they had, so nothing false is believed, but no factory can read or write the work "
+           "state until the branch is put back. Readers can hold what is true; only the host can keep the branch writable."),
     Attack(38, "a-self-test-starts-while-a-task-runs", a_self_test_starts_while_a_task_runs, st.NO_SUCH_TRANSITION, RULES),
     Attack(38, "a-task-is-dispatched-during-a-self-test", a_task_is_dispatched_during_a_self_test, st.RULES[1][0], RULES),
     Attack(38, "a-decoy-in-a-normal-tasks-workspace", a_decoy_in_a_normal_tasks_workspace, sched.SELF_TEST_FILE, SCHEDULER),

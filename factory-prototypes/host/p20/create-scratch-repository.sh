@@ -8,6 +8,7 @@
 #   * a branch `routines` holding the workflow, routines.py and policy.json, and a branch `work` holding a small
 #     work state for the routines to read (one expired claim, one waiting request, one old self-test record).
 # The scratch repository has no pre-receive hook: on this host the routine key's scope is enforced by readers only.
+# The workflow runs by manual dispatch only (0119): creating the repository starts no run and bills nothing.
 #
 #   host/p20/create-scratch-repository.sh --dry-run            show every command, create nothing
 #   host/p20/create-scratch-repository.sh [--name <repository>]

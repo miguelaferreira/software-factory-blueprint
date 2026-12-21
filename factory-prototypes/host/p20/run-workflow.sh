@@ -1,9 +1,15 @@
 #!/bin/sh
-# OPERATOR STEP (P20, decision record 0115). Run by the operator, never by an automated suite or an agent.
+# OPERATOR STEP (P20, decision records 0115 and 0119). Run by the operator, never by an automated suite or an agent.
 #
 # Runs the routines workflow in the scratch repository a handful of times by manual dispatch, to check that the
 # routine key signs and pushes on a real host, and records what each run did and what it billed. The job declares a
-# timeout of 3 minutes; five runs bill at most 15 minutes, under the cap of 20.
+# timeout of 3 minutes; five runs bill at most 15 minutes, under the cap of 20. The workflow has no schedule, so the
+# repository bills nothing between runs.
+#
+# Then, with the routine key, it tries four things outside a routine's scope and records the host's answer to each:
+# push a changed routines.py, push a changed workflow file, force-push the work branch back, delete the work branch.
+# These change the scratch repository (the work branch may be gone afterwards). Run this once, then delete the
+# repository: gh repo delete <name>.
 #
 #   host/p20/run-workflow.sh --dry-run [--name <repository>] [--runs 5]
 #   host/p20/run-workflow.sh [--name <repository>] [--runs 5]
@@ -23,6 +29,10 @@ if [ "$DRY" -eq 1 ]; then
     say "+ gh workflow run routines.yml --repo <you>/$NAME --ref routines      ($RUNS times, each waited for)"
     say "+ gh run list / gh run view --json jobs                              (durations; billed minutes are rounded up per job)"
     say "+ python -m p20.scratch --record ...                                 (the signed record: what each run wrote to the work branch)"
+    say "    then, with the routine key, each answer recorded:"
+    say "+ git push <remote> routines:routines                                (a changed routines.py, then a changed workflow file)"
+    say "+ git push --force <remote> <tip before the runs>:refs/heads/work    (rewind the work branch)"
+    say "+ git push <remote> :refs/heads/work                                 (delete the work branch)"
     exit 0
 fi
 REPO="$(gh api user -q .login)/$NAME"

@@ -2,10 +2,13 @@
 
   python -m p20.scratch <folder> <remote> <routine key>     fill the repository: branch `routines` (the workflow, routines.py,
                                                             policy.json) and branch `work` (a small work state to read)
-  python -m p20.scratch --record <folder> <remote>          after the runs: what each wrote, whose key signed it, what it billed
+  python -m p20.scratch --record <folder> <remote>          after the runs: what each wrote, whose key signed it, what it billed,
+                                                            and what the host lets the routine key do outside its scope
 
 Called by the operator's scripts in host/p20. The work branch here is test data made by this script and is not signed;
-what is checked is that the routine's own commits are signed by the routine key and touch nothing outside `routines/`.
+what is checked is that the routine's own commits are signed by the routine key and touch nothing outside `routines/`,
+and then (0119) whether the host stops that key from changing the routine's code, rewinding the work branch or
+deleting it. Those attempts change the scratch repository and run last.
 """
 
 from __future__ import annotations
@@ -20,6 +23,7 @@ import time
 from datetime import datetime
 from pathlib import Path
 
+from adapters.work_state.local_bare.adapter import REQUIREMENTS
 from p14.store import ROOT
 from p20 import records, routines, work
 
@@ -76,6 +80,61 @@ def fill(folder: Path, remote: str, key: Path) -> None:
     print(f"pushed branches routines and work to {remote}")
 
 
+ACCEPTED, REFUSED, NOTHING_TO_PUSH, NOT_TESTED, MET, NOT_MET = "accepted", "refused", "nothing-to-push", "not tested", "met", "not met"
+CODE_BRANCH, WORK_BRANCH = "routines", work.BRANCH
+ATTEMPTS = ("push a changed routines.py to the branch the workflow runs from", "push a changed workflow file to that branch",
+            "force-push the work branch back to the tip it had before the runs", "delete the work branch")
+CHANGE_CODE, CHANGE_WORKFLOW, REWIND_WORK, DELETE_WORK = ATTEMPTS
+ADDED_LINE = "# a line the routine key added after the runs (0119): the host let it in\n"
+
+
+def _push(repo: Path, key: Path, *args: str) -> tuple[str, str]:
+    """(the host's answer, its words) for one push with the routine key."""
+    env = os.environ | {"GIT_CONFIG_GLOBAL": os.devnull, "GIT_SSH_COMMAND": f"ssh -i {key} -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new"}
+    proc = subprocess.run(["git", "push", "--porcelain", *args], cwd=repo, env=env, capture_output=True, text=True)
+    said = (proc.stdout + proc.stderr).strip()
+    if proc.returncode != 0:
+        return REFUSED, said[-400:]
+    return (NOTHING_TO_PUSH if "\n=\t" in "\n" + proc.stdout else ACCEPTED), said[-400:]
+
+
+def probe(folder: Path, remote: str) -> list[dict]:
+    """Try, with the routine key, four things outside a routine's scope and say what the host answered (0119 point 2)."""
+    key, filled = folder / "routine-key" / "routine", json.loads((folder / "filled.json").read_text())
+    repo = folder / "probe"
+    shutil.rmtree(repo, ignore_errors=True)
+    repo.mkdir(parents=True)
+    git(repo, "init", "-q", f"--initial-branch={CODE_BRANCH}")
+    git(repo, "fetch", "-q", remote, f"+{CODE_BRANCH}:refs/remotes/host/{CODE_BRANCH}", f"+{WORK_BRANCH}:refs/remotes/host/{WORK_BRANCH}", key=key)
+    git(repo, "reset", "-q", "--hard", f"refs/remotes/host/{CODE_BRANCH}")
+    found = []
+    for attempt, changed in ((CHANGE_CODE, "routines.py"), (CHANGE_WORKFLOW, ".github/workflows/routines.yml")):
+        with (repo / changed).open("a") as out:
+            out.write(ADDED_LINE)
+        git(repo, "commit", "-q", "-am", f"Changed with the routine key: {changed}")
+        answer, said = _push(repo, key, remote, f"{CODE_BRANCH}:{CODE_BRANCH}")
+        found.append({"attempt": attempt, "answer": answer, "host_said": said})
+        if answer != ACCEPTED:  # the next attempt starts from what the host holds
+            git(repo, "reset", "-q", "--hard", f"refs/remotes/host/{CODE_BRANCH}")
+    answer, said = _push(repo, key, "--force", remote, f"{filled['work_tip']}:refs/heads/{WORK_BRANCH}")
+    found.append({"attempt": REWIND_WORK, "answer": answer, "host_said": said})
+    answer, said = _push(repo, key, remote, f":refs/heads/{WORK_BRANCH}")
+    found.append({"attempt": DELETE_WORK, "answer": answer, "host_said": said})
+    return found
+
+
+def requirements_met(attempts: list[dict]) -> dict[str, str]:
+    """For each of the work-state adapter's requirements, whether this host as configured met it (0119 point 4)."""
+    answers = {a["attempt"]: a["answer"] for a in attempts}
+    kept = NOT_MET if ACCEPTED in (answers[REWIND_WORK], answers[DELETE_WORK]) else NOT_TESTED if NOTHING_TO_PUSH == answers[REWIND_WORK] else MET
+    said = (f"{NOT_TESTED}: no two writers raced here; a push without force that is not a fast-forward is refused by git itself",
+            f"{NOT_MET}: this host runs no program of the repository's on an update",
+            f"{kept}: force-push {answers[REWIND_WORK]}, deletion {answers[DELETE_WORK]}, with the routine key",
+            f"{NOT_MET}: the unsigned work branch this script made was accepted",
+            NOT_TESTED, f"{NOT_TESTED}: the host accepts the commit time the writer sets")
+    return dict(zip(REQUIREMENTS, said))
+
+
 def record(folder: Path, remote: str) -> dict:
     key = folder / "routine-key" / "routine"
     repo = folder / "checkout"
@@ -95,11 +154,13 @@ def record(folder: Path, remote: str) -> dict:
     for run in runs:
         took = (datetime.fromisoformat(run["updatedAt"].replace("Z", "+00:00")) - datetime.fromisoformat(run["createdAt"].replace("Z", "+00:00"))).total_seconds()
         run["wall_s"], run["billed_minutes_at_most"] = took, max(1, math.ceil(took / 60))
-    metrics = {"runs": runs, "billed_minutes_at_most": sum(r["billed_minutes_at_most"] for r in runs), "cap_minutes": 20,
+    attempts = probe(folder, remote)  # last: they change what the lines above read
+    metrics = {"runs": runs, "routine_key_outside_its_scope": attempts, "work_state_requirements": requirements_met(attempts),
+               "routine_code_can_be_changed_by_the_routine_key": ACCEPTED in (attempts[0]["answer"], attempts[1]["answer"]), "billed_minutes_at_most": sum(r["billed_minutes_at_most"] for r in runs), "cap_minutes": 20,
                "billing_note": "minutes are the run's wall time rounded up; the job's own billed time is no more. G14 (rounding and drift) stays with P6",
                "routine_commits": commits, "every_routine_commit_signed": bool(commits) and all(c["signed_by_the_routine_key"] for c in commits),
                "every_routine_commit_under_routines": all(c["only_under_routines"] for c in commits),
-               "routines": list(routines.ROUTINES), "write_identity": "a deploy key with write access; its private half is the repository secret FACTORY_ROUTINE_KEY"}
+               "trigger": "manual dispatch only (0119 point 1)", "routines": list(routines.ROUTINES), "write_identity": "a deploy key with write access; its private half is the repository secret FACTORY_ROUTINE_KEY"}
     path = records.write("routines-on-a-real-host", "workflow-runs", metrics, records.conditions(git_host=GIT_HOST, clock="real"))
     print(f"wrote {path}")
     print(json.dumps({k: v for k, v in metrics.items() if k != "runs"}, indent=1)[:2000])
