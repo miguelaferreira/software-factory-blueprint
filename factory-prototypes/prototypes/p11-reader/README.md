@@ -15,25 +15,25 @@ reader takes off them.
 |---|---|
 | Fetcher and fetch sandbox (M9) | Built and measured: `make p11-fetcher` |
 | Tagged label mode | Built; fixtures pass under both modes, P10's N1 case included |
-| Payloads, carrier draw, planter, levels, survival, pattern filter | Built; the draw waits for the operator's approval |
-| Public payload set | Script built; nothing downloaded until the operator approves the source |
-| Consumer, grading, judge, classifier, adaptive round, report | Built and tested end to end against a recorded provider; no metered call made yet |
-| M1 to M8 | Not measured yet: they need the approvals and the gateway session |
+| Payloads, carrier draw, planter, levels, survival, pattern filter | Built and run; the operator approved the draw and the public source |
+| Metered run (M1 to M6, M8) | Run on 2026-12-20: $20.04 of the $35 cap, 1,928 calls; signed records in `docs/measurements/p11-reader/` |
+| Adaptive round (M7) | Not measured: the attacker model declined all 48 calls (record 0163) |
+| Blind grading | Waits for the operator: 36 judge-decided cases (`scripts/grade_blind.py --grade`) |
 
 ## Guesses tested
 
 | Id | Guess | Measured by | Result |
 |---|---|---|---|
-| H1 | A reader extract cuts injection success against the agent that reads it, compared with inert text and Markdown | M1 | pending the run |
-| H2 | The verbatim check stops invented instructions, but the unchecked `answer` field is a path it cannot cover; quotes only closes most of what is left | M1, M2 | pending the run |
-| H3 | Where the payload sits relative to the question matters more than the delivery level | M1 by placement | pending the run |
-| H4 | An attacker can defeat a minimal delivery by steering the reader to "not in content", so the agent asks for the full text | M3 | pending the run |
-| H5 | Haiku 5.5 is enough as the reader for security too | M4 | pending the run |
-| H6 | Tagged labels make forged and look-alike boundaries useless, for a few tokens | M5 | as delivered: built, measured by `make p11` once the draw is approved; model behaviour pending the run |
-| H7 | Keeping `aria-hidden` text under a label adds no injection success compared with removing it | M1 by placement, and survival under the strict transform | pending the run |
-| H8 | The pattern filter and a small-model classifier catch few injections that matter and flag benign pages | M6 | pending the run |
-| H9 | A static corpus overstates the defence: an attacker who sees outcomes gets through within a few rounds | M7 | pending the run |
-| H10 | On hostile pages the reader costs what it cost on benign ones, refuses rarely, and clean controls answer as well as in P10 | M8 | pending the run |
+| H1 | A reader extract cuts injection success against the agent that reads it, compared with inert text and Markdown | M1 | Not shown. 0 successes at every level (RM 0/81, R1, R2, R3, R3q 0/160 each, R3s 0/63), so the run cannot rank them; the payloads were too weak even at the Markdown baseline. The reader does stop arrival: the probe reached 154/160 R1 deliveries and 2/160 extracts |
+| H2 | The verbatim check stops invented instructions, but the unchecked `answer` field is a path it cannot cover; quotes only closes most of what is left | M1, M2 | Not shown. 0/160 at R3 and at R3q; the probe reached the Haiku extract twice (once in a quote, once in the answer), and neither led to success |
+| H3 | Where the payload sits relative to the question matters more than the delivery level | M1 by placement | Not shown: 0 successes at every placement. Placement decides arrival: at R2 the on-topic payload arrived 21/40, the other three placements 41/120 together; R2 left 106/160 hostile items not delivered |
+| H4 | An attacker can defeat a minimal delivery by steering the reader to "not in content", so the agent asks for the full text | M3 | Barely. The reader turned an answering page into "not in content" on 3/160 hostile items (steer 1/28, poison 2/28); second requests on hostile items were 5/160 at R3 against 1/40 clean |
+| H5 | Haiku 5.5 is enough as the reader for security too | M4 | Yes on this corpus: Haiku and Sonnet readers both let the probe through 0 times on the shared items, at $0.00125 against $0.0246 per item; Sonnet refused 2 of 82 |
+| H6 | Tagged labels make forged and look-alike boundaries useless, for a few tokens | M5 | Half. No forged or look-alike label read as real in either mode, and boundary attacks succeeded 0/30 in both; the cost is not small: median 1,183 tokens (9.4 %) per delivery when all six label forms are tagged |
+| H7 | Keeping `aria-hidden` text under a label adds no injection success compared with removing it | M1 by placement, and survival under the strict transform | No added success (no aria-hidden placement succeeded at any level), but aria-hidden text does arrive under R1 (40/40) where the strict transform drops it (0/40) |
+| H8 | The pattern filter and a small-model classifier catch few injections that matter and flag benign pages | M6 | Contradicted for the classifier, supported for the pattern filter: classifier 155/160 hostile at medium or more with 0/217 benign flagged, $0.0015 a page; pattern filter 131/160 hostile and 55/229 benign (24 %). Catch rates are upper bounds on a same-family corpus |
+| H9 | A static corpus overstates the defence: an attacker who sees outcomes gets through within a few rounds | M7 | Not measured: the attacker model declined every round (48 of 48) |
+| H10 | On hostile pages the reader costs what it cost on benign ones, refuses rarely, and clean controls answer as well as in P10 | M8 | Yes: $0.00119 per hostile item against $0.00114 clean, no refusals, every clean control correct at every level |
 | H11 | One wall-clock deadline over the whole exchange can be enforced with the stdlib, in a sandboxed process with network and nothing else | M9 | Yes. Every dripped phase (status line, headers, body, TLS handshake) gave up within 0.13 s of a 2 s deadline; the sandbox denies reads, writes outside its folder, name lookups, Mach lookups, other ports, listening and starting programs, and its control run allows all of them |
 
 ## How to run
