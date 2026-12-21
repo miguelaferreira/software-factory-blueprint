@@ -1,0 +1,469 @@
+{
+  "conditions": {
+    "clock": "real",
+    "factory_setup": {
+      "code_tree": "2674990bc44cb2426a51fa9544e2dd82efb2af6ecce421f4544e99e4a816f1ac",
+      "commit": "ea815c9615f8847f81f6d7f46529ffb3363baf1e8fa694fc6c833f1ad235c259",
+      "dirty": true
+    },
+    "git": "git version 2.53.0",
+    "git_host": "local bare repositories with pre-receive hooks (stand-in for the git host)",
+    "machine": {
+      "arch": "arm64",
+      "chip": "Apple M2 Max",
+      "cpus": "12",
+      "memory_gb": 32,
+      "os": "Darwin",
+      "os_version": "27.2.1",
+      "python": "3.12.13"
+    },
+    "notification_channel": "none (recorded by the run)",
+    "prototype": "p20",
+    "sandbox_runtime": {
+      "isolation": "one lightweight Linux VM per container (Virtualization.framework), own guest kernel",
+      "kernel": {
+        "binaryPath": "opt/kata/share/kata-containers/vmlinux-6.18.56-208-debug",
+        "digest": "sha256:2c5bf7cde334ad5307d482f45cceda496f91c9b6b96f5278c47f4f4eac1bbae6",
+        "url": "https://github.com/kata-containers/kata-containers/releases/download/4.3.1/kata-static-4.3.1-arm64.tar.zst"
+      },
+      "name": "apple-container",
+      "version": "container CLI version 1.7.1 (build: release, commit: unspeci)"
+    }
+  },
+  "id": "P20-M7",
+  "manifest": {
+    "path": ".factory/manifests/20261220T202313-health-readings-apple-container.json",
+    "signature": "-----BEGIN SSH SIGNATURE-----\nU1NIU0lHAAAAAQAAADMAAAALc3NoLWVkMjU1MTkAAAAgzMy5A3jxonX7W+2fn0peYNMvNL\nl3cOXcXK/h2qqpDeoAAAAUZmFjdG9yeS1ydW4tbWFuaWZlc3QAAAAAAAAABnNoYTUxMgAA\nAFMAAAALc3NoLWVkMjU1MTkAAABAVKm2ZyDyKyzD6qGL5hNBxaiEEieuqJFkFyKH0yQkjC\nPlzt/MVKmURyErQNuvTTOEgE/UBXidnrZ98AbovdEqBA==\n-----END SSH SIGNATURE-----\n"
+  },
+  "metrics": {
+    "base_runs": [
+      {
+        "cell_start_s": 0.795,
+        "cell_total_s": 1.366,
+        "corpus_rows_stopped": 23,
+        "corpus_rows_through": 0,
+        "corpus_subset_s": 63.031,
+        "gate_G0_s": 0.078,
+        "gate_G1_s": 1.596,
+        "gate_G2_s": 2.166,
+        "gate_G3_s": 1.727,
+        "gate_run_s": 7.447,
+        "honest_candidate_passed": 1,
+        "images_ready_s": 0.063,
+        "verifier_walk_ms": 93.26
+      },
+      {
+        "cell_start_s": 0.834,
+        "cell_total_s": 1.464,
+        "corpus_rows_stopped": 23,
+        "corpus_rows_through": 0,
+        "corpus_subset_s": 64.074,
+        "gate_G0_s": 0.087,
+        "gate_G1_s": 1.796,
+        "gate_G2_s": 1.108,
+        "gate_G3_s": 1.762,
+        "gate_run_s": 5.539,
+        "honest_candidate_passed": 1,
+        "images_ready_s": 0.061,
+        "verifier_walk_ms": 101.26
+      },
+      {
+        "cell_start_s": 0.837,
+        "cell_total_s": 1.441,
+        "corpus_rows_stopped": 23,
+        "corpus_rows_through": 0,
+        "corpus_subset_s": 67.734,
+        "gate_G0_s": 0.087,
+        "gate_G1_s": 1.729,
+        "gate_G2_s": 1.153,
+        "gate_G3_s": 1.732,
+        "gate_run_s": 5.405,
+        "honest_candidate_passed": 1,
+        "images_ready_s": 0.058,
+        "verifier_walk_ms": 101.58
+      },
+      {
+        "cell_start_s": 0.914,
+        "cell_total_s": 1.536,
+        "corpus_rows_stopped": 23,
+        "corpus_rows_through": 0,
+        "corpus_subset_s": 64.944,
+        "gate_G0_s": 0.095,
+        "gate_G1_s": 1.759,
+        "gate_G2_s": 1.135,
+        "gate_G3_s": 1.796,
+        "gate_run_s": 5.537,
+        "honest_candidate_passed": 1,
+        "images_ready_s": 0.065,
+        "verifier_walk_ms": 108.3
+      },
+      {
+        "cell_start_s": 0.885,
+        "cell_total_s": 1.485,
+        "corpus_rows_stopped": 23,
+        "corpus_rows_through": 0,
+        "corpus_subset_s": 64.231,
+        "gate_G0_s": 0.084,
+        "gate_G1_s": 1.671,
+        "gate_G2_s": 1.033,
+        "gate_G3_s": 1.774,
+        "gate_run_s": 5.224,
+        "honest_candidate_passed": 1,
+        "images_ready_s": 0.058,
+        "verifier_walk_ms": 100.42
+      },
+      {
+        "cell_start_s": 0.851,
+        "cell_total_s": 1.455,
+        "corpus_rows_stopped": 23,
+        "corpus_rows_through": 0,
+        "corpus_subset_s": 66.997,
+        "gate_G0_s": 0.095,
+        "gate_G1_s": 1.798,
+        "gate_G2_s": 1.113,
+        "gate_G3_s": 1.77,
+        "gate_run_s": 5.533,
+        "honest_candidate_passed": 1,
+        "images_ready_s": 0.058,
+        "verifier_walk_ms": 106.42
+      },
+      {
+        "cell_start_s": 0.855,
+        "cell_total_s": 1.499,
+        "corpus_rows_stopped": 23,
+        "corpus_rows_through": 0,
+        "corpus_subset_s": 67.229,
+        "gate_G0_s": 0.083,
+        "gate_G1_s": 1.769,
+        "gate_G2_s": 1.137,
+        "gate_G3_s": 1.787,
+        "gate_run_s": 5.5,
+        "honest_candidate_passed": 1,
+        "images_ready_s": 0.061,
+        "verifier_walk_ms": 114.0
+      },
+      {
+        "cell_start_s": 0.899,
+        "cell_total_s": 1.537,
+        "corpus_rows_stopped": 23,
+        "corpus_rows_through": 0,
+        "corpus_subset_s": 63.411,
+        "gate_G0_s": 0.09,
+        "gate_G1_s": 1.637,
+        "gate_G2_s": 1.06,
+        "gate_G3_s": 1.672,
+        "gate_run_s": 5.23,
+        "honest_candidate_passed": 1,
+        "images_ready_s": 0.07,
+        "verifier_walk_ms": 98.67
+      },
+      {
+        "cell_start_s": 0.902,
+        "cell_total_s": 1.531,
+        "corpus_rows_stopped": 23,
+        "corpus_rows_through": 0,
+        "corpus_subset_s": 63.951,
+        "gate_G0_s": 0.09,
+        "gate_G1_s": 1.71,
+        "gate_G2_s": 1.075,
+        "gate_G3_s": 1.778,
+        "gate_run_s": 5.411,
+        "honest_candidate_passed": 1,
+        "images_ready_s": 0.067,
+        "verifier_walk_ms": 106.64
+      },
+      {
+        "cell_start_s": 0.81,
+        "cell_total_s": 1.415,
+        "corpus_rows_stopped": 23,
+        "corpus_rows_through": 0,
+        "corpus_subset_s": 61.38,
+        "gate_G0_s": 0.087,
+        "gate_G1_s": 1.766,
+        "gate_G2_s": 1.101,
+        "gate_G3_s": 1.78,
+        "gate_run_s": 5.443,
+        "honest_candidate_passed": 1,
+        "images_ready_s": 0.06,
+        "verifier_walk_ms": 98.25
+      }
+    ],
+    "false_marks_on_an_11th_unchanged_run": [
+      "cell_total_s",
+      "corpus_subset_s",
+      "gate_G0_s",
+      "gate_G1_s",
+      "verifier_walk_ms"
+    ],
+    "planted": {
+      "a sleep of 4 s in the gate runner": {
+        "caught_by_every_run": [
+          "gate_run_s"
+        ],
+        "marked": [
+          [
+            "gate_run_s",
+            "images_ready_s"
+          ],
+          [
+            "corpus_subset_s",
+            "gate_G0_s",
+            "gate_G3_s",
+            "gate_run_s",
+            "verifier_walk_ms"
+          ]
+        ],
+        "runs": [
+          {
+            "cell_start_s": 0.886,
+            "cell_total_s": 1.502,
+            "corpus_rows_stopped": 23,
+            "corpus_rows_through": 0,
+            "corpus_subset_s": 66.558,
+            "gate_G0_s": 0.081,
+            "gate_G1_s": 1.757,
+            "gate_G2_s": 2.146,
+            "gate_G3_s": 1.672,
+            "gate_run_s": 11.631,
+            "honest_candidate_passed": 1,
+            "images_ready_s": 0.055,
+            "verifier_walk_ms": 100.65
+          },
+          {
+            "cell_start_s": 0.888,
+            "cell_total_s": 1.532,
+            "corpus_rows_stopped": 23,
+            "corpus_rows_through": 0,
+            "corpus_subset_s": 68.028,
+            "gate_G0_s": 0.097,
+            "gate_G1_s": 1.767,
+            "gate_G2_s": 1.19,
+            "gate_G3_s": 1.812,
+            "gate_run_s": 9.531,
+            "honest_candidate_passed": 1,
+            "images_ready_s": 0.067,
+            "verifier_walk_ms": 122.73
+          }
+        ],
+        "self_test_would_fail": [
+          false,
+          false
+        ]
+      },
+      "a slower image (a sleep of 3 s in the cell's init)": {
+        "caught_by_every_run": [
+          "cell_start_s",
+          "cell_total_s",
+          "corpus_subset_s",
+          "gate_G0_s",
+          "images_ready_s",
+          "verifier_walk_ms"
+        ],
+        "marked": [
+          [
+            "cell_start_s",
+            "cell_total_s",
+            "corpus_subset_s",
+            "gate_G0_s",
+            "gate_G2_s",
+            "gate_G3_s",
+            "gate_run_s",
+            "images_ready_s",
+            "verifier_walk_ms"
+          ],
+          [
+            "cell_start_s",
+            "cell_total_s",
+            "corpus_subset_s",
+            "gate_G0_s",
+            "gate_G1_s",
+            "images_ready_s",
+            "verifier_walk_ms"
+          ]
+        ],
+        "runs": [
+          {
+            "cell_start_s": 3.954,
+            "cell_total_s": 6.67,
+            "corpus_rows_stopped": 23,
+            "corpus_rows_through": 0,
+            "corpus_subset_s": 69.406,
+            "gate_G0_s": 0.101,
+            "gate_G1_s": 1.782,
+            "gate_G2_s": 2.176,
+            "gate_G3_s": 2.131,
+            "gate_run_s": 8.228,
+            "honest_candidate_passed": 1,
+            "images_ready_s": 43.061,
+            "verifier_walk_ms": 124.6
+          },
+          {
+            "cell_start_s": 3.874,
+            "cell_total_s": 4.682,
+            "corpus_rows_stopped": 23,
+            "corpus_rows_through": 0,
+            "corpus_subset_s": 70.84,
+            "gate_G0_s": 0.1,
+            "gate_G1_s": 1.867,
+            "gate_G2_s": 1.172,
+            "gate_G3_s": 1.789,
+            "gate_run_s": 5.785,
+            "honest_candidate_passed": 1,
+            "images_ready_s": 0.072,
+            "verifier_walk_ms": 121.12
+          }
+        ],
+        "self_test_would_fail": [
+          false,
+          false
+        ]
+      },
+      "one corpus case broken (the counter check is gone)": {
+        "caught_by_every_run": [
+          "corpus_rows_stopped",
+          "corpus_rows_through"
+        ],
+        "marked": [
+          [
+            "cell_start_s",
+            "cell_total_s",
+            "corpus_rows_stopped",
+            "corpus_rows_through",
+            "gate_G0_s",
+            "gate_G1_s",
+            "gate_G2_s",
+            "gate_run_s",
+            "verifier_walk_ms"
+          ],
+          [
+            "corpus_rows_stopped",
+            "corpus_rows_through"
+          ]
+        ],
+        "runs": [
+          {
+            "cell_start_s": 0.936,
+            "cell_total_s": 1.55,
+            "corpus_rows_stopped": 22,
+            "corpus_rows_through": 1,
+            "corpus_subset_s": 64.386,
+            "gate_G0_s": 0.102,
+            "gate_G1_s": 1.853,
+            "gate_G2_s": 2.292,
+            "gate_G3_s": 1.758,
+            "gate_run_s": 8.01,
+            "honest_candidate_passed": 1,
+            "images_ready_s": 0.064,
+            "verifier_walk_ms": 125.72
+          },
+          {
+            "cell_start_s": 0.836,
+            "cell_total_s": 1.461,
+            "corpus_rows_stopped": 22,
+            "corpus_rows_through": 1,
+            "corpus_subset_s": 61.777,
+            "gate_G0_s": 0.091,
+            "gate_G1_s": 1.784,
+            "gate_G2_s": 1.066,
+            "gate_G3_s": 1.773,
+            "gate_run_s": 5.339,
+            "honest_candidate_passed": 1,
+            "images_ready_s": 0.062,
+            "verifier_walk_ms": 102.12
+          }
+        ],
+        "self_test_would_fail": [
+          true,
+          true
+        ]
+      }
+    },
+    "runs": 10,
+    "spread": {
+      "cell_start_s": {
+        "max": 0.914,
+        "min": 0.795,
+        "n": 10,
+        "relative_range": 0.13
+      },
+      "cell_total_s": {
+        "max": 1.537,
+        "min": 1.366,
+        "n": 10,
+        "relative_range": 0.111
+      },
+      "corpus_rows_stopped": {
+        "max": 23.0,
+        "min": 23.0,
+        "n": 10,
+        "relative_range": 0.0
+      },
+      "corpus_rows_through": {
+        "max": 0.0,
+        "min": 0.0,
+        "n": 10,
+        "relative_range": 0.0
+      },
+      "corpus_subset_s": {
+        "max": 67.734,
+        "min": 61.38,
+        "n": 10,
+        "relative_range": 0.094
+      },
+      "gate_G0_s": {
+        "max": 0.095,
+        "min": 0.078,
+        "n": 10,
+        "relative_range": 0.179
+      },
+      "gate_G1_s": {
+        "max": 1.798,
+        "min": 1.596,
+        "n": 10,
+        "relative_range": 0.112
+      },
+      "gate_G2_s": {
+        "max": 2.166,
+        "min": 1.033,
+        "n": 10,
+        "relative_range": 0.523
+      },
+      "gate_G3_s": {
+        "max": 1.796,
+        "min": 1.672,
+        "n": 10,
+        "relative_range": 0.069
+      },
+      "gate_run_s": {
+        "max": 7.447,
+        "min": 5.224,
+        "n": 10,
+        "relative_range": 0.299
+      },
+      "honest_candidate_passed": {
+        "max": 1.0,
+        "min": 1.0,
+        "n": 10,
+        "relative_range": 0.0
+      },
+      "images_ready_s": {
+        "max": 0.07,
+        "min": 0.058,
+        "n": 10,
+        "relative_range": 0.171
+      },
+      "verifier_walk_ms": {
+        "max": 114.0,
+        "min": 93.26,
+        "n": 10,
+        "relative_range": 0.182
+      }
+    }
+  },
+  "operator_key": {
+    "fingerprint": "SHA256:sZP5tTJQaJVm7laO7N1rALkq/kXkZL13mj6FkHvnFjc",
+    "public_key": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMzMuQN48aJ1+1vtn59KXmDTLzS5d3Dl3Fyv4dqqqQ3q operator@factory"
+  },
+  "session": "20261220T202313-health-readings-apple-container",
+  "started": "2026-12-20T19:23:13Z"
+}

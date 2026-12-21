@@ -1,0 +1,690 @@
+{
+  "conditions": {
+    "clock": "real",
+    "factory_setup": {
+      "code_tree": "54fe14f9fe5e041214288267ca53475cb6c57d812f3f18a4507d4aa18136fd87",
+      "commit": "bfbd5368ae9bcd559a81ee7da6e4bdffe7e5e8e66808f6b34106abdf402bc775",
+      "dirty": false
+    },
+    "git": "git version 2.53.0",
+    "git_host": "local bare repositories with pre-receive hooks (stand-in for the git host)",
+    "machine": {
+      "arch": "arm64",
+      "chip": "Apple M2 Max",
+      "cpus": "12",
+      "memory_gb": 32,
+      "os": "Darwin",
+      "os_version": "27.2.1",
+      "python": "3.12.13"
+    },
+    "notification_channel": "macOS notification (osascript) and the work-state inbox",
+    "prototype": "p20"
+  },
+  "id": "P20-M3-M6",
+  "manifest": {
+    "path": ".factory/manifests/20261221T182300-operator-session.json",
+    "signature": "-----BEGIN SSH SIGNATURE-----\nU1NIU0lHAAAAAQAAADMAAAALc3NoLWVkMjU1MTkAAAAgzMy5A3jxonX7W+2fn0peYNMvNL\nl3cOXcXK/h2qqpDeoAAAAUZmFjdG9yeS1ydW4tbWFuaWZlc3QAAAAAAAAABnNoYTUxMgAA\nAFMAAAALc3NoLWVkMjU1MTkAAABASYae8Quyid72K4TzRCgOwb2aXw7uh5I8kxVlnp465G\nto25rxY0YOTSKOmiLCey3A7IIiSwTS0JAbkhkrSYv8Cw==\n-----END SSH SIGNATURE-----\n"
+  },
+  "metrics": {
+    "M3": {
+      "checkpoint_wait_s": {
+        "max": 52.5,
+        "median": 37.9,
+        "min": 0.0,
+        "n": 10
+      },
+      "commands": [
+        {
+          "command": "confirm",
+          "result": {
+            "applied": true,
+            "signed": true,
+            "sync": {
+              "current": true,
+              "switched": false
+            }
+          },
+          "side": "A",
+          "timings": {
+            "checkpoint_wait_s": 41.3,
+            "keep_prompt_s": 9.71,
+            "request_open_s": 29.1,
+            "request_prompt_s": 29.07,
+            "self_test_s": 83.7,
+            "switch_s": 0.264,
+            "sync_s": 0.26,
+            "total_s": 180.2
+          },
+          "wall_s": 180.2
+        },
+        {
+          "command": "sync",
+          "result": {
+            "current": true,
+            "switched": false
+          },
+          "side": "A",
+          "timings": {
+            "sync_s": 0.23
+          },
+          "wall_s": 1.4
+        },
+        {
+          "command": "confirm",
+          "result": {
+            "applied": true,
+            "signed": true,
+            "sync": {
+              "current": true,
+              "switched": false
+            }
+          },
+          "side": "A",
+          "timings": {
+            "checkpoint_wait_s": 46.2,
+            "request_open_s": 118.7,
+            "request_prompt_s": 118.73,
+            "sync_s": 0.37,
+            "total_s": 173.9
+          },
+          "wall_s": 173.9
+        },
+        {
+          "command": "confirm",
+          "result": {
+            "applied": false,
+            "signed": true,
+            "sync": {
+              "current": true,
+              "switched": false
+            }
+          },
+          "side": "A",
+          "timings": {
+            "request_open_s": 5.0,
+            "request_prompt_s": 5.05,
+            "sync_s": 0.31,
+            "total_s": 10.7
+          },
+          "wall_s": 10.7
+        },
+        {
+          "command": "confirm",
+          "result": {
+            "applied": true,
+            "signed": true,
+            "sync": {
+              "current": true,
+              "switched": false
+            }
+          },
+          "side": "A",
+          "timings": {
+            "checkpoint_wait_s": 0.0,
+            "keep_prompt_s": 3.17,
+            "request_open_s": 4.9,
+            "request_prompt_s": 4.87,
+            "self_test_s": 80.5,
+            "switch_s": 0.288,
+            "sync_s": 0.51,
+            "total_s": 137.1
+          },
+          "wall_s": 137.1
+        },
+        {
+          "command": "confirm",
+          "result": {
+            "applied": false,
+            "signed": true,
+            "sync": {
+              "current": true,
+              "switched": false
+            }
+          },
+          "side": "A",
+          "timings": {
+            "request_open_s": 3.7,
+            "request_prompt_s": 3.7,
+            "sync_s": 0.24,
+            "total_s": 7.7
+          },
+          "wall_s": 7.7
+        },
+        {
+          "command": "confirm",
+          "result": {
+            "applied": false,
+            "signed": true,
+            "sync": {
+              "current": true,
+              "switched": false
+            }
+          },
+          "side": "A",
+          "timings": {
+            "request_open_s": 38.4,
+            "request_prompt_s": 38.43,
+            "sync_s": 0.51,
+            "total_s": 42.8
+          },
+          "wall_s": 42.8
+        },
+        {
+          "command": "sync",
+          "result": {
+            "current": false,
+            "refused_release": "e48cdcfe28c4f4b151235735dd6e91f3b930898389b8d9e3871be106afb716c7"
+          },
+          "side": "A",
+          "timings": {
+            "checkpoint_wait_s": 30.2,
+            "pull_prompt_s": 9.23,
+            "self_test_s": 82.5,
+            "switch_s": 0.279,
+            "sync_s": 0.46
+          },
+          "wall_s": 134.4
+        },
+        {
+          "command": "sync",
+          "result": {
+            "current": true,
+            "switched": true
+          },
+          "side": "B",
+          "timings": {
+            "checkpoint_wait_s": 52.5,
+            "keep_prompt_s": 189.25,
+            "pull_prompt_s": 5.64,
+            "self_test_s": 75.6,
+            "switch_s": 0.235,
+            "sync_s": 0.41
+          },
+          "wall_s": 329.0
+        },
+        {
+          "command": "confirm",
+          "result": {
+            "applied": false,
+            "signed": true,
+            "sync": {
+              "current": true,
+              "switched": false
+            }
+          },
+          "side": "B",
+          "timings": {
+            "request_open_s": 10.3,
+            "request_prompt_s": 10.32,
+            "sync_s": 0.32,
+            "total_s": 15.1
+          },
+          "wall_s": 15.1
+        },
+        {
+          "command": "confirm",
+          "result": {
+            "applied": true,
+            "signed": true,
+            "sync": {
+              "current": true,
+              "switched": false
+            }
+          },
+          "side": "B",
+          "timings": {
+            "checkpoint_wait_s": 0.0,
+            "request_open_s": 60.3,
+            "request_prompt_s": 60.32,
+            "sync_s": 1.39,
+            "total_s": 157.3
+          },
+          "wall_s": 157.3
+        },
+        {
+          "command": "sync",
+          "result": {
+            "current": false,
+            "rolled_back": true
+          },
+          "side": "B",
+          "timings": {
+            "checkpoint_wait_s": 37.9,
+            "keep_prompt_s": 47.01,
+            "pull_prompt_s": 14.43,
+            "self_test_s": 68.8,
+            "switch_s": 0.246,
+            "sync_s": 0.51
+          },
+          "wall_s": 177.3
+        },
+        {
+          "command": "sync",
+          "result": {
+            "current": true,
+            "switched": true
+          },
+          "side": "B",
+          "timings": {
+            "checkpoint_wait_s": 39.0,
+            "keep_prompt_s": 17.71,
+            "pull_prompt_s": 5.17,
+            "self_test_s": 66.4,
+            "switch_s": 0.014,
+            "sync_s": 0.25
+          },
+          "wall_s": 132.8
+        },
+        {
+          "command": "confirm",
+          "result": {
+            "applied": true,
+            "signed": true,
+            "sync": {
+              "current": true,
+              "switched": false
+            }
+          },
+          "side": "B",
+          "timings": {
+            "checkpoint_wait_s": 0.0,
+            "request_open_s": 4.2,
+            "request_prompt_s": 4.2,
+            "sync_s": 0.4,
+            "total_s": 94.5
+          },
+          "wall_s": 94.5
+        },
+        {
+          "command": "confirm",
+          "result": {
+            "applied": true,
+            "signed": true,
+            "sync": {
+              "current": true,
+              "switched": false
+            }
+          },
+          "side": "B",
+          "timings": {
+            "checkpoint_wait_s": 13.5,
+            "request_open_s": 7.4,
+            "request_prompt_s": 7.43,
+            "self_test_s": 70.0,
+            "switch_s": 0.249,
+            "sync_s": 0.4,
+            "total_s": 211.9
+          },
+          "wall_s": 211.9
+        }
+      ],
+      "confirm_request_open_s": {
+        "max": 118.7,
+        "median": 10.3,
+        "min": 3.7,
+        "n": 10
+      },
+      "confirm_wall_s": {
+        "max": 211.9,
+        "median": 137.1,
+        "min": 7.7,
+        "n": 10
+      },
+      "keep_or_roll_back_prompt_s": {
+        "max": 189.25,
+        "median": 17.71,
+        "min": 3.17,
+        "n": 5
+      },
+      "pull_approval_prompt_s": {
+        "max": 14.43,
+        "median": 9.23,
+        "min": 5.17,
+        "n": 4
+      },
+      "self_test_s": {
+        "max": 83.7,
+        "median": 75.6,
+        "min": 66.4,
+        "n": 7
+      },
+      "what": "time spent at each prompt, not how fast a person responds to a notification"
+    },
+    "M4": {
+      "A": {
+        "after_waking": [
+          {
+            "at": 1797873163.235712,
+            "channel": "work-inbox",
+            "n": null
+          },
+          {
+            "at": 1797873163.421731,
+            "channel": "macos-notification",
+            "n": 2
+          }
+        ],
+        "during_the_sleep": [
+          {
+            "at": 1797872984.349123,
+            "channel": "work-inbox",
+            "n": null
+          },
+          {
+            "at": 1797872984.517571,
+            "channel": "macos-notification",
+            "n": 1
+          }
+        ],
+        "notifications_for_the_pending_request": [
+          {
+            "at": 1797872856.669122,
+            "channel": "macos-notification",
+            "n": 0
+          },
+          {
+            "at": 1797872984.349123,
+            "channel": "work-inbox",
+            "n": null
+          },
+          {
+            "at": 1797872984.517571,
+            "channel": "macos-notification",
+            "n": 1
+          },
+          {
+            "at": 1797873163.235712,
+            "channel": "work-inbox",
+            "n": null
+          },
+          {
+            "at": 1797873163.421731,
+            "channel": "macos-notification",
+            "n": 2
+          }
+        ],
+        "scheduler_saw_a_gap": [
+          {
+            "at": 1797873616.3267531,
+            "gap_s": 62.3,
+            "since": 1797873554.02813
+          }
+        ]
+      },
+      "B": {
+        "after_waking": [
+          {
+            "at": 1797873159.716383,
+            "channel": "work-inbox",
+            "n": null
+          },
+          {
+            "at": 1797873159.90731,
+            "channel": "macos-notification",
+            "n": 2
+          }
+        ],
+        "during_the_sleep": [
+          {
+            "at": 1797873029.664334,
+            "channel": "work-inbox",
+            "n": null
+          },
+          {
+            "at": 1797873029.836422,
+            "channel": "macos-notification",
+            "n": 1
+          }
+        ],
+        "notifications_for_the_pending_request": [
+          {
+            "at": 1797872858.253629,
+            "channel": "macos-notification",
+            "n": 0
+          },
+          {
+            "at": 1797873029.664334,
+            "channel": "work-inbox",
+            "n": null
+          },
+          {
+            "at": 1797873029.836422,
+            "channel": "macos-notification",
+            "n": 1
+          },
+          {
+            "at": 1797873159.716383,
+            "channel": "work-inbox",
+            "n": null
+          },
+          {
+            "at": 1797873159.90731,
+            "channel": "macos-notification",
+            "n": 2
+          }
+        ],
+        "scheduler_saw_a_gap": [
+          {
+            "at": 1797873584.329182,
+            "gap_s": 102.6,
+            "since": 1797873481.7782452
+          }
+        ]
+      },
+      "asked_at": 1797872859.8934212,
+      "away_s": 251.9,
+      "woke_at": 1797873111.835582
+    },
+    "M5": {
+      "channel_between_the_factories": "the two repositories on the stand-in host, and nothing else",
+      "fetch_interval_s": 10,
+      "first_signature_pushed_to_second_factory_seeing_it_s": {
+        "max": 9.1,
+        "median": 5.6,
+        "min": 1.8,
+        "n": 3
+      },
+      "second_factory_signed_through_the_shared_state": 4
+    },
+    "M6": {
+      "fetch_s": {
+        "max": 0.054,
+        "median": 0.036,
+        "min": 0.034,
+        "n": 21
+      },
+      "pull_approval_added_to_a_confirmation_s": {
+        "max": 14.43,
+        "median": 9.23,
+        "min": 5.17,
+        "n": 4
+      },
+      "rebuild_note": "no base moved under a waiting request in this session; the rebuild is exercised by the control a-moved-base-rebuilds-the-request",
+      "rebuild_s": {
+        "n": 0
+      },
+      "requests_rebuilt": 0,
+      "switch_s": {
+        "max": 0.288,
+        "median": 0.249,
+        "min": 0.014,
+        "n": 7
+      },
+      "verify_s": {
+        "max": 0.799,
+        "median": 0.799,
+        "min": 0.799,
+        "n": 1
+      }
+    },
+    "operator_minutes": 47.3,
+    "rehearsal_with_software_keys": false,
+    "summaries": {
+      "A": {
+        "done": 43,
+        "searches": [
+          {
+            "idle_slot_s": 19.6,
+            "outcome": "held",
+            "reason": "operator",
+            "strategy": "drain",
+            "wait_s": 41.3
+          },
+          {
+            "idle_slot_s": 0.0,
+            "outcome": "held",
+            "reason": "operator",
+            "strategy": "drain",
+            "wait_s": 0.0
+          },
+          {
+            "idle_slot_s": 18.5,
+            "outcome": "held",
+            "reason": "operator",
+            "strategy": "drain",
+            "wait_s": 46.2
+          },
+          {
+            "idle_slot_s": 0.0,
+            "outcome": "held",
+            "reason": "operator",
+            "strategy": "drain",
+            "wait_s": 0.0
+          },
+          {
+            "idle_slot_s": 0.0,
+            "outcome": "held",
+            "reason": "operator",
+            "strategy": "drain",
+            "wait_s": 0.0
+          },
+          {
+            "idle_slot_s": 22.2,
+            "outcome": "held",
+            "reason": "operator",
+            "strategy": "drain",
+            "wait_s": 30.2
+          }
+        ],
+        "self_tests": [
+          {
+            "at": 1797871415.2285361,
+            "passed": true,
+            "reason": "after-switch",
+            "wall_s": 83.7
+          },
+          {
+            "at": 1797872510.474907,
+            "passed": true,
+            "reason": "after-switch",
+            "wall_s": 80.5
+          },
+          {
+            "at": 1797873769.097156,
+            "passed": false,
+            "reason": "after-switch",
+            "wall_s": 82.5
+          }
+        ],
+        "slept": [
+          [
+            1797873554.02813,
+            1797873616.326744
+          ]
+        ]
+      },
+      "B": {
+        "done": 35,
+        "searches": [
+          {
+            "idle_slot_s": 0.0,
+            "outcome": "held",
+            "reason": "operator",
+            "strategy": "drain",
+            "wait_s": 52.5
+          },
+          {
+            "idle_slot_s": 0.0,
+            "outcome": "held",
+            "reason": "operator",
+            "strategy": "drain",
+            "wait_s": 0.0
+          },
+          {
+            "idle_slot_s": 7.2,
+            "outcome": "held",
+            "reason": "operator",
+            "strategy": "drain",
+            "wait_s": 37.9
+          },
+          {
+            "idle_slot_s": 16.5,
+            "outcome": "held",
+            "reason": "operator",
+            "strategy": "drain",
+            "wait_s": 39.0
+          },
+          {
+            "idle_slot_s": 0.0,
+            "outcome": "held",
+            "reason": "operator",
+            "strategy": "drain",
+            "wait_s": 0.0
+          },
+          {
+            "idle_slot_s": 2.2,
+            "outcome": "held",
+            "reason": "operator",
+            "strategy": "drain",
+            "wait_s": 13.5
+          },
+          {
+            "idle_slot_s": 0.0,
+            "outcome": "held",
+            "reason": "operator",
+            "strategy": "drain",
+            "wait_s": 0.0
+          }
+        ],
+        "self_tests": [
+          {
+            "at": 1797871671.569769,
+            "passed": true,
+            "reason": "after-switch",
+            "wall_s": 75.6
+          },
+          {
+            "at": 1797872655.8050518,
+            "passed": true,
+            "reason": "after-switch",
+            "wall_s": 68.8
+          },
+          {
+            "at": 1797872833.489728,
+            "passed": true,
+            "reason": "after-switch",
+            "wall_s": 66.4
+          },
+          {
+            "at": 1797873481.7782469,
+            "passed": false,
+            "reason": "after-switch",
+            "wall_s": 70.0
+          }
+        ],
+        "slept": [
+          [
+            1797873481.7782452,
+            1797873584.32917
+          ]
+        ]
+      }
+    }
+  },
+  "operator_key": {
+    "fingerprint": "SHA256:sZP5tTJQaJVm7laO7N1rALkq/kXkZL13mj6FkHvnFjc",
+    "public_key": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMzMuQN48aJ1+1vtn59KXmDTLzS5d3Dl3Fyv4dqqqQ3q operator@factory"
+  },
+  "session": "20261221T182300-operator-session",
+  "started": "2026-12-21T17:23:00Z"
+}

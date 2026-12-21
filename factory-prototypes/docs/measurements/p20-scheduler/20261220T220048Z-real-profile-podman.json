@@ -1,0 +1,102 @@
+{
+  "conditions": {
+    "clock": "real",
+    "factory_setup": {
+      "code_tree": "444dba49ef3768b9741d0e7659f28dbf9af65f29c8c950029e0b61665d0a930b",
+      "commit": "c8374c2a73e7a1cd1e753aa6e40c4596d8213dd99900dd0dd238ce6b8c2701c4",
+      "dirty": true
+    },
+    "git": "git version 2.53.0",
+    "git_host": "local bare repositories with pre-receive hooks (stand-in for the git host)",
+    "machine": {
+      "arch": "arm64",
+      "chip": "Apple M2 Max",
+      "cpus": "12",
+      "memory_gb": 32,
+      "os": "Darwin",
+      "os_version": "27.2.1",
+      "python": "3.12.13"
+    },
+    "notification_channel": "none (recorded by the run)",
+    "prototype": "p20",
+    "sandbox_runtime": {
+      "client_version": "6.2.1",
+      "isolation": "containers in one shared Linux VM (rootless podman machine), shared guest kernel",
+      "kernel": "7.2.11-300.fc45.aarch64",
+      "machine": {
+        "cpus": 4,
+        "disk_gib": 100,
+        "host_rss_by_process_mib": {
+          "gvproxy": 35.6,
+          "krunkit": 909.7
+        },
+        "host_rss_mib": 945.3,
+        "memory_mib": 4096,
+        "name": "podman-machine-default",
+        "rootful": false,
+        "vm_type": "libkrun"
+      },
+      "name": "podman",
+      "network_backend": "netavark",
+      "rootless": true,
+      "server_version": "6.2.1",
+      "version": "6.2.1"
+    }
+  },
+  "id": "P20-M1-real",
+  "manifest": {
+    "path": ".factory/manifests/20261220T230048-real-profile-podman.json",
+    "signature": "-----BEGIN SSH SIGNATURE-----\nU1NIU0lHAAAAAQAAADMAAAALc3NoLWVkMjU1MTkAAAAgzMy5A3jxonX7W+2fn0peYNMvNL\nl3cOXcXK/h2qqpDeoAAAAUZmFjdG9yeS1ydW4tbWFuaWZlc3QAAAAAAAAABnNoYTUxMgAA\nAFMAAAALc3NoLWVkMjU1MTkAAABAs9I38d9hTQDUrnFCHZSAd/0KnJos6B62fF9888KJHp\n4IxBnmHBTXV9C/T2ZqB/AkWExrxtsm/dh4FUtIbWpvBg==\n-----END SSH SIGNATURE-----\n"
+  },
+  "metrics": {
+    "cell_overhead_s": {
+      "max": 1.1,
+      "median": 0.6,
+      "n": 9,
+      "p10": 0.1,
+      "p90": 1.1
+    },
+    "cells_not_started": 0,
+    "gate_phase": "a timer of 15% of the cell's median; real gates are timed by the health readings",
+    "idle_slot_min": {
+      "max": 0.0,
+      "median": 0.0,
+      "n": 6,
+      "p10": 0.0,
+      "p90": 0.0
+    },
+    "profile": {
+      "load": 0.9,
+      "median_cell_s": 120.0,
+      "run_s": 1800,
+      "slots": 1
+    },
+    "reached": 6,
+    "real_median_inside_simulated_p10_to_p90": true,
+    "requests": 6,
+    "simulation": {
+      "requests": 198,
+      "wait_s": {
+        "max": 417.0,
+        "median": 76.6,
+        "n": 198,
+        "p10": 4.1,
+        "p90": 188.9
+      }
+    },
+    "tasks_done": 9,
+    "wait_s": {
+      "max": 112.8,
+      "median": 46.8,
+      "n": 6,
+      "p10": 0.0,
+      "p90": 112.8
+    }
+  },
+  "operator_key": {
+    "fingerprint": "SHA256:sZP5tTJQaJVm7laO7N1rALkq/kXkZL13mj6FkHvnFjc",
+    "public_key": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMzMuQN48aJ1+1vtn59KXmDTLzS5d3Dl3Fyv4dqqqQ3q operator@factory"
+  },
+  "session": "20261220T230048-real-profile-podman",
+  "started": "2026-12-20T22:00:48Z"
+}
