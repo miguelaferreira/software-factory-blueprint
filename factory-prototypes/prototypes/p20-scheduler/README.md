@@ -6,8 +6,9 @@ called: every agent is P1's scripted stub or a simulated cell, and the planner i
 
 **Status (20 Dec 2026).** Built; M1, M2, M7 and M8 measured; the corpus and controls pass on both
 runtimes. **The operator session ran on 21 Dec 2026** (47.3 operator minutes; M3, M5 and M6 measured, M4
-not: the Mac did not sleep). **Not done: the workflow on a real git host**, which waits for the
-scratch repository (0 billed workflow minutes spent so far).
+not: the Mac did not sleep). **The workflow ran on a real git host the same day** (5 runs, at most 5 billed minutes of the 20
+allowed): the routines sign and push with the routine key, and the host refused none of the four
+out-of-scope actions tried with it.
 
 **Round 1 of review (21 Dec 2026, pull request 6).** Two probes showed that readers alone did not
 hold the work state's rules on a host without hooks. Records 0118 and 0119, written before the
@@ -282,9 +283,43 @@ that were missed.
 
 ### The workflow on a real git host
 
-**Not run: it needs the operator's scratch repository and secret**
-(`host/p20/create-scratch-repository.sh`, then `host/p20/run-workflow.sh`). 0 billed minutes so
-far. The three routines run against the local stand-in with a routine key and the real hook.
+**Run on 21 Dec 2026** (record P20-routines-on-a-real-host,
+`docs/measurements/p20-scheduler/20261221T203901Z-workflow-runs.json`, at commit 28bab85): GitHub,
+GitHub Actions on `ubuntu-latest`, a private scratch repository with no pre-receive hook, the
+write identity a deploy key whose private half is the repository secret.
+
+- **The routines work there.** Five runs by manual dispatch, all successful, 16 to 21 s each on the
+  wall: at most 5 billed minutes (each run rounded up to one), of a cap of 20. No model key and no
+  agent on the host. Two runs wrote a commit (one claim-expiry note, one reminder); both commits
+  are signed by the routine key and touch only `routines/`. The other three runs found nothing
+  new to write and pushed nothing; self-test-due wrote no note.
+- **The host held none of the routine key's scope.** All four attempts were accepted:
+
+  | Tried with the routine key | Host's answer |
+  |---|---|
+  | push a changed `routines.py` to the branch the workflow runs from | accepted |
+  | push a changed workflow file to that branch | accepted |
+  | force-push the work branch back to its tip before the runs | accepted |
+  | delete the work branch | accepted |
+
+- **Against the work-state adapter's requirements:** not met: a server-side check that runs a
+  program on every update; push access with no force-push and no deletion; signature
+  verification against keys the confirmation state names (the unsigned work branch the script
+  made was accepted). Not tested: the atomic refusal of a non-fast-forward push between two
+  racing writers, read access to the confirmation state for the check, a clock the writers do
+  not set.
+
+What this means. On this host, as the scratch repository was set up, the routine key is not a
+key for notes only: whoever holds it can change what the routine runs, and can rewind or delete
+the work state. A deploy key with write access is scoped to a repository, not to a branch or a
+path. So the two known gaps of cases 36 and 37 are open on this host, and a third thing is true
+that the corpus does not cover: the routine's own code is writable with the routine's key. What
+closes them is on the host's side and was not tried here: a protection rule on the work branch
+and on the workflow's branch (no force-push, no deletion, a restricted set of pushers), or the
+routine's code in a repository the routine key cannot write. This was one host with its default
+settings; it says nothing about a host that runs pre-receive hooks.
+
+The three routines also run against the local stand-in with a routine key and the real hook.
 
 Changed after round 1 of review, before any run (0119):
 
@@ -402,7 +437,8 @@ round 1 of review the core was 2,663 lines; the reader's rules added 55.
 
 ### Not measured
 
-- M3 to M6 and the real-host workflow: operator steps, above.
+- M4 (a request left pending through a sleep): the Mac did not sleep in the operator session,
+  above. On the real host: two writers racing, and a clock the writers do not set.
 - H9 (schedule drift, billed-minute rounding): left to P6 by the brief.
 - How fast people answer a notification: not measured by design (Miguel, 20 Dec).
 - The gate phase in workload runs is a timer. The second factory ran simulated cells.
