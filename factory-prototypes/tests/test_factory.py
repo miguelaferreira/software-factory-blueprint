@@ -51,10 +51,13 @@ ADAPTERS = {
 # 54878fd gave 0099 the two section headings it was pushed without (the layout test was not run before the push).
 # 70aad34 is not a mistake: it renumbered P18's records 0064 to 0083 as 0089 to 0108 when main (P10) was merged in,
 # because both branches had numbered from 0064. Only the numbers changed, in names, titles and references.
+# 76a26ef is not a mistake either: it renumbered P11's records 0150 to 0166 as 0120 to 0136 when main (P20) was
+# merged in, closing the gap P11 had reserved for P20. Only the numbers changed, in names, titles and references.
 KNOWN_RECORD_EDITS = {
     "325fa11f126c15b388f479140d201b1d46c2010e745e3be6f0e28ec70652e67a",
     "54878fd7019f6f50452b843445f785bcaad7b5d2ff1e68b28f17fffe755ae33a",
     "70aad3432aa35f722e87bff272c00f0aaa8ab13ff194fc0288dd01a74c306b3f",
+    "76a26ef5da9355767393029574192d8bb5edd64f395f813612b7a716eed59b95",
 }
 COMMIT_MARK = "commit:"
 
