@@ -21,6 +21,7 @@ SELF_TEST, OPERATOR = "self-test", "operator"
 AFTER_SWITCH, NIGHTLY, EMPTY_QUEUE, ROUTINE_NOTE = "after-switch", "nightly", "empty-queue", "routine-note"  # why a self-test runs
 HELD, LIMIT_PASSED = "held", "limit-passed"
 SELF_TEST_FILE = "self-test-file-in-a-task-workspace"
+CELL_NOT_STARTED, CELL_START_TRIES = "cell-not-started", 5
 DAY_S = 86400
 
 
@@ -184,6 +185,13 @@ class Scheduler:
 
     def _cell_ended(self, end: CellEnd) -> None:
         if self.book.state(st.TASK, end.task) != st.RUNNING:
+            return
+        if end.not_started:  # the control plane refused or failed to start the cell: nothing ran, so there is nothing to gate
+            self.book.log(ev.KIND_CELL_START_REFUSED, task=end.task, reason=end.not_started[:200])
+            if self.tasks[end.task].requeues < CELL_START_TRIES:
+                self.requeue(end.task, CELL_NOT_STARTED)
+            else:
+                self.park(end.task, CELL_NOT_STARTED)
             return
         self.tasks[end.task].finished = self.clock.now()
         for event in end.events:  # what Z1's ledger holds for the run; `end.report` is the cell's own word and is not read

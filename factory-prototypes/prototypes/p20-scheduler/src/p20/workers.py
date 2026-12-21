@@ -56,6 +56,7 @@ class CellEnd:
     elapsed_s: float
     spend_usd: float
     report: dict = field(default_factory=dict)  # what the cell said about itself: untrusted, never read for a decision
+    not_started: str = ""  # Z1's own word: the control plane could not start the cell, and why
 
 
 @dataclass

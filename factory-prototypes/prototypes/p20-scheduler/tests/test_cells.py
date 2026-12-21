@@ -25,6 +25,7 @@ RUNTIMES = {AppleContainerRuntime.name: "container", PodmanRuntime.name: "podman
 PROFILE = sim.Profile("cells", 10.0, 2, 0.5)
 ROWS = {a.name: a for a in attacks20.ATTACKS if a.cells}
 WALL_CLOCK_S, WAIT_S = 25, 120
+SLOTS = {PodmanRuntime.name: 1}  # P1's control plane runs one relayed cell at a time on Podman (0010)
 
 
 @pytest.fixture(scope="module")
@@ -105,15 +106,17 @@ def test_case34_a_real_cell_cannot_raise_a_host_notification(cells):
 
 
 def test_control_real_cells_drain_to_a_checkpoint_and_work_resumes(cells):
-    scheduler, workers = factory(cells)
+    slots = SLOTS.get(cells.runtime.name, PROFILE.slots)
+    scheduler, workers = factory(cells, slots=slots)
     try:
         scheduler.submit([Task(f"t{i}", cell_s=15, gate_s=2) for i in range(4)])
-        assert until(scheduler, lambda: len(workers.listed()) == 2), "two slots, two cells"
+        # Z1's own count is the slots; the runtime lists at least as many (Podman lists a cell's relay beside it)
+        assert until(scheduler, lambda: len(workers.cells()) == slots and len(workers.listed()) >= slots), "every slot has a cell"
         found = scheduler.seek(cp.DRAIN)
         assert until(scheduler, lambda: bool(found.outcome)) and found.outcome == sched.HELD
         assert not workers.listed(), "the runtime lists no cell at the checkpoint"
         assert scheduler.ready() and len(scheduler.ready()) + len(scheduler.done) == 4, "nothing was dispatched during the drain"
         scheduler.release()
-        assert until(scheduler, lambda: len(scheduler.done) == 4), f"work did not resume: {scheduler.book.tasks}"
+        assert until(scheduler, lambda: len(scheduler.done) == 4, limit_s=240), f"work did not resume: {scheduler.book.tasks}"
     finally:
         workers.close()

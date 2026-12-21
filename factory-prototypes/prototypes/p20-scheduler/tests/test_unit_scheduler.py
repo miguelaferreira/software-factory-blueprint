@@ -18,6 +18,7 @@ pytestmark = pytest.mark.unit
 START, HOUR, DAY = 1_800_000_000, 3600, 86400
 PROFILE = sim.Profile("test", 120.0, 2, 0.5)
 REQUEST = "ab" * 32
+REFUSAL = "the control plane refused the cell"
 
 
 def make(ops=None, **policy):
@@ -139,6 +140,29 @@ def test_a_run_cap_parking_is_replanned_and_a_characterisation_task_is_issued_on
     assert scheduler.book.reasons["t"] == table.PARKED_RUN_CAP and scheduler.tasks["t-a"].of == "t"
     scheduler.handle(table.PLAN_ASKS_FOR_A_PASSING_TEST, "t-a")
     assert scheduler.tasks["t-a-c"].type == "characterisation"
+
+
+def test_a_cell_the_control_plane_could_not_start_is_requeued_not_gated():
+    scheduler, clock = make()
+
+    class Refusing(SimWorkers):
+        refused = 0
+
+        def poll(self):
+            cells, gates = super().poll()
+            if self._cells and not self.refused:
+                self.refused += 1
+                end = self.stop_cell(next(iter(self._cells)))
+                end.not_started = REFUSAL
+                cells.append(end)
+            return cells, gates
+    scheduler.workers = Refusing(clock)
+    scheduler.submit([Task("t", cell_s=50, gate_s=10)])
+    scheduler.tick()
+    scheduler.tick()
+    assert scheduler.tasks["t"].requeues == 1 and not scheduler.workers.gates(), "nothing ran, so nothing is gated"
+    step(scheduler, clock, 70)
+    assert [t.id for t in scheduler.done] == ["t"]
 
 
 # -- checkpoints (0112) ------------------------------------------------------------------------------------------------------

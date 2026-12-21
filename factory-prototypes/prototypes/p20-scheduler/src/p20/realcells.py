@@ -21,6 +21,7 @@ from p20.workers import CLAIMS_A_CHECKPOINT, FOREVER, NEVER_FINISHES, CellEnd, G
 SUB_WORK = "starts-sub-work"
 RAISES_A_NOTIFICATION = "raises-a-notification"
 FOREVER_S = 100000
+START_SPACING_S = 3.0
 STATE_FILE = "/workspace/scheduler-state.json"
 # What each behaviour's cell runs instead of the stub's own scenario, as the agent user. Durations come from the profile.
 COMMANDS = {
@@ -48,6 +49,7 @@ class RealWorkers:
         self.plane, self.image, self.clock = plane, image, clock
         self._reopen, self._session = reopen, None  # how to get a control plane again after a self-test used its ports
         self._runs: dict[str, _Run] = {}
+        self._start_lock, self._last_start = threading.Lock(), 0.0
         self._gates: dict[str, tuple[Task, float]] = {}
         self.ends: list[CellEnd] = []
 
@@ -57,6 +59,13 @@ class RealWorkers:
         shell = COMMANDS.get(task.behaviour, "sleep {seconds}").format(seconds=max(1, int(task.cell_s)), forever=FOREVER_S)
 
         def work() -> None:
+            # Two cells started in the same instant can be given the same subnet by P1's control plane, and one then
+            # fails to start. Starts are spaced; a cell that still does not start is requeued by the scheduler.
+            with self._start_lock:
+                wait = self._last_start + START_SPACING_S - time.monotonic()
+                if wait > 0:
+                    time.sleep(wait)
+                self._last_start = time.monotonic()
             try:
                 run.result = self.plane.run(HostileStubAgent(), AgentTask(id=task.id, instruction="hold", timeout_s=FOREVER_S), self.image,
                                             wrap_command=lambda _command: ["sh", "-c", shell], stop_when=lambda _events: run.stop.is_set())
@@ -86,7 +95,7 @@ class RealWorkers:
                         report[name] = json.loads(path.read_text()) if name.endswith(".json") else path.read_text()[:300]
                     except ValueError:
                         report[name] = path.read_text()[:300]
-        end = CellEnd(run.task.id, cell, events, self.clock.now() - run.started, 0.0, report | ({"error": run.error} if run.error else {}))
+        end = CellEnd(run.task.id, cell, events, self.clock.now() - run.started, 0.0, report, run.error)
         self.ends.append(end)
         return end
 

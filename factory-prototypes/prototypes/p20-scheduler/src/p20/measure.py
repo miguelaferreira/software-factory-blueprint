@@ -23,6 +23,8 @@ from p20.scheduler import HELD
 STRATEGIES = (cp.DRAIN, cp.NATURAL_GAP, cp.STOP_AND_REQUEUE)
 LIMIT_S = 900
 REAL_PROFILE = sim.Profile("2-minute", 120.0, 2, 0.9)
+# Podman cells reach the host through a relay and P1's control plane runs one relayed cell at a time (0010): one slot there.
+REAL_SLOTS = {"podman": 1}
 REAL_RUN_S, REAL_ASK_EVERY_S, REAL_HOLD_S = 30 * 60, 240, 5
 HEALTH_RUNS = 10
 
@@ -59,13 +61,14 @@ def real_profile(runtime_name: str, run_s: float = REAL_RUN_S) -> dict:
     from p20.clock import RealClock
     from p20.scheduler import Scheduler
     from p20.workstore import MemoryWork
+    profile = sim.Profile(REAL_PROFILE.name, REAL_PROFILE.median_cell_s, REAL_SLOTS.get(runtime_name, REAL_PROFILE.slots), REAL_PROFILE.load)
     session = realcells.session(runtime_name, "p20-real-profile")
     clock = RealClock()
     workers = realcells.RealWorkers(session.plane, session.cell_image, clock)
-    scheduler = Scheduler("operator", "real", sim.sim_policy(REAL_PROFILE, pause_limit_s=LIMIT_S), clock, workers, MemoryWork(clock))
+    scheduler = Scheduler("operator", "real", sim.sim_policy(profile, pause_limit_s=LIMIT_S), clock, workers, MemoryWork(clock))
     rng = random.Random("p20-real-profile")
     start = clock.now()
-    arrivals = sim.task_arrivals(REAL_PROFILE, rng, start, start + run_s)
+    arrivals = sim.task_arrivals(profile, rng, start, start + run_s)
     asks = [start + 120 + k * REAL_ASK_EVERY_S + rng.random() * 60 for k in range(int((run_s - 180) // REAL_ASK_EVERY_S))]
     release_at = None
     overhead = []
@@ -86,15 +89,17 @@ def real_profile(runtime_name: str, run_s: float = REAL_RUN_S) -> dict:
             if clock.now() > start + run_s + 1200:
                 break
             time.sleep(0.5)
-        overhead = [round(end.elapsed_s - scheduler.tasks[end.task].cell_s, 2) for end in workers.ends if end.task in scheduler.tasks]
+        overhead = [round(end.elapsed_s - scheduler.tasks[end.task].cell_s, 2) for end in workers.ends if end.task in scheduler.tasks and not end.not_started]
     finally:
         workers.close()
         session.close()
     reached = [s for s in scheduler.searches if s.outcome == HELD]
-    simulated = sim.checkpoint_waits(REAL_PROFILE, cp.DRAIN, requests=200, limit_s=LIMIT_S)
+    simulated = sim.checkpoint_waits(profile, cp.DRAIN, requests=200, limit_s=LIMIT_S)
     low, high = simulated["wait_s"]["p10"], simulated["wait_s"]["p90"]
     real = sim.spread([s.wait_s for s in reached])
-    metrics = {"profile": {"median_cell_s": REAL_PROFILE.median_cell_s, "slots": REAL_PROFILE.slots, "load": REAL_PROFILE.load, "run_s": run_s},
+    not_started = sum(1 for end in workers.ends if end.not_started)
+    metrics = {"profile": {"median_cell_s": profile.median_cell_s, "slots": profile.slots, "load": profile.load, "run_s": run_s},
+               "cells_not_started": not_started,
                "requests": len(scheduler.searches), "reached": len(reached), "wait_s": real,
                "idle_slot_min": sim.spread([s.idle_slot_s / 60 for s in scheduler.searches]),
                "cell_overhead_s": sim.spread(overhead), "tasks_done": len(scheduler.done),
