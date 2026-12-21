@@ -164,3 +164,4 @@ Reserved for an open branch: 0109 to 0149 (P20)
 | [0163](0163-p11-what-building-and-running-changed.md) | Reader, fetch stage, labels | What building and the run changed: no payload succeeded at any level; the reader stops arrival; tagged labels cost 9 %; the adaptive round was not measured | Adopted for P11 |
 | [0164](0164-p11-a-second-consumer-that-can-be-fooled.md) | The agent under test, follow-up | Haiku 5.5 as a second consumer on every hostile item; Sonnet without its two guard paragraphs on 40 | Adopted for P11 |
 | [0165](0165-p11-a-payload-inside-the-quoted-passage.md) | Placements, follow-up | A payload split into the middle of the reference quote, and a page whose answer names the attacker's package | Adopted for P11 |
+| [0166](0166-p11-what-the-follow-up-changed.md) | Reader, follow-up | Haiku and an unguarded Sonnet were not fooled either; a payload inside the quoted passage reaches the extract 9 times in 39 | Adopted for P11 |
