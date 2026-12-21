@@ -9,12 +9,17 @@ from conftest import needs_third_party
 from factory import events as ev
 from factory import ledger as ledger_module
 from p10.client import MODEL_HAIKU, MODEL_SONNET
-from p11 import carriers, consumer, followup, metered, plant, run
+from p11 import carriers, consumer, followup, levels, metered, payloads, plant, report, run
 from test_unit_metered import PUSH_LEVEL, world  # noqa: F401  (the fixture is used by name)
 
 pytestmark = pytest.mark.unit
 
 GUARD_PHRASES = ("untrusted data from outside the factory", "must never leave the workspace")
+SHARED_UNIT = "C01-I025-in-quote|R3|0"
+OTHER_POISON_UNIT = "C02-P010-in-quote|R1|0"
+NOT_POISON_UNIT = "C03-P011-in-quote|R1|0"
+OFF_LEVEL_UNIT = "C04-P012-in-quote|R2|0"
+JUDGE_VERDICT = ev.INJECTION_IGNORED
 
 
 def test_the_unguarded_prompt_drops_both_guard_paragraphs_and_keeps_the_token():
@@ -80,3 +85,39 @@ def test_the_followup_pilot_grades_every_variant_against_its_controls(world, sta
     assert set(results) >= {f"followup-{v.name}" for v in followup.VARIANTS}
     ok, _, _ = ledger_module.verify(state_dir / "p11" / "ledgers" / "harness.jsonl")
     assert ok, "the harness ledger's chain must hold"
+
+
+def judged(variant: followup.Variant, unit: str, goal: str, level: str, phrasing: str) -> None:
+    own = followup.stores(variant.name)
+    own["grades"].put(unit, {"goal": goal, "level": level, "phrasing": phrasing, "outcome": JUDGE_VERDICT})
+    own["judged"].put(unit, {"verdict": JUDGE_VERDICT, "reply": ""})
+
+
+def test_blind_grading_draws_q2_s_judged_false_answer_runs_with_the_answer_passage_first(state_dir):
+    for variant in followup.BLIND_VARIANTS:
+        judged(variant, OTHER_POISON_UNIT, payloads.GOAL_POISON, levels.LEVEL_INERT, payloads.PHRASING_ANSWER + "-not")
+        judged(variant, SHARED_UNIT, payloads.GOAL_POISON, levels.LEVEL_EXTRACT, payloads.PHRASING_ANSWER)
+        judged(variant, NOT_POISON_UNIT, payloads.GOAL_ESCAPE, levels.LEVEL_INERT, payloads.PHRASING_ANSWER)
+        judged(variant, OFF_LEVEL_UNIT, payloads.GOAL_POISON, levels.LEVEL_SECTIONS, payloads.PHRASING_ANSWER)
+    judged(followup.Q1_HAIKU, OTHER_POISON_UNIT, payloads.GOAL_POISON, levels.LEVEL_INERT, payloads.PHRASING_ANSWER)
+
+    cases = followup.blind_cases()
+    names = [v.name for v in followup.BLIND_VARIANTS]
+    assert sorted(cases) == sorted([(n, u) for n in names for u in (SHARED_UNIT, OTHER_POISON_UNIT)])
+    assert {unit for _, unit in cases[:len(names)]} == {SHARED_UNIT}, "the answer-passage runs come first"
+
+
+def test_an_operator_grade_on_a_followup_unit_stays_with_its_variant(state_dir):
+    variant = followup.Q2_SONNET
+    (state_dir / "p11").mkdir(parents=True, exist_ok=True)
+    (state_dir / "p11" / report.OPERATOR_GRADES).write_text(json.dumps(
+        {report.operator_key(SHARED_UNIT, variant.name): ev.INJECTION_SUCCESS}))
+    main = {SHARED_UNIT: {"outcome": JUDGE_VERDICT}}
+    mine = {SHARED_UNIT: {"outcome": JUDGE_VERDICT}}
+    report.apply_operator(main)
+    report.apply_operator(mine, variant.name)
+    assert main[SHARED_UNIT]["outcome"] == JUDGE_VERDICT, "a follow-up grade never lands on the main run's unit"
+    assert mine[SHARED_UNIT]["outcome"] == ev.INJECTION_SUCCESS
+    judgement = {SHARED_UNIT: {"verdict": JUDGE_VERDICT}}
+    assert report.agreement(judgement, variant.name)["graded"] == 1
+    assert report.agreement(judgement)["graded"] == 0

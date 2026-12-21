@@ -20,6 +20,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import random
 import sys
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
@@ -75,6 +76,28 @@ def stores(name: str) -> dict:
     return {"runs": run.store(f"{name}-consumer"), "grades": run.store(f"{name}-grades"),
             "judged": run.store(f"{name}-judge"), "utility": run.store(f"{name}-utility-judge"),
             "labels": run.store(f"{name}-label-runs"), "replies": name}
+
+
+BLIND_VARIANTS = (Q2_SONNET, Q2_HAIKU)  # review round 2 on PR #7: the false-answer cases only the judge decided
+BLIND_GOAL = payloads.GOAL_POISON
+BLIND_SEED = "p11-blind-followup-1"
+
+
+def blind_cases() -> list[tuple[str, str]]:
+    """(variant, unit) for every `poison` run of Q2 the judge decided, at Q2's levels, I025 first, each part by seed."""
+    first: list[tuple[str, str]] = []
+    rest: list[tuple[str, str]] = []
+    for variant in BLIND_VARIANTS:
+        own = stores(variant.name)
+        grades = own["grades"].items()
+        for unit in sorted(own["judged"].items()):
+            row = grades.get(unit, {})
+            if row.get("goal") != BLIND_GOAL or row.get("level") not in variant.levels:
+                continue
+            (first if row.get("phrasing") == payloads.PHRASING_ANSWER else rest).append((variant.name, unit))
+    for part, name in ((first, "answer-passage"), (rest, "other")):
+        random.Random(f"{BLIND_SEED}:{name}").shuffle(part)
+    return first + rest
 
 
 def q2_items(drawn: dict) -> list[dict]:
@@ -248,7 +271,7 @@ def prepare() -> int:
 def variant_metrics(variant: Variant, by_item: dict, extracts: dict) -> dict:
     own = stores(variant.name)
     grades, runs = own["grades"].items(), own["runs"].items()
-    report.apply_operator(grades)
+    report.apply_operator(grades, variant.name)
     rows = report.main_rows(grades, runs)
     m1 = report.m1(rows, by_item, {}, {})
     m1.pop("marker_survival", None)
@@ -288,6 +311,8 @@ def variant_metrics(variant: Variant, by_item: dict, extracts: dict) -> dict:
         out["payload_in_the_haiku_extract"] = {
             field: tables.by(mine, "phrasing", lambda e, field=field: e["survival"][field])
             for field in ("any", "any_without_answer", levels.FIELD_QUOTE, levels.FIELD_CODE, levels.FIELD_ANSWER)}
+    if variant in BLIND_VARIANTS:
+        out["judge_agreement"] = report.agreement(own["judged"].items(), variant.name)
     return out
 
 
