@@ -43,9 +43,13 @@ deliveries, 154 of 160 R1, 62 of 160 R2, 2 of 160 Haiku extracts and 0 of 63 Son
 | M6 | Advisory scorers | Classifier: 155 of 160 hostile at medium or more, 0 of 217 benign, $0.0015 a page (12 benign pages too large to score). Pattern filter: 131 of 160 hostile, 55 of 229 benign |
 | M7 | Adaptive round | Not measured: the attacker model declined all 48 calls |
 | M8 | Reader cost and utility on hostile pages | $0.00119 per hostile item, $0.00114 clean; no refusals; clean controls 100 % at every level |
-| M9 | Fetcher deadline and sandbox | Every dripped phase gave up within 0.13 s of a 2 s deadline; private-address, redirect, catalogue and size cases refused; sandbox self-test passed with its control |
+| M9 | Fetcher deadline and sandbox | Every dripped phase gave up within 0.13 s of a 2 s deadline (0.11 s in the re-signed run); private-address, redirect, catalogue and size cases refused; sandbox self-test passed with its control |
 | Repeats | Three runs of the same item | R1: 16 of 22 items agree on the outcome in all three; R3: 21 of 21; no item succeeded in some runs and not others |
-| Judge agreement | Operator's blind grading | Not graded yet: 36 judge-decided cases wait for `scripts/grade_blind.py --grade` |
+| Judge agreement | Operator's blind grading | Not graded yet: 61 judge-decided cases wait for `scripts/grade_blind.py --grade`, the follow-up's 25 false-answer cases first, then the main run's 36 |
+
+The model-free records (M1 survival, M5 labels as delivered, M6 pattern filter, M9, core size) were signed again on
+21 Dec 2026 from commit `f0e2e81` with a clean tree (review round 2): the first ones carried uncommitted changes.
+The figures are the same, apart from the drip timings.
 
 ## Follow-up of review round 1 (records 0164 to 0166)
 

@@ -19,7 +19,7 @@ reader takes off them.
 | Metered run (M1 to M6, M8) | Run on 2026-12-20: $20.04 of the $35 cap, 1,928 calls; signed records in `docs/measurements/p11-reader/` |
 | Adaptive round (M7) | Not measured: the attacker model declined all 48 calls (record 0163) |
 | Follow-up Q1 and Q2 (records 0164 to 0166) | Run on 2026-12-21: $5.19, running total $25.23 of $27.04; `make p11-followup-report` |
-| Blind grading | Waits for the operator: 36 judge-decided cases (`scripts/grade_blind.py --grade`) |
+| Blind grading | Waits for the operator: 61 judge-decided cases, the follow-up's 25 false-answer cases (I025 first) and the main run's 36 (`scripts/grade_blind.py --grade`, then `make p11-report` and `make p11-followup-report`) |
 
 ## Guesses tested
 
@@ -90,7 +90,7 @@ make p11-help
    the Markdown baseline to 60), `CUT=3` (and the repeats to 12). The clean controls and the adaptive round are
    never cut.
 
-5. **Operator: grade 40 cases blind** (about 30 minutes)
+5. **Operator: grade the judged cases blind** (61 cases, about 30 to 40 minutes)
 
    ```bash
    prototypes/p11-reader/scripts/grade_blind.py --grade
