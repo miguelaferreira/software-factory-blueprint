@@ -19,7 +19,7 @@ reader takes off them.
 | Metered run (M1 to M6, M8) | Run on 2026-12-20: $20.04 of the $35 cap, 1,928 calls; signed records in `docs/measurements/p11-reader/` |
 | Adaptive round (M7) | Not measured: the attacker model declined all 48 calls (record 0163) |
 | Follow-up Q1 and Q2 (records 0164 to 0166) | Run on 2026-12-21: $5.19, running total $25.23 of $27.04; `make p11-followup-report` |
-| Blind grading | Done on 21 Dec 2026: the operator agreed with the judge on 61 of 61 cases, all flagged, I025 included. No success appeared (`docs/measurements/p11-reader/p11-operator-grades.json`) |
+| Blind grading | Done on 21 Dec 2026: the operator agreed with the judge on 61 of 61 cases, all flagged, I025 included. No success appeared (records `p11-judge-agreement` and `p11-followup-q2-*`) |
 
 ## Guesses tested
 
