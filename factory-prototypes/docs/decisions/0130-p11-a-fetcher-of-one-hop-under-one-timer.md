@@ -1,4 +1,4 @@
-# 0160 P11: a fetcher that makes one hop per process, under one timer for the whole exchange
+# 0130 P11: a fetcher that makes one hop per process, under one timer for the whole exchange
 
 Date: 2026-12-20
 Capability: fetch (pipeline stage 3: control in Z1, the fetch itself in Z3), P11 scope

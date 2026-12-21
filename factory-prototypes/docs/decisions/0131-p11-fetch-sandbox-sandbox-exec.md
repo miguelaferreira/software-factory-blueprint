@@ -1,4 +1,4 @@
-# 0161 P11: the fetch sandbox is `sandbox-exec` with outbound network to one port and nothing else
+# 0131 P11: the fetch sandbox is `sandbox-exec` with outbound network to one port and nothing else
 
 Date: 2026-12-20
 Capability: fetch sandbox (a process sandbox that allows outbound network only), P11 scope

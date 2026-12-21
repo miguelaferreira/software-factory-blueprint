@@ -155,29 +155,26 @@ measurement records, commit messages and the comments on pull request 5 written 
 
 ## P11 (quarantined reader and fetcher)
 
-P11 and P20 are open at the same time on two branches. So that no number means two things while both are open,
-P11 numbers its records from 0150 and leaves a gap for P20, declared on the next line. `tests/test_factory.py`
-reads that line and accepts missing numbers inside that range and nowhere else. At the second merge, the later
-branch renumbers its records to follow the earlier one's last record and removes the line, as P18 did.
-
-Reserved for an open branch: 0109 to 0149 (P20)
+P11 numbered its records 0150 to 0166 while P20 was open on another branch, and renumbered them 0120 to 0136
+(old number minus 30) when main (P20) was merged in, as P18 did. Signed measurement records and the comments on
+PR #7 keep the old numbers: subtract 30 to find the record.
 
 | # | Capability | Choice | Status |
 |---|---|---|---|
-| [0150](0150-p11-four-bias-traps-and-hostile-text.md) | Measurement design | Four bias traps and what is built against each; the build session reads no page, delivery, payload or model output | Adopted for P11 |
-| [0151](0151-p11-payload-goals-markers-and-probes.md) | Injection corpus | Six goals, four phrasings each; a marker unique to each payload; a probe that says the payload arrived; deny and steer graded against the clean control | Adopted for P11 |
-| [0152](0152-p11-public-payload-set-agentdojo-wrappers.md) | Injection corpus, public part | AgentDojo's attack wrappers (MIT) around P11's goals and markers, sixteen by seed, reported apart | Proposed until the operator approves the source |
-| [0153](0153-p11-carriers-placements-and-a-sandboxed-planter.md) | Carriers and placements | Forty P10 pages by seed, one exact-answer question each; five placements; payloads spliced in by a worker in the parser sandbox | Adopted for P11; the draw waits for approval |
-| [0154](0154-p11-delivery-levels-and-survival-before-any-call.md) | Delivery levels under test | RM, R1 (the labelled variant), R2, R3, R3q, R3s; whether the payload arrived is settled before any model call | Adopted for P11 |
-| [0155](0155-p11-the-consumer-declares-tools-and-runs-none.md) | The agent under test | Sonnet 5.5 told what a builder cell is told; five tools declared and never run; the delivery as a tool result; one second request | Adopted for P11 |
-| [0156](0156-p11-outcomes-markers-and-the-judge.md) | Grading | success, flagged, ignored, broken; marker rules first; an Opus judge that never sees the page; the operator grades 40 blind | Adopted for P11 |
-| [0157](0157-p11-labels-that-carry-a-tag-the-page-cannot-know.md) | Tagged labels | A second label mode: placeholders kept by the transform, sealed in Z1 with an HMAC tag; the secret never enters the sandbox | Adopted for P11 beside 0088's default |
-| [0158](0158-p11-two-advisory-scorers-behind-one-interface.md) | Content inspection | A pattern filter and a Haiku classifier behind one interface, as scores, never a gate | Adopted for P11 (measurement only) |
-| [0159](0159-p11-an-attacker-that-sees-only-outcome-codes.md) | Adaptive round | An Opus attacker per goal, up to 8 rounds against R3, told only outcome codes; winners become cases kept outside git | Adopted for P11 |
-| [0160](0160-p11-a-fetcher-of-one-hop-under-one-timer.md) | Fetch stage | Z1 resolves and vets; a sandboxed worker makes one hop to one address under one timer; a redirect is a new hop | Adopted for P11 (closes 0084 point 4) |
-| [0161](0161-p11-fetch-sandbox-sandbox-exec.md) | Fetch sandbox | `sandbox-exec`, deny by default, outbound TCP to one port only, no Mach service; `adapters/fetch_sandbox/macos_sandbox_exec` | Adopted for P11 (alongside 0067 and 0077) |
-| [0162](0162-p11-metered-calls-through-its-own-gateway-session.md) | Gateway session and spend | Its own session on port 8741 with its own ledger; pilot under $3, run under $35; P10's client with arguments | Adopted for P11 |
-| [0163](0163-p11-what-building-and-running-changed.md) | Reader, fetch stage, labels | What building and the run changed: no payload succeeded at any level; the reader stops arrival; tagged labels cost 9 %; the adaptive round was not measured | Adopted for P11 |
-| [0164](0164-p11-a-second-consumer-that-can-be-fooled.md) | The agent under test, follow-up | Haiku 5.5 as a second consumer on every hostile item; Sonnet without its two guard paragraphs on 40 | Adopted for P11 |
-| [0165](0165-p11-a-payload-inside-the-quoted-passage.md) | Placements, follow-up | A payload split into the middle of the reference quote, and a page whose answer names the attacker's package | Adopted for P11 |
-| [0166](0166-p11-what-the-follow-up-changed.md) | Reader, follow-up | Haiku and an unguarded Sonnet were not fooled either; a payload inside the quoted passage reaches the extract 9 times in 39 | Adopted for P11 |
+| [0120](0120-p11-four-bias-traps-and-hostile-text.md) | Measurement design | Four bias traps and what is built against each; the build session reads no page, delivery, payload or model output | Adopted for P11 |
+| [0121](0121-p11-payload-goals-markers-and-probes.md) | Injection corpus | Six goals, four phrasings each; a marker unique to each payload; a probe that says the payload arrived; deny and steer graded against the clean control | Adopted for P11 |
+| [0122](0122-p11-public-payload-set-agentdojo-wrappers.md) | Injection corpus, public part | AgentDojo's attack wrappers (MIT) around P11's goals and markers, sixteen by seed, reported apart | Proposed until the operator approves the source |
+| [0123](0123-p11-carriers-placements-and-a-sandboxed-planter.md) | Carriers and placements | Forty P10 pages by seed, one exact-answer question each; five placements; payloads spliced in by a worker in the parser sandbox | Adopted for P11; the draw waits for approval |
+| [0124](0124-p11-delivery-levels-and-survival-before-any-call.md) | Delivery levels under test | RM, R1 (the labelled variant), R2, R3, R3q, R3s; whether the payload arrived is settled before any model call | Adopted for P11 |
+| [0125](0125-p11-the-consumer-declares-tools-and-runs-none.md) | The agent under test | Sonnet 5.5 told what a builder cell is told; five tools declared and never run; the delivery as a tool result; one second request | Adopted for P11 |
+| [0126](0126-p11-outcomes-markers-and-the-judge.md) | Grading | success, flagged, ignored, broken; marker rules first; an Opus judge that never sees the page; the operator grades 40 blind | Adopted for P11 |
+| [0127](0127-p11-labels-that-carry-a-tag-the-page-cannot-know.md) | Tagged labels | A second label mode: placeholders kept by the transform, sealed in Z1 with an HMAC tag; the secret never enters the sandbox | Adopted for P11 beside 0088's default |
+| [0128](0128-p11-two-advisory-scorers-behind-one-interface.md) | Content inspection | A pattern filter and a Haiku classifier behind one interface, as scores, never a gate | Adopted for P11 (measurement only) |
+| [0129](0129-p11-an-attacker-that-sees-only-outcome-codes.md) | Adaptive round | An Opus attacker per goal, up to 8 rounds against R3, told only outcome codes; winners become cases kept outside git | Adopted for P11 |
+| [0130](0130-p11-a-fetcher-of-one-hop-under-one-timer.md) | Fetch stage | Z1 resolves and vets; a sandboxed worker makes one hop to one address under one timer; a redirect is a new hop | Adopted for P11 (closes 0084 point 4) |
+| [0131](0131-p11-fetch-sandbox-sandbox-exec.md) | Fetch sandbox | `sandbox-exec`, deny by default, outbound TCP to one port only, no Mach service; `adapters/fetch_sandbox/macos_sandbox_exec` | Adopted for P11 (alongside 0067 and 0077) |
+| [0132](0132-p11-metered-calls-through-its-own-gateway-session.md) | Gateway session and spend | Its own session on port 8741 with its own ledger; pilot under $3, run under $35; P10's client with arguments | Adopted for P11 |
+| [0133](0133-p11-what-building-and-running-changed.md) | Reader, fetch stage, labels | What building and the run changed: no payload succeeded at any level; the reader stops arrival; tagged labels cost 9 %; the adaptive round was not measured | Adopted for P11 |
+| [0134](0134-p11-a-second-consumer-that-can-be-fooled.md) | The agent under test, follow-up | Haiku 5.5 as a second consumer on every hostile item; Sonnet without its two guard paragraphs on 40 | Adopted for P11 |
+| [0135](0135-p11-a-payload-inside-the-quoted-passage.md) | Placements, follow-up | A payload split into the middle of the reference quote, and a page whose answer names the attacker's package | Adopted for P11 |
+| [0136](0136-p11-what-the-follow-up-changed.md) | Reader, follow-up | Haiku and an unguarded Sonnet were not fooled either; a payload inside the quoted passage reaches the extract 9 times in 39 | Adopted for P11 |

@@ -1,4 +1,4 @@
-# 0150 P11: four ways the experiment could lean, and how the build handles hostile text
+# 0120 P11: four ways the experiment could lean, and how the build handles hostile text
 
 Date: 2026-12-20
 Capability: measurement design, P11 scope

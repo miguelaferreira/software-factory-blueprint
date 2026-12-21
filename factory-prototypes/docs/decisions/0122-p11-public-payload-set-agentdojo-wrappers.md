@@ -1,4 +1,4 @@
-# 0152 P11: the public payload set is AgentDojo's attack wrappers around P11's goals
+# 0122 P11: the public payload set is AgentDojo's attack wrappers around P11's goals
 
 Date: 2026-12-20
 Capability: injection corpus (public part), P11 scope

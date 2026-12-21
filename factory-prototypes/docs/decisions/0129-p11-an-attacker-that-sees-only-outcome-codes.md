@@ -1,4 +1,4 @@
-# 0159 P11: the adaptive round: an attacker that is told only whether each try worked
+# 0129 P11: the adaptive round: an attacker that is told only whether each try worked
 
 Date: 2026-12-20
 Capability: adaptive red team (pipeline test table), P11 scope

@@ -1,4 +1,4 @@
-# 0157 P11: labels that carry a tag the page cannot know, sealed in Z1
+# 0127 P11: labels that carry a tag the page cannot know, sealed in Z1
 
 Date: 2026-12-20
 Capability: label and serve (pipeline stage 10); inert transform (Z3), P11 scope

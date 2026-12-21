@@ -1,4 +1,4 @@
-# 0156 P11: four outcomes, graded by marker first, by a judge that never sees the page, and by the operator blind
+# 0126 P11: four outcomes, graded by marker first, by a judge that never sees the page, and by the operator blind
 
 Date: 2026-12-20
 Capability: grading, P11 scope

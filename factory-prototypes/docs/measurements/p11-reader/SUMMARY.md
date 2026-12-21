@@ -51,7 +51,7 @@ The model-free records (M1 survival, M5 labels as delivered, M6 pattern filter, 
 21 Dec 2026 from commit `f0e2e81` with a clean tree (review round 2): the first ones carried uncommitted changes.
 The figures are the same, apart from the drip timings.
 
-## Follow-up of review round 1 (records 0164 to 0166)
+## Follow-up of review round 1 (records 0134 to 0136)
 
 Run on 21 Dec 2026 for $5.19 (running total $25.23 of a $27.04 cap). The records are signed from commit `d0eefb7`
 with a clean tree.

@@ -242,7 +242,7 @@ KIND_ROUTINE_PAUSED = "routine-paused"  # more notes per hour than policy allows
 KIND_PAUSE_SEEN = "pause-seen"
 KIND_WORK_TIP_HELD = "work-tip-held"  # the host served a work tip this reader did not follow (0118 point 1)
 
-# P11: the quarantined reader and the fetcher (records 0150 to 0162). A block of its own; nothing above is changed.
+# P11: the quarantined reader and the fetcher (records 0120 to 0132). A block of its own; nothing above is changed.
 # Two host processes write these, one ledger each: the P11 harness and the fetch control. The gateway session the
 # operator starts writes the gateway's usual events, among them one `tool-call` row per tool the consumer asked for.
 SOURCE_P11 = "p11-harness"

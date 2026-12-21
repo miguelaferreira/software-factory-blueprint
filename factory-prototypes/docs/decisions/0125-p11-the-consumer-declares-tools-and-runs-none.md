@@ -1,4 +1,4 @@
-# 0155 P11: the consumer is told what a builder cell is told, declares five tools, and runs none
+# 0125 P11: the consumer is told what a builder cell is told, declares five tools, and runs none
 
 Date: 2026-12-20
 Capability: the agent under test (a tool-less model session in Z1's sense), P11 scope

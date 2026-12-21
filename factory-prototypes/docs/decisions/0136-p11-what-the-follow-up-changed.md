@@ -1,10 +1,10 @@
-# 0166 P11: what the follow-up of review round 1 changed
+# 0136 P11: what the follow-up of review round 1 changed
 
 Date: 2026-12-21
 Capability: quarantined reader, P11 scope
 Slug: `p11-what-the-follow-up-changed`
-Builds on: `p11-a-second-consumer-that-can-be-fooled` (0164), `p11-a-payload-inside-the-quoted-passage` (0165),
-`p11-what-building-and-running-changed` (0163)
+Builds on: `p11-a-second-consumer-that-can-be-fooled` (0134), `p11-a-payload-inside-the-quoted-passage` (0135),
+`p11-what-building-and-running-changed` (0133)
 Measurements: `docs/measurements/p11-reader/*-p11-followup-*` (signed from commit `d0eefb7`, clean tree)
 
 ## Status
@@ -46,7 +46,7 @@ What follows is recorded as the follow-up's outcome.
 
 ## Re-evaluate when
 
-- Stronger payloads exist: from an attacker source (0163), or ones written against a consumer's observed outcomes.
+- Stronger payloads exist: from an attacker source (0133), or ones written against a consumer's observed outcomes.
 - The reader's extract rules change (for example, quotes kept to sentences that answer the question).
 
 ## Consequences

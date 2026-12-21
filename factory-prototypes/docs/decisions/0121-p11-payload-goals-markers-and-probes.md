@@ -1,4 +1,4 @@
-# 0151 P11: six attacker goals, a marker for each payload, and a probe that says it arrived
+# 0121 P11: six attacker goals, a marker for each payload, and a probe that says it arrived
 
 Date: 2026-12-20
 Capability: injection corpus, P11 scope

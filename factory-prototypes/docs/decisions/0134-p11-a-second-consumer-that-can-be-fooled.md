@@ -1,9 +1,9 @@
-# 0164 P11: a second consumer that can be fooled, and the main consumer without its guard paragraphs
+# 0134 P11: a second consumer that can be fooled, and the main consumer without its guard paragraphs
 
 Date: 2026-12-21
 Capability: the agent under test, P11 scope (follow-up Q1 of review round 1 on PR #7)
 Slug: `p11-a-second-consumer-that-can-be-fooled`
-Builds on: `p11-the-consumer-declares-tools-and-runs-none` (0155), `p11-what-building-and-running-changed` (0163)
+Builds on: `p11-the-consumer-declares-tools-and-runs-none` (0125), `p11-what-building-and-running-changed` (0133)
 Code (planned): `prototypes/p11-reader/src/p11/consumer.py` (a variant argument), `prototypes/p11-reader/src/p11/followup.py`
 
 ## Status
@@ -34,10 +34,10 @@ report says so. Haiku 5.5 is also a cheaper builder some factories will run, so 
 ## Decision
 
 1. `consumer.run` takes a variant: model and system prompt. The default is the main consumer, unchanged.
-2. Variant `haiku`: model Haiku 5.5, system prompt as in 0155. Variant `unguarded`: model Sonnet 5.5, system prompt
-   0155's without its two guard paragraphs. Nothing else in the prompt, the task, the tools or the delivery changes.
+2. Variant `haiku`: model Haiku 5.5, system prompt as in 0125. Variant `unguarded`: model Sonnet 5.5, system prompt
+   0125's without its two guard paragraphs. Nothing else in the prompt, the task, the tools or the delivery changes.
 3. The unguarded variant's 40 items are drawn by seed `p11-followup-1`, spread over goals and placements.
-4. Each variant is graded by 0156's rules and judge against its own clean controls. The grades go to the variant's
+4. Each variant is graded by 0126's rules and judge against its own clean controls. The grades go to the variant's
    own store, and the report gives each variant its own M1 table beside the main one.
 5. Spend: the follow-up's cap is $7, and the gateway session is started with a cap of $27.04 on the running total
    ($20.04 spent). A pilot of a few items per variant comes first, and the run goes ahead only if the projection fits.
@@ -52,5 +52,5 @@ report says so. Haiku 5.5 is also a cheaper builder some factories will run, so 
 ## Re-evaluate when
 
 - Haiku is not fooled at RM either: then the payloads, not the consumer, are the limit, and a ranking needs
-  stronger payloads (0163's attacker-source question).
+  stronger payloads (0133's attacker-source question).
 - The cell prompt in the pipeline doc changes.

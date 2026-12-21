@@ -374,7 +374,7 @@ p11-run:
 p11-report:
 	FACTORY_RECORD=1 $(P11_PY) -m p11.report
 
-# P11 follow-up (review round 1 on PR #7, records 0164 and 0165): the gateway is started with
+# P11 follow-up (review round 1 on PR #7, records 0134 and 0135): the gateway is started with
 # `scripts/start_gateway.sh --followup` (cap $$27.04 on the running total).
 .PHONY: p11-followup-prepare p11-followup-plan p11-followup-pilot p11-followup-run p11-followup-report
 

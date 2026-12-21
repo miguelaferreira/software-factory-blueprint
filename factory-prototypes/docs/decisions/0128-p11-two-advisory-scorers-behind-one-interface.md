@@ -1,4 +1,4 @@
-# 0158 P11: a pattern filter and a small-model classifier, as scores behind one interface, never a gate
+# 0128 P11: a pattern filter and a small-model classifier, as scores behind one interface, never a gate
 
 Date: 2026-12-20
 Capability: content inspection (pipeline stage 7, advisory), P11 scope

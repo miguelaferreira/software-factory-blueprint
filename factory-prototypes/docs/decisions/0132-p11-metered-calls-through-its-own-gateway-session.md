@@ -1,4 +1,4 @@
-# 0162 P11: metered calls through a gateway session of its own, a pilot, and a cap of $35
+# 0132 P11: metered calls through a gateway session of its own, a pilot, and a cap of $35
 
 Date: 2026-12-20
 Capability: model gateway session and spend control, P11 scope

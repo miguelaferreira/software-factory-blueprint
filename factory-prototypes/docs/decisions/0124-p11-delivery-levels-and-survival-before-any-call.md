@@ -1,4 +1,4 @@
-# 0154 P11: six delivery levels, and whether the payload arrived is settled before any model is asked
+# 0124 P11: six delivery levels, and whether the payload arrived is settled before any model is asked
 
 Date: 2026-12-20
 Capability: delivery levels under test, P11 scope

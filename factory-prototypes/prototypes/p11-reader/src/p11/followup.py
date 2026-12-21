@@ -354,7 +354,7 @@ def write_report() -> int:
     print(json.dumps({k: results[k] for k in ("followup-q2-arrival", "followup-spend")}, indent=1))
     (p11_state() / FILE_REPORT).write_text(json.dumps(results, indent=1))
     if os.environ.get(report.RECORD_ENV) == "1":
-        extra = {"followup": "review round 1 on PR #7, records 0164 and 0165",
+        extra = {"followup": "review round 1 on PR #7, records 0134 and 0135",
                  "consumer_variants": {v.name: {"model": consumer.VARIANTS[v.consumer][0], "effort": consumer.EFFORT,
                                                 "prompt": results[f"followup-{v.name}"]["consumer"]["prompt"]}
                                        for v in VARIANTS}}

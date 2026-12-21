@@ -15,7 +15,7 @@ from p11 import levels
 from p11.state import MEASUREMENTS, PROTOTYPE, ROOT, factory_state, p11_state
 
 LABEL_MODE_DEFUSED = "defused (record 0088)"
-LABEL_MODE_TAGGED = "tagged (record 0157)"
+LABEL_MODE_TAGGED = "tagged (record 0127)"
 
 
 def conditions(extra: dict | None = None) -> dict:
