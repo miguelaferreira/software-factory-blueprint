@@ -5,9 +5,9 @@ try the alternatives before the design picks one. Decision records 0109 to 0119.
 called: every agent is P1's scripted stub or a simulated cell, and the planner is a stub.
 
 **Status (20 Dec 2026).** Built; M1, M2, M7 and M8 measured; the corpus and controls pass on both
-runtimes. **Not done: the operator's steps.** M3 to M6 and the workflow on a real git host wait
-for the operator session and the scratch repository (0 operator minutes and 0 billed workflow
-minutes spent so far).
+runtimes. **The operator session ran on 21 Dec 2026** (47.3 operator minutes; M3, M5 and M6 measured, M4
+not: the Mac did not sleep). **Not done: the workflow on a real git host**, which waits for the
+scratch repository (0 billed workflow minutes spent so far).
 
 **Round 1 of review (21 Dec 2026, pull request 6).** Two probes showed that readers alone did not
 hold the work state's rules on a host without hooks. Records 0118 and 0119, written before the
@@ -41,10 +41,10 @@ back one step when the operator says so. Three remote routines write notes that 
 |---|---|---|---|
 | H1 | A safe checkpoint comes within 15 minutes | **No, as one number.** A drain reaches a checkpoint inside 15 minutes for 2-minute cells (100%), for 53 to 95% of requests with 10-minute cells, 2 to 76% with 30-minute cells and 0 to 59% with 60-minute cells. The p90 wait is 1.2 to 2.7 times the median cell. Rule: limit = about 2.5 times the median cell for nine in ten, bounded by the cell's wall-clock limit plus a gate run | M1 |
 | H2 | Draining is the right way; killing or pausing costs more | **Yes for short cells; no single answer for long ones.** Drain costs idle slots (median 1 slot-minute at 2-minute cells and 2 slots, 16 at 30-minute cells). Natural gap starves on a busy machine with more than one slot. Stop and requeue waits nothing and throws away a median of $0.30 to $7.50 of spend per checkpoint. Pausing is written up, not built | M1, M2 |
-| H3 | Asking an operator costs little time per request | **Not measured: the operator session has not run.** The rehearsal shows the machine's share of a prompt: a checkpoint wait (median 35 s with 45-second cells) and a 60 to 72 s self-test after a switch | M3 |
+| H3 | Asking an operator costs little time per request | **Seconds at the prompt; the machine's share is larger.** One operator, one session: a request was open for a median of 10 s before the code was typed (10 requests, 4 to 119 s), a pull approval took 9 s (4), keep or roll back 18 s (5). A confirmation that switches took 137 s on the wall, most of it the checkpoint wait (median 38 s) and the self-test (median 76 s). The two longest prompts (119 s and 189 s) were the operator asking how the session's own prompt works, not reading a request | M3 |
 | H4 | A notification can carry nothing an attacker can use and still say what to run | **Yes, by construction and by the corpus.** A notice is a kind, a short code and a command from fixed lists; free text is refused before any channel (3 rows). A notification starts nothing. Whether an operator finds it enough is for the session | M3, corpus 34 |
-| H5 | A second factory can sign through the shared state alone | **Yes in tests and in the rehearsal; not yet with real keys.** A second factory learns of a request from its inbox in the work state, verifies the confirmation state from the pinned seed, signs and pushes; nothing else connects the two (control; rehearsal: 4 requests, seen in a median of 2 s at a 10 s fetch interval) | M5 |
-| H6 | Pull, verify and switch take a few minutes; the approval adds little | **Seconds, not minutes, for the machine's part.** Fetch 0.03 s, verify by the installed verifier 0.5 to 1.4 s, switch under 1 s; the self-test after it is 75 s (short) or 14 to 17 minutes (whole). What the approval prompt adds for a person is not measured | M6 |
+| H5 | A second factory can sign through the shared state alone | **Yes, with two real enclave keys.** A second factory learns of a request from its inbox in the work state, verifies the confirmation state from the pinned seed, signs and pushes; nothing else connects the two (control; operator session: 4 requests signed by the second factory, the first signature seen there in a median of 5.6 s, longest 9.1 s, at a 10 s fetch interval). Both factories were on one Mac with one person | M5 |
+| H6 | Pull, verify and switch take a few minutes; the approval adds little | **Seconds, not minutes, for the machine's part.** Fetch 0.03 s, verify by the installed verifier 0.5 to 1.4 s, switch under 1 s; the self-test after it is 75 s (short) or 14 to 17 minutes (whole). The approval prompt added a median of 9 s for the operator (4 pulls, 5 to 14 s) | M6 |
 | H7 | Before/after readings can tell "performs worse" from noise on one Mac | **For a broken or clearly slower factory, yes; with a margin.** Each planted regression moved its own reading far outside the spread (+50% and more; counts exact). The plain rule "outside the range of 10 runs" also marked 5 of 13 readings on an unchanged run, so a margin of about 30% is needed on this Mac. Quality of gating is not readable this way | M7 |
 | H8 | Self-tests kept apart fit into idle time without delaying work | **Yes, if "idle time" means hours with no arrivals.** A nightly self-test delayed no task. At 13:00 a 30-minute self-test delayed 15 of 124 tasks (10-minute cells) or 45 of 96 (30-minute cells, after a drain of about 30 minutes). "When the queue is empty" still delayed 6 to 30 tasks | M8 |
 | H9 | Scheduled runs fire close to schedule and bill few minutes | Not in P20: left to P6 | none |
@@ -230,8 +230,38 @@ releases with a planted regression, then an eleventh set on the unchanged releas
 
 ### M3 to M6: the operator session
 
-**Not measured: the operator has not run the session.** `host/p20/operator-session.sh` is ready.
-A rehearsal with software keys and scripted answers ran all seven steps in 20 minutes (10
+**Measured on 21 Dec 2026, except M4** (record P20-M3-M6,
+`docs/measurements/p20-scheduler/20261221T172300Z-operator-session.json`, at commit bfbd536). One
+operator, two enclave keys, both factories on one Mac, the stand-in host; 47.3 minutes, 10
+signatures, all seven steps done, the planted fault refused by the self-test on both factories.
+
+| | Operator session (enclave keys) |
+|---|---|
+| M3: request open until the code was typed | median 10 s, 4 to 119 s (10) |
+| M3: pull approval prompt | median 9 s, 5 to 14 s (4) |
+| M3: keep or roll back prompt | median 18 s, 3 to 189 s (5) |
+| M3: checkpoint wait inside a command | median 38 s, longest 53 s (10) |
+| M3: a whole `confirm` on the wall | median 137 s, 8 to 212 s (10) |
+| M5: first signature pushed to the second factory seeing it | median 5.6 s, 1.8 to 9.1 s (3), 10 s fetch interval |
+| M6: fetch, verify, switch | 0.036 s (21), 0.8 s (1), 0.25 s (7) |
+| M6: short self-test after a switch | median 76 s, 66 to 84 s (7) |
+| M6: requests rebuilt for a moved base | 0 |
+
+What the numbers are not: one person, one session, who knew what each request would say. They are
+time at a prompt, not how fast anyone answers a notification. Two prompts are not readings of a
+decision: 119 s on the first two-signature request and 189 s on the first keep-or-roll-back, both
+spent asking how the session's prompt picks a factory (the `B:` prefix). The step text did not
+explain it, and `create-second-key.sh` did not say that ssh-keygen asks for a PIN.
+
+**M4 was not measured.** The operator was away for 252 s at step 6, but the schedulers ran through
+it: both posted the first reminder on time inside that window, and neither logged a gap. Either
+the Mac did not sleep or it kept running background work; the session cannot tell which, and it
+does not check. Both reminders arrived on both channels, so what is shown is reminders while the
+operator is away, not after a sleep. Separately, each scheduler logged `machine-slept` once
+(62 s and 103 s) at the moment the planted release failed its self-test: a false reading, since a
+tick blocked by a self-test and rollback looks like a sleep to the 60 s rule. Not fixed here.
+
+Before the session, a rehearsal with software keys and scripted answers ran all seven steps in 20 minutes (10
 signatures, 5 pulls, one rollback, one release refused by its self-test on both machines). It is a
 test of the scripts and nothing in it is an operator's time. What it does show, mechanically:
 
