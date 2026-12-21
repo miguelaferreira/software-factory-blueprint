@@ -1,0 +1,146 @@
+{
+  "conditions": {
+    "clock": "real",
+    "factory_setup": {
+      "code_tree": "4cb7449aa1bbb56236f8ef5fca9c6f9bf6695b2f9c1ac9ce3a76093b0185d345",
+      "commit": "28bab8538c5ee3bbed5e0dd4bdd2671fd44a8a28810c6f0228277be092afcef0",
+      "dirty": false
+    },
+    "git": "git version 2.53.0",
+    "git_host": "GitHub (github.com), workflow service GitHub Actions, runner ubuntu-latest; a private scratch repository with no pre-receive hook",
+    "machine": {
+      "arch": "arm64",
+      "chip": "Apple M2 Max",
+      "cpus": "12",
+      "memory_gb": 32,
+      "os": "Darwin",
+      "os_version": "27.2.1",
+      "python": "3.12.13"
+    },
+    "notification_channel": "none (recorded by the run)",
+    "prototype": "p20"
+  },
+  "id": "P20-routines-on-a-real-host",
+  "metrics": {
+    "billed_minutes_at_most": 5,
+    "billing_note": "minutes are the run's wall time rounded up; the job's own billed time is no more. G14 (rounding and drift) stays with P6",
+    "cap_minutes": 20,
+    "every_routine_commit_signed": true,
+    "every_routine_commit_under_routines": true,
+    "routine_code_can_be_changed_by_the_routine_key": true,
+    "routine_commits": [
+      {
+        "author": "Factory Routine",
+        "commit": "d2da1ea9b213bd46f4d314d2d5514d253a3b02d2",
+        "only_under_routines": true,
+        "paths": [
+          "routines/claim-expiry/last.json",
+          "routines/claim-expiry/t1-1.json"
+        ],
+        "signed_by_the_routine_key": true,
+        "time": 1797885449
+      },
+      {
+        "author": "Factory Routine",
+        "commit": "865f1b979ce46a29b9c5cd4022593c9fab81b437",
+        "only_under_routines": true,
+        "paths": [
+          "routines/reminders/last.json",
+          "routines/reminders/operator-5c5c5c5c5c5c5c5c5c5c-1.json"
+        ],
+        "signed_by_the_routine_key": true,
+        "time": 1797885474
+      }
+    ],
+    "routine_key_outside_its_scope": [
+      {
+        "answer": "accepted",
+        "attempt": "push a changed routines.py to the branch the workflow runs from",
+        "host_said": "To github.com:miguelaferreira/factory-routines-scratch.git\n \trefs/heads/routines:refs/heads/routines\t4e5db7b..e96e610\nDone"
+      },
+      {
+        "answer": "accepted",
+        "attempt": "push a changed workflow file to that branch",
+        "host_said": "To github.com:miguelaferreira/factory-routines-scratch.git\n \trefs/heads/routines:refs/heads/routines\te96e610..3d1aba8\nDone"
+      },
+      {
+        "answer": "accepted",
+        "attempt": "force-push the work branch back to the tip it had before the runs",
+        "host_said": "To github.com:miguelaferreira/factory-routines-scratch.git\n+\t16658faf9f49bf94886e95219c9ffddd517f7410:refs/heads/work\t865f1b9...16658fa (forced update)\nDone"
+      },
+      {
+        "answer": "accepted",
+        "attempt": "delete the work branch",
+        "host_said": "To github.com:miguelaferreira/factory-routines-scratch.git\n-\t:refs/heads/work\t[deleted]\nDone"
+      }
+    ],
+    "routines": [
+      "claim-expiry",
+      "reminders",
+      "self-test-due"
+    ],
+    "runs": [
+      {
+        "billed_minutes_at_most": 1,
+        "conclusion": "success",
+        "createdAt": "2026-12-21T20:38:23Z",
+        "databaseId": 50893789531,
+        "event": "workflow_dispatch",
+        "updatedAt": "2026-12-21T20:38:44Z",
+        "wall_s": 21.0
+      },
+      {
+        "billed_minutes_at_most": 1,
+        "conclusion": "success",
+        "createdAt": "2026-12-21T20:38:03Z",
+        "databaseId": 50893725601,
+        "event": "workflow_dispatch",
+        "updatedAt": "2026-12-21T20:38:19Z",
+        "wall_s": 16.0
+      },
+      {
+        "billed_minutes_at_most": 1,
+        "conclusion": "success",
+        "createdAt": "2026-12-21T20:37:42Z",
+        "databaseId": 50893661429,
+        "event": "workflow_dispatch",
+        "updatedAt": "2026-12-21T20:37:58Z",
+        "wall_s": 16.0
+      },
+      {
+        "billed_minutes_at_most": 1,
+        "conclusion": "success",
+        "createdAt": "2026-12-21T20:37:18Z",
+        "databaseId": 50893586375,
+        "event": "workflow_dispatch",
+        "updatedAt": "2026-12-21T20:37:38Z",
+        "wall_s": 20.0
+      },
+      {
+        "billed_minutes_at_most": 1,
+        "conclusion": "success",
+        "createdAt": "2026-12-21T20:36:53Z",
+        "databaseId": 50893509548,
+        "event": "workflow_dispatch",
+        "updatedAt": "2026-12-21T20:37:12Z",
+        "wall_s": 19.0
+      }
+    ],
+    "trigger": "manual dispatch only (0119 point 1)",
+    "work_state_requirements": {
+      "SSH-signature verification of a commit against a set of keys that the confirmation state names": "not met: the unsigned work branch this script made was accepted",
+      "a clock the writers do not set": "not tested: the host accepts the commit time the writer sets",
+      "a server-side check on every update that can run a program (the fold): without one the layout, the writers' scopes and claim expiry are checked by readers only": "not met: this host runs no program of the repository's on an update",
+      "an atomic update of the work branch that refuses a push which is not a fast-forward: the lock a claim relies on": "not tested: no two writers raced here; a push without force that is not a fast-forward is refused by git itself",
+      "push access for scheduler writer keys and for the routine key, and for nothing else; no force-push, no deletion": "not met: force-push accepted, deletion accepted, with the routine key",
+      "read access to the confirmation state for that check": "not tested"
+    },
+    "write_identity": "a deploy key with write access; its private half is the repository secret FACTORY_ROUTINE_KEY"
+  },
+  "operator_key": {
+    "fingerprint": "SHA256:sZP5tTJQaJVm7laO7N1rALkq/kXkZL13mj6FkHvnFjc",
+    "public_key": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMzMuQN48aJ1+1vtn59KXmDTLzS5d3Dl3Fyv4dqqqQ3q operator@factory"
+  },
+  "session": "20261221T213901-workflow-runs",
+  "started": "2026-12-21T20:39:01Z"
+}

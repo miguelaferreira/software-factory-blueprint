@@ -1,0 +1,40 @@
+# The factory's remote routines on the git host's workflow service (docs/decisions/0115, 0119).
+# One job runs the three entry points. In this prototype it runs by hand only, never on a push, so a routine's own
+# commit starts nothing and the scratch repository bills nothing between the operator's runs. In the design a routine
+# runs on a schedule; the trigger for that is left out here on purpose (0119 point 1).
+# It calls no language service and holds one secret: the routine key. Readers act on nothing that key writes outside
+# routines/ of the work branch; what the host lets the key do beyond that is what the check records (0119 point 2).
+name: factory-routines
+on:
+  workflow_dispatch: {}
+concurrency:
+  group: factory-routines
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  routines:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: routines
+          sparse-checkout: |
+            routines.py
+            policy.json
+      - name: The routine key, from the secret store
+        env:
+          ROUTINE_KEY: ${{ secrets.FACTORY_ROUTINE_KEY }}
+        run: |
+          install -m 700 -d "$RUNNER_TEMP/key"
+          printf '%s\n' "$ROUTINE_KEY" > "$RUNNER_TEMP/key/routine"
+          chmod 600 "$RUNNER_TEMP/key/routine"
+      - name: Claim expiry, reminders, self-test due
+        env:
+          GIT_SSH_COMMAND: ssh -i ${{ runner.temp }}/key/routine -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new
+        run: |
+          python3 routines.py all --repository "git@github.com:${{ github.repository }}.git" --key "$RUNNER_TEMP/key/routine" --policy policy.json
+      - name: Remove the key
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/key"
