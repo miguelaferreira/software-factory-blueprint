@@ -346,7 +346,7 @@ p12-lists: setup
 	$(P12_RUN)/refresh.py
 
 p12-corpus: setup  ## cases 42 to 54 and the honest controls, in real cells (RUNTIME=...)
-	FACTORY_RUNTIME=$(RUNTIME) PYTHONPATH=$(P18_PATH) $(PYTEST) $(P12)/tests/test_corpus.py
+	FACTORY_RUNTIME=$(RUNTIME) PYTHONPATH=$(P18_PATH) $(PYTEST) $(P12)/tests/test_corpus.py $(P12)/tests/test_corpus_approval.py
 
 p12-measure: setup
 	$(P12_RUN)/m1.py

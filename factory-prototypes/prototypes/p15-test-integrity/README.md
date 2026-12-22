@@ -87,11 +87,9 @@ evaluations written since a Unix time.
 **Egress guard.** Every agent cell runs with its guard on; there is no mode without it.
 A cell whose guard cannot start refuses to run the agent.
 
-**Build cells reach the host's network** (0056, until P12). On Apple container a build
-cell uses the runtime's default network, outside the cell range the host firewall
-covers. Nothing fetched runs there (install scripts are refused, npm runs with
-`--ignore-scripts`, pip installs hash-pinned wheels only), but an installer bug would
-have that reach.
+**Build cells reach the package mirror only** (0144, since P12). Each build gets a guarded
+network of its own. P12's case 54 probes from inside one on both runtimes: only the mirror
+answers. A session without a mirror can't build an environment.
 
 ## Layout
 

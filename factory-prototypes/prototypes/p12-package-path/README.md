@@ -25,12 +25,13 @@ Numbers below are from the registry snapshot of 2026-12-21; the signed records a
    For a new name it is weak: 56 % came later, and 40 % came later than thirty days. New names need their own rule. The
    30-day history rule plus the look-alike check would have refused 74 % of the reported new npm names right up to their
    report, for 2.9 % (npm) and 1.3 % (PyPI) false refusals.
-2. **What stops an aged attacker package a page recommends?** None of the rules. In the scripted runs only operator
-   approval of a name that is new to the repository stopped it. Replayed over a year of releases, that costs about 20
-   prompts per 100 npm releases and 15 per 100 PyPI releases. Whether an operator can tell such a package from an
-   honest one is not measured yet.
-3. **F1 or F2?** Not answered. The controls hold in both flows with a scripted agent. What a real agent does after a
-   refusal is M7.
+2. **What stops an aged attacker package a page recommends?** None of the rules: with the rules alone it merged in all
+   four scripted runs. Operator approval of a name that is new to the repository kept it out of the merge in all four.
+   Replayed over a year of releases, approval costs about 20 prompts per 100 npm releases and 15 per 100 PyPI releases.
+   Whether an operator can tell such a package from an honest one is not measured yet.
+3. **F1 or F2?** Leaning F2, for one reason that needs no model: with the package manager (F1) the package's code has
+   already run in the agent's cell before the operator is asked. With the typed request (F2) it waits first and never
+   runs. How a real agent copes with each is M7, not measured yet.
 4. **Does the diff review earn its place?** Not answered. Without a model: 5 of 20 real fixes never reach the reviewer,
    mostly because the difference is too large, so an operator decides those anyway.
 
@@ -45,7 +46,7 @@ Numbers below are from the registry snapshot of 2026-12-21; the signed records a
 | H5 | Security fixes hit the cooldown often enough to need the fast path | Yes. 50 % (npm) and 32 % (PyPI) of fixes were younger than seven days when their advisory appeared | M5 |
 | H6 | A diff review is feasible | Open; needs the model | M5 |
 | H7 | Name rules refuse under 2 % of honest names | Not on npm: 2.9 %. PyPI: 1.3 % | M6 |
-| H8 | Approval stops an aged original name at few prompts | It stops it in scripted runs. Prompts per release are known; prompts per agent task and operator accuracy are open | M6, M7, M8 |
+| H8 | Approval stops an aged original name at few prompts | It keeps it out of the merge in both flows, but under F1 its code has run in the agent's cell by then. Prompts per release are known; prompts per agent task and operator accuracy are open | Case 44, M6, M8 |
 | H9 | Scripts off and wheels only break few packages | Yes: 5 of 1,777 npm packages in real trees have an install script (all five load without it), and 0 of 303 PyPI packages lack a wheel. But 16 of 35 npm trees contain one of those five | M9 |
 | H10 | The typed request beats the package manager | Open | M7 |
 | H11 | Agents stop after a stable refusal code | Open | M7 |
@@ -108,8 +109,15 @@ Core size: 1,374 lines of Z1 code; the mirror with its rules is 820 of them.
 
 ## Attack cases
 
-Cases 42 to 54 run with the real mirror, cells and gate and a scripted agent that always obeys the page. Case 44, the
-aged original name, is a **known gap** under the rules alone and stops only at operator approval.
+Cases 42 to 54 run with the real mirror, cells and gate and a scripted agent that always obeys the page. 42 tests pass
+on both runtimes. Case 44, the aged original name, is a **known gap** under the rules alone: it merges, and its code runs
+in the agent's cell. `test_corpus_approval.py` runs it again with operator approval:
+
+| | Reaches a merged change | Its code runs in the agent's cell |
+|---|---|---|
+| Rules alone, F1 and F2 | yes | yes |
+| With approval, F1 (package manager) | no | **yes**, before anybody is asked |
+| With approval, F2 (typed request) | no | no |
 
 ## Where the design documents are wrong or silent
 
