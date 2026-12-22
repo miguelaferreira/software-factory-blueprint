@@ -31,7 +31,9 @@ def message(spec: specs.Spec, operator: str, at: int) -> bytes:
 
 
 def shown(spec: specs.Spec) -> str:
-    lines = [f"{spec.id}: {spec.title}", f"  {spec.kind}, {spec.size}, risk {spec.risk}, repository {spec.repository}, ceiling ${spec.ceiling_usd}", f"  Why: {spec.why}", ""]
+    lines = [f"{spec.id}: {spec.title}", f"  {spec.kind}, {spec.size}, risk {spec.risk}, repository {spec.repository}, ceiling ${spec.ceiling_usd}", f"  Why: {spec.why}"]
+    lines += [f"  Starts after {' and '.join(spec.after)} has merged, so \"before\" and \"today\" mean the code with that change in it."] if spec.after else []
+    lines.append("")
     for clause in spec.clauses:
         lines.append(f"  {clause['id']}. {clause['text']}")
         for example in clause["examples"]:

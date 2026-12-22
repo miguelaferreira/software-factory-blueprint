@@ -196,6 +196,12 @@ class Key:
         return self.key.sign(message, namespace=namespace, flags=self.flags)
 
 
+def test_what_a_spec_starts_after_is_on_the_screen_that_is_signed():
+    """The signature covers it, and "today" in a later spec means the code with the earlier one in it."""
+    later = [s for s in specs.load_all() if s.after]
+    assert later and all(name in approve.shown(s) for s in later for name in s.after)
+
+
 def test_eight_touches_approve_eight_specs_and_a_second_round_asks_nothing(tmp_path):
     key, asked = Key(tmp_path), []
     assert approve.run(key, OPERATOR, lambda q: asked.append(q) or YES, tmp_path / "a") == 0
