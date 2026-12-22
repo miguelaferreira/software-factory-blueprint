@@ -16,7 +16,7 @@ import time
 from pathlib import Path
 
 from common import ECOSYSTEMS, NPM, PYPI, SNAPSHOT, finish, service, spread
-from trees import DATES, PYTHON, RESOLVED, UV_PLATFORM, Reported, choose, mirrors, replay_rules, run
+from trees import DATES, PYTHON, RESOLVED, UV_PLATFORM, Reported, choose, mirrors, npm_registry, replay_rules, run
 
 from adapters.environment.node_npm.adapter import NodeNpm
 from adapters.environment.python_pip.adapter import PythonPip
@@ -49,8 +49,8 @@ def locks() -> int:
         folder = Path(tempfile.mkdtemp())
         if ecosystem == NPM:
             (folder / "package.json").write_text(json.dumps({"name": "m10-project", "version": "1.0.0", "dependencies": direct}))
-            code, text = run(["npm", "install", "--package-lock-only", "--ignore-scripts", "--no-audit", "--no-fund"], folder, npm_config_registry=f"{base}/",
-                             npm_config_cache=str(folder / ".cache"), npm_config_update_notifier="false", npm_config_replace_registry_host="never")
+            code, text = run(["npm", "install", "--package-lock-only", "--ignore-scripts", "--no-audit", "--no-fund"], folder, npm_config_registry=npm_registry(DATE, COOLDOWN),
+                             npm_config_cache=str(folder / ".cache"), npm_config_update_notifier="false", npm_config_fetch_retries="0")
             files = ("package.json", "package-lock.json")
         else:
             (folder / "in.txt").write_text("".join(f"{k}{v}\n" for k, v in direct.items()))

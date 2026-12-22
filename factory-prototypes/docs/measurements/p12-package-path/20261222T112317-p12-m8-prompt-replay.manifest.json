@@ -1,0 +1,148 @@
+{
+  "conditions": {
+    "factory_setup": {
+      "commit": "03a41843153ae3e95f13afa9183e1636c435e2afd4644395c7983934ac97f020",
+      "dirty": false
+    },
+    "machine": {
+      "arch": "arm64",
+      "chip": "Apple M2 Max",
+      "cpus": "12",
+      "memory_gb": 32,
+      "os": "Darwin",
+      "os_version": "27.2.1",
+      "python": "3.12.13"
+    },
+    "name_lists": {
+      "npm": {
+        "bytes": 102286232,
+        "count": 4836074,
+        "date": "2026-12-22",
+        "sha256": "57d28c83b5cbac40d9bfa411893039c83e1011c10243299eed769af42ce679a4"
+      },
+      "pypi": {
+        "bytes": 13967270,
+        "count": 973445,
+        "date": "2026-12-22",
+        "sha256": "b21f5361f6e979c699dfae4d596e226782ff1d57e1304ef4d48dbdb33c15bb7d"
+      }
+    },
+    "prototype": "p12-package-path",
+    "python": "3.12.13",
+    "rules": {
+      "affixes": [
+        "js",
+        "node",
+        "py",
+        "python",
+        "lib",
+        "cli",
+        "core",
+        "utils",
+        "util",
+        "helper",
+        "helpers",
+        "sdk",
+        "api",
+        "client",
+        "dev",
+        "official"
+      ],
+      "allow_scripts": [],
+      "allow_source": [],
+      "cooldown_days": 7,
+      "history_days": 30,
+      "min_releases": 2,
+      "new_names": "rules-alone",
+      "popular_top": 1000,
+      "reserved": [],
+      "similarity": true
+    },
+    "runtime": "none: host only",
+    "snapshot": "2026-12-21"
+  },
+  "inputs": {},
+  "measurement": "m8-prompt-replay",
+  "metrics": {
+    "note": "npm manifests include development dependencies; a published Python package lists only what its users can install, extras included",
+    "npm": {
+      "names_added": 39,
+      "names_added_per_project": {
+        "max": 18,
+        "median": 0.0,
+        "min": 0,
+        "n": 12,
+        "p90": 6
+      },
+      "of_the_added_names_the_rules_stop": {
+        "cooldown": 12,
+        "cooldown-on-a-package-released-with-the-project": 3,
+        "name-history": 4,
+        "not-there-now": 2
+      },
+      "projects": 12,
+      "prompts_in_a_year": {
+        "new-to-factory": 39,
+        "new-to-repository": 39,
+        "rules-alone": 0
+      },
+      "releases": 198,
+      "releases_that_add_a_name": {
+        "high": 0.1152,
+        "hits": 14,
+        "low": 0.0426,
+        "n": 198,
+        "share": 0.0707
+      },
+      "share_the_rules_stop": {
+        "high": 0.6843,
+        "hits": 21,
+        "low": 0.3857,
+        "n": 39,
+        "share": 0.5385
+      }
+    },
+    "pypi": {
+      "names_added": 95,
+      "names_added_per_project": {
+        "max": 22,
+        "median": 8.5,
+        "min": 0,
+        "n": 12,
+        "p90": 10
+      },
+      "of_the_added_names_the_rules_stop": {
+        "cooldown": 2,
+        "cooldown-on-a-package-released-with-the-project": 3,
+        "name-history": 3
+      },
+      "projects": 12,
+      "prompts_in_a_year": {
+        "new-to-factory": 65,
+        "new-to-repository": 95,
+        "rules-alone": 0
+      },
+      "releases": 622,
+      "releases_that_add_a_name": {
+        "high": 0.1187,
+        "hits": 58,
+        "low": 0.0728,
+        "n": 622,
+        "share": 0.0932
+      },
+      "share_the_rules_stop": {
+        "high": 0.1575,
+        "hits": 8,
+        "low": 0.0433,
+        "n": 95,
+        "share": 0.0842
+      }
+    }
+  },
+  "operator_key": {
+    "fingerprint": "SHA256:sZP5tTJQaJVm7laO7N1rALkq/kXkZL13mj6FkHvnFjc",
+    "public_key": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMzMuQN48aJ1+1vtn59KXmDTLzS5d3Dl3Fyv4dqqqQ3q operator@factory"
+  },
+  "session": "20261222T112317-p12-m8-prompt-replay",
+  "started": "2026-12-22T10:23:17Z"
+}

@@ -138,7 +138,7 @@ def replay_rules(cooldown: float) -> Rules:
 
 @functools.cache
 def mirrors():
-    """(one mirror per date and cooldown, the port that serves them). Made once in each worker process."""
+    """(one mirror per date and cooldown, the port that serves them all, how to get a port for one). Made once in each worker process."""
     upstream, catalogue, names = Slim(documents()), Reported(), lists.load(service.STATE / "names", list(ECOSYSTEMS))
     found = {(d, c): Replay(service.formats(), upstream, catalogue, names, rules=replay_rules(c), clock=functools.partial(dt.datetime.fromisoformat, d))
              for d in DATES for c in COOLDOWNS}
@@ -146,8 +146,10 @@ def mirrors():
     class Handler(BaseHTTPRequestHandler):
         protocol_version = "HTTP/1.1"
 
+        fixed = ""  # what a server for one mirror puts before every path
+
         def do_GET(self):
-            _, date, cooldown, ecosystem, path = self.path.split("/", 4)
+            _, date, cooldown, ecosystem, path = (self.fixed + self.path).split("/", 4)
             answer = found[DATES[int(date)], int(cooldown)].get(ecosystem, path, ASKER)
             self.send_response(answer.status)
             self.send_header("Content-Type", answer.content_type)
@@ -157,9 +159,17 @@ def mirrors():
 
         def log_message(self, *args):
             pass
-    server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
-    threading.Thread(target=server.serve_forever, daemon=True).start()
-    return found, server.server_port, upstream
+
+    def serve(fixed: str = "") -> int:
+        server = ThreadingHTTPServer(("127.0.0.1", 0), type("Fixed", (Handler,), {"fixed": fixed}))
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        return server.server_port
+    return found, serve(), functools.cache(serve)
+
+
+def npm_registry(date: str, cooldown: float) -> str:
+    """One mirror at the root of its own port: npm asks for an archive at the registry's host and drops a path before it."""
+    return f"http://127.0.0.1:{mirrors()[2](f'/{DATES.index(date)}/{cooldown}/{NPM}')}/"
 
 
 # -- the projects --------------------------------------------------------------------------------------------------------
@@ -223,10 +233,16 @@ def choose() -> list[dict]:
 
 # -- one resolution ------------------------------------------------------------------------------------------------------
 
+# A package may name a dependency at a git host, and a client then fetches it from there, past any mirror. The clients that
+# resolve on this machine can therefore reach its loopback only: no other address, no resolver, no agent's socket.
+GIT_FAILED, OUTSIDE = "128", "from-outside-the-registry"  # npm reports git's own exit code (0149)
+LOOPBACK_ONLY = ("/usr/bin/sandbox-exec", "-p", '(version 1)(allow default)(deny network*)(allow network* (remote ip "localhost:*"))')
+
+
 def run(argv: list[str], cwd: Path, **env: str) -> tuple[int, str]:
     base = {"PATH": os.environ["PATH"], "HOME": str(cwd), "LANG": "C.UTF-8", "CI": "1"}
     try:
-        done = subprocess.run(argv, cwd=cwd, env=base | env, capture_output=True, text=True, timeout=300)
+        done = subprocess.run([*LOOPBACK_ONLY, *argv], cwd=cwd, env=base | env, capture_output=True, text=True, timeout=300)
         return done.returncode, (done.stdout + done.stderr)
     except subprocess.TimeoutExpired:
         return 124, "timeout"
@@ -242,13 +258,15 @@ def resolve(job: tuple[str, str, str, int, dict[str, str]]) -> dict:
         if ecosystem == NPM:
             (folder / "package.json").write_text(json.dumps({"name": "m4-project", "version": "1.0.0", "dependencies": direct}))
             code, text = run(["npm", "install", "--package-lock-only", "--ignore-scripts", "--no-audit", "--no-fund", "--os=linux", "--cpu=arm64", "--libc=glibc"],
-                             folder, npm_config_registry=f"{base}/", npm_config_cache=str(folder / ".cache"), npm_config_update_notifier="false",
-                             npm_config_replace_registry_host="never")
+                             folder, npm_config_registry=npm_registry(date, cooldown), npm_config_cache=str(folder / ".cache"), npm_config_update_notifier="false",
+                             npm_config_fetch_retries="0")
             if code == 0:
                 for path, entry in json.loads((folder / "package-lock.json").read_text())["packages"].items():
                     if path and "version" in entry:
                         row["packages"].setdefault(entry.get("name") or path.rpartition("node_modules/")[2], []).append(entry["version"])
             reason = re.search(r"npm (?:error|ERR!) code (\w+)", text)
+            if reason and reason[1] == GIT_FAILED:
+                reason = re.match("(.*)", OUTSIDE)
         else:
             (folder / "in.txt").write_text("".join(f"{k}{v}\n" for k, v in direct.items()))
             code, text = run(["uv", "pip", "compile", "in.txt", "--index-url", f"{base}/simple/", "--only-binary", ":all:", "--python-version", PYTHON,
@@ -341,7 +359,8 @@ def measure() -> dict:
         mine = {k: r for k, r in rows.items() if k[0] == ecosystem}
         plain = {k[1:3]: r for k, r in mine.items() if k[3] == 0 and not r["reason"]}
         found = {"runs": len(mine), "resolved_without_a_cooldown": share(len(plain), sum(k[3] == 0 for k in mine)), "tree_size": spread([len(r["packages"]) for r in plain.values()]),
-                 "names": len({n for r in mine.values() for n in r["packages"]}), "by_cooldown": {}}
+                 "names": len({n for r in mine.values() for n in r["packages"]}),
+                 "do_not_resolve_without_a_cooldown": dict(Counter(r["reason"] for k, r in mine.items() if k[3] == 0 and r["reason"])), "by_cooldown": {}}
         for cooldown in COOLDOWNS[1:]:
             both = [(before, mine[(ecosystem, *k, cooldown)]) for k, before in plain.items()]
             fine = [(a, b) for a, b in both if not b["reason"]]

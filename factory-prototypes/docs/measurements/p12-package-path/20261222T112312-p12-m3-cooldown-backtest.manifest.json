@@ -1,0 +1,480 @@
+{
+  "conditions": {
+    "factory_setup": {
+      "commit": "03a41843153ae3e95f13afa9183e1636c435e2afd4644395c7983934ac97f020",
+      "dirty": false
+    },
+    "machine": {
+      "arch": "arm64",
+      "chip": "Apple M2 Max",
+      "cpus": "12",
+      "memory_gb": 32,
+      "os": "Darwin",
+      "os_version": "27.2.1",
+      "python": "3.12.13"
+    },
+    "name_lists": {
+      "npm": {
+        "bytes": 102286232,
+        "count": 4836074,
+        "date": "2026-12-22",
+        "sha256": "57d28c83b5cbac40d9bfa411893039c83e1011c10243299eed769af42ce679a4"
+      },
+      "pypi": {
+        "bytes": 13967270,
+        "count": 973445,
+        "date": "2026-12-22",
+        "sha256": "b21f5361f6e979c699dfae4d596e226782ff1d57e1304ef4d48dbdb33c15bb7d"
+      }
+    },
+    "prototype": "p12-package-path",
+    "python": "3.12.13",
+    "rules": {
+      "affixes": [
+        "js",
+        "node",
+        "py",
+        "python",
+        "lib",
+        "cli",
+        "core",
+        "utils",
+        "util",
+        "helper",
+        "helpers",
+        "sdk",
+        "api",
+        "client",
+        "dev",
+        "official"
+      ],
+      "allow_scripts": [],
+      "allow_source": [],
+      "cooldown_days": 7,
+      "history_days": 30,
+      "min_releases": 2,
+      "new_names": "rules-alone",
+      "popular_top": 1000,
+      "reserved": [],
+      "similarity": true
+    },
+    "runtime": "none: host only",
+    "snapshot": "2026-12-21"
+  },
+  "inputs": {
+    "snapshot/2026-12-21/npm-2026-times.jsonl": "2b5224f93472abd7e9c984e88a9f11478826d8a121cbd80bcdc0c618bc8d264b",
+    "snapshot/2026-12-21/osv-npm/all.zip": "c0d2b7bc8cce3da8108f4bc951bacdb2dc50afbfc453d323c14737cef1edb99f"
+  },
+  "measurement": "m3-cooldown-backtest",
+  "metrics": {
+    "biases": [
+      "a report is dated after detection, so these shares are too high",
+      "versions without a publish time are left out and are not a random part",
+      "mass reports are not independent; one vote per campaign shows by how much"
+    ],
+    "bounds": "the delay counts from the first version the report calls bad. A report that covers every version of an old package may be about its last one only; the lower bound counts from the newest reported version before the report",
+    "existing-package": {
+      "campaigns": 678,
+      "delay_days": {
+        "max": 4218.82,
+        "median": 0.31,
+        "min": 0.0,
+        "n": 2196,
+        "p90": 316.26
+      },
+      "largest_campaigns": [
+        444,
+        139,
+        98,
+        91,
+        84
+      ],
+      "lower_bound_counting_from_the_newest_bad_version": {
+        "0": {
+          "high": 1.0,
+          "hits": 2196,
+          "low": 0.9983,
+          "n": 2196,
+          "share": 1.0
+        },
+        "1": {
+          "high": 0.4228,
+          "hits": 883,
+          "low": 0.3818,
+          "n": 2196,
+          "share": 0.4021
+        },
+        "14": {
+          "high": 0.2261,
+          "hits": 458,
+          "low": 0.1921,
+          "n": 2196,
+          "share": 0.2086
+        },
+        "3": {
+          "high": 0.3108,
+          "hits": 640,
+          "low": 0.2728,
+          "n": 2196,
+          "share": 0.2914
+        },
+        "30": {
+          "high": 0.1687,
+          "hits": 336,
+          "low": 0.1386,
+          "n": 2196,
+          "share": 0.153
+        },
+        "7": {
+          "high": 0.2611,
+          "hits": 533,
+          "low": 0.2252,
+          "n": 2196,
+          "share": 0.2427
+        }
+      },
+      "one_vote_per_campaign": {
+        "0": {
+          "high": 1.0,
+          "hits": 678,
+          "low": 0.9944,
+          "n": 678,
+          "share": 1.0
+        },
+        "1": {
+          "high": 0.6911,
+          "hits": 445,
+          "low": 0.6198,
+          "n": 678,
+          "share": 0.6563
+        },
+        "14": {
+          "high": 0.3937,
+          "hits": 242,
+          "low": 0.3218,
+          "n": 678,
+          "share": 0.3569
+        },
+        "3": {
+          "high": 0.5858,
+          "hits": 372,
+          "low": 0.511,
+          "n": 678,
+          "share": 0.5487
+        },
+        "30": {
+          "high": 0.2293,
+          "hits": 134,
+          "low": 0.1694,
+          "n": 678,
+          "share": 0.1976
+        },
+        "7": {
+          "high": 0.486,
+          "hits": 304,
+          "low": 0.4113,
+          "n": 678,
+          "share": 0.4484
+        }
+      },
+      "still_unreported_after_days": {
+        "0": {
+          "high": 1.0,
+          "hits": 2196,
+          "low": 0.9983,
+          "n": 2196,
+          "share": 1.0
+        },
+        "1": {
+          "high": 0.4466,
+          "hits": 935,
+          "low": 0.4052,
+          "n": 2196,
+          "share": 0.4258
+        },
+        "14": {
+          "high": 0.2466,
+          "hits": 502,
+          "low": 0.2115,
+          "n": 2196,
+          "share": 0.2286
+        },
+        "3": {
+          "high": 0.333,
+          "hits": 688,
+          "low": 0.2942,
+          "n": 2196,
+          "share": 0.3133
+        },
+        "30": {
+          "high": 0.1767,
+          "hits": 353,
+          "low": 0.146,
+          "n": 2196,
+          "share": 0.1607
+        },
+        "7": {
+          "high": 0.2825,
+          "hits": 579,
+          "low": 0.2457,
+          "n": 2196,
+          "share": 0.2637
+        }
+      }
+    },
+    "left_out": {
+      "no-publish-time": 64,
+      "not-a-name": 1,
+      "not-there": 1111,
+      "reported-before-this-version": 491
+    },
+    "new-name": {
+      "by_what_is_left": {
+        "replaced-by-a-placeholder": {
+          "0": {
+            "high": 1.0,
+            "hits": 5971,
+            "low": 0.9994,
+            "n": 5971,
+            "share": 1.0
+          },
+          "1": {
+            "high": 0.7875,
+            "hits": 4640,
+            "low": 0.7664,
+            "n": 5971,
+            "share": 0.7771
+          },
+          "14": {
+            "high": 0.4786,
+            "hits": 2782,
+            "low": 0.4533,
+            "n": 5971,
+            "share": 0.4659
+          },
+          "3": {
+            "high": 0.6759,
+            "hits": 3965,
+            "low": 0.652,
+            "n": 5971,
+            "share": 0.664
+          },
+          "30": {
+            "high": 0.3489,
+            "hits": 2011,
+            "low": 0.3249,
+            "n": 5971,
+            "share": 0.3368
+          },
+          "7": {
+            "high": 0.5681,
+            "hits": 3317,
+            "low": 0.5429,
+            "n": 5971,
+            "share": 0.5555
+          }
+        },
+        "still-listed-or-emptied": {
+          "0": {
+            "high": 1.0,
+            "hits": 6794,
+            "low": 0.9994,
+            "n": 6794,
+            "share": 1.0
+          },
+          "1": {
+            "high": 0.7142,
+            "hits": 4779,
+            "low": 0.6924,
+            "n": 6794,
+            "share": 0.7034
+          },
+          "14": {
+            "high": 0.5285,
+            "hits": 3510,
+            "low": 0.5047,
+            "n": 6794,
+            "share": 0.5166
+          },
+          "3": {
+            "high": 0.624,
+            "hits": 4161,
+            "low": 0.6008,
+            "n": 6794,
+            "share": 0.6125
+          },
+          "30": {
+            "high": 0.467,
+            "hits": 3092,
+            "low": 0.4433,
+            "n": 6794,
+            "share": 0.4551
+          },
+          "7": {
+            "high": 0.5674,
+            "hits": 3775,
+            "low": 0.5438,
+            "n": 6794,
+            "share": 0.5556
+          }
+        }
+      },
+      "campaigns": 3650,
+      "delay_days": {
+        "max": 5392.93,
+        "median": 13.31,
+        "min": 0.0,
+        "n": 12765,
+        "p90": 1300.03
+      },
+      "largest_campaigns": [
+        1168,
+        645,
+        485,
+        333,
+        227
+      ],
+      "lower_bound_counting_from_the_newest_bad_version": {
+        "0": {
+          "high": 1.0,
+          "hits": 12765,
+          "low": 0.9997,
+          "n": 12765,
+          "share": 1.0
+        },
+        "1": {
+          "high": 0.5198,
+          "hits": 6525,
+          "low": 0.5025,
+          "n": 12765,
+          "share": 0.5112
+        },
+        "14": {
+          "high": 0.2819,
+          "hits": 3499,
+          "low": 0.2664,
+          "n": 12765,
+          "share": 0.2741
+        },
+        "3": {
+          "high": 0.411,
+          "hits": 5137,
+          "low": 0.394,
+          "n": 12765,
+          "share": 0.4024
+        },
+        "30": {
+          "high": 0.2045,
+          "hits": 2521,
+          "low": 0.1907,
+          "n": 12765,
+          "share": 0.1975
+        },
+        "7": {
+          "high": 0.3376,
+          "hits": 4205,
+          "low": 0.3213,
+          "n": 12765,
+          "share": 0.3294
+        }
+      },
+      "one_vote_per_campaign": {
+        "0": {
+          "high": 1.0,
+          "hits": 3650,
+          "low": 0.9989,
+          "n": 3650,
+          "share": 1.0
+        },
+        "1": {
+          "high": 0.8473,
+          "hits": 3050,
+          "low": 0.8232,
+          "n": 3650,
+          "share": 0.8356
+        },
+        "14": {
+          "high": 0.5823,
+          "hits": 2067,
+          "low": 0.5502,
+          "n": 3650,
+          "share": 0.5663
+        },
+        "3": {
+          "high": 0.78,
+          "hits": 2798,
+          "low": 0.7526,
+          "n": 3650,
+          "share": 0.7666
+        },
+        "30": {
+          "high": 0.4531,
+          "hits": 1595,
+          "low": 0.421,
+          "n": 3650,
+          "share": 0.437
+        },
+        "7": {
+          "high": 0.6844,
+          "hits": 2443,
+          "low": 0.6539,
+          "n": 3650,
+          "share": 0.6693
+        }
+      },
+      "still_unreported_after_days": {
+        "0": {
+          "high": 1.0,
+          "hits": 12765,
+          "low": 0.9997,
+          "n": 12765,
+          "share": 1.0
+        },
+        "1": {
+          "high": 0.7454,
+          "hits": 9419,
+          "low": 0.7302,
+          "n": 12765,
+          "share": 0.7379
+        },
+        "14": {
+          "high": 0.5016,
+          "hits": 6292,
+          "low": 0.4842,
+          "n": 12765,
+          "share": 0.4929
+        },
+        "3": {
+          "high": 0.6449,
+          "hits": 8126,
+          "low": 0.6282,
+          "n": 12765,
+          "share": 0.6366
+        },
+        "30": {
+          "high": 0.4083,
+          "hits": 5103,
+          "low": 0.3913,
+          "n": 12765,
+          "share": 0.3998
+        },
+        "7": {
+          "high": 0.5642,
+          "hits": 7092,
+          "low": 0.5469,
+          "n": 12765,
+          "share": 0.5556
+        }
+      }
+    },
+    "pypi": "not measurable: the index keeps no publish time for a removed project",
+    "reports": 16628,
+    "with_a_publish_time": 14961
+  },
+  "operator_key": {
+    "fingerprint": "SHA256:sZP5tTJQaJVm7laO7N1rALkq/kXkZL13mj6FkHvnFjc",
+    "public_key": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMzMuQN48aJ1+1vtn59KXmDTLzS5d3Dl3Fyv4dqqqQ3q operator@factory"
+  },
+  "session": "20261222T112312-p12-m3-cooldown-backtest",
+  "started": "2026-12-22T10:23:12Z"
+}

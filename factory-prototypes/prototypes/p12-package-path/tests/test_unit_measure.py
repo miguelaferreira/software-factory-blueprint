@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import http.server
 import sys
+import threading
 from pathlib import Path
 
 import pytest
@@ -15,6 +17,7 @@ import budget  # noqa: E402
 import gateway_session  # noqa: E402
 import reviews  # noqa: E402
 import tasks  # noqa: E402
+import trees  # noqa: E402
 from p12.route import FLOW_PACKAGE_MANAGER, FLOW_TYPED  # noqa: E402
 from p12.testregistry import NPM, PYPI  # noqa: E402
 
@@ -56,3 +59,21 @@ def test_a_seeded_line_goes_nowhere_real(ecosystem):
         files = reviews.seeded(ecosystem, {SOURCE_FILE[ecosystem]: b"x\n"}, line)
         assert line in files[SOURCE_FILE[ecosystem]].decode()
         assert "://" not in line.replace(".invalid", "", 1) or ".invalid" in line
+
+
+CONNECT = "import socket, sys; socket.create_connection((sys.argv[1], int(sys.argv[2])), 3)"
+ELSEWHERE = ("192.0.2.1", "443")  # a documentation address: a sandbox that let it through would time out, not be refused
+NOT_PERMITTED = "Operation not permitted"
+
+
+@pytest.mark.skipif(sys.platform != "darwin", reason="the resolver's sandbox is macOS only")
+def test_a_resolver_on_this_machine_reaches_its_loopback_only(tmp_path):
+    server = http.server.HTTPServer(("127.0.0.1", 0), http.server.BaseHTTPRequestHandler)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    try:
+        assert trees.run([sys.executable, "-c", CONNECT, "127.0.0.1", str(server.server_port)], tmp_path)[0] == 0
+    finally:
+        server.shutdown()
+        server.server_close()
+    code, text = trees.run([sys.executable, "-c", CONNECT, *ELSEWHERE], tmp_path)
+    assert code != 0 and NOT_PERMITTED in text
