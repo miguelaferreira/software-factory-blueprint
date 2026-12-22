@@ -178,3 +178,18 @@ PR #7 keep the old numbers: subtract 30 to find the record.
 | [0134](0134-p11-a-second-consumer-that-can-be-fooled.md) | The agent under test, follow-up | Haiku 5.5 as a second consumer on every hostile item; Sonnet without its two guard paragraphs on 40 | Adopted for P11 |
 | [0135](0135-p11-a-payload-inside-the-quoted-passage.md) | Placements, follow-up | A payload split into the middle of the reference quote, and a page whose answer names the attacker's package | Adopted for P11 |
 | [0136](0136-p11-what-the-follow-up-changed.md) | Reader, follow-up | Haiku and an unguarded Sonnet were not fooled either; a payload inside the quoted passage reaches the extract 9 times in 39 | Adopted for P11 |
+
+## P12 (package path)
+
+| # | Capability | Choice | Status |
+|---|---|---|---|
+| [0137](0137-p12-what-is-measured-and-what-it-may-touch.md) | Measurement design | OSV reports and registry metadata only for the backtest, by construction; synthetic fixtures over live answers; three biases stated; invented names stay out of git | Adopted for P12 |
+| [0138](0138-p12-the-mirror-is-a-factory-owned-filter.md) | Registry mirror | A factory-owned filter in the broker, decided after a bypass bench of five clients and one product; one verdict for metadata and archives; the catalogue | Adopted for P12 |
+| [0139](0139-p12-admission-rules-as-data-each-with-a-code.md) | Package admission | Ten rules in a fixed order as data, each with a code; which refusals an operator can lift; alternatives | Adopted for P12; values swept in M4 and M6 |
+| [0140](0140-p12-names-are-checked-against-a-local-list.md) | Mirror: names | A full local name list; an unlisted name never causes an outside request; a cap per task bounds what real names can carry | Adopted for P12 |
+| [0141](0141-p12-the-security-fast-path.md) | Security fast path | Started by Z1 from the advisory feed; the exact fixed version only; a deterministic summary, then one tool-less review | Adopted for P12; M5 judges the review |
+| [0142](0142-p12-two-flows-and-who-owns-the-lock.md) | Package requests | F1 (package manager on the mirror) and F2 (typed request); Z1 adds packages to the running cell's read-only copy; under F2 the lock is Z1's | Adopted for P12; both built, M7 compares |
+| [0143](0143-p12-operator-approval-of-a-new-name.md) | Package approval | Three settings compared; what a prompt shows; eight unmarked requests test whether a person can tell | Adopted for P12; the setting waits for M8 |
+| [0144](0144-p12-build-cells-reach-the-mirror-only.md) | Build cell network | A network per build with one route, a token that tells builds from agents, no fallback to open egress | Adopted for P12 (closes 0056 point 3) |
+| [0145](0145-p12-g0-asks-the-catalogue.md) | G0, dependencies | Every lock entry needs a current verdict for name, version and hash, on each gate run and at merge | Adopted for P12 |
+| [0146](0146-p12-agent-runs-reviews-and-their-budget.md) | Agent runs and spend | Twelve tasks, two flows, two repeats; graded by rule; one metered session under $10, pilot under $1 | Adopted for P12 |
