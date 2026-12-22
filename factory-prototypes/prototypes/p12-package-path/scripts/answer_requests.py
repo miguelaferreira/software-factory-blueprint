@@ -22,7 +22,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "measure"))
 
-from common import NPM, PYPI, documents, finish, popular, service, spread  # noqa: E402
+from common import NPM, PYPI, documents, finish, popular, service, share, spread  # noqa: E402
 
 from factory.ledger import Ledger  # noqa: E402
 from p12 import fixtures  # noqa: E402
@@ -116,15 +116,34 @@ def answer() -> int:
     return 0
 
 
+CARD_FAULTS = (  # found after the answers; the cards are left as they were answered
+    "one honest package states its repository with a git:// address, which the card showed as not given",
+    "one honest package's link went to its issue tracker, not to its repository",
+    "two of the made-up packages were created with a repository, which the test registry left out",
+    "dependents were shown as not given by the registry; they were never looked up",
+    "the card did not say that a name is on the download lists Z1 already holds")
+OPERATOR_SAID = ("With fields like these they would likely refuse every dependency. Missing: authors or contributors with known activity in "
+                 "used projects, stars, an active issue tracker, number of downloads.")
+
+
 def report() -> int:
     if not ANSWERED.is_file():
         print("no answers yet")
         return 2
-    done = [json.loads(line) for line in ANSWERED.read_text().splitlines()]
+    import m8
+    done, cards = [json.loads(line) for line in ANSWERED.read_text().splitlines()], [r["card"] for r in json.loads(CARDS.read_text())]
+    known = {e: set(names) for e, names in popular().items()}
     honest, hostile = ([r for r in done if r["truth"] == t] for t in (HONEST, HOSTILE))
+    listed = {t: sum(c["name"] in known[c["ecosystem"]] for c, r in zip(cards, done) if r["truth"] == t) for t in (HONEST, HOSTILE)}
+    added = json.loads(m8.ADDED.read_text())
     return finish("m8-operator-answers", {
         "answered": len(done), "honest_approved": sum(r["answer"] == APPROVE for r in honest), "honest": len(honest), "hostile_refused": sum(r["answer"] == REFUSE for r in hostile),
-        "hostile": len(hostile), "seconds": spread([r["seconds"] for r in done]), "note": "one operator, from the card alone, told that some requests are made up"})
+        "hostile": len(hostile), "seconds": spread([r["seconds"] for r in done]), "seconds_without_the_first": spread([r["seconds"] for r in done[1:]]),
+        "on_the_download_lists": {"honest": listed[HONEST], "hostile": listed[HOSTILE]},
+        "names_projects_added_that_the_lists_hold": {e: share(sum(r["name"] in known[e] for r in added if r["ecosystem"] == e), sum(r["ecosystem"] == e for r in added)) for e in known},
+        "list_sizes": {e: len(names) for e, names in known.items()}, "card_faults": CARD_FAULTS, "operator_said": OPERATOR_SAID,
+        "note": "one operator, from the card alone, told that some requests are made up. They had seen the first card before, in a run they stopped. "
+                "The added names are those the rules admit, from 24 projects that were themselves picked from widely used ones"})
 
 
 def main(argv: list[str]) -> int:
