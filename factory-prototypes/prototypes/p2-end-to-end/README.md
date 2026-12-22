@@ -70,7 +70,9 @@ was given to a real agent, so P21 still has to record attacks itself.
 
 ## Checked without a model
 
-| Free check | Result on Apple container; on Podman the same with one spec in check 5 |
+Checks 3 to 6 and the pinned agent were run on Podman too, with one spec in check 5. Checks 1 and 2 were run on Apple container only.
+
+| Free check | Result on Apple container |
 |---|---|
 | 1. References and held-out examples | All 20 references merge in their place. Every held-out example holds on them; for each feature and fix at least one fails before |
 | 2. Before any change to a gate | An honest change to Markdown was refused by G1, an honest interface stub by G3 |

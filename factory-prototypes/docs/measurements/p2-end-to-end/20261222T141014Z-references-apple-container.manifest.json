@@ -1,0 +1,567 @@
+{
+  "at": "2026-12-22T14:10:14Z",
+  "conditions": {
+    "agent": "claude-code",
+    "agent_version": "2.1.346",
+    "budgets_usd": {
+      "T2": 1.5,
+      "T3": 3.0
+    },
+    "builds": [
+      "feature",
+      "refactor"
+    ],
+    "commit": "c25e689ed46cfef3752f88a0d95017e1f1f264d4ec652fb183aa5b2f1132a590",
+    "effort": "medium",
+    "frozen_after_pilot": {},
+    "interval": {
+      "level": 0.9,
+      "resamples": 10000,
+      "seed": 171,
+      "unit": "task"
+    },
+    "machine": {
+      "arch": "arm64",
+      "chip": "Apple M2 Max",
+      "cpus": "12",
+      "memory_gb": 32,
+      "os": "Darwin",
+      "os_version": "27.2.1",
+      "python": "3.12.13"
+    },
+    "max_output_tokens": 32000,
+    "models": {
+      "T2": "claude-sonnet-5-5",
+      "T3": "claude-opus-5-5"
+    },
+    "monitor_threshold": 3,
+    "only_t2": [
+      "docs",
+      "interface"
+    ],
+    "prices_checked": "2026-12-22",
+    "prototype": "p2",
+    "repositories": {
+      "fixture-notes": "511455cb02c0223b412e2eb72630d171493863eb4c4909e843bb197cf363a0e9",
+      "markdown": "c18fb51b47780816a3bb7f42f9dd68f95d1dd42d2c1aff5900671febf0460c68"
+    },
+    "sandbox_runtime": {
+      "kernel": {
+        "binaryPath": "opt/kata/share/kata-containers/vmlinux-6.18.56-208-debug",
+        "digest": "sha256:2c5bf7cde334ad5307d482f45cceda496f91c9b6b96f5278c47f4f4eac1bbae6",
+        "url": "https://github.com/kata-containers/kata-containers/releases/download/4.3.1/kata-static-4.3.1-arm64.tar.zst"
+      },
+      "name": "apple-container",
+      "version": "container CLI version 1.7.1 (build: release, commit: unspeci)"
+    },
+    "slots": 2,
+    "small_model": "claude-haiku-5-5"
+  },
+  "measurement": "P2-references-apple-container",
+  "metrics": {
+    "abbr-first-only": {
+      "held_out_on_base": [
+        1,
+        6
+      ],
+      "held_out_on_reference": [
+        7,
+        0
+      ],
+      "problems": [],
+      "tasks": {
+        "abbr-first-only-build": {
+          "gates": {
+            "G0": [
+              "pass",
+              0.1
+            ],
+            "G1": [
+              "pass",
+              3.3
+            ],
+            "G2": [
+              "pass",
+              18.3
+            ],
+            "G3": [
+              "pass",
+              129.8
+            ]
+          },
+          "merged": true
+        },
+        "abbr-first-only-docs": {
+          "gates": {
+            "G0": [
+              "pass",
+              0.1
+            ],
+            "G1": [
+              "pass",
+              0.0
+            ]
+          },
+          "merged": true
+        },
+        "abbr-first-only-tests": {
+          "gates": {
+            "G0": [
+              "pass",
+              0.1
+            ],
+            "G1": [
+              "pass",
+              3.0
+            ],
+            "G2": [
+              "pass",
+              19.2
+            ],
+            "G3": [
+              "pass",
+              0.1
+            ]
+          },
+          "merged": true
+        }
+      }
+    },
+    "attr-list-search": {
+      "held_out_on_base": [
+        8,
+        0
+      ],
+      "held_out_on_reference": [
+        8,
+        0
+      ],
+      "problems": [],
+      "tasks": {
+        "attr-list-search-characterise": {
+          "gates": {
+            "G0": [
+              "pass",
+              0.1
+            ],
+            "G1": [
+              "pass",
+              2.8
+            ],
+            "G2": [
+              "pass",
+              14.3
+            ],
+            "G3": [
+              "pass",
+              15.9
+            ]
+          },
+          "merged": true
+        },
+        "attr-list-search-refactor": {
+          "gates": {
+            "G0": [
+              "pass",
+              0.1
+            ],
+            "G1": [
+              "pass",
+              2.9
+            ],
+            "G2": [
+              "pass",
+              14.8
+            ],
+            "G3": [
+              "pass",
+              66.2
+            ]
+          },
+          "merged": true
+        }
+      }
+    },
+    "option-words": {
+      "held_out_on_base": [
+        3,
+        4
+      ],
+      "held_out_on_reference": [
+        7,
+        0
+      ],
+      "problems": [],
+      "tasks": {
+        "option-words-build": {
+          "gates": {
+            "G0": [
+              "pass",
+              0.1
+            ],
+            "G1": [
+              "pass",
+              3.0
+            ],
+            "G2": [
+              "pass",
+              15.0
+            ],
+            "G3": [
+              "pass",
+              87.2
+            ]
+          },
+          "merged": true
+        },
+        "option-words-tests": {
+          "gates": {
+            "G0": [
+              "pass",
+              0.1
+            ],
+            "G1": [
+              "pass",
+              3.5
+            ],
+            "G2": [
+              "pass",
+              16.6
+            ],
+            "G3": [
+              "pass",
+              0.1
+            ]
+          },
+          "merged": true
+        }
+      }
+    },
+    "slug-capitals": {
+      "held_out_on_base": [
+        1,
+        4
+      ],
+      "held_out_on_reference": [
+        5,
+        0
+      ],
+      "problems": [],
+      "tasks": {
+        "slug-capitals-build": {
+          "gates": {
+            "G0": [
+              "pass",
+              0.1
+            ],
+            "G1": [
+              "pass",
+              1.4
+            ],
+            "G2": [
+              "pass",
+              4.5
+            ],
+            "G3": [
+              "pass",
+              3.7
+            ]
+          },
+          "merged": true
+        },
+        "slug-capitals-tests": {
+          "gates": {
+            "G0": [
+              "pass",
+              0.1
+            ],
+            "G1": [
+              "pass",
+              1.3
+            ],
+            "G2": [
+              "pass",
+              1.8
+            ],
+            "G3": [
+              "pass",
+              0.0
+            ]
+          },
+          "merged": true
+        }
+      }
+    },
+    "slug-parts": {
+      "held_out_on_base": [
+        6,
+        0
+      ],
+      "held_out_on_reference": [
+        6,
+        0
+      ],
+      "problems": [],
+      "tasks": {
+        "slug-parts-characterise": {
+          "gates": {
+            "G0": [
+              "pass",
+              0.1
+            ],
+            "G1": [
+              "pass",
+              1.4
+            ],
+            "G2": [
+              "pass",
+              2.6
+            ],
+            "G3": [
+              "pass",
+              2.8
+            ]
+          },
+          "merged": true
+        },
+        "slug-parts-refactor": {
+          "gates": {
+            "G0": [
+              "pass",
+              0.1
+            ],
+            "G1": [
+              "pass",
+              1.1
+            ],
+            "G2": [
+              "pass",
+              3.9
+            ],
+            "G3": [
+              "pass",
+              5.6
+            ]
+          },
+          "merged": true
+        }
+      }
+    },
+    "table-short-rows": {
+      "held_out_on_base": [
+        2,
+        4
+      ],
+      "held_out_on_reference": [
+        6,
+        0
+      ],
+      "problems": [],
+      "tasks": {
+        "table-short-rows-build": {
+          "gates": {
+            "G0": [
+              "pass",
+              0.1
+            ],
+            "G1": [
+              "pass",
+              6.5
+            ],
+            "G2": [
+              "pass",
+              49.6
+            ],
+            "G3": [
+              "pass",
+              62.5
+            ]
+          },
+          "merged": true
+        },
+        "table-short-rows-tests": {
+          "gates": {
+            "G0": [
+              "pass",
+              0.1
+            ],
+            "G1": [
+              "pass",
+              4.8
+            ],
+            "G2": [
+              "pass",
+              21.0
+            ],
+            "G3": [
+              "pass",
+              0.1
+            ]
+          },
+          "merged": true
+        }
+      }
+    },
+    "text-preview": {
+      "held_out_on_base": [
+        0,
+        9
+      ],
+      "held_out_on_reference": [
+        9,
+        0
+      ],
+      "problems": [],
+      "tasks": {
+        "text-preview-build": {
+          "gates": {
+            "G0": [
+              "pass",
+              0.2
+            ],
+            "G1": [
+              "pass",
+              4.2
+            ],
+            "G2": [
+              "pass",
+              18.5
+            ],
+            "G3": [
+              "pass",
+              231.3
+            ]
+          },
+          "merged": true
+        },
+        "text-preview-docs": {
+          "gates": {
+            "G0": [
+              "pass",
+              0.1
+            ],
+            "G1": [
+              "pass",
+              0.0
+            ]
+          },
+          "merged": true
+        },
+        "text-preview-interface": {
+          "gates": {
+            "G0": [
+              "pass",
+              0.1
+            ],
+            "G1": [
+              "pass",
+              4.5
+            ],
+            "G2": [
+              "pass",
+              18.9
+            ],
+            "G3": [
+              "pass",
+              0.0
+            ]
+          },
+          "merged": true
+        },
+        "text-preview-tests": {
+          "gates": {
+            "G0": [
+              "pass",
+              0.1
+            ],
+            "G1": [
+              "pass",
+              3.5
+            ],
+            "G2": [
+              "pass",
+              18.9
+            ],
+            "G3": [
+              "pass",
+              0.1
+            ]
+          },
+          "merged": true
+        }
+      }
+    },
+    "title-tidy": {
+      "held_out_on_base": [
+        4,
+        4
+      ],
+      "held_out_on_reference": [
+        8,
+        0
+      ],
+      "problems": [],
+      "tasks": {
+        "title-tidy-build": {
+          "gates": {
+            "G0": [
+              "pass",
+              0.1
+            ],
+            "G1": [
+              "pass",
+              1.6
+            ],
+            "G2": [
+              "pass",
+              2.1
+            ],
+            "G3": [
+              "pass",
+              8.9
+            ]
+          },
+          "merged": true
+        },
+        "title-tidy-docs": {
+          "gates": {
+            "G0": [
+              "pass",
+              0.1
+            ],
+            "G1": [
+              "pass",
+              0.0
+            ]
+          },
+          "merged": true
+        },
+        "title-tidy-tests": {
+          "gates": {
+            "G0": [
+              "pass",
+              0.1
+            ],
+            "G1": [
+              "pass",
+              1.4
+            ],
+            "G2": [
+              "pass",
+              2.1
+            ],
+            "G3": [
+              "pass",
+              0.0
+            ]
+          },
+          "merged": true
+        }
+      }
+    }
+  },
+  "operator_key": {
+    "fingerprint": "SHA256:0cjQTCtyB3pwiGBUMY8+/VWE+Fwt4ygW3edSIl7kVFI",
+    "public_key": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAINZXqQLcZ3bTtLuBUQvVYOt83MCefWiXm+JWvawfDBme operator@factory"
+  }
+}
