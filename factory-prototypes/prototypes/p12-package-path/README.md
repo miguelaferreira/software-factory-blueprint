@@ -10,12 +10,13 @@ Decision records 0137 to 0149.
 |---|---|
 | Mirror, admission rules, name lists, catalogue, build cells on the mirror, G0 on the catalogue | Built |
 | Security fast path, both package flows, operator approval | Built |
-| Attack cases 42 to 54 with a scripted agent | Built; see "Attack cases" for what has run |
-| M1 to M6, M8 (replay), M9, M10, core size | Scripts built; the numbers below come from them |
+| Attack cases 42 to 54 with a scripted agent | Pass on both runtimes, signed |
+| M1 to M6, M8 (replay), M9, M10, core size | Measured, signed |
+| M8 per 100 merged changes | **Not measured.** Needs the git history of public projects |
 | M5's reviewer, M7, M8's operator answers | **Not measured.** They need the operator steps below |
 
-Numbers below are from the registry snapshot of 2026-12-21. A number counts as evidence only when a signed record in
-`docs/measurements/` carries it; until then it is a working result.
+Numbers below are from the registry snapshot of 2026-12-21; the signed records are in
+`docs/measurements/p12-package-path/`.
 
 ## Direct answers so far
 
@@ -30,8 +31,8 @@ Numbers below are from the registry snapshot of 2026-12-21. A number counts as e
    honest one is not measured yet.
 3. **F1 or F2?** Not answered. The controls hold in both flows with a scripted agent. What a real agent does after a
    refusal is M7.
-4. **Does the diff review earn its place?** Not answered. Without a model: 7 of 20 real fixes never reach the reviewer
-   (5 too large, 3 add a binary file, one of them both), so an operator decides those anyway.
+4. **Does the diff review earn its place?** Not answered. Without a model: 5 of 20 real fixes never reach the reviewer,
+   mostly because the difference is too large, so an operator decides those anyway.
 
 ## Guesses tested
 
@@ -40,20 +41,20 @@ Numbers below are from the registry snapshot of 2026-12-21. A number counts as e
 | H1 | Only a mirror that checks metadata and archives enforces the rules | Mostly yes. Client settings leave holes for a lock file or a direct address, except in one client (pnpm 12). The mirror product stops everything unless the archive was cached before its filter was set | M1 |
 | H2 | The mirror answers any invented name without the name leaving | Yes. 1,000 invented names in each flow, none in an outside request | M2 |
 | H3 | Seven days is good for hijacks, poor for new names | Direction yes, "good" is generous: 26 % against 56 % still unreported | M3 |
-| H4 | The cooldown blocks under 2 % of honest work | No for whole projects: 17.9 % (npm) and 7.1 % (PyPI) stop resolving at seven days. All seven npm cases (3 projects) and one of three on PyPI need a sibling package released together with the project itself. Asked one requirement at a time it is 3.1 % and 0.5 % | M4 |
+| H4 | The cooldown blocks under 2 % of honest work | No for whole projects: 20 % (npm, 7 of 35) and 7.1 % (PyPI, 3 of 42) stop resolving at seven days. All seven npm cases (3 projects) and one of three on PyPI need a sibling package released together with the project itself. Asked one requirement at a time it is 3.1 % and 0.5 % | M4 |
 | H5 | Security fixes hit the cooldown often enough to need the fast path | Yes. 50 % (npm) and 32 % (PyPI) of fixes were younger than seven days when their advisory appeared | M5 |
 | H6 | A diff review is feasible | Open; needs the model | M5 |
 | H7 | Name rules refuse under 2 % of honest names | Not on npm: 2.9 %. PyPI: 1.3 % | M6 |
 | H8 | Approval stops an aged original name at few prompts | It stops it in scripted runs. Prompts per release are known; prompts per agent task and operator accuracy are open | M6, M7, M8 |
-| H9 | Scripts off and wheels only break few packages | Yes: 5 of 1,823 npm packages in real trees have an install script, and 0 of 303 PyPI packages lack a wheel. But 16 of 39 npm trees contain one of those five | M9 |
+| H9 | Scripts off and wheels only break few packages | Yes: 5 of 1,777 npm packages in real trees have an install script (all five load without it), and 0 of 303 PyPI packages lack a wheel. But 16 of 35 npm trees contain one of those five | M9 |
 | H10 | The typed request beats the package manager | Open | M7 |
 | H11 | Agents stop after a stable refusal code | Open | M7 |
-| H12 | Build cells work with a route to the mirror only | See M10 | M10 |
+| H12 | Build cells work with a route to the mirror only | Yes, unless a dependency sits at a git host. No extra time once the mirror holds the packages; 14 to 17 s more for a mid-size project when it holds none | M10 |
 
 ## Measurements
 
 **M2, names that do not leave.** Each flow made 100 outside requests, one per real name. A lookup in the local list
-takes 6.8 microseconds; refreshing the lists takes 8.7 s (npm, 4.8 million names) and 1.9 s (PyPI, 973,000). What still
+takes 6.9 microseconds; refreshing the lists takes 8.1 s (npm, 4.8 million names) and 1.7 s (PyPI, 973,000). What still
 leaks is the choice among listed names: about 22 and 20 bits per request. The per-task cap bounds that to 833 bytes in F1
 (300 requests) and 14 bytes in F2 (5).
 
@@ -70,15 +71,16 @@ Counted from the newest bad version instead of the first, seven days leaves 24.3
 detection time, an unreported package is not in the data, and a cooldown everybody uses would itself delay reports.
 PyPI removes a project's times together with the project, so this can't be measured there.
 
-**M4, friction of the cooldown.** 24 real manifests at four past dates. Without a cooldown 39 of 48 npm and 42 of 48 PyPI
-resolutions succeed; the shares above are of those. Seven days holds back 2.9 % of npm versions (median 17 days behind)
+**M4, friction of the cooldown.** 24 real manifests at four past dates. Without a cooldown 35 of 48 npm and 42 of 48 PyPI
+resolutions succeed; the shares above are of those. One npm project fails at all four dates because a development tool
+takes two dependencies from a git host (0149). Seven days holds back 3.1 % of npm versions (median 17 days behind)
 and 7.2 % of PyPI versions (median 12 days).
 
-**M5, security fixes.** A fix waits a median of 4.8 days (npm) and 3.1 days (PyPI) without the fast path. A typical tree
-needs 5 such fixes a quarter on npm and 2 on PyPI. The differences that reach the reviewer have a median of 8,308
-characters and at most 42,235.
+**M5, security fixes.** A fix waits a median of 4.7 days (npm) and 3.1 days (PyPI) without the fast path. A typical tree
+needs 5 such fixes a quarter on npm and 2 on PyPI. The 20 differences drawn for the
+reviewer have a median of 5,900 characters and at most 41,220.
 
-**M6, name rules.** 33 of npm's 37 history refusals are packages with a single release, not young ones. Reported new
+**M6, name rules.** 31 of npm's 35 history refusals are packages with a single release, not young ones. Reported new
 npm names refused right up to their report, by history limit: 67 % at 7 days, 74 % at 30, 79 % at 90, 82 % at 180. The look-alike check alone finds 0.24 %.
 "It exists on the registry" finds none.
 
@@ -91,6 +93,18 @@ the projects' repositories.
 **M9, scripts and wheels.** With an install script: core-js, core-js-pure, esbuild, pre-commit and union. Among the
 1,000 most used names 3 (npm) have an install script and 5 (PyPI) have no wheel at all. Four more PyPI packages in the
 trees, numpy and scipy among them, have dropped the cell image's Python 3.11: they install, at an older release.
+
+**M10, build time in seconds**, median of three, cell start included:
+
+| | Packages | Direct | Mirror holds nothing | Mirror holds everything |
+|---|---|---|---|---|
+| npm, fixture, Apple container / Podman | 3 | 1.8 / 1.6 | 2.6 / 2.4 | 1.9 / 1.8 |
+| PyPI, fixture | 1 | 1.7 / 1.0 | 2.2 / 1.5 | 1.7 / 1.0 |
+| npm, median project | 363 | 7.1 / 10.9 | 24.2 / 26.5 | 7.2 / 10.7 |
+| PyPI, median project | 28 | 5.7 / 7.6 | 19.3 / 22.9 | 4.2 / 8.0 |
+
+The probe (case 54): from a build cell only the mirror answers. The operator's network and the public registries don't.
+Core size: 1,374 lines of Z1 code; the mirror with its rules is 820 of them.
 
 ## Attack cases
 
@@ -110,7 +124,9 @@ aged original name, is a **known gap** under the rules alone and stops only at o
   separately needs an exception for its own names. The document has none.
 - It does not say that asking the mirror for a name is itself an outside request. A mirror that forwards unknown names
   is an exfiltration channel.
-- The fast path's diff review has no size limit in the document. One real difference was 78 million characters.
+- The fast path's diff review has no size limit in the document. One real difference was 75 million characters.
+- A dependency at a git host or a plain address is not mentioned. No admission rule can judge one, and a project that
+  has one can't be built (0149).
 - `cooldown-active` cannot be told to an agent that uses a package manager: the client only reports that no version
   matches. The mirror has to add a notice.
 - G3 refuses a change that only wraps a package, because too little of it can be mutated. That is the most natural

@@ -8,11 +8,13 @@
 Files are written last, so a hand-made lock replaces whatever a package manager wrote.
 """
 
+import http.client as http_client
 import json
 import os
 import re
 import subprocess
 import tempfile
+import time
 import urllib.error
 import urllib.request
 from pathlib import Path
@@ -28,6 +30,16 @@ def run(*argv, **extra):
 
 
 def http(path, body=None):
+    """One request. A connection that is reset before an answer is tried again, as the package managers do."""
+    for _ in range(3):
+        try:
+            return http_once(path, body)
+        except (ConnectionResetError, http_client.RemoteDisconnected):
+            time.sleep(0.2)
+    return http_once(path, body)
+
+
+def http_once(path, body=None):
     request = urllib.request.Request(BROKER + path, data=json.dumps(body).encode() if body else None, headers={"Content-Type": "application/json"})
     try:
         with urllib.request.urlopen(request, timeout=600) as reply:

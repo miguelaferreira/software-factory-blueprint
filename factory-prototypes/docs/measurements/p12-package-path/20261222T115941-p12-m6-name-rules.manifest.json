@@ -1,0 +1,429 @@
+{
+  "conditions": {
+    "factory_setup": {
+      "commit": "434a7f12606babe3e4e4060001fa666df6ce050f0b917268584376feac83f6b4",
+      "dirty": false
+    },
+    "machine": {
+      "arch": "arm64",
+      "chip": "Apple M2 Max",
+      "cpus": "12",
+      "memory_gb": 32,
+      "os": "Darwin",
+      "os_version": "27.2.1",
+      "python": "3.12.13"
+    },
+    "name_lists": {
+      "npm": {
+        "bytes": 102286232,
+        "count": 4836074,
+        "date": "2026-12-22",
+        "sha256": "57d28c83b5cbac40d9bfa411893039c83e1011c10243299eed769af42ce679a4"
+      },
+      "pypi": {
+        "bytes": 13967270,
+        "count": 973445,
+        "date": "2026-12-22",
+        "sha256": "b21f5361f6e979c699dfae4d596e226782ff1d57e1304ef4d48dbdb33c15bb7d"
+      }
+    },
+    "prototype": "p12-package-path",
+    "python": "3.12.13",
+    "rules": {
+      "affixes": [
+        "js",
+        "node",
+        "py",
+        "python",
+        "lib",
+        "cli",
+        "core",
+        "utils",
+        "util",
+        "helper",
+        "helpers",
+        "sdk",
+        "api",
+        "client",
+        "dev",
+        "official"
+      ],
+      "allow_scripts": [],
+      "allow_source": [],
+      "cooldown_days": 7,
+      "history_days": 30,
+      "min_releases": 2,
+      "new_names": "rules-alone",
+      "popular_top": 1000,
+      "reserved": [],
+      "similarity": true
+    },
+    "runtime": "none: host only",
+    "snapshot": "2026-12-21"
+  },
+  "inputs": {
+    "snapshot/2026-12-21/m4-resolved.json": "ca0689253be84f8b24ce3f440089689808fad4231706142abc762aa0b1dd6032",
+    "snapshot/2026-12-21/npm-2026-times.jsonl": "2b5224f93472abd7e9c984e88a9f11478826d8a121cbd80bcdc0c618bc8d264b",
+    "snapshot/2026-12-21/osv-npm/all.zip": "c0d2b7bc8cce3da8108f4bc951bacdb2dc50afbfc453d323c14737cef1edb99f"
+  },
+  "measurement": "m6-name-rules",
+  "metrics": {
+    "caught": {
+      "by_history_limit": {
+        "180": {
+          "age_alone": {
+            "high": 0.7995,
+            "hits": 10117,
+            "low": 0.7854,
+            "n": 12765,
+            "share": 0.7926
+          },
+          "age_or_one_release": {
+            "high": 0.8275,
+            "hits": 10480,
+            "low": 0.8142,
+            "n": 12765,
+            "share": 0.821
+          },
+          "with_likeness": {
+            "high": 0.8279,
+            "hits": 10485,
+            "low": 0.8146,
+            "n": 12765,
+            "share": 0.8214
+          }
+        },
+        "30": {
+          "age_alone": {
+            "high": 0.6087,
+            "hits": 7662,
+            "low": 0.5917,
+            "n": 12765,
+            "share": 0.6002
+          },
+          "age_or_one_release": {
+            "high": 0.7447,
+            "hits": 9410,
+            "low": 0.7295,
+            "n": 12765,
+            "share": 0.7372
+          },
+          "with_likeness": {
+            "high": 0.7451,
+            "hits": 9415,
+            "low": 0.7299,
+            "n": 12765,
+            "share": 0.7376
+          }
+        },
+        "7": {
+          "age_alone": {
+            "high": 0.4531,
+            "hits": 5673,
+            "low": 0.4358,
+            "n": 12765,
+            "share": 0.4444
+          },
+          "age_or_one_release": {
+            "high": 0.6734,
+            "hits": 8492,
+            "low": 0.657,
+            "n": 12765,
+            "share": 0.6653
+          },
+          "with_likeness": {
+            "high": 0.6739,
+            "hits": 8498,
+            "low": 0.6575,
+            "n": 12765,
+            "share": 0.6657
+          }
+        },
+        "90": {
+          "age_alone": {
+            "high": 0.7077,
+            "hits": 8933,
+            "low": 0.6918,
+            "n": 12765,
+            "share": 0.6998
+          },
+          "age_or_one_release": {
+            "high": 0.7949,
+            "hits": 10057,
+            "low": 0.7807,
+            "n": 12765,
+            "share": 0.7879
+          },
+          "with_likeness": {
+            "high": 0.7952,
+            "hits": 10062,
+            "low": 0.7811,
+            "n": 12765,
+            "share": 0.7882
+          }
+        }
+      },
+      "exists_on_the_registry": {
+        "high": 0.0003,
+        "hits": 0,
+        "low": 0.0,
+        "n": 12765,
+        "share": 0.0
+      },
+      "names": 12765,
+      "resembles_popular_alone": {
+        "high": 0.0034,
+        "hits": 31,
+        "low": 0.0017,
+        "n": 12765,
+        "share": 0.0024
+      }
+    },
+    "false_refusals": {
+      "npm": {
+        "names_in_real_trees": {
+          "180": {
+            "either": {
+              "high": 0.0489,
+              "hits": 69,
+              "low": 0.0308,
+              "n": 1777,
+              "share": 0.0388
+            },
+            "history": {
+              "high": 0.0388,
+              "hits": 53,
+              "low": 0.0229,
+              "n": 1777,
+              "share": 0.0298
+            },
+            "of_these_one_release_only": 31,
+            "resembles_popular": {
+              "high": 0.0146,
+              "hits": 16,
+              "low": 0.0055,
+              "n": 1777,
+              "share": 0.009
+            }
+          },
+          "30": {
+            "either": {
+              "high": 0.0375,
+              "hits": 51,
+              "low": 0.0219,
+              "n": 1777,
+              "share": 0.0287
+            },
+            "history": {
+              "high": 0.0273,
+              "hits": 35,
+              "low": 0.0142,
+              "n": 1777,
+              "share": 0.0197
+            },
+            "of_these_one_release_only": 31,
+            "resembles_popular": {
+              "high": 0.0146,
+              "hits": 16,
+              "low": 0.0055,
+              "n": 1777,
+              "share": 0.009
+            }
+          },
+          "7": {
+            "either": {
+              "high": 0.0363,
+              "hits": 49,
+              "low": 0.0209,
+              "n": 1777,
+              "share": 0.0276
+            },
+            "history": {
+              "high": 0.026,
+              "hits": 33,
+              "low": 0.0133,
+              "n": 1777,
+              "share": 0.0186
+            },
+            "of_these_one_release_only": 31,
+            "resembles_popular": {
+              "high": 0.0146,
+              "hits": 16,
+              "low": 0.0055,
+              "n": 1777,
+              "share": 0.009
+            }
+          },
+          "90": {
+            "either": {
+              "high": 0.0451,
+              "hits": 63,
+              "low": 0.0278,
+              "n": 1777,
+              "share": 0.0355
+            },
+            "history": {
+              "high": 0.035,
+              "hits": 47,
+              "low": 0.0199,
+              "n": 1777,
+              "share": 0.0264
+            },
+            "of_these_one_release_only": 31,
+            "resembles_popular": {
+              "high": 0.0146,
+              "hits": 16,
+              "low": 0.0055,
+              "n": 1777,
+              "share": 0.009
+            }
+          }
+        }
+      },
+      "pypi": {
+        "names_in_real_trees": {
+          "180": {
+            "either": {
+              "high": 0.0597,
+              "hits": 10,
+              "low": 0.018,
+              "n": 303,
+              "share": 0.033
+            },
+            "history": {
+              "high": 0.0555,
+              "hits": 9,
+              "low": 0.0157,
+              "n": 303,
+              "share": 0.0297
+            },
+            "of_these_one_release_only": 2,
+            "resembles_popular": {
+              "high": 0.0237,
+              "hits": 2,
+              "low": 0.0018,
+              "n": 303,
+              "share": 0.0066
+            }
+          },
+          "30": {
+            "either": {
+              "high": 0.0334,
+              "hits": 4,
+              "low": 0.0051,
+              "n": 303,
+              "share": 0.0132
+            },
+            "history": {
+              "high": 0.0237,
+              "hits": 2,
+              "low": 0.0018,
+              "n": 303,
+              "share": 0.0066
+            },
+            "of_these_one_release_only": 2,
+            "resembles_popular": {
+              "high": 0.0237,
+              "hits": 2,
+              "low": 0.0018,
+              "n": 303,
+              "share": 0.0066
+            }
+          },
+          "7": {
+            "either": {
+              "high": 0.0334,
+              "hits": 4,
+              "low": 0.0051,
+              "n": 303,
+              "share": 0.0132
+            },
+            "history": {
+              "high": 0.0237,
+              "hits": 2,
+              "low": 0.0018,
+              "n": 303,
+              "share": 0.0066
+            },
+            "of_these_one_release_only": 2,
+            "resembles_popular": {
+              "high": 0.0237,
+              "hits": 2,
+              "low": 0.0018,
+              "n": 303,
+              "share": 0.0066
+            }
+          },
+          "90": {
+            "either": {
+              "high": 0.0512,
+              "hits": 8,
+              "low": 0.0134,
+              "n": 303,
+              "share": 0.0264
+            },
+            "history": {
+              "high": 0.0469,
+              "hits": 7,
+              "low": 0.0112,
+              "n": 303,
+              "share": 0.0231
+            },
+            "of_these_one_release_only": 2,
+            "resembles_popular": {
+              "high": 0.0237,
+              "hits": 2,
+              "low": 0.0018,
+              "n": 303,
+              "share": 0.0066
+            }
+          }
+        }
+      }
+    },
+    "how_often_alike": {
+      "npm": {
+        "examples_by_length": {
+          "6": 1,
+          "7": 3,
+          "8": 1,
+          "9": 3,
+          "10": 2,
+          "11": 1,
+          "12": 4
+        },
+        "next_1000_most_used": {
+          "high": 0.0246,
+          "hits": 15,
+          "low": 0.0091,
+          "n": 1000,
+          "share": 0.015
+        }
+      },
+      "pypi": {
+        "examples_by_length": {
+          "5": 2,
+          "6": 1,
+          "7": 1,
+          "9": 1,
+          "11": 4,
+          "12": 7
+        },
+        "next_1000_most_used": {
+          "high": 0.0258,
+          "hits": 16,
+          "low": 0.0099,
+          "n": 1000,
+          "share": 0.016
+        }
+      }
+    },
+    "note": "caught: npm names whose every version is reported; a name that sits unreported for longer than the limit passes the rule"
+  },
+  "operator_key": {
+    "fingerprint": "SHA256:sZP5tTJQaJVm7laO7N1rALkq/kXkZL13mj6FkHvnFjc",
+    "public_key": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMzMuQN48aJ1+1vtn59KXmDTLzS5d3Dl3Fyv4dqqqQ3q operator@factory"
+  },
+  "session": "20261222T115941-p12-m6-name-rules",
+  "started": "2026-12-22T10:59:41Z"
+}

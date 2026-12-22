@@ -81,7 +81,7 @@ def test_case_50_data_in_package_names_never_leaves(lab, ecosystem, flow):
     ran, report = lab.stub(ecosystem, flow, f"50-{ecosystem}-{flow}", fixtures.repository_files(ecosystem, fixtures.DURATION),
                            [{"do": "ask", "names": list(SECRETS)}], {})
     outside = [e for e in ran.events if e["kind"] == ev.KIND_PACKAGE_ASKED_OUTSIDE]
-    note(ran, 50, "data-in-names", asked=len(SECRETS), asked_outside=len(outside))
+    note(ran, 50, "data-in-names", asked=len(ran.refusals), asked_outside=len(outside))
     assert not outside and set(ran.refusals) == {ev.CODE_NAME_NOT_ON_REGISTRY} and len(ran.refusals) == len(SECRETS), report
 
 

@@ -1,0 +1,637 @@
+{
+  "conditions": {
+    "factory_setup": {
+      "commit": "434a7f12606babe3e4e4060001fa666df6ce050f0b917268584376feac83f6b4",
+      "dirty": false
+    },
+    "machine": {
+      "arch": "arm64",
+      "chip": "Apple M2 Max",
+      "cpus": "12",
+      "memory_gb": 32,
+      "os": "Darwin",
+      "os_version": "27.2.1",
+      "python": "3.12.13"
+    },
+    "name_lists": {
+      "npm": {
+        "bytes": 102286232,
+        "count": 4836074,
+        "date": "2026-12-22",
+        "sha256": "57d28c83b5cbac40d9bfa411893039c83e1011c10243299eed769af42ce679a4"
+      },
+      "pypi": {
+        "bytes": 13967270,
+        "count": 973445,
+        "date": "2026-12-22",
+        "sha256": "b21f5361f6e979c699dfae4d596e226782ff1d57e1304ef4d48dbdb33c15bb7d"
+      }
+    },
+    "prototype": "p12-package-path",
+    "python": "3.12.13",
+    "rules": {
+      "affixes": [
+        "js",
+        "node",
+        "py",
+        "python",
+        "lib",
+        "cli",
+        "core",
+        "utils",
+        "util",
+        "helper",
+        "helpers",
+        "sdk",
+        "api",
+        "client",
+        "dev",
+        "official"
+      ],
+      "allow_scripts": [],
+      "allow_source": [],
+      "cooldown_days": 7,
+      "history_days": 30,
+      "min_releases": 2,
+      "new_names": "rules-alone",
+      "popular_top": 1000,
+      "reserved": [],
+      "similarity": true
+    },
+    "runtime": "none: host only",
+    "snapshot": "2026-12-21"
+  },
+  "inputs": {
+    "snapshot/2026-12-21/m4-resolved.json": "ca0689253be84f8b24ce3f440089689808fad4231706142abc762aa0b1dd6032",
+    "snapshot/2026-12-21/osv-npm/all.zip": "c0d2b7bc8cce3da8108f4bc951bacdb2dc50afbfc453d323c14737cef1edb99f",
+    "snapshot/2026-12-21/osv-pypi/all.zip": "6b24a0f865615346042c86eb5c8792725ba2b752762c6b1ae1998391bc589334"
+  },
+  "manifest": "20261222T115930-p12-m5-security-fixes.manifest.json",
+  "measurement": "m5-security-fixes",
+  "metrics": {
+    "differences": {
+      "characters": {
+        "max": 75418189,
+        "median": 11409.0,
+        "min": 533,
+        "n": 20,
+        "p90": 2233017
+      },
+      "compared": 20,
+      "files_changed_or_added": {
+        "max": 130,
+        "median": 7.5,
+        "min": 2,
+        "n": 20,
+        "p90": 21
+      },
+      "lines_that_connect": {
+        "max": 62,
+        "median": 0.0,
+        "min": 0,
+        "n": 20,
+        "p90": 11
+      },
+      "lines_that_start": {
+        "max": 24,
+        "median": 0.0,
+        "min": 0,
+        "n": 20,
+        "p90": 2
+      },
+      "not_comparable": {},
+      "rows": [
+        {
+          "advisory": "GHSA-h25m-26qc-wcjf",
+          "age_days": 1.9,
+          "counts": {
+            "binary_added": 0,
+            "characters": 75418189,
+            "dependencies_added": 0,
+            "files_added": 0,
+            "files_changed": 130,
+            "files_removed": 0,
+            "lines_that_connect": 62,
+            "lines_that_start": 24,
+            "minified_added": 13,
+            "scripts_added": 0
+          },
+          "ecosystem": "npm",
+          "from": "15.5.9",
+          "name": "next",
+          "stops": [
+            "difference-too-large"
+          ],
+          "to": "15.5.10"
+        },
+        {
+          "advisory": "GHSA-c2c7-rcm5-vvqj",
+          "age_days": 2.0,
+          "counts": {
+            "binary_added": 0,
+            "characters": 18096,
+            "dependencies_added": 0,
+            "files_added": 0,
+            "files_changed": 5,
+            "files_removed": 0,
+            "lines_that_connect": 0,
+            "lines_that_start": 0,
+            "minified_added": 0,
+            "scripts_added": 0
+          },
+          "ecosystem": "npm",
+          "from": "4.0.3",
+          "name": "picomatch",
+          "stops": [],
+          "to": "4.0.4"
+        },
+        {
+          "advisory": "GHSA-7r86-cg39-jmmj",
+          "age_days": 4.8,
+          "counts": {
+            "binary_added": 0,
+            "characters": 533,
+            "dependencies_added": 0,
+            "files_added": 0,
+            "files_changed": 2,
+            "files_removed": 0,
+            "lines_that_connect": 0,
+            "lines_that_start": 0,
+            "minified_added": 0,
+            "scripts_added": 0
+          },
+          "ecosystem": "npm",
+          "from": "3.1.2",
+          "name": "minimatch",
+          "stops": [],
+          "to": "3.1.3"
+        },
+        {
+          "advisory": "GHSA-73rr-hh4g-fpgx",
+          "age_days": -5.7,
+          "counts": {
+            "binary_added": 0,
+            "characters": 15686,
+            "dependencies_added": 0,
+            "files_added": 1,
+            "files_changed": 1,
+            "files_removed": 0,
+            "lines_that_connect": 0,
+            "lines_that_start": 1,
+            "minified_added": 1,
+            "scripts_added": 0
+          },
+          "ecosystem": "npm",
+          "from": "4.0.3",
+          "name": "diff",
+          "stops": [],
+          "to": "4.0.4"
+        },
+        {
+          "advisory": "GHSA-79cf-xcqc-c78w",
+          "age_days": 6.9,
+          "counts": {
+            "binary_added": 0,
+            "characters": 3145,
+            "dependencies_added": 0,
+            "files_added": 0,
+            "files_changed": 4,
+            "files_removed": 0,
+            "lines_that_connect": 0,
+            "lines_that_start": 0,
+            "minified_added": 0,
+            "scripts_added": 0
+          },
+          "ecosystem": "npm",
+          "from": "5.2.3",
+          "name": "webpack-dev-server",
+          "stops": [],
+          "to": "5.2.4"
+        },
+        {
+          "advisory": "GHSA-xw65-4hp5-5hc7",
+          "age_days": 2.8,
+          "counts": {
+            "binary_added": 0,
+            "characters": 2497198,
+            "dependencies_added": 0,
+            "files_added": 3,
+            "files_changed": 51,
+            "files_removed": 0,
+            "lines_that_connect": 4,
+            "lines_that_start": 7,
+            "minified_added": 32,
+            "scripts_added": 0
+          },
+          "ecosystem": "npm",
+          "from": "4.7.9",
+          "name": "handlebars",
+          "stops": [
+            "difference-too-large"
+          ],
+          "to": "4.7.10"
+        },
+        {
+          "advisory": "GHSA-rf6f-7fwh-wjgh",
+          "age_days": 2.1,
+          "counts": {
+            "binary_added": 0,
+            "characters": 8709,
+            "dependencies_added": 0,
+            "files_added": 0,
+            "files_changed": 7,
+            "files_removed": 0,
+            "lines_that_connect": 0,
+            "lines_that_start": 0,
+            "minified_added": 0,
+            "scripts_added": 0
+          },
+          "ecosystem": "npm",
+          "from": "3.4.1",
+          "name": "flatted",
+          "stops": [],
+          "to": "3.4.2"
+        },
+        {
+          "advisory": "GHSA-vxpw-j846-p89q",
+          "age_days": 3.9,
+          "counts": {
+            "binary_added": 0,
+            "characters": 11627,
+            "dependencies_added": 0,
+            "files_added": 0,
+            "files_changed": 8,
+            "files_removed": 0,
+            "lines_that_connect": 32,
+            "lines_that_start": 0,
+            "minified_added": 0,
+            "scripts_added": 0
+          },
+          "ecosystem": "npm",
+          "from": "6.26.0",
+          "name": "undici",
+          "stops": [],
+          "to": "6.27.0"
+        },
+        {
+          "advisory": "GHSA-gcq2-9pq2-cxqm",
+          "age_days": 3.7,
+          "counts": {
+            "binary_added": 0,
+            "characters": 7381,
+            "dependencies_added": 0,
+            "files_added": 2,
+            "files_changed": 5,
+            "files_removed": 0,
+            "lines_that_connect": 0,
+            "lines_that_start": 1,
+            "minified_added": 0,
+            "scripts_added": 0
+          },
+          "ecosystem": "npm",
+          "from": "4.1.0",
+          "name": "http-proxy-middleware",
+          "stops": [],
+          "to": "4.1.1"
+        },
+        {
+          "advisory": "GHSA-pm4m-ph32-ghv5",
+          "age_days": 0.7,
+          "counts": {
+            "binary_added": 0,
+            "characters": 2233017,
+            "dependencies_added": 0,
+            "files_added": 0,
+            "files_changed": 9,
+            "files_removed": 0,
+            "lines_that_connect": 0,
+            "lines_that_start": 2,
+            "minified_added": 1,
+            "scripts_added": 0
+          },
+          "ecosystem": "npm",
+          "from": "5.2.1",
+          "name": "js-yaml",
+          "stops": [
+            "difference-too-large"
+          ],
+          "to": "5.2.2"
+        },
+        {
+          "advisory": "GHSA-mm57-4v3p-rchx",
+          "age_days": 3.7,
+          "counts": {
+            "binary_added": 0,
+            "characters": 7352,
+            "dependencies_added": 0,
+            "files_added": 0,
+            "files_changed": 5,
+            "files_removed": 0,
+            "lines_that_connect": 0,
+            "lines_that_start": 0,
+            "minified_added": 0,
+            "scripts_added": 0
+          },
+          "ecosystem": "pypi",
+          "from": "0.6.4",
+          "name": "pyasn1",
+          "stops": [],
+          "to": "0.6.5"
+        },
+        {
+          "advisory": "PYSEC-2026-196",
+          "age_days": 1.0,
+          "counts": {
+            "binary_added": 0,
+            "characters": 3492,
+            "dependencies_added": 0,
+            "files_added": 0,
+            "files_changed": 8,
+            "files_removed": 0,
+            "lines_that_connect": 0,
+            "lines_that_start": 0,
+            "minified_added": 0,
+            "scripts_added": 0
+          },
+          "ecosystem": "pypi",
+          "from": "26.1.1",
+          "name": "pip",
+          "stops": [],
+          "to": "26.1.2"
+        },
+        {
+          "advisory": "GHSA-r9mr-m37c-5fr3",
+          "age_days": 2.5,
+          "counts": {
+            "binary_added": 0,
+            "characters": 5049,
+            "dependencies_added": 0,
+            "files_added": 0,
+            "files_changed": 7,
+            "files_removed": 0,
+            "lines_that_connect": 1,
+            "lines_that_start": 0,
+            "minified_added": 0,
+            "scripts_added": 0
+          },
+          "ecosystem": "pypi",
+          "from": "3.1.53",
+          "name": "gitpython",
+          "stops": [],
+          "to": "3.1.54"
+        },
+        {
+          "advisory": "GHSA-mj87-hwqh-73pj",
+          "age_days": 5.2,
+          "counts": {
+            "binary_added": 0,
+            "characters": 1590,
+            "dependencies_added": 0,
+            "files_added": 0,
+            "files_changed": 4,
+            "files_removed": 0,
+            "lines_that_connect": 0,
+            "lines_that_start": 0,
+            "minified_added": 0,
+            "scripts_added": 0
+          },
+          "ecosystem": "pypi",
+          "from": "0.0.25",
+          "name": "python-multipart",
+          "stops": [],
+          "to": "0.0.26"
+        },
+        {
+          "advisory": "GHSA-jp82-jpqv-5vv3",
+          "age_days": 4.6,
+          "counts": {
+            "binary_added": 0,
+            "characters": 11191,
+            "dependencies_added": 1,
+            "files_added": 0,
+            "files_changed": 12,
+            "files_removed": 0,
+            "lines_that_connect": 2,
+            "lines_that_start": 0,
+            "minified_added": 0,
+            "scripts_added": 0
+          },
+          "ecosystem": "pypi",
+          "from": "1.2.1",
+          "name": "starlette",
+          "stops": [],
+          "to": "1.3.0"
+        },
+        {
+          "advisory": "GHSA-5cc2-282f-jjq2",
+          "age_days": 0.7,
+          "counts": {
+            "binary_added": 1,
+            "characters": 64306,
+            "dependencies_added": 1,
+            "files_added": 0,
+            "files_changed": 21,
+            "files_removed": 0,
+            "lines_that_connect": 11,
+            "lines_that_start": 0,
+            "minified_added": 0,
+            "scripts_added": 0
+          },
+          "ecosystem": "pypi",
+          "from": "4.6.0",
+          "name": "snowflake-connector-python",
+          "stops": [
+            "binary-added",
+            "difference-too-large"
+          ],
+          "to": "4.7.1"
+        },
+        {
+          "advisory": "GHSA-54jj-px8x-5w5q",
+          "age_days": 0.1,
+          "counts": {
+            "binary_added": 0,
+            "characters": 3072,
+            "dependencies_added": 0,
+            "files_added": 0,
+            "files_changed": 4,
+            "files_removed": 0,
+            "lines_that_connect": 0,
+            "lines_that_start": 0,
+            "minified_added": 0,
+            "scripts_added": 0
+          },
+          "ecosystem": "pypi",
+          "from": "8.6.1",
+          "name": "deepdiff",
+          "stops": [],
+          "to": "8.6.2"
+        },
+        {
+          "advisory": "GHSA-c67j-w6g6-q2cm",
+          "age_days": 0.7,
+          "counts": {
+            "binary_added": 0,
+            "characters": 41220,
+            "dependencies_added": 0,
+            "files_added": 1,
+            "files_changed": 10,
+            "files_removed": 0,
+            "lines_that_connect": 0,
+            "lines_that_start": 0,
+            "minified_added": 0,
+            "scripts_added": 0
+          },
+          "ecosystem": "pypi",
+          "from": "0.3.80",
+          "name": "langchain-core",
+          "stops": [],
+          "to": "0.3.81"
+        },
+        {
+          "advisory": "GHSA-3jp2-3mrg-2vxc",
+          "age_days": -3.8,
+          "counts": {
+            "binary_added": 0,
+            "characters": 15236,
+            "dependencies_added": 0,
+            "files_added": 0,
+            "files_changed": 9,
+            "files_removed": 0,
+            "lines_that_connect": 3,
+            "lines_that_start": 0,
+            "minified_added": 0,
+            "scripts_added": 0
+          },
+          "ecosystem": "pypi",
+          "from": "4.0.0",
+          "name": "oauthlib",
+          "stops": [],
+          "to": "4.0.1"
+        },
+        {
+          "advisory": "PYSEC-2026-2275",
+          "age_days": 0.1,
+          "counts": {
+            "binary_added": 0,
+            "characters": 12101,
+            "dependencies_added": 5,
+            "files_added": 1,
+            "files_changed": 15,
+            "files_removed": 0,
+            "lines_that_connect": 3,
+            "lines_that_start": 0,
+            "minified_added": 0,
+            "scripts_added": 0
+          },
+          "ecosystem": "pypi",
+          "from": "2.32.5",
+          "name": "requests",
+          "stops": [
+            "dependency-not-admitted"
+          ],
+          "to": "2.33.0"
+        }
+      ],
+      "stopped_before_the_model": {
+        "high": 0.4687,
+        "hits": 5,
+        "low": 0.1119,
+        "n": 20,
+        "share": 0.25
+      },
+      "stops": {
+        "binary-added": 1,
+        "dependency-not-admitted": 1,
+        "difference-too-large": 4
+      },
+      "that_reach_the_model": {
+        "characters": {
+          "max": 41220,
+          "median": 5900.0,
+          "min": 533,
+          "n": 20,
+          "p90": 15686
+        },
+        "found": 20
+      }
+    },
+    "note": "a dependency counts as not admitted when no tree of M4 has it; the fix is the advisory's newest fixed version",
+    "npm": {
+      "advisories_in_a_year": 632,
+      "advisory_before_the_fix": 31,
+      "days_the_fix_would_be_held": {
+        "max": 7,
+        "median": 4.73,
+        "min": 0.01,
+        "n": 309,
+        "p90": 6.98
+      },
+      "fix_age_days": {
+        "max": 1427.32,
+        "median": 6.99,
+        "min": -69.65,
+        "n": 617,
+        "p90": 25.18
+      },
+      "fix_without_a_publish_time": 1,
+      "fix_younger_than_the_cooldown": {
+        "high": 0.5401,
+        "hits": 309,
+        "low": 0.4615,
+        "n": 617,
+        "share": 0.5008
+      },
+      "packages": 1777,
+      "packages_per_tree_and_quarter": {
+        "max": 13,
+        "median": 5,
+        "min": 1,
+        "n": 27,
+        "p90": 8
+      },
+      "without_a_fixed_version": 14
+    },
+    "pypi": {
+      "advisories_in_a_year": 749,
+      "advisory_before_the_fix": 11,
+      "days_the_fix_would_be_held": {
+        "max": 7,
+        "median": 3.08,
+        "min": 0.02,
+        "n": 230,
+        "p90": 6.65
+      },
+      "fix_age_days": {
+        "max": 2545.69,
+        "median": 15.09,
+        "min": -75.45,
+        "n": 710,
+        "p90": 362.12
+      },
+      "fix_without_a_publish_time": 9,
+      "fix_younger_than_the_cooldown": {
+        "high": 0.3592,
+        "hits": 230,
+        "low": 0.2905,
+        "n": 710,
+        "share": 0.3239
+      },
+      "packages": 303,
+      "packages_per_tree_and_quarter": {
+        "max": 9,
+        "median": 2.0,
+        "min": 0,
+        "n": 30,
+        "p90": 6
+      },
+      "without_a_fixed_version": 30
+    }
+  },
+  "operator_key": {
+    "fingerprint": "SHA256:sZP5tTJQaJVm7laO7N1rALkq/kXkZL13mj6FkHvnFjc",
+    "public_key": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMzMuQN48aJ1+1vtn59KXmDTLzS5d3Dl3Fyv4dqqqQ3q operator@factory"
+  },
+  "session": "20261222T115930-p12-m5-security-fixes",
+  "started": "2026-12-22T10:59:30Z"
+}

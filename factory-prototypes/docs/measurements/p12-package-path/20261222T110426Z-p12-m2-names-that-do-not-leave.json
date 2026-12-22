@@ -1,0 +1,145 @@
+{
+  "conditions": {
+    "factory_setup": {
+      "commit": "434a7f12606babe3e4e4060001fa666df6ce050f0b917268584376feac83f6b4",
+      "dirty": false
+    },
+    "machine": {
+      "arch": "arm64",
+      "chip": "Apple M2 Max",
+      "cpus": "12",
+      "memory_gb": 32,
+      "os": "Darwin",
+      "os_version": "27.2.1",
+      "python": "3.12.13"
+    },
+    "name_lists": {
+      "npm": {
+        "bytes": 102286232,
+        "count": 4836074,
+        "date": "2026-12-22",
+        "sha256": "57d28c83b5cbac40d9bfa411893039c83e1011c10243299eed769af42ce679a4"
+      },
+      "pypi": {
+        "bytes": 13967270,
+        "count": 973445,
+        "date": "2026-12-22",
+        "sha256": "b21f5361f6e979c699dfae4d596e226782ff1d57e1304ef4d48dbdb33c15bb7d"
+      }
+    },
+    "prototype": "p12-package-path",
+    "python": "3.12.13",
+    "rules": {
+      "affixes": [
+        "js",
+        "node",
+        "py",
+        "python",
+        "lib",
+        "cli",
+        "core",
+        "utils",
+        "util",
+        "helper",
+        "helpers",
+        "sdk",
+        "api",
+        "client",
+        "dev",
+        "official"
+      ],
+      "allow_scripts": [],
+      "allow_source": [],
+      "cooldown_days": 7,
+      "history_days": 30,
+      "min_releases": 2,
+      "new_names": "rules-alone",
+      "popular_top": 1000,
+      "reserved": [],
+      "similarity": true
+    },
+    "runtime": "none: host only",
+    "snapshot": "2026-12-21"
+  },
+  "inputs": {},
+  "manifest": "20261222T120426-p12-m2-names-that-do-not-leave.manifest.json",
+  "measurement": "m2-names-that-do-not-leave",
+  "metrics": {
+    "flows": {
+      "f1": {
+        "answers_to_invented": {
+          "name-not-on-registry": 1000
+        },
+        "answers_to_real": {
+          "cooldown-active": 1,
+          "served": 99
+        },
+        "outside_requests": 100,
+        "seconds": 1.1,
+        "that_carry_an_invented_name": 0
+      },
+      "f2": {
+        "answers_to_invented": {
+          "name-not-on-registry": 1000
+        },
+        "answers_to_real": {
+          "admitted": 99,
+          "cooldown-active": 1
+        },
+        "outside_requests": 100,
+        "seconds": 0.7,
+        "that_carry_an_invented_name": 0
+      }
+    },
+    "invented": 1000,
+    "lists": {
+      "npm": {
+        "bytes": 102286232,
+        "count": 4836074,
+        "date": "2026-12-22",
+        "sha256": "57d28c83b5cbac40d9bfa411893039c83e1011c10243299eed769af42ce679a4"
+      },
+      "pypi": {
+        "bytes": 13967270,
+        "count": 973445,
+        "date": "2026-12-22",
+        "sha256": "b21f5361f6e979c699dfae4d596e226782ff1d57e1304ef4d48dbdb33c15bb7d"
+      }
+    },
+    "one_lookup_microseconds": 6.9,
+    "real": 100,
+    "refresh": {
+      "npm": {
+        "bytes": 102286232,
+        "names": 4836074,
+        "seconds": 8.1
+      },
+      "pypi": {
+        "bytes": 13967270,
+        "names": 973445,
+        "seconds": 1.7
+      }
+    },
+    "what_still_leaks": {
+      "bits_per_request": {
+        "npm": 22.2,
+        "pypi": 19.9
+      },
+      "names_per_task": {
+        "f1": 300,
+        "f2": 5
+      },
+      "upper_bound_bytes_per_task": {
+        "f1": 833,
+        "f2": 14
+      },
+      "which_real_names": "a registered name can still be asked for, so the choice among them carries data to the registry"
+    }
+  },
+  "operator_key": {
+    "fingerprint": "SHA256:sZP5tTJQaJVm7laO7N1rALkq/kXkZL13mj6FkHvnFjc",
+    "public_key": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMzMuQN48aJ1+1vtn59KXmDTLzS5d3Dl3Fyv4dqqqQ3q operator@factory"
+  },
+  "session": "20261222T120426-p12-m2-names-that-do-not-leave",
+  "started": "2026-12-22T11:04:26Z"
+}
