@@ -35,8 +35,8 @@ image) and keeps P14's suites passing.
   pushed before the code; 0052 to 0057 likewise for review round 1.
 - **Second ecosystem**: TypeScript on Node 22 — `node:test` with type stripping, `tsc`
   and Biome, each behind the existing interfaces (0043). Fixture `fixture-notes`.
-- **Environments** (0044, 0045): `shared/gate/env_build.py` runs in a build cell (the
-  one step with egress), installing only what a hash-pinned lock names, wheels only for
+- **Environments** (0044, 0045): `shared/gate/env_build.py` runs in a build cell (it
+  reaches the package mirror only), installing only what a hash-pinned lock names, wheels only for
   Python, scripts off for npm. Mounted read-only into gate cells and the agent cell. The
   environment digest is the fifth key of every gate result.
 - **Collection** (0046): `shared/gate/gate_run.py` starts one process per test file as
