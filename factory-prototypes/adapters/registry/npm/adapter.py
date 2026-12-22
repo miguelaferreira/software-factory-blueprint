@@ -31,7 +31,7 @@ NAME = re.compile(r"(?:@[a-z0-9~-][a-z0-9._~-]*/)?[A-Za-z0-9~_-][A-Za-z0-9._~-]*
 MAX_NAME = 214
 VERSION = re.compile(r"\d+\.\d+\.\d+[0-9A-Za-z.+-]*")
 INTEGRITY = re.compile(r"sha512-[A-Za-z0-9+/]{86}==")
-REPOSITORY = re.compile(r"(?:git\+)?(https://[a-z0-9.-]+/[A-Za-z0-9._/-]{1,120})")
+REPOSITORY = re.compile(r"(?:git\+)?(?:https|git|ssh)://(?:git@)?([a-z0-9.-]+/[A-Za-z0-9._/-]{1,120})")
 MAX_MEMBERS, MAX_MANIFEST = 50_000, 2 * 1024 * 1024
 MAX_UNPACKED = 512 * 1024 * 1024
 # The registry's own bulk listing is on another host. This package holds the same list, is republished every day by a
@@ -124,7 +124,7 @@ class NpmRegistry:
         repository = doc.get("repository")
         address = repository.get("url") if isinstance(repository, dict) else repository
         link = REPOSITORY.match(address) if isinstance(address, str) else None
-        return PackageFacts(ECOSYSTEM, name, releases, latest if latest in releases else "", link[1] if link else "")
+        return PackageFacts(ECOSYSTEM, name, releases, latest if latest in releases else "", f"https://{link[1].removesuffix('.git')}" if link else "")
 
     def dates(self, name: str, document: bytes) -> tuple[dict[str, str], list[str]]:
         """(publish time of every version the registry remembers, removed ones included; the versions it still lists)."""

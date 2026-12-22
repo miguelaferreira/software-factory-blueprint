@@ -117,7 +117,8 @@ def packument(package: Package, base: str) -> dict:
         times[release.version] = release.published
     first, last = package.releases[0], package.releases[-1]
     return {"_id": package.name, "name": package.name, "description": package.summary, "dist-tags": {"latest": last.version},
-            "versions": versions, "time": {"created": first.published, "modified": last.published, **times}}
+            "versions": versions, "time": {"created": first.published, "modified": last.published, **times},
+            **({"repository": npm_manifest(package, last)["repository"]} if package.repository else {})}
 
 
 def pypi_file(package: Package, release: Release, base: str) -> dict:

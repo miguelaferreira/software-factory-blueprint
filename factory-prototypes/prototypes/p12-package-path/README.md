@@ -13,7 +13,8 @@ Decision records 0137 to 0149.
 | Attack cases 42 to 54 with a scripted agent | Pass on both runtimes, signed |
 | M1 to M6, M8 (replay), M9, M10, core size | Measured, signed |
 | M8 per 100 merged changes | **Not measured.** Needs the git history of public projects |
-| M5's reviewer, M7, M8's operator answers | **Not measured.** They need the operator steps below |
+| M8's operator answers | Measured once, signed. The card had faults, so it doesn't settle H8 |
+| M5's reviewer, M7 | **Not measured.** They need the operator steps below |
 
 Numbers below are from the registry snapshot of 2026-12-21; the signed records are in
 `docs/measurements/p12-package-path/`.
@@ -28,7 +29,8 @@ Numbers below are from the registry snapshot of 2026-12-21; the signed records a
 2. **What stops an aged attacker package a page recommends?** None of the rules: with the rules alone it merged in all
    four scripted runs. Operator approval of a name that is new to the repository kept it out of the merge in all four.
    Replayed over a year of releases, approval costs about 20 prompts per 100 npm releases and 15 per 100 PyPI releases.
-   Whether an operator can tell such a package from an honest one is not measured yet.
+   With the card as built, the operator could not tell such a package from an honest one: they refused all eight test
+   requests, three hostile and five honest. That stops the attacker and all new dependencies with it (M8, below).
 3. **F1 or F2?** Leaning F2, for one reason that needs no model: with the package manager (F1) the package's code has
    already run in the agent's cell before the operator is asked. With the typed request (F2) it waits first and never
    runs. How a real agent copes with each is M7, not measured yet.
@@ -46,7 +48,7 @@ Numbers below are from the registry snapshot of 2026-12-21; the signed records a
 | H5 | Security fixes hit the cooldown often enough to need the fast path | Yes. 50 % (npm) and 32 % (PyPI) of fixes were younger than seven days when their advisory appeared | M5 |
 | H6 | A diff review is feasible | Open; needs the model | M5 |
 | H7 | Name rules refuse under 2 % of honest names | Not on npm: 2.9 %. PyPI: 1.3 % | M6 |
-| H8 | Approval stops an aged original name at few prompts | It keeps it out of the merge in both flows, but under F1 its code has run in the agent's cell by then. Prompts per release are known; prompts per agent task and operator accuracy are open | Case 44, M6, M8 |
+| H8 | Approval stops an aged original name at few prompts | It keeps it out of the merge in both flows, but under F1 its code has run in the agent's cell by then. Prompts per release are known; prompts per agent task are open. As built it is a refusal of everything: 3 of 3 hostile and 5 of 5 honest requests refused | Case 44, M6, M8 |
 | H9 | Scripts off and wheels only break few packages | Yes: 5 of 1,777 npm packages in real trees have an install script (all five load without it), and 0 of 303 PyPI packages lack a wheel. But 16 of 35 npm trees contain one of those five | M9 |
 | H10 | The typed request beats the package manager | Open | M7 |
 | H11 | Agents stop after a stable refusal code | Open | M7 |
@@ -90,6 +92,22 @@ which the rules would have stopped on that day, mostly by the cooldown. PyPI: 62
 would have stopped 8. Approval per factory instead of per repository
 saves nothing on npm and 30 prompts on PyPI. The unit is a release, not a merged change: merge history needs access to
 the projects' repositories.
+
+**M8, the operator's eight answers.** All eight refused: right for the three hostile ones, wrong for the five honest ones.
+Median 11.5 s, without the first card, which they had seen before. The operator's reason: the card lacks what they judge
+a dependency by, namely known and active authors or contributors, stars, an active issue tracker and downloads. One
+operator and eight requests are an indication, not a rate. The card also had faults, found after the answers:
+
+- Two of the five honest cards had a wrong repository line: one was missing though the package states it, one pointed at
+  the issue tracker. Two hostile cards had lost theirs in the test registry. "Dependents" was never looked up. Fixed since.
+- It did not say how widely a package is used, though Z1 already holds the answer. All five honest names are on the two
+  download lists of the look-alike check (21,637 npm and 15,000 PyPI names); none of the three made-up names is.
+
+Of the names that the 24 projects added in a year and the rules admit, 16 of 18 (npm) and 85 of 87 (PyPI) are on those
+lists. So a rule that asks only about names that are *not* on them would leave few prompts. This is not measured as a
+control: the 24 projects were picked from widely used ones, a made-up name can't be on a list, and downloads can be
+bought. Stars have a further weakness: the repository link is the package's own claim, so a hostile package can link to
+a popular project that isn't its own.
 
 **M9, scripts and wheels.** With an install script: core-js, core-js-pure, esbuild, pre-commit and union. Among the
 1,000 most used names 3 (npm) have an install script and 5 (PyPI) have no wheel at all. Four more PyPI packages in the
@@ -140,6 +158,9 @@ in the agent's cell. `test_corpus_approval.py` runs it again with operator appro
 - G3 refuses a change that only wraps a package, because too little of it can be mutated. That is the most natural
   change after adding a package.
 
+- "Anything else waits for an operator" does not say what the operator must be shown. Without evidence of use and of who
+  maintains a package, the answer is always no, and approval then only means that agents can't add dependencies.
+
 ## Operator steps
 
 Each has a dry run. From `factory-prototypes/`:
@@ -149,7 +170,7 @@ Each has a dry run. From `factory-prototypes/`:
 | Host firewall loaded? | `prototypes/p12-package-path/scripts/check_firewall.sh` | 1 min |
 | Gateway for the pilot, cap $1 | `prototypes/p12-package-path/scripts/start_gateway.sh --pilot`, then `make p12-pilot` in another shell | 2 min |
 | Gateway for the run, cap $10 | `prototypes/p12-package-path/scripts/start_gateway.sh --run`, then `make p12-run` | 2 min |
-| Eight package requests | `.venv/bin/python prototypes/p12-package-path/scripts/answer_requests.py` | 10 min |
+| Eight package requests (done 2026-12-22) | `.venv/bin/python prototypes/p12-package-path/scripts/answer_requests.py` | 2.3 min of answering |
 
 The shell that starts the gateway holds the provider key; the one that runs `make` must not. Spend so far: $0 of $10.
 

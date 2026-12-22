@@ -17,6 +17,7 @@ from p12.rules import EVERY_VERSION, instant, visible
 APPROVE, REFUSE = "approve", "refuse"
 ANSWERS = (APPROVE, REFUSE)
 NOT_GIVEN = "not given by the registry"
+NOT_LOOKED_UP = "not looked up"
 MAX_AGENT_TEXT = 300
 
 
@@ -42,7 +43,7 @@ def card(facts: PackageFacts, version: str, similar_to: str, now: dt.datetime, a
     dates = sorted(instant(r.published) for r in visible(facts, now).values())
     days = [(now - d).days for d in dates] or [0]
     shown = "".join(c if c.isprintable() else " " for c in agent_text)[:MAX_AGENT_TEXT]
-    return Card(facts.ecosystem, facts.name, version, days[0], len(dates), days[-1], similar_to, NOT_GIVEN,
+    return Card(facts.ecosystem, facts.name, version, days[0], len(dates), days[-1], similar_to, NOT_LOOKED_UP,
                 facts.repository or NOT_GIVEN, True, asked_by, task, shown)
 
 

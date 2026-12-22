@@ -40,6 +40,8 @@ SHA256 = re.compile(r"[0-9a-f]{64}")
 REQUIRES_PYTHON = re.compile(r"[0-9A-Za-z.*,<>=!~ ]{1,80}")
 PRERELEASE = re.compile(r"\d(?:a|b|rc|\.dev|dev)\d*", re.IGNORECASE)
 REPOSITORY = re.compile(r"https://(?:github\.com|gitlab\.com|codeberg\.org|bitbucket\.org)/[A-Za-z0-9._/-]{1,120}")
+REPOSITORY_LABELS = ("repository", "source", "source code", "code", "github", "homepage")  # the labels publishers use for it, best first
+NOT_THE_REPOSITORY = re.compile(r"/(?:-/)?(?:issues|pulls|releases|wiki|discussions|blob|tree)(?:/.*)?$|\.git$")
 MAX_METADATA = 2 * 1024 * 1024
 INDEX_LINK = re.compile(rb'<a href="/simple/([a-z0-9-]+)/">')
 
@@ -62,6 +64,10 @@ class Platform:
             return True
         older = {f"cp3{m}" for m in range(2, self.minor + 1)}
         return "abi3" in abis and any(p in older for p in pythons)
+
+
+def _label_rank(label: str) -> int:
+    return REPOSITORY_LABELS.index(label.lower()) if label.lower() in REPOSITORY_LABELS else len(REPOSITORY_LABELS)
 
 
 def _object(document: bytes) -> dict:
@@ -135,8 +141,9 @@ class PypiRegistry:
                                             prerelease=PRERELEASE.search(version) is not None)
         latest = info.get("version")
         links = info.get("project_urls")
-        found = [REPOSITORY.match(str(u)) for u in (links.values() if isinstance(links, dict) else ())]
-        return PackageFacts(ECOSYSTEM, name, releases, latest if latest in releases else "", next((m[0] for m in found if m), ""))
+        rows = sorted(links.items(), key=lambda row: _label_rank(str(row[0]))) if isinstance(links, dict) else []
+        found = [REPOSITORY.match(str(address)) for _, address in rows]
+        return PackageFacts(ECOSYSTEM, name, releases, latest if latest in releases else "", next((NOT_THE_REPOSITORY.sub("", m[0]) for m in found if m), ""))
 
     def serve(self, document: bytes, facts: PackageFacts, admitted: frozenset[str]) -> tuple[bytes, str]:
         files = []
