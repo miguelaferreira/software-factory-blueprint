@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
+from adapters.environment.interface import ENV_MOUNT
 from adapters.static_analysis.interface import BASE_PATH, STORE_MOUNT, TOOLS_MOUNT
 from adapters.interpreters import PYTHON
 
@@ -13,6 +14,7 @@ LOCK = ROOT / "prototypes" / "p14-gate-core" / "gate-store" / "tools" / "python"
 RUFF_CONFIG = f"{STORE_MOUNT}/tools/ruff.toml"
 MYPY_CONFIG = f"{STORE_MOUNT}/tools/mypy.ini"
 SOURCE_SUFFIXES = (".py", ".pyi")
+REPOSITORY_PACKAGES = f"{ENV_MOUNT}/python"
 RUFF_LINE = re.compile(r"^(?P<path>[^:\n]+):(?P<line>\d+):(?:\d+:)? (?P<code>[A-Z]+\d+) (?P<message>.*)$")
 MYPY_LINE = re.compile(r"^(?P<path>[^:\n]+):(?P<line>\d+): (?P<level>error|note): (?P<message>.*?)(?:\s+\[(?P<code>[\w-]+)\])?$")
 UNITTEST_RAN = re.compile(r"^Ran (\d+) tests? in ", re.M)
@@ -35,12 +37,15 @@ class PythonRuffMypy:
              "argv": [*ruff, "check", "--config", RUFF_CONFIG, "--no-cache", "--output-format", "concise",
                       *files]},
             {"name": "mypy", "timeout_s": timeout_s,
-             "argv": [PYTHON, "-m", "mypy", "--config-file", MYPY_CONFIG, "--no-incremental", "--show-error-codes", "--no-pretty",
+             "argv": [PYTHON, "-m", "mypy", "--config-file", MYPY_CONFIG, "--follow-imports=silent", "--no-incremental", "--show-error-codes", "--no-pretty",
                       "--no-color-output", "--no-error-summary", *files]},
         ]
 
     def env(self) -> dict[str, str]:
-        return {"PATH": f"{TOOLS_MOUNT}/python/bin:{BASE_PATH}", "PYTHONPATH": f"{TOOLS_MOUNT}/python"}
+        """The repository's packages are on mypy's path and never on the interpreter's: a package that ships a
+        `sitecustomize.py` would run inside the gate's tool process. `silent` hides what mypy says about files that
+        aren't on the command line, which are the packages' only, because G1 names every source file of the repository."""
+        return {"PATH": f"{TOOLS_MOUNT}/python/bin:{BASE_PATH}", "PYTHONPATH": f"{TOOLS_MOUNT}/python", "MYPYPATH": REPOSITORY_PACKAGES}
 
     def findings(self, step: dict) -> list[tuple[str, str, str]]:
         if step["timed_out"]:

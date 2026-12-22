@@ -7,6 +7,7 @@ commands the in-cell builder runs there, and how a built environment is mounted 
 from __future__ import annotations
 
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Protocol
 
 ENV_MOUNT = "/env"  # where a repository's environment is mounted, read-only, in gate cells and the agent's cell
@@ -39,6 +40,10 @@ class EnvironmentBuilder(Protocol):
         """Every package of a lock `validate` passed, nested copies included."""
         ...
 
+    def direct(self, lock_text: str, manifest_text: str) -> frozenset[str]:
+        """The packages the repository asks for itself. Every package of the lock where the format doesn't say (0143)."""
+        ...
+
     def packages(self, lock_text: str) -> dict[str, str]:
         """name -> version of every package a valid lock installs."""
         ...
@@ -50,6 +55,22 @@ class EnvironmentBuilder(Protocol):
     def build_steps(self, mirror: str) -> list[list[str]]:
         """Commands for the in-cell builder: install from BUILD_INPUT into BUILD_OUTPUT, every archive from the mirror
         at this address (0144). No scripts, no source builds."""
+        ...
+
+    def range_ok(self, wanted: str) -> bool:
+        """A plain version range in the form this ecosystem's manifest takes; "" is any version."""
+        ...
+
+    def resolve_inputs(self, lock_text: str, manifest_text: str, name: str, wanted: str) -> dict[str, bytes]:
+        """BUILD_INPUT for resolving the lock again with one more direct package, or another range of one it has (0142)."""
+        ...
+
+    def resolve_steps(self, mirror: str) -> list[list[str]]:
+        """Commands that resolve in a build cell with the ecosystem's own resolver. Nothing is installed or run."""
+        ...
+
+    def resolved(self, output: Path, lock_text: str, manifest_text: str, name: str, wanted: str) -> tuple[str, str]:
+        """(the new lock, the new manifest) from what the steps left. The caller validates both. Raises ValueError."""
         ...
 
     def mounts(self) -> list[tuple[str, str]]:

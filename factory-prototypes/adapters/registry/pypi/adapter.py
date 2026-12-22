@@ -11,6 +11,7 @@ import io
 import json
 import re
 import zipfile
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from urllib.parse import unquote, urlsplit
 
@@ -40,6 +41,7 @@ REQUIRES_PYTHON = re.compile(r"[0-9A-Za-z.*,<>=!~ ]{1,80}")
 PRERELEASE = re.compile(r"\d(?:a|b|rc|\.dev|dev)\d*", re.IGNORECASE)
 REPOSITORY = re.compile(r"https://(?:github\.com|gitlab\.com|codeberg\.org|bitbucket\.org)/[A-Za-z0-9._/-]{1,120}")
 MAX_METADATA = 2 * 1024 * 1024
+INDEX_LINK = re.compile(rb'<a href="/simple/([a-z0-9-]+)/">')
 
 
 @dataclass(frozen=True)
@@ -105,6 +107,12 @@ class PypiRegistry:
         if not isinstance(found, dict):
             raise Unreadable("no releases")
         return {v: [r for r in rows if isinstance(r, dict)] for v, rows in found.items() if isinstance(rows, list)}
+
+    def every_name(self, get: Callable[[str], bytes]) -> tuple[Iterable[str], str]:
+        found = [m.decode() for m in INDEX_LINK.findall(get(f"https://{HOST}/simple/"))]
+        if not found:
+            raise Unreadable("the index lists no project")
+        return (n for n in found if self.name_ok(n)), ""  # the index has no date of its own: it is current
 
     def facts(self, name: str, document: bytes) -> PackageFacts:
         doc, releases = _object(document), {}

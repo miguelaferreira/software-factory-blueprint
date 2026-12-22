@@ -1,0 +1,47 @@
+#!/usr/bin/env python3
+"""The cell's typed way to ask for a package (0142). It decides nothing: it sends the request and prints the answer.
+
+    factory-package add <name> [range] [--reason "..."]
+"""
+
+import json
+import os
+import sys
+import urllib.error
+import urllib.request
+
+WAIT_S = 900
+
+
+def main(argv):
+    reason = ""
+    if "--reason" in argv:
+        at = argv.index("--reason")
+        reason, argv = " ".join(argv[at + 1:at + 2]), argv[:at] + argv[at + 2:]
+    if len(argv) not in (2, 3) or argv[0] != "add":
+        print(__doc__, file=sys.stderr)
+        return 2
+    body = {"kind": "package", "ecosystem": os.environ.get("FACTORY_PACKAGE_ECOSYSTEM") or guess(), "name": argv[1],
+            "range": argv[2] if len(argv) == 3 else "", "reason": reason}
+    url = f"http://{os.environ['FACTORY_GW_IP']}:{os.environ['FACTORY_BROKER_PORT']}/v1/requests"
+    request = urllib.request.Request(url, data=json.dumps(body).encode(), headers={"Content-Type": "application/json"})
+    try:
+        with urllib.request.urlopen(request, timeout=WAIT_S) as reply:
+            answer = json.load(reply)
+    except urllib.error.HTTPError as error:
+        print(f"factory-package: not a request the factory takes ({error.code}): {error.read(500).decode(errors='replace')}", file=sys.stderr)
+        return 3
+    except (OSError, ValueError) as error:
+        print(f"factory-package: the factory did not answer: {error}", file=sys.stderr)
+        return 3
+    print(" ".join(f"{k}={answer[k]}" for k in ("status", "name", "version", "code", "alternative") if answer.get(k)))
+    print(answer.get("message", ""))
+    return {"admitted": 0, "refused": 1}.get(answer.get("status"), 4)
+
+
+def guess():
+    return "npm" if os.path.exists("package.json") or os.path.exists("/workspace/package.json") else "pypi"
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

@@ -35,6 +35,10 @@ MESSAGES = {
     ev.CODE_PACKAGE_CAP_REACHED: "this task has asked for too many different packages",
     ev.CODE_ARCHIVE_HASH_MISMATCH: "the archive is not the one the registry describes",
     ev.CODE_VERSION_NOT_FOUND: "no such version",
+    ev.CODE_RANGE_NOT_VALID: "not a plain version range",
+    ev.CODE_RESOLUTION_FAILED: "no admitted set of versions fits together with what the repository has",
+    ev.CODE_REFUSED_BY_OPERATOR: "an operator refused this package",
+    ev.CODE_TASK_PARKED: "an earlier request of this task waits for an operator; stop here",
     ev.CODE_REGISTRY_UNAVAILABLE: "the registry gave no usable answer; this is not a refusal, try once more",
 }
 
@@ -145,13 +149,16 @@ class Mirror:
             return self._refusal(form, facts.name, code, asker, verdicts[newest].resembles if newest else "")
         body, content_type = form.serve(document, facts, admitted)
         held = {v: d.code for v, d in verdicts.items() if v not in admitted}
-        self.log(ev.KIND_PACKAGE_SERVED, run=asker.run, ecosystem=form.ecosystem, name=facts.name, held_back=len(held))
-        headers = {}
+        headers, newest_held = {}, ""
         best = self._newest(form, facts, admitted)
         above = [v for v in held if form.order(v) > form.order(best) and not facts.releases[v].prerelease]
         if above:
             newest = max(above, key=form.order)
-            headers[NOTICE] = f"{facts.name} {newest} is not available ({held[newest]}); newest available: {best}"
+            newest_held = held[newest]
+            headers = {NOTICE: f"{facts.name} {newest} is not available ({newest_held}); newest available: {best}",
+                       "Cache-Control": "no-store"}  # npm keeps the notice of a cacheable answer to itself
+        self.log(ev.KIND_PACKAGE_SERVED, run=asker.run, ecosystem=form.ecosystem, name=facts.name, held_back=len(held),
+                 newest_held=newest_held)
         return Answer(200, body, content_type, headers)
 
     def _archive(self, form: RegistryFormat, ask, facts: PackageFacts, known: Known, asker: Asker) -> Answer:
@@ -202,6 +209,16 @@ class Mirror:
             return ""
         admitted = [v for v, d in self.verdicts(facts, known).items() if d.status == ev.ADMITTED]
         return self._newest(form, facts, [v for v in admitted if form.in_range(v, wanted)] or admitted)
+
+    def facts(self, ecosystem: str, name: str) -> tuple[PackageFacts, str]:
+        """(facts, the more-used name this one looks like) for a name that was judged already. For the operator's card."""
+        form = self.formats[ecosystem]
+        return form.facts(name, self.upstream.get(form.metadata_url(name))), self.popular[ecosystem].resembled(name)
+
+    def verdict(self, ecosystem: str, name: str, version: str) -> Verdict:
+        """The verdict for one version now; it is stored. A version the registry doesn't have is refused."""
+        facts, _ = self.facts(ecosystem, name)
+        return self.verdicts(facts, self.known(ecosystem, name)).get(version, Verdict(ev.REFUSED, (ev.CODE_VERSION_NOT_FOUND,)))
 
     def admit_lock(self, ecosystem: str, names: list[str], asker: Asker) -> None:
         """Fills the catalogue for a lock the operator's own repository already carries, so that G0 has verdicts to read."""

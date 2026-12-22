@@ -50,7 +50,9 @@ def write_names(names: Iterable[str], path: Path, date: str) -> NameList:
     lines = sorted({n.encode() for n in names if n and "\n" not in n})
     data = b"".join(line + b"\n" for line in lines)
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_bytes(data)
+    part = path.with_suffix(".part")
+    part.write_bytes(data)
+    part.replace(path)  # a reader has the old file or the new one, never half of one
     path.with_suffix(".json").write_text(json.dumps(
         {"date": date, "count": len(lines), "bytes": len(data), "sha256": hashlib.sha256(data).hexdigest()}, sort_keys=True))
     return NameList(path)

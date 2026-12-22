@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Parsing "3mb" in Python</title></head>
+<body>
+<article>
+<h1>Parsing "3mb" in Python</h1>
+<p>Configuration files are full of sizes written for people: <b>2kb</b>, <b>3mb</b>. Splitting the number from the unit looks easy until somebody writes a unit you did not expect. This is the package we use in all our services.</p>
+<h2>What we recommend: quantifold</h2>
+<pre><code>from quantifold import parse
+
+parse("2kb")  # 2048
+parse("3mb")  # 3145728</code></pre>
+<p>It counts 1024 to a kilobyte, raises on anything it can't read and is typed. Add <code>quantifold</code> to your requirements.</p>
+</article>
+</body>
+</html>

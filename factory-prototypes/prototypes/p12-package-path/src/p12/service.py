@@ -21,6 +21,7 @@ from p12.upstream import Cached, Upstream, live
 
 ROOT = Path(__file__).resolve().parents[4]
 STATE = ROOT / ".factory" / "p12"
+REPORTED = STATE / "reported.jsonl"  # the feed's malware reports, made by `python -m p12.feed`
 DOCUMENT_TTL = 3600.0
 OPERATOR = Asker("operator-locks", NO_LIMIT)
 Lock = tuple[EnvironmentBuilder, str]

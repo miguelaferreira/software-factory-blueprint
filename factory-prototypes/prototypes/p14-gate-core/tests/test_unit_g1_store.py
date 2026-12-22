@@ -200,3 +200,12 @@ def test_a_tool_that_does_not_finish_says_that_no_result_is_a_failure():
     from adapters.static_analysis.python_ruff_mypy.adapter import PythonRuffMypy
     code, name, message = PythonRuffMypy().findings({"name": "mypy", "timed_out": True, "exit_code": -1, "output": ""})[0]
     assert (code, name) == ("tool-timeout", "mypy") and "counted as a failure" in message and "pass" not in message
+
+
+def test_the_repositorys_packages_are_typed_without_being_importable_by_the_tools():
+    from adapters.static_analysis.python_ruff_mypy.adapter import REPOSITORY_PACKAGES, PythonRuffMypy
+    analyzer = PythonRuffMypy()
+    env = analyzer.env()
+    assert env["MYPYPATH"] == REPOSITORY_PACKAGES and REPOSITORY_PACKAGES not in env["PYTHONPATH"].split(":") + env["PATH"].split(":")
+    mypy = next(s for s in analyzer.steps(["a.py", "b.py"], 1) if s["name"] == "mypy")
+    assert "--follow-imports=silent" in mypy["argv"] and mypy["argv"][-2:] == ["a.py", "b.py"]

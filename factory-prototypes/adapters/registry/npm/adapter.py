@@ -10,6 +10,7 @@ import json
 import re
 import tarfile
 import zlib
+from collections.abc import Callable, Iterable
 from urllib.parse import quote, unquote
 
 from adapters.registry import versions
@@ -33,6 +34,9 @@ INTEGRITY = re.compile(r"sha512-[A-Za-z0-9+/]{86}==")
 REPOSITORY = re.compile(r"(?:git\+)?(https://[a-z0-9.-]+/[A-Za-z0-9._/-]{1,120})")
 MAX_MEMBERS, MAX_MANIFEST = 50_000, 2 * 1024 * 1024
 MAX_UNPACKED = 512 * 1024 * 1024
+# The registry's own bulk listing is on another host. This package holds the same list, is republished every day by a
+# third party, and is read as data: nothing in it is installed or run.
+NAMES_PACKAGE, NAMES_MEMBER = "all-the-package-names", "package/names.json"
 
 
 def _object(document: bytes) -> dict:
@@ -81,6 +85,26 @@ class NpmRegistry:
     def archive_url(self, name: str, version: str) -> str:
         return f"https://{HOST}/{name}/-/{archive_name(name, version)}"
 
+    def every_name(self, get: Callable[[str], bytes]) -> tuple[Iterable[str], str]:
+        facts = self.facts(NAMES_PACKAGE, get(self.metadata_url(NAMES_PACKAGE)))
+        if not facts.latest:
+            raise Unreadable("the name list has no latest release")
+        archive = facts.releases[facts.latest].archives[0]
+        data = get(archive.url)
+        if self.archive_hash(data) != archive.hash:
+            raise Unreadable("the name list's archive does not have the hash the registry gives")
+        try:
+            with tarfile.open(fileobj=io.BytesIO(data), mode="r:gz") as tar:
+                member = tar.getmember(NAMES_MEMBER)
+                if not member.isfile() or member.size > MAX_UNPACKED:
+                    raise Unreadable("the name list is not a file of a usable size")
+                names = json.loads(tar.extractfile(member).read())  # type: ignore[union-attr]
+        except (KeyError, ValueError, tarfile.TarError, EOFError, OSError, zlib.error) as error:
+            raise Unreadable("the name list is not readable") from error
+        if not isinstance(names, list):
+            raise Unreadable("the name list is not a list")
+        return (n for n in names if isinstance(n, str) and self.name_ok(n)), facts.releases[facts.latest].published
+
     def facts(self, name: str, document: bytes) -> PackageFacts:
         doc = _object(document)
         if doc.get("name") != name:
@@ -101,6 +125,14 @@ class NpmRegistry:
         address = repository.get("url") if isinstance(repository, dict) else repository
         link = REPOSITORY.match(address) if isinstance(address, str) else None
         return PackageFacts(ECOSYSTEM, name, releases, latest if latest in releases else "", link[1] if link else "")
+
+    def dates(self, name: str, document: bytes) -> tuple[dict[str, str], list[str]]:
+        """(publish time of every version the registry remembers, removed ones included; the versions it still lists)."""
+        doc = _object(document)
+        if doc.get("name") != name:
+            raise Unreadable("the document is about another name")
+        times = {v: t for v, t in _sub(doc, "time").items() if v not in NOT_VERSIONS and VERSION.fullmatch(v) and isinstance(t, str)}
+        return times, sorted(v for v in _sub(doc, "versions") if VERSION.fullmatch(v))
 
     def serve(self, document: bytes, facts: PackageFacts, admitted: frozenset[str]) -> tuple[bytes, str]:
         doc = _object(document)

@@ -8,11 +8,13 @@ from urllib.parse import quote
 
 import pytest
 
+from adapters.advisory_feed.interface import MalwareReport
 from adapters.registry.npm.adapter import NpmRegistry
 from adapters.registry.pypi.adapter import Platform, PypiRegistry
 from adapters.registry.versions import in_range, order
 from conftest import NOW
 from factory import events as ev
+from p12 import feed
 from p12 import testregistry as fixtures
 from p12.catalogue import MARK_APPROVED, MARK_FAST_PATH, MARK_MALICIOUS, Catalogue, Entry
 from p12.mirror import NOTICE, Asker, Mirror
@@ -190,6 +192,26 @@ def test_marks_change_the_next_verdict(setup):
     assert versions(NPM, mirror.get(NPM, PLAIN, ASKER)) == {YOUNG}
     mirror.catalogue.mark(NPM, FRESH, EVERY_VERSION, MARK_APPROVED, "operator", MADE)
     assert mirror.get(NPM, FRESH, ASKER).code == ev.CODE_COOLDOWN_ACTIVE  # an approval never lifts the cooldown
+
+
+@pytest.mark.parametrize("ecosystem", ECOSYSTEMS)
+def test_nothing_the_feed_reports_is_ever_downloaded(setup, tmp_path, ecosystem):
+    """The safety rule of 0137: a reported version's archive isn't requested, and a reported package isn't asked about."""
+    mirror, outside = setup(extra_names=(SCRIPTED, SOURCE))
+    reports = [MalwareReport("MAL-1", ecosystem, PLAIN, MADE, (MIDDLE,), False, ()), MalwareReport("MAL-2", ecosystem, SCRIPTED, MADE, (), True, ()),
+               MalwareReport("MAL-3", ecosystem, SOURCE, MADE, (), False, ()), MalwareReport("MAL-4", ecosystem, FRESH, MADE, (), True, (), withdrawn=True)]
+    assert feed.prepare(reports, tmp_path / "reported.jsonl") == 3
+    assert feed.load(tmp_path / "reported.jsonl", mirror.catalogue, MADE) == 3
+    assert mirror.get(ecosystem, archive_path(ecosystem, PLAIN, MIDDLE), ASKER).code == ev.CODE_KNOWN_MALICIOUS
+    assert mirror.decide(ecosystem, SCRIPTED, "", ASKER).code == mirror.decide(ecosystem, SOURCE, "", ASKER).code == ev.CODE_KNOWN_MALICIOUS
+    form = mirror.formats[ecosystem]
+    assert set(outside.urls) == {form.metadata_url(PLAIN)}
+    assert mirror.get(ecosystem, archive_path(ecosystem, PLAIN, OLD), ASKER).status == 200
+
+
+def test_a_live_mirror_does_not_start_without_the_reports(tmp_path):
+    with pytest.raises(feed.NoReports):
+        feed.load(tmp_path / "missing.jsonl", Catalogue(), MADE)
 
 
 @pytest.mark.parametrize("setting", SETTINGS)

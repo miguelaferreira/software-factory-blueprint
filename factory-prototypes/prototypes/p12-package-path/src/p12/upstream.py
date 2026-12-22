@@ -7,6 +7,7 @@ agent's text never gets here. The live upstream is P11's one-hop fetcher with th
 from __future__ import annotations
 
 import hashlib
+import os
 import threading
 import time
 from collections.abc import Callable
@@ -89,7 +90,7 @@ class Cached:
                 return path.read_bytes()
             self.asked(url)
             data = self.inner.get(url)
-            part = path.with_suffix(".part")
+            part = path.with_suffix(f".{os.getpid()}-{threading.get_ident()}")  # two processes may share the folder
             part.write_bytes(data)
             part.replace(path)
             return data

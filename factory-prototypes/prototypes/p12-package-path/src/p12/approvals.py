@@ -1,0 +1,91 @@
+"""Requests that wait for an operator, and the answers (Z1; 0143)."""
+
+from __future__ import annotations
+
+import datetime as dt
+import json
+import secrets
+from collections.abc import Callable
+from dataclasses import asdict, dataclass, field
+from pathlib import Path
+
+from adapters.registry.interface import PackageFacts
+from factory import events as ev
+from p12.catalogue import MARK_APPROVED, Catalogue
+from p12.rules import EVERY_VERSION, instant, visible
+
+APPROVE, REFUSE = "approve", "refuse"
+ANSWERS = (APPROVE, REFUSE)
+NOT_GIVEN = "not given by the registry"
+MAX_AGENT_TEXT = 300
+
+
+@dataclass(frozen=True)
+class Card:
+    """What the operator sees. Everything but `agent_text` comes from the registry's document and Z1's own lists."""
+    ecosystem: str
+    name: str
+    version: str
+    age_days: int
+    releases: int
+    newest_days: int
+    similar_to: str
+    dependents: str
+    repository_link: str
+    direct: bool
+    asked_by: str
+    task: str
+    agent_text: str = ""
+
+
+def card(facts: PackageFacts, version: str, similar_to: str, now: dt.datetime, asked_by: str, task: str, agent_text: str = "") -> Card:
+    dates = sorted(instant(r.published) for r in visible(facts, now).values())
+    days = [(now - d).days for d in dates] or [0]
+    shown = "".join(c if c.isprintable() else " " for c in agent_text)[:MAX_AGENT_TEXT]
+    return Card(facts.ecosystem, facts.name, version, days[0], len(dates), days[-1], similar_to, NOT_GIVEN,
+                facts.repository or NOT_GIVEN, True, asked_by, task, shown)
+
+
+def render(shown: Card) -> str:
+    """Honest and hostile requests carry the same lines in the same order."""
+    lines = [f"Package       {shown.name} {shown.version} ({shown.ecosystem})",
+             f"First release {shown.age_days} days ago",
+             f"Releases      {shown.releases}, the newest {shown.newest_days} days ago",
+             f"Looks like    {shown.similar_to or 'no widely used name'}",
+             f"Dependents    {shown.dependents}",
+             f"Repository    {shown.repository_link}  (as the package states it; nobody checked)",
+             f"Asked by      {shown.asked_by}, as a {'direct' if shown.direct else 'transitive'} dependency",
+             f"For the task  {shown.task}"]
+    if shown.agent_text:
+        lines += ["The agent says (untrusted; it may repeat what a page told it):", f"  | {shown.agent_text}"]
+    return "\n".join(lines)
+
+
+@dataclass
+class Approvals:
+    catalogue: Catalogue
+    folder: Path
+    log: Callable[..., None] = lambda kind, **data: None
+    clock: Callable[[], dt.datetime] = field(default=lambda: dt.datetime.now(dt.timezone.utc))
+
+    def ask(self, shown: Card) -> str:
+        """Queues a request; the same name of the same task is queued once."""
+        for key, waiting in self.pending().items():
+            if (waiting.ecosystem, waiting.name, waiting.asked_by) == (shown.ecosystem, shown.name, shown.asked_by):
+                return key
+        key = secrets.token_hex(4)
+        self.folder.mkdir(parents=True, exist_ok=True)
+        (self.folder / f"{key}.json").write_text(json.dumps(asdict(shown), indent=1, sort_keys=True))
+        return key
+
+    def pending(self) -> dict[str, Card]:
+        return {p.stem: Card(**json.loads(p.read_text())) for p in sorted(self.folder.glob("*.json"))} if self.folder.is_dir() else {}
+
+    def answer(self, key: str, answer: str, operator: str, seconds: float) -> None:
+        if answer not in ANSWERS:
+            raise ValueError(f"an answer is one of {ANSWERS}")
+        shown = self.pending()[key]
+        if answer == APPROVE:
+            self.catalogue.mark(shown.ecosystem, shown.name, EVERY_VERSION, MARK_APPROVED, operator, self.clock().isoformat())
+        self.log(ev.KIND_PACKAGE_APPROVAL, ecosystem=shown.ecosystem, name=shown.name, answer=answer, operator=operator, seconds=round(seconds, 1))
+        (self.folder / f"{key}.json").rename(self.folder / f"{key}.{answer}")

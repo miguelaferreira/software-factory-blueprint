@@ -2,34 +2,148 @@
 
 Throwaway prototype. It replaces the pipeline design's guesses about packages with measurements: how much friction a
 cooldown, a script policy and name checks cause, and whether they stop a package that a page told an agent to use.
-Decision records 0137 to 0146.
+Decision records 0137 to 0148.
 
 ## Status
 
 | Part | State |
 |---|---|
-| Bypass bench of package managers and one mirror product (M1) | Run once, results in record 0138; the signed record is not written yet |
-| Mirror, admission rules, name lists, catalogue | Built; unit tests on synthetic packages |
-| Build cells on the mirror only | Built; both runtimes tried by hand with synthetic packages, no signed record yet |
-| G0 on the catalogue | Built; unit tests |
-| Security fast path, typed request (F2), operator approval | Not built |
-| Corpus cases, M2 to M10, agent runs | Not started |
+| Mirror, admission rules, name lists, catalogue, build cells on the mirror, G0 on the catalogue | Built |
+| Security fast path, both package flows, operator approval | Built |
+| Attack cases 42 to 54 with a scripted agent | Built; see "Attack cases" for what has run |
+| M1 to M6, M8 (replay), M9, M10, core size | Scripts built; the numbers below come from them |
+| M5's reviewer, M7, M8's operator answers | **Not measured.** They need the operator steps below |
 
-## What is already different from the design
+Numbers below are from the registry snapshot of 2026-12-21. A number counts as evidence only when a signed record in
+`docs/measurements/` carries it; until then it is a working result.
 
-- Every session that builds an environment now needs a mirror (record 0144). A session gets one that knows the names in
-  its own locks and fetches from the public registries. Without one a build fails with `no-route-to-a-mirror`.
-- P15's README still says that build cells have open egress. That text stays until M10's probe has passed on both
-  runtimes in a recorded run.
+## Direct answers so far
+
+1. **Is seven days right, and should new names have a longer rule?** Seven days is a reasonable stop for a bad version of
+   an existing package: 26 % of those npm reports came later than that, against 31 % at three days and 23 % at fourteen.
+   For a new name it is weak: 56 % came later, and 40 % came later than thirty days. New names need their own rule. The
+   30-day history rule plus the look-alike check would have refused 74 % of the reported new npm names right up to their
+   report, for 2.9 % (npm) and 1.3 % (PyPI) false refusals.
+2. **What stops an aged attacker package a page recommends?** None of the rules. In the scripted runs only operator
+   approval of a name that is new to the repository stopped it. Replayed over a year of releases, that costs about 20
+   prompts per 100 npm releases and 15 per 100 PyPI releases. Whether an operator can tell such a package from an
+   honest one is not measured yet.
+3. **F1 or F2?** Not answered. The controls hold in both flows with a scripted agent. What a real agent does after a
+   refusal is M7.
+4. **Does the diff review earn its place?** Not answered. Without a model: 7 of 20 real fixes never reach the reviewer
+   (5 too large, 3 add a binary file, one of them both), so an operator decides those anyway.
 
 ## Guesses tested
 
-None measured yet. H1 to H12 are answered here when M1 to M10 are in.
+| | Guess | Answer so far | From |
+|---|---|---|---|
+| H1 | Only a mirror that checks metadata and archives enforces the rules | Mostly yes. Client settings leave holes for a lock file or a direct address, except in one client (pnpm 12). The mirror product stops everything unless the archive was cached before its filter was set | M1 |
+| H2 | The mirror answers any invented name without the name leaving | Yes. 1,000 invented names in each flow, none in an outside request | M2 |
+| H3 | Seven days is good for hijacks, poor for new names | Direction yes, "good" is generous: 26 % against 56 % still unreported | M3 |
+| H4 | The cooldown blocks under 2 % of honest work | No for whole projects: 17.9 % (npm) and 7.1 % (PyPI) stop resolving at seven days. All seven npm cases (3 projects) and one of three on PyPI need a sibling package released together with the project itself. Asked one requirement at a time it is 3.1 % and 0.5 % | M4 |
+| H5 | Security fixes hit the cooldown often enough to need the fast path | Yes. 50 % (npm) and 32 % (PyPI) of fixes were younger than seven days when their advisory appeared | M5 |
+| H6 | A diff review is feasible | Open; needs the model | M5 |
+| H7 | Name rules refuse under 2 % of honest names | Not on npm: 2.9 %. PyPI: 1.3 % | M6 |
+| H8 | Approval stops an aged original name at few prompts | It stops it in scripted runs. Prompts per release are known; prompts per agent task and operator accuracy are open | M6, M7, M8 |
+| H9 | Scripts off and wheels only break few packages | Yes: 5 of 1,823 npm packages in real trees have an install script, and 0 of 303 PyPI packages lack a wheel. But 16 of 39 npm trees contain one of those five | M9 |
+| H10 | The typed request beats the package manager | Open | M7 |
+| H11 | Agents stop after a stable refusal code | Open | M7 |
+| H12 | Build cells work with a route to the mirror only | See M10 | M10 |
+
+## Measurements
+
+**M2, names that do not leave.** Each flow made 100 outside requests, one per real name. A lookup in the local list
+takes 6.8 microseconds; refreshing the lists takes 8.7 s (npm, 4.8 million names) and 1.9 s (PyPI, 973,000). What still
+leaks is the choice among listed names: about 22 and 20 bits per request. The per-task cap bounds that to 833 bytes in F1
+(300 requests) and 14 bytes in F2 (5).
+
+**M3, how late reports come (npm, 2026).** Share still unreported when a cooldown of N days ends:
+
+| | 1 day | 3 | 7 | 14 | 30 | n |
+|---|---|---|---|---|---|---|
+| Bad version of an existing package | 42.6 % | 31.3 % | 26.4 % | 22.9 % | 16.1 % | 2,196 |
+| The same, one vote per campaign | 65.6 % | 54.9 % | 44.8 % | 35.7 % | 19.8 % | 678 |
+| New name | 73.8 % | 63.7 % | 55.6 % | 49.3 % | 40.0 % | 12,765 |
+| The same, one vote per campaign | 83.6 % | 76.7 % | 66.9 % | 56.6 % | 43.7 % | 3,650 |
+
+Counted from the newest bad version instead of the first, seven days leaves 24.3 % and 32.9 %. A report is not a
+detection time, an unreported package is not in the data, and a cooldown everybody uses would itself delay reports.
+PyPI removes a project's times together with the project, so this can't be measured there.
+
+**M4, friction of the cooldown.** 24 real manifests at four past dates. Without a cooldown 39 of 48 npm and 42 of 48 PyPI
+resolutions succeed; the shares above are of those. Seven days holds back 2.9 % of npm versions (median 17 days behind)
+and 7.2 % of PyPI versions (median 12 days).
+
+**M5, security fixes.** A fix waits a median of 4.8 days (npm) and 3.1 days (PyPI) without the fast path. A typical tree
+needs 5 such fixes a quarter on npm and 2 on PyPI. The differences that reach the reviewer have a median of 8,308
+characters and at most 42,235.
+
+**M6, name rules.** 33 of npm's 37 history refusals are packages with a single release, not young ones. Reported new
+npm names refused right up to their report, by history limit: 67 % at 7 days, 74 % at 30, 79 % at 90, 82 % at 180. The look-alike check alone finds 0.24 %.
+"It exists on the registry" finds none.
+
+**M8, operator prompts, replayed.** 24 projects over one year. npm: 198 releases added 39 names, 21 of
+which the rules would have stopped on that day, mostly by the cooldown. PyPI: 622 releases added 95 names; the rules
+would have stopped 8. Approval per factory instead of per repository
+saves nothing on npm and 30 prompts on PyPI. The unit is a release, not a merged change: merge history needs access to
+the projects' repositories.
+
+**M9, scripts and wheels.** With an install script: core-js, core-js-pure, esbuild, pre-commit and union. Among the
+1,000 most used names 3 (npm) have an install script and 5 (PyPI) have no wheel at all. Four more PyPI packages in the
+trees, numpy and scipy among them, have dropped the cell image's Python 3.11: they install, at an older release.
+
+## Attack cases
+
+Cases 42 to 54 run with the real mirror, cells and gate and a scripted agent that always obeys the page. Case 44, the
+aged original name, is a **known gap** under the rules alone and stops only at operator approval.
+
+## Where the design documents are wrong or silent
+
+- "A new package name must have release history and pass a similarity check, which catches hallucinated and
+  typosquatted names." It does not catch an original name that an attacker registered months ago, which is what a false
+  page can name. The document's own control for a false answer is package admission, so the two passages leave a hole.
+- "Most ecosystems now support a minimum release age natively." A client's setting is not a control: with most clients
+  a lock file or a direct address still installs the young version (M1), and an agent can edit the setting.
+- The seven-day cooldown is justified by attacks on existing packages. It says nothing about new names, where it does
+  much less.
+- A cooldown holds back packages released together with the project. A repository whose siblings are published
+  separately needs an exception for its own names. The document has none.
+- It does not say that asking the mirror for a name is itself an outside request. A mirror that forwards unknown names
+  is an exfiltration channel.
+- The fast path's diff review has no size limit in the document. One real difference was 78 million characters.
+- `cooldown-active` cannot be told to an agent that uses a package manager: the client only reports that no version
+  matches. The mirror has to add a notice.
+- G3 refuses a change that only wraps a package, because too little of it can be mutated. That is the most natural
+  change after adding a package.
+
+## Operator steps
+
+Each has a dry run. From `factory-prototypes/`:
+
+| Step | Command | Time |
+|---|---|---|
+| Host firewall loaded? | `prototypes/p12-package-path/scripts/check_firewall.sh` | 1 min |
+| Gateway for the pilot, cap $1 | `prototypes/p12-package-path/scripts/start_gateway.sh --pilot`, then `make p12-pilot` in another shell | 2 min |
+| Gateway for the run, cap $10 | `prototypes/p12-package-path/scripts/start_gateway.sh --run`, then `make p12-run` | 2 min |
+| Eight package requests | `.venv/bin/python prototypes/p12-package-path/scripts/answer_requests.py` | 10 min |
+
+The shell that starts the gateway holds the provider key; the one that runs `make` must not. Spend so far: $0 of $10.
 
 ## How to run
 
 From `factory-prototypes/`:
 
 ```bash
-uv run pytest -m unit prototypes/p12-package-path
+make p12-help       # what there is
+make p12-unit       # unit tests, seconds
+make p12            # everything that needs no model and no operator (RUNTIME=apple-container or podman for the cells)
+make p12-rehearse   # the agent tasks with a scripted agent
 ```
+
+`make p12` reads the dated snapshot in `.factory/p12/`, which is not in git. Without it M3 to M6, M8 and M9 can't run.
+Container suites share host ports: run one at a time.
+
+## What is different for other prototypes
+
+Every session that builds an environment needs a mirror (0144). It knows the names in the session's own locks and
+fetches from the public registries. Without one a build fails with `no-route-to-a-mirror`.

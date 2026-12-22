@@ -413,6 +413,7 @@ class ControlPlane:
             # Fail fast on refusals: retries only burn wall time and agent turns.
             "npm_config_fetch_retries": "0",
             "npm_config_fetch_timeout": "10000",
+            "npm_config_update_notifier": "false",  # it asks the registry for npm itself, which no task needs
             "PIP_RETRIES": "0",
             "PIP_TIMEOUT": "5",
             "GIT_CONFIG_COUNT": "1",

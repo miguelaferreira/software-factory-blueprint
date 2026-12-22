@@ -14,6 +14,7 @@ from pathlib import Path
 
 import pytest
 
+from adapters.advisory_feed.interface import AdvisoryFeed
 from adapters.agent.interface import AgentHarness
 from adapters.remote.interface import GitRemote
 from adapters.sandbox.interface import SandboxRuntime
@@ -45,6 +46,7 @@ ADAPTERS = {
     "presence": (PresenceKey, {"secure_enclave": "SecureEnclaveKey", "fido2": "Fido2Key"}),
     "work_state": (WorkRepository, {"local_bare": "LocalBareWork"}),
     "registry": (RegistryFormat, {"npm": "NpmRegistry", "pypi": "PypiRegistry"}),
+    "advisory_feed": (AdvisoryFeed, {"osv": "OsvFeed"}),
     "notifier": (Notifier, {"macos_notification": "MacOsNotification", "work_inbox": "WorkInbox"}),
 }
 # Edits to committed records that are already pushed and can't be undone

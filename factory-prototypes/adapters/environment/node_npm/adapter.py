@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import re
+from pathlib import Path
 
 from adapters.environment.codes import (
     SCOPE_WILDCARD,
@@ -48,6 +49,8 @@ _NAME = r"(?:@[A-Za-z0-9][A-Za-z0-9._~-]*/)?[A-Za-z0-9][A-Za-z0-9._~-]*"
 KEY = re.compile(rf"{MODULES_PREFIX}{_NAME}(?:/{MODULES_PREFIX}{_NAME})*")
 VERSION = re.compile(r"[0-9A-Za-z.+-]+")
 INTEGRITY = re.compile(r"sha512-[A-Za-z0-9+/]{86}==")
+RESOLVE_DIR = f"{BUILD_OUTPUT}/resolve"
+MAX_LOCK = 20 * 1024 * 1024
 RANGE = re.compile(r"[\^~<>=0-9.*xX |-]+")  # a plain semver range: no git, file, URL or `npm:` alias spec
 
 
@@ -191,6 +194,9 @@ class NodeNpm:
                              f"{MANIFEST_FILE} and the lock's root entry disagree on: {', '.join(differing)[:200]}"))
         return refusals
 
+    def direct(self, lock_text: str, manifest_text: str) -> frozenset[str]:
+        return frozenset(_dependencies(_manifest(manifest_text), MANIFEST_FILE))
+
     def packages(self, lock_text: str) -> dict[str, str]:
         try:
             _, packages = _lock(lock_text)
@@ -224,6 +230,30 @@ class NodeNpm:
         return [["sh", "-c", f"mkdir -p {target} && cp {copied} {target}/"],
                 ["npm", "ci", "--ignore-scripts", "--registry", f"{mirror}/npm/", "--no-audit", "--no-fund", "--prefix", target,
                  "--userconfig", f"{BUILD_INPUT}/{NPMRC_FILE}", "--cache", f"{BUILD_OUTPUT}/.cache/npm"]]
+
+    def range_ok(self, wanted: str) -> bool:
+        return not wanted or (len(wanted) <= 80 and RANGE.fullmatch(wanted) is not None and any(c.isdigit() for c in wanted))
+
+    @staticmethod
+    def _with(manifest: dict, name: str, wanted: str) -> dict:
+        """The manifest with one more direct package, in the section that has it already or in `dependencies`."""
+        section = next((s for s in DEPENDENCY_SECTIONS if name in manifest.get(s, {})), DEPENDENCY_SECTIONS[0])
+        return manifest | {section: dict(sorted((manifest.get(section, {}) | {name: wanted}).items()))}
+
+    def resolve_inputs(self, lock_text: str, manifest_text: str, name: str, wanted: str) -> dict[str, bytes]:
+        return self.inputs(lock_text, json.dumps(self._with(_manifest(manifest_text), name, wanted)))
+
+    def resolve_steps(self, mirror: str) -> list[list[str]]:
+        copied = " ".join(f"{BUILD_INPUT}/{f}" for f in (MANIFEST_FILE, LOCK_FILE, NPMRC_FILE))
+        return [["sh", "-c", f"mkdir -p {RESOLVE_DIR} && cp {copied} {RESOLVE_DIR}/"],
+                ["npm", "install", "--package-lock-only", "--ignore-scripts", "--registry", f"{mirror}/npm/", "--no-audit", "--no-fund",
+                 "--prefix", RESOLVE_DIR, "--userconfig", f"{BUILD_INPUT}/{NPMRC_FILE}", "--cache", f"{BUILD_OUTPUT}/.cache/npm"]]
+
+    def resolved(self, output: Path, lock_text: str, manifest_text: str, name: str, wanted: str) -> tuple[str, str]:
+        path = output / Path(RESOLVE_DIR).name / LOCK_FILE
+        if path.is_symlink() or not path.is_file() or path.stat().st_size > MAX_LOCK:
+            raise _Shape("the resolver left no lock")
+        return path.read_text(), json.dumps(self._with(_manifest(manifest_text), name, wanted), indent=2) + "\n"
 
     def mounts(self) -> list[tuple[str, str]]:
         return [(f"{NODE_DIR}/{MODULES}", MODULES_MOUNT)]

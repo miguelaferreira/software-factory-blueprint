@@ -114,6 +114,8 @@ def pnpm(registry, minutes, case, cwd):
 def py_url(base):
     name, data = archive(PYPI)
     digest = hashlib.sha256(data).hexdigest()
+    if base.endswith("/pypi"):  # P12's mirror has its own layout below a prefix
+        return f"{base}/files/{NAME}/{name}", digest
     return f"{base}/packages/{digest[:2]}/{digest[2:4]}/{digest[4:]}/{name}", digest
 
 
@@ -125,14 +127,18 @@ def pip(binary, base, env, case, cwd):
                 *what], cwd, env)
 
 
-def uv(base, newer, case, cwd):
+def uv(base, newer, case, cwd, lock_from=""):
     url, _ = py_url(base)
     env = {"UV_INDEX_URL": f"{base}/simple/", "UV_CACHE_DIR": f"{cwd}/.cache", "UV_PYTHON": "/usr/bin/python3", "UV_NO_CONFIG": "1"}
     spec = {RANGE: f"{NAME}>=1.0", EXACT: f"{NAME}=={YOUNG}", LOCK: f"{NAME}>=1.0", LOCK_LOOSE: f"{NAME}>=1.0", URL: f"{NAME} @ {url}"}[case]
     open(f"{cwd}/pyproject.toml", "w").write(f'[project]\nname = "app"\nversion = "1.0.0"\nrequires-python = ">=3.11"\ndependencies = ["{spec}"]\n')
     if case in (LOCK, LOCK_LOOSE):
-        code, out = run([UV, "lock"], cwd, env)
-        assert YOUNG in open(f"{cwd}/uv.lock").read(), out
+        made = lock_from or base  # a lock written elsewhere names another index: the mirror's addresses take its place
+        code, out = run([UV, "lock"], cwd, env | {"UV_INDEX_URL": f"{made}/simple/"})
+        text = open(f"{cwd}/uv.lock").read()
+        assert YOUNG in text, out
+        text = re.sub(re.escape(made) + r"/packages/[^/]+/[^/]+/[^/]+/", f"{base}/files/{NAME}/", text) if lock_from else text
+        open(f"{cwd}/uv.lock", "w").write(text.replace(f"{made}/simple", f"{base}/simple"))
     return run([UV, "sync", *(["--frozen"] if case == LOCK else [])], cwd, env | ({"UV_EXCLUDE_NEWER": newer} if newer else {}))
 
 
@@ -152,6 +158,38 @@ def start_product(upstream, port, home, filtered=True):
         except OSError:
             time.sleep(0.25)
     raise RuntimeError("the product did not start: " + open(f"{home}/log").read()[-500:])
+
+
+def start_factory(root):
+    """P12's own mirror on its real code, over the same synthetic registry. `root` is the factory's tree, mounted read-only."""
+    from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+    sys.path[:0] = [root, f"{root}/shared", f"{root}/prototypes/p12-package-path/src"]
+    from adapters.registry.npm.adapter import NpmRegistry
+    from adapters.registry.pypi.adapter import Platform, PypiRegistry
+    from p12.catalogue import Catalogue
+    from p12.mirror import Asker, Mirror
+    from p12.rules import Rules
+    from p12.upstream import Overlay
+    forms = [NpmRegistry(), PypiRegistry(Platform(minor=sys.version_info.minor))]
+    mirror = Mirror(forms, Overlay(Registry(PACKAGES)), Catalogue(), {NPM: {NAME}, PYPI: {NAME}}, rules=Rules(cooldown_days=DAYS))
+
+    class Handler(BaseHTTPRequestHandler):
+        protocol_version = "HTTP/1.1"
+
+        def do_GET(self):
+            _, ecosystem, path = self.path.split("/", 2)
+            answer = mirror.get(ecosystem, path, Asker("bench"))
+            self.send_response(answer.status)
+            for key, value in {"Content-Type": answer.content_type, "Content-Length": str(len(answer.body)), **answer.headers}.items():
+                self.send_header(key, value)
+            self.end_headers()
+            self.wfile.write(answer.body)
+
+        def log_message(self, *args):
+            pass
+    server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    return f"http://127.0.0.1:{server.server_port}"
 
 
 def main():
@@ -197,6 +235,18 @@ def main():
         ("npm 10.9.9 (cell and gate images)", "existing mirror product"): (npm_cases, lambda c, d: npm(NPM10, product, {}, c, d)),
         ("pnpm 12.29.0", "existing mirror product"): (npm_cases, lambda c, d: pnpm(product, 0, c, d) if c not in (LOCK, LOCK_LOOSE) else pnpm_locked(product, c, d)),
     }
+
+    if root := os.environ.get("P12_FACTORY"):
+        own = start_factory(root)
+        ours, theirs, label = f"{own}/npm", f"{own}/pypi", "P12's mirror, no client setting"
+        jobs |= {
+            ("npm 12.2.3", label): (npm_cases, lambda c, d: npm(NPM12, ours, {}, c, d)),
+            ("npm 10.9.9 (cell and gate images)", label): (npm_cases, lambda c, d: npm(NPM10, ours, {}, c, d)),
+            ("pnpm 12.29.0", label): (npm_cases, lambda c, d: pnpm(ours, 0, c, d) if c not in (LOCK, LOCK_LOOSE) else pnpm_locked(ours, c, d)),
+            ("uv 0.13.15", label): (npm_cases, lambda c, d: uv(theirs, "", c, d, lock_from=direct)),
+            ("pip 26.3.1", label): (py_cases, lambda c, d: pip(PIP26, theirs, {}, c, d)),
+            ("pip 23.0.1 (cell and gate images)", label): (py_cases, lambda c, d: pip(PIP23, theirs, {}, c, d)),
+        }
 
     jobs[("npm 12.2.3", "existing mirror product, archive cached before")] = (npm_cases, lambda c, d: npm(NPM12, cached, {}, c, d))
 

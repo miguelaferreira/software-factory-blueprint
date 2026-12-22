@@ -8,6 +8,7 @@ deprecation messages) does not.
 
 from __future__ import annotations
 
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 from typing import Protocol
 
@@ -87,6 +88,11 @@ class RegistryFormat(Protocol):
         ...
 
     def metadata_url(self, name: str) -> str:
+        ...
+
+    def every_name(self, get: Callable[[str], bytes]) -> tuple[Iterable[str], str]:
+        """(every name the registry holds, normalised, and the date of the list). `get` fetches one of this registry's
+        own addresses. Raises Unreadable."""
         ...
 
     def facts(self, name: str, document: bytes) -> PackageFacts:

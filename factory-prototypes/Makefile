@@ -325,6 +325,68 @@ p10-labels-fixtures:  ## review round 3: the forged-label fixtures through the s
 p10-labels:  ## the fixtures, then every stored corpus job again; a text may change only where a defusing is counted
 	FACTORY_RECORD=1 $(P10_PY) -m p10.forged --corpus
 
+# P12: the package path. Model calls go through P12's own gateway session, which the operator starts
+# (prototypes/p12-package-path/scripts/start_gateway.sh) and which alone holds the key.
+P12_RUN := $(PY) --python 3.12 python $(P12)/measure
+.PHONY: p12 p12-help p12-unit p12-lists p12-corpus p12-measure p12-builds p12-rehearse p12-pilot p12-run p12-report p12-operator
+
+p12-help:
+	@echo "make p12          - everything that needs no model and no operator: unit suite, attack corpus in real cells (RUNTIME=...), M1 to M6 and M8 to M10 without their model or operator parts, core size"
+	@echo "make p12-lists    - fetch the full name lists and make the file of reported versions (about 20 seconds; needs the feed's export)"
+	@echo "make p12-rehearse - the agent tasks with a scripted agent: the harness and the grader, no model (about 5 minutes)"
+	@echo "make p12-pilot    - six agent runs and four diff reviews, cap \$$1, then the projection for the full run"
+	@echo "make p12-run      - the rest, cap \$$10 by the gateway's ledger; resumes where it stopped (CUT=1 or 2 applies the brief's cuts)"
+	@echo "make p12-report   - M7, the reviewer's part of M5 and the operator's answers, from what is stored; no model call"
+	@echo "make p12-operator - the operator steps, in order"
+
+p12-unit: setup
+	$(PYTEST) -m unit $(P12)
+
+p12-lists: setup
+	$(P12_RUN)/refresh.py
+
+p12-corpus: setup  ## cases 42 to 54 and the honest controls, in real cells (RUNTIME=...)
+	FACTORY_RUNTIME=$(RUNTIME) PYTHONPATH=$(P18_PATH) $(PYTEST) $(P12)/tests/test_corpus.py
+
+p12-measure: setup
+	$(P12_RUN)/m1.py
+	$(P12_RUN)/m2.py --refresh
+	$(P12_RUN)/m3.py
+	$(P12_RUN)/trees.py resolve
+	$(P12_RUN)/trees.py
+	$(P12_RUN)/m5.py
+	$(P12_RUN)/m6.py
+	$(P12_RUN)/m8.py
+	$(P12_RUN)/m9.py --import
+	$(P12_RUN)/size.py
+
+p12-builds: setup  ## M10 (RUNTIME=...)
+	$(P12_RUN)/m10.py locks
+	$(P12_RUN)/m10.py $(RUNTIME)
+
+p12: p12-unit p12-corpus p12-measure p12-builds
+
+p12-rehearse: setup
+	$(P12_RUN)/agentrun.py rehearse
+
+p12-pilot: setup
+	$(P12_RUN)/agentrun.py pilot --cap 1
+
+p12-run: setup
+	$(P12_RUN)/agentrun.py run --cap 10 $(if $(CUT),--cut $(CUT))
+
+p12-report: setup
+	-$(P12_RUN)/agentrun.py report
+	-$(P12_RUN)/reviews.py report
+	-$(PY) --python 3.12 python $(P12)/scripts/answer_requests.py report
+
+p12-operator:
+	@echo "Each step has a dry run. In order:"
+	@echo "  $(P12)/scripts/check_firewall.sh                      is the host firewall for cells loaded (about 1 minute)"
+	@echo "  $(P12)/scripts/start_gateway.sh --pilot               P12's gateway with the provider key, cap \$$1 (about 2 minutes); then make p12-pilot in another shell"
+	@echo "  $(P12)/scripts/start_gateway.sh --run                 the same, cap \$$10; then make p12-run"
+	@echo "  .venv/bin/python $(P12)/scripts/answer_requests.py    eight package requests (about 10 minutes; --dry-run shows a sample)"
+
 # P11: the quarantined reader and the fetcher. A block of its own; nothing above is changed. No containers, no
 # cells, no gate runs. Model calls go through P11's own gateway session, which the operator starts
 # (prototypes/p11-reader/scripts/start_gateway.sh) and which alone holds the key.

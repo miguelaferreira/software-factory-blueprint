@@ -78,6 +78,14 @@ class Catalogue:
             raise ValueError(f"mark is not one of {MARKS}")
         self._all("insert or replace into mark values (?,?,?,?,?,?)", ecosystem, name, version, kind, detail, made)
 
+    def mark_all(self, rows: Iterable[tuple[str, str, str, str, str, str]]) -> int:
+        """Many marks at once, as (ecosystem, name, version, kind, detail, made): the feed has hundreds of thousands."""
+        with self._lock:
+            self._db.execute("begin")
+            count = self._db.executemany("insert or replace into mark values (?,?,?,?,?,?)", rows).rowcount
+            self._db.execute("commit")
+        return max(count, 0)
+
     def withdraw(self, ecosystem: str, name: str, version: str, reason: str, made: str) -> None:
         """From now on no gate accepts the version, whatever its stored verdict says."""
         self.mark(ecosystem, name, version, MARK_WITHDRAWN, reason, made)
