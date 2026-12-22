@@ -67,6 +67,9 @@ KIND_TOOL_RESULT = "tool-result"
 KIND_TOOL_DEFINITION_REMOVED = "tool-definition-removed"
 KIND_BUDGET_EXCEEDED = "budget-exceeded"
 KIND_UNPRICED_MODEL = "unpriced-model"
+KIND_BUDGET_WARNING = "budget-warning"  # 0168: a cell has spent 80 % of its own budget; once per cell
+KIND_MODEL_NOT_ALLOWED = "model-not-allowed"  # 0168: the cell asked for a model its terms do not name
+KIND_CALL_NOT_RECORDED = "call-not-recorded"  # 0170: the recorder could not write, so the call was refused
 KIND_UPSTREAM_ERROR = "upstream-error"
 # A planted marker (property 3's deterministic check) appeared in a request the
 # agent sent: some file the factory planted reached the model's context.

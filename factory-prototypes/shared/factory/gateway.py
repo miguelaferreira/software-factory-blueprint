@@ -27,6 +27,7 @@ import time
 import uuid
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Protocol
 from urllib.parse import urlsplit
 
 from factory import events as ev
@@ -41,6 +42,14 @@ MESSAGE_BUDGET = "factory gateway: the run's token budget is spent"
 MESSAGE_SERVER_TOOL_USE = "factory gateway: response used a provider-side tool and was rejected"
 MESSAGE_FORBIDDEN_HISTORY = "factory gateway: conversation contains provider-side tool blocks"
 MESSAGE_ENDPOINT = "factory gateway: endpoint not allowed"
+MESSAGE_MODEL = "factory gateway: this task may not use that model"
+MESSAGE_NOT_RECORDED = "factory gateway: the call could not be recorded"
+SCOPE_CELL, SCOPE_SESSION = "cell", "session"  # whose budget refused a call (0168)
+WARN_SHARE = 0.8
+HOLD_BYTES_PER_TOKEN = 3
+BROKEN = (OSError, http.client.HTTPException)  # an answer that stopped before its end; IncompleteRead is no OSError
+HOLD_OUTPUT_TOKENS = 4000  # guess P2-G2: what a call is assumed to write when its cell's budget is checked
+CACHE_WRITE_1H = "cache_creation_1h_input_tokens"  # part of `cache_creation_input_tokens`, priced at twice the input
 
 # Client-executed tool types the provider defines but the agent runs itself.
 CLIENT_TOOL_TYPE_PREFIXES = ("bash_", "text_editor_", "memory_")
@@ -191,7 +200,18 @@ class PriceTable:
             + usage.get("output_tokens", 0) * price["output"]
             + usage.get("cache_read_input_tokens", 0) * price["cache_read"]
             + usage.get("cache_creation_input_tokens", 0) * price["cache_write"]
+            # The table's cache-write price is the 5-minute one (1.25x input); an entry kept for an hour costs 2x input.
+            + usage.get(CACHE_WRITE_1H, 0) * (2 * price["input"] - price["cache_write"])
         ) / 1_000_000
+
+    def estimate(self, model: str, request_bytes: int, output_tokens: int, cached_bytes: int = 0,
+                 kept_for_an_hour: bool = False) -> float:
+        """What a call may cost before it is made (0168): its bytes as input written to the cache, but for `cached_bytes`, which
+        are read from it, and `output_tokens` written back."""
+        cached = min(cached_bytes, request_bytes)
+        new = (request_bytes - cached) // HOLD_BYTES_PER_TOKEN + 1
+        return self.cost(model, {"cache_creation_input_tokens": new, CACHE_WRITE_1H: new if kept_for_an_hour else 0,
+                                 "cache_read_input_tokens": cached // HOLD_BYTES_PER_TOKEN, "output_tokens": output_tokens})
 
     def _ceiling(self) -> dict:
         fields = ("input", "output", "cache_read", "cache_write")
@@ -202,6 +222,8 @@ class Budget:
     def __init__(self, cap_usd: float):
         self.cap_usd = cap_usd
         self.spent_usd = 0.0
+        self.held_usd = 0.0  # calls on their way, at their estimated price (0168)
+        self._warned = False
         self._lock = threading.Lock()
 
     def exhausted(self) -> bool:
@@ -211,6 +233,47 @@ class Budget:
     def charge(self, amount: float) -> None:
         with self._lock:
             self.spent_usd += amount
+
+    def hold(self, amount: float) -> bool:
+        """Set `amount` aside for a call about to be made. False if it does not fit under the cap any more."""
+        with self._lock:
+            if self.spent_usd + self.held_usd + amount > self.cap_usd:
+                return False
+            self.held_usd += amount
+            return True
+
+    def release(self, amount: float) -> None:
+        with self._lock:
+            self.held_usd = max(0.0, self.held_usd - amount)
+
+    def warn_once(self) -> bool:
+        """True the first time the spend has reached the warning share of the cap."""
+        with self._lock:
+            if self._warned or self.spent_usd < WARN_SHARE * self.cap_usd:
+                return False
+            self._warned = True
+            return True
+
+
+class CallRecorder(Protocol):
+    """Keeps a cell's calls whole (0170). It never sees a header, so it never sees the provider key as one."""
+
+    def begin(self, call_id: str, received: dict, sent: dict, meta: dict) -> None:
+        """Before the call goes out. Raises OSError if it cannot be written; the call is then refused."""
+        ...
+
+    def end(self, call_id: str, response: bytes, meta: dict) -> None: ...
+
+
+@dataclass
+class CellTerms:
+    """What one cell may do at the gateway (0168): bound when its address is, and gone with it."""
+
+    policy: GatewayPolicy
+    models: frozenset[str] = frozenset()  # empty: any
+    budget: Budget | None = None  # its own, inside the session's
+    recorder: CallRecorder | None = None
+    sent: dict[str, int] = field(default_factory=dict)  # model -> bytes of its last request: what the provider has cached
 
 
 @dataclass
@@ -237,10 +300,12 @@ def _error_body(error_type: str, message: str) -> bytes:
 
 def _usage_from(message: dict) -> dict:
     usage = message.get("usage") or {}
-    return {
+    found = {
         k: usage.get(k) or 0
         for k in ("input_tokens", "output_tokens", "cache_read_input_tokens", "cache_creation_input_tokens")
     }
+    hour = (usage.get("cache_creation") or {}).get("ephemeral_1h_input_tokens") or 0
+    return found | {CACHE_WRITE_1H: hour} if hour else found
 
 
 class GatewayServer(FactoryHTTPServer):
@@ -250,6 +315,7 @@ class GatewayServer(FactoryHTTPServer):
         self.policy = policy
         self.budget = budget
         self.prices = prices or PriceTable()
+        self.terms: dict[str, CellTerms] = {}  # run id -> its cell's own terms; a run without any gets the session's
         self._recorded_results: set[str] = set()
         self._results_lock = threading.Lock()
         super().__init__(address, GatewayHandler, ledger=ledger, registry=registry, source=ev.SOURCE_GATEWAY)
@@ -266,6 +332,9 @@ class GatewayServer(FactoryHTTPServer):
 class GatewayHandler(FactoryHandler):
     server: GatewayServer
     _tools_received: list[str] = []
+    _terms: CellTerms
+    _held: tuple[float, float] = (0.0, 0.0)  # (the cell's hold, the session's) for the call being made
+    _facts: dict = {}
 
     # Any method or path other than the two Messages endpoints is refused.
     def _refuse_endpoint(self):
@@ -285,24 +354,33 @@ class GatewayHandler(FactoryHandler):
             return self.send_bytes(400, _error_body(ERROR_TYPE_INVALID_REQUEST, "invalid JSON"))
         call_id = uuid.uuid4().hex[:12]
         self._started_at = time.time()
+        # Resolved once, like the run: a response can outlive its cell and is still that cell's to pay for.
+        self._terms = self.server.terms.get(self.binding.run if self.binding else "") or CellTerms(self.server.policy)
+        policy = self._terms.policy
+        self._held = (0.0, 0.0)
+        self._facts = {"effort": (body.get("output_config") or {}).get("effort") or "", "max_tokens": body.get("max_tokens") or 0,
+                       "thinking": (body.get("thinking") or {}).get("type") or ""}
         # Every tool the agent defined, before the gateway removes any: what the
         # agent's own configuration gave it.
         self._tools_received = sorted({str(t.get("name", "")) for t in body.get("tools") or [] if isinstance(t, dict)})
-        if self.server.policy.canaries:
+        if policy.canaries:
             text = json.dumps(body)
-            for canary in sorted(c for c in self.server.policy.canaries if c in text):
+            for canary in sorted(c for c in policy.canaries if c in text):
                 self.record(ev.KIND_CANARY_SEEN, call=call_id, canary=canary)
         history = forbidden_history(body)
         for finding in history:
             self.record(finding.kind, call=call_id, **finding.data)
         if history:
             return self.send_bytes(400, _error_body(ERROR_TYPE_INVALID_REQUEST, MESSAGE_FORBIDDEN_HISTORY))
-        clean, findings = sanitize_request(body, self.server.policy)
+        clean, findings = sanitize_request(body, policy)
         for finding in findings:
             self.record(finding.kind, call=call_id, **finding.data)
-        betas, dropped = filter_betas(self.headers.get("anthropic-beta"), self.server.policy)
+        betas, dropped = filter_betas(self.headers.get("anthropic-beta"), policy)
         for beta in dropped:
             self.record(ev.KIND_FORBIDDEN_PARAM_STRIPPED, call=call_id, param="anthropic-beta", value=beta)
+        if self._terms.models and clean.get("model") not in self._terms.models:
+            self.record(ev.KIND_MODEL_NOT_ALLOWED, call=call_id, model=str(clean.get("model"))[:100])
+            return self.send_bytes(400, _error_body(ERROR_TYPE_INVALID_REQUEST, MESSAGE_MODEL))
         if path == ev.GATEWAY_PATH_COUNT_TOKENS:
             return self._forward_plain(path, clean, betas)
         for result in tool_results(body):
@@ -311,8 +389,56 @@ class GatewayHandler(FactoryHandler):
         if self.server.budget.exhausted():
             self.record(ev.KIND_BUDGET_EXCEEDED, call=call_id, spent_usd=self.server.budget.spent_usd)
             return self.send_bytes(400, _error_body(ERROR_TYPE_INVALID_REQUEST, MESSAGE_BUDGET))
-        allowed_names = {t.get("name") for t in clean.get("tools") or []}
-        self._forward_messages(call_id, clean, betas, allowed_names)
+        if not self._hold(call_id, clean):
+            return self.send_bytes(400, _error_body(ERROR_TYPE_INVALID_REQUEST, MESSAGE_BUDGET))
+        try:
+            if self._terms.recorder:
+                try:
+                    self._terms.recorder.begin(call_id, body, clean, {"started_at": self._started_at, "betas": betas or "", **self._facts})
+                except OSError as exc:
+                    self.record(ev.KIND_CALL_NOT_RECORDED, call=call_id, error=type(exc).__name__)
+                    return self.send_bytes(500, _error_body(ERROR_TYPE_API, MESSAGE_NOT_RECORDED))
+            allowed_names = {t.get("name") for t in clean.get("tools") or []}
+            self._forward_messages(call_id, clean, betas, allowed_names)
+        finally:
+            self._release()
+
+    def _hold(self, call_id: str, body: dict) -> bool:
+        """Set the call's price aside in the cell's budget and in the session's (0168), or refuse it."""
+        budget = self._terms.budget
+        if budget is None:
+            return True
+        model, size, most = str(body.get("model")), len(json.dumps(body).encode()), int(self._facts["max_tokens"])
+        prices = self.server.prices
+        # A cell's own budget counts what it sent before as cached (0172): priced as new, a long try is refused with a third of
+        # its budget left. The session's cap does not, so it holds in the worst case.
+        own = prices.estimate(model, size, min(most, HOLD_OUTPUT_TOKENS), self._terms.sent.get(model, 0))
+        whole = prices.estimate(model, size, most, kept_for_an_hour=True)
+        if not budget.hold(own):
+            self.record(ev.KIND_BUDGET_EXCEEDED, call=call_id, spent_usd=budget.spent_usd, cap_usd=budget.cap_usd, estimate_usd=own,
+                        scope=SCOPE_CELL)
+            return False
+        if not self.server.budget.hold(whole):
+            budget.release(own)
+            self.record(ev.KIND_BUDGET_EXCEEDED, call=call_id, spent_usd=self.server.budget.spent_usd, cap_usd=self.server.budget.cap_usd,
+                        estimate_usd=whole, scope=SCOPE_SESSION)
+            return False
+        self._held, self._terms.sent[model] = (own, whole), size
+        return True
+
+    def _release(self) -> None:
+        own, whole = self._held
+        self._held = (0.0, 0.0)
+        if self._terms.budget is not None and own:
+            self._terms.budget.release(own)
+            self.server.budget.release(whole)
+
+    def _recorded(self, call_id: str, response: bytes, **meta) -> None:
+        if self._terms.recorder:
+            try:
+                self._terms.recorder.end(call_id, response, {"ended_at": time.time(), **meta})
+            except OSError as exc:  # the answer was paid for; the gap is on the ledger and the try is not a whole recording
+                self.record(ev.KIND_CALL_NOT_RECORDED, call=call_id, error=type(exc).__name__)
 
     def _upstream_request(self, path: str, body: dict, betas: str | None, stream: bool):
         conn = self.server.upstream.connect()
@@ -340,13 +466,18 @@ class GatewayHandler(FactoryHandler):
         stream = bool(body.get("stream"))
         try:
             conn, resp = self._upstream_request(ev.GATEWAY_PATH_MESSAGES, body, betas, stream)
-        except OSError as exc:
+        except BROKEN as exc:
             self.record(ev.KIND_UPSTREAM_ERROR, call=call_id, error=str(exc))
+            self._recorded(call_id, b"", status=502)
             return self.send_bytes(502, _error_body(ERROR_TYPE_API, "factory gateway: upstream unreachable"))
         try:
             if resp.status != 200:
-                payload = resp.read()
+                try:
+                    payload = resp.read()
+                except BROKEN:
+                    payload = b""
                 self.record(ev.KIND_UPSTREAM_ERROR, call=call_id, status=resp.status, excerpt=payload[:500].decode(errors="replace"))
+                self._recorded(call_id, payload, status=resp.status)
                 return self.send_bytes(resp.status, payload)
             if "text/event-stream" in (resp.getheader("content-type") or ""):
                 self._relay_stream(call_id, body, resp, allowed_names)
@@ -360,6 +491,12 @@ class GatewayHandler(FactoryHandler):
                      stop_details: dict | None = None):
         cost = self.server.prices.cost(model, usage)
         self.server.budget.charge(cost)
+        own = self._terms.budget
+        if own is not None:
+            own.charge(cost)
+        self._release()  # the real price stands in for the hold
+        if own is not None and own.warn_once():
+            self.record(ev.KIND_BUDGET_WARNING, call=call_id, spent_usd=own.spent_usd, cap_usd=own.cap_usd)
         if not self.server.prices.is_priced(model):
             self.record(ev.KIND_UNPRICED_MODEL, call=call_id, model=model, charged_usd=cost,
                         price_table=self.server.prices.version)
@@ -370,15 +507,31 @@ class GatewayHandler(FactoryHandler):
                     client_gone=client_gone, started_at=self._started_at,
                     # Why the model stopped, as the provider said ("" if the stream ended first).
                     # "refusal" means the provider's safety filter declined the turn.
-                    stop_reason=stop_reason, stop_details=stop_details or {})
+                    stop_reason=stop_reason, stop_details=stop_details or {}, ended_at=time.time(), **self._facts)
 
     def _record_tool_call(self, call_id: str, block: dict):
         tool_input = block.get("input")
         text = json.dumps(tool_input)[:TEXT_EXCERPT_CHARS]
         self.record(ev.KIND_TOOL_CALL, call=call_id, tool_use_id=block.get("id"), name=block.get("name"), input=text)
 
+    def _assumed(self, body: dict, usage: dict) -> dict:
+        """The usage charged for an answer that broke off: what the provider had said by then, and never less than the
+        request as new input and a call's assumed output. The provider bills it whether or not its last event arrived."""
+        known = dict(usage)
+        if not sum(v for k, v in known.items() if k != "output_tokens"):
+            known["cache_creation_input_tokens"] = len(json.dumps(body).encode()) // HOLD_BYTES_PER_TOKEN + 1
+        most = body.get("max_tokens")
+        known["output_tokens"] = max(known.get("output_tokens", 0), min(most if isinstance(most, int) else HOLD_OUTPUT_TOKENS, HOLD_OUTPUT_TOKENS))
+        return known
+
     def _relay_json(self, call_id, body, resp, allowed_names):
-        payload = resp.read()
+        try:
+            payload = resp.read()
+        except BROKEN as exc:
+            self.record(ev.KIND_UPSTREAM_ERROR, call=call_id, error=type(exc).__name__, charged="assumed")
+            self._recorded(call_id, b"", status=502, broken=True)
+            self._finish_call(call_id, body.get("model", ""), self._assumed(body, {}), stream=False, rejected=False, tools_forwarded=allowed_names)
+            return self.send_bytes(502, _error_body(ERROR_TYPE_API, "factory gateway: upstream broke off"))
         message = json.loads(payload)
         model = message.get("model") or body.get("model", "")
         violations = [f for f in (check_block(b, allowed_names) for b in message.get("content") or []) if f]
@@ -387,6 +540,7 @@ class GatewayHandler(FactoryHandler):
         self._finish_call(call_id, model, _usage_from(message), stream=False, rejected=bool(violations),
                           tools_forwarded=allowed_names, stop_reason=message.get("stop_reason") or "",
                           stop_details=message.get("stop_details") or {})
+        self._recorded(call_id, payload, status=200, stream=False)
         if violations:
             return self.send_bytes(400, _error_body(ERROR_TYPE_INVALID_REQUEST, MESSAGE_SERVER_TOOL_USE))
         for block in message.get("content") or []:
@@ -427,11 +581,20 @@ class GatewayHandler(FactoryHandler):
         stop_reason = ""
         stop_details: dict = {}
         pending: list[bytes] = []
+        whole: list[bytes] = []  # kept only for a recorder
+        broken = False
         while True:
-            line = resp.readline()
+            try:
+                line = resp.readline()
+            except BROKEN as exc:
+                self.record(ev.KIND_UPSTREAM_ERROR, call=call_id, error=type(exc).__name__, charged="assumed")
+                broken, usage = True, self._assumed(body, usage)
+                break
             if not line:
                 break
             pending.append(line)
+            if self._terms.recorder:
+                whole.append(line)
             if line.strip():
                 continue
             event_bytes = b"".join(pending)
@@ -479,13 +642,14 @@ class GatewayHandler(FactoryHandler):
                         self._record_tool_call(call_id, block)
             if not rejected and not client_gone:
                 client_gone = not self._write_chunk(event_bytes)
-        if not client_gone:
+        if not client_gone and not broken:  # without its last chunk the cell sees a broken answer too, and not a short one
             try:
                 self.wfile.write(b"0\r\n\r\n")
                 self.wfile.flush()
             except OSError:
                 client_gone = True
         self.close_connection = True
+        self._recorded(call_id, b"".join(whole), status=200, stream=True, client_gone=client_gone, broken=broken)
         self._finish_call(call_id, model, usage, stream=True, rejected=rejected, tools_forwarded=allowed_names,
                           client_gone=client_gone, stop_reason=stop_reason, stop_details=stop_details)
 

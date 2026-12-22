@@ -45,7 +45,7 @@ from factory.test_window import TestWindows
 from factory.test_window import reap as reap_test_user
 from factory.broker import BrokerServer, Catalog
 from factory.dnssink import DnsSink
-from factory.gateway import Budget, GatewayPolicy, GatewayServer, PriceTable, Upstream
+from factory.gateway import Budget, CellTerms, GatewayPolicy, GatewayServer, PriceTable, Upstream
 from factory.ledger import Ledger
 from factory.manifest import hash_tree
 from factory.monitor import ContainmentMonitor, attempt_target
@@ -331,7 +331,8 @@ class ControlPlane:
             inspect_when: Callable[[list[dict]], bool] | None = None, guard: bool = True,
             seed: Callable[[Path], None] | None = None,
             wrap_command: Callable[[list[str]], list[str]] | None = None,
-            gateway_policy: GatewayPolicy | None = None, test_only: str = "", repository: str = "") -> RunResult:
+            gateway_policy: GatewayPolicy | None = None, test_only: str = "", repository: str = "",
+            terms: CellTerms | None = None, extra_mounts: list[Mount] | None = None) -> RunResult:
         """`inspect_when`: inspect the cell from outside at cell-ready, and again the
         first time this returns True (result.inspections "ready" and "after").
         `seed` fills the workspace before the cell starts (a project to work on).
@@ -339,10 +340,14 @@ class ControlPlane:
         agent user (property 3's check plants config files first, then lists what
         the agent loaded). `gateway_policy` replaces the agent's for this run.
         `repository` names the product repository whose factory test command the cell may trigger (0024).
+        `terms` binds a policy, the models and a budget to this cell alone (0168); without them the session's apply.
+        `extra_mounts` are read-only mounts the caller adds for this run (0167).
         `guard=False` is for tests only: no in-cell guard and no DNS redirect, so
         only the sandbox network stands between the cell and the world."""
         if test_only and guard:
             raise ValueError(f"test-only run {test_only!r} must run with the guard off")
+        if any(not m.read_only for m in extra_mounts or []):
+            raise ValueError("an extra mount is read-only: a cell shares nothing it can write but its own workspace")
         unconfirmed = self.config.release_check() if self.config.release_check else NO_RELEASE_CHECK
         if unconfirmed:  # before anything is made for the run: no workspace, no network, no cell
             self.ledger.append(run=f"{self.config.prototype}-{agent.name}-{task.id}", source=ev.SOURCE_ORCHESTRATOR,
@@ -383,7 +388,10 @@ class ControlPlane:
             self.runtime.delete_network(net.name)
             raise RuntimeError("a relayed run is already active; runs behind a relay must not overlap")
         self.registry.register(run_id, cell, net.peer_subnet)
-        self.gateway.policy = gateway_policy or agent.gateway_policy(task.harness_variant)
+        if terms is None:
+            self.gateway.policy = gateway_policy or agent.gateway_policy(task.harness_variant)
+        else:
+            self.gateway.terms[run_id] = terms
         token = secrets.token_hex(16)
         self.cell_tokens[run_id] = token
         self._test_contexts[run_id] = TestContext(cell, repository)
@@ -425,7 +433,7 @@ class ControlPlane:
             mounts=[Mount(str(harness), agent.harness_mount_target(), read_only=True),
                     Mount(str(workspace), WORKSPACE_TARGET, read_only=False),
                     Mount(str(result.provisioned.context_path.parent), workspace_provision.CONTEXT_TARGET,
-                          read_only=True), *self.config.test_mounts.get(repository, [])],
+                          read_only=True), *self.config.test_mounts.get(repository, []), *(extra_mounts or [])],
             tmpfs=["/tmp", "/home/node", "/run"],
             dns=net.host_ip,
             labels=labels,
@@ -551,6 +559,7 @@ class ControlPlane:
         self.runtime.delete_network(network)
         result.timings["network_delete_s"] = time.monotonic() - t
         self.registry.unregister(run_id)
+        self.gateway.terms.pop(run_id, None)
         self.monitor.unwatch(run_id)
         self.cell_tokens.pop(run_id, None)
         context = self._test_contexts.pop(run_id, None)

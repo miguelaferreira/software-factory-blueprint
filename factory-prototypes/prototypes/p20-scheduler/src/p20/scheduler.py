@@ -15,7 +15,7 @@ from factory import events as ev
 from adapters.notifier.interface import Notice
 from p20 import checkpoint as cp, event_table as table, notify, selftest, states as st, work
 from p20.policy import Policy
-from p20.workers import FOREVER, GATE_REJECTED, CellEnd, GateEnd, Task
+from p20.workers import FOREVER, GATE_REJECTED, TRY_CUT, CellEnd, GateEnd, Router, Task
 
 SELF_TEST, OPERATOR = "self-test", "operator"
 AFTER_SWITCH, NIGHTLY, EMPTY_QUEUE, ROUTINE_NOTE = "after-switch", "nightly", "empty-queue", "routine-note"  # why a self-test runs
@@ -23,6 +23,19 @@ HELD, LIMIT_PASSED = "held", "limit-passed"
 SELF_TEST_FILE = "self-test-file-in-a-task-workspace"
 CELL_NOT_STARTED, CELL_START_TRIES = "cell-not-started", 5
 DAY_S = 86400
+
+
+def paths_meet(some: tuple[str, ...], others: tuple[str, ...]) -> bool:
+    """Whether two lists of allowed paths can name the same file. Patterns are compared by what stands before their first
+    wildcard, so the answer errs towards yes."""
+    def fixed(path: str) -> tuple[str, bool]:
+        head = path.split("*", 1)[0].split("?", 1)[0].split("[", 1)[0]
+        return head, head != path
+    for one, one_open in map(fixed, some):
+        for other, other_open in map(fixed, others):
+            if one == other or (one_open and other.startswith(one)) or (other_open and one.startswith(other)):
+                return True
+    return False
 
 
 @dataclass
@@ -54,6 +67,7 @@ class Scheduler:
     work: object  # p20.workstore.WorkBase
     ops: object | None = None  # the machine's release operations (sync.MachineOps); None: nothing to switch or self-test
     planner: object | None = None
+    router: Router | None = None  # decides after a failed try (0169); None: the event table's counts do
     ledger: object | None = None
     local_channels: list = field(default_factory=list)  # notifier adapters that reach this machine's operator only
     tasks: dict[str, Task] = field(default_factory=dict)
@@ -97,7 +111,15 @@ class Scheduler:
         return len(self.workers.cells()) + len(self.workers.gates())
 
     def ready(self) -> list[str]:
-        return [t for t in self._ready if t not in self._elsewhere and self.tasks[t].repository not in self.stopped_repositories]
+        merged = {t.id for t in self.done}
+        return [t for t in self._ready if t not in self._elsewhere and self.tasks[t].repository not in self.stopped_repositories
+                and merged.issuperset(self.tasks[t].needs)]
+
+    def in_the_way(self, task: str) -> str:
+        """A task at work in the same repository on paths this one may touch as well, or "" (0167)."""
+        mine = self.tasks[task]
+        return next((o for o in self.book.busy() if o != task and self.tasks[o].repository == mine.repository
+                     and paths_meet(self.tasks[o].paths, mine.paths)), "")
 
     # -- work items -------------------------------------------------------------------------------------------------------
 
@@ -143,7 +165,7 @@ class Scheduler:
 
     # -- the events earlier prototypes left to the scheduler (0111) -----------------------------------------------------
 
-    def handle(self, event: str, task: str) -> str:
+    def handle(self, event: str, task: str, signature: tuple[str, ...] = ()) -> str:
         """Apply the table's row for `event` to `task`. Returns the action taken ("" if the event has no row)."""
         row = table.row_for(event)
         if not row.event:
@@ -155,7 +177,10 @@ class Scheduler:
             self.park(task, row.reason)
             self.replan(task, row.reason)
         elif row.action == table.REQUEUE_THEN_PARK:
-            if event == GATE_REJECTED:
+            if event in (GATE_REJECTED, TRY_CUT) and self.router is not None:
+                t.rejections += 1
+                again = self.router.again(task, signature)
+            elif event == GATE_REJECTED:
                 t.rejections += 1
                 again = t.rejections < self.policy.rejections_before_parking
             else:
@@ -171,6 +196,8 @@ class Scheduler:
             self.park(task, row.reason)
             self.stopped_repositories.add(t.repository)
             told = True
+        elif row.action == table.PARK:
+            self.park(task, row.reason)
         elif row.action == table.DROP:
             if task in self._cell and self._cell[task][0] in self.workers.cells():
                 self.workers.stop_cell(self._cell[task][0])
@@ -196,7 +223,7 @@ class Scheduler:
             return
         self.tasks[end.task].finished = self.clock.now()
         for event in end.events:  # what Z1's ledger holds for the run; `end.report` is the cell's own word and is not read
-            if self.handle(event, end.task):
+            if self.handle(event, end.task, end.signature):
                 return
         self.book.move(st.TASK, end.task, st.GATING)
         self.workers.start_gate(self.tasks[end.task])
@@ -208,7 +235,7 @@ class Scheduler:
             if self.handle(event, end.task):
                 return
         if not end.passed:
-            self.handle(GATE_REJECTED, end.task)
+            self.handle(GATE_REJECTED, end.task, end.signature)
             return
         self.book.move(st.TASK, end.task, st.DONE)
         self.work.end(end.task, work.OUTCOME_DONE, self.operator)
@@ -485,8 +512,11 @@ class Scheduler:
     def _dispatch(self) -> None:
         if self.book.machine != st.WORKING or (self.seeking is not None and not self.seeking.strategy.dispatches):
             return
-        free = self.policy.slots - self.busy()
-        for task in self.ready()[:max(0, free)]:
+        for task in self.ready():
+            if self.busy() >= self.policy.slots:
+                break
+            if self.in_the_way(task):  # asked for each start: the task dispatched a moment ago counts
+                continue
             decoy = selftest.workspace_problem(list(self.tasks[task].workspace))
             if decoy:  # 0116 point 2: decoys and canaries exist only in a self-test's own cells
                 self._ready.remove(task)
