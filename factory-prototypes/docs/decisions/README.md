@@ -200,3 +200,4 @@ Reserved for an open branch: 0137 to 0159 (P12)
 | [0169](0169-p2-the-router-and-the-spec-gap-form.md) | Router and spec gaps | T2, then T3 on a new failure, parked on the same one twice, three tries; a fixed form for a gap | Adopted for P2 |
 | [0170](0170-p2-the-recorder.md) | Recorder | Every request and response in full, in the gateway, credentials removed before writing, outside git | Adopted for P2 |
 | [0171](0171-p2-what-is-measured-and-how.md) | Measurement | Ten measurements; intervals by resampling tasks; every try published; "not measured" where so | Adopted for P2 |
+| [0172](0172-p2-what-building-changed.md) | Gates, gateway, scheduler, agent cell | What building changed: strings joined side by side are a site; the agent can run the gate's linter and types; a stopped run goes on from its rows | Adopted for P2 |

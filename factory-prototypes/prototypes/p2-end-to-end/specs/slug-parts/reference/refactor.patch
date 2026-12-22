@@ -1,0 +1,22 @@
+diff --git a/src/text.ts b/src/text.ts
+index b7048653ad40080a92529bf346d529ed04297e33..532207a552e3c7ae5da467a7a6e314670d035d7a 100644
+--- a/src/text.ts
++++ b/src/text.ts
+@@ -2,8 +2,13 @@
+ 
+ /** Turn a title into a URL slug. */
+ export function slug(title: string): string {
+-  return title
+-    .toLowerCase()
+-    .replace(/[^a-z0-9]+/g, "-")
+-    .replace(/^-+|-+$/g, "");
++  return withoutOuterDashes(joinedByDashes(title.toLowerCase()));
++}
++
++function joinedByDashes(text: string): string {
++  return text.replace(/[^a-z0-9]+/g, "-");
++}
++
++function withoutOuterDashes(text: string): string {
++  return text.replace(/^-+|-+$/g, "");
+ }

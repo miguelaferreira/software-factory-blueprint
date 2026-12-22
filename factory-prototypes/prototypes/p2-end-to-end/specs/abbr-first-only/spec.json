@@ -1,0 +1,60 @@
+{
+  "schema": "factory.p2-spec/1",
+  "id": "abbr-first-only",
+  "risk": "low",
+  "title": "Mark an abbreviation only where it is first used",
+  "kind": "feature",
+  "size": "small",
+  "repository": "markdown",
+  "why": "A long page explains the same abbreviation dozens of times. Readers need it once.",
+  "clauses": [
+    {
+      "id": "C1",
+      "text": "The abbreviations extension (`abbr`) has an option `first_only`. When it is true, only the first occurrence of each abbreviation in the document, in reading order, becomes an `<abbr>` element. Later ones stay plain text.",
+      "examples": [
+        {
+          "given": "`HTML and HTML.` with `*[HTML]: Hyper Text` defined and `first_only` true",
+          "then": "`<p><abbr title=\"Hyper Text\">HTML</abbr> and HTML.</p>`"
+        }
+      ]
+    },
+    {
+      "id": "C2",
+      "text": "Each abbreviation counts on its own, and counting starts again for each document that is converted, also when one `Markdown` object converts several.",
+      "examples": [
+        {
+          "given": "`HTML and CSS, then HTML and CSS.` with both defined and `first_only` true",
+          "then": "The first `HTML` and the first `CSS` are marked, the second ones are not"
+        }
+      ]
+    },
+    {
+      "id": "C3",
+      "text": "The option is false unless it is set. When it is false, every occurrence is marked, as today.",
+      "examples": [
+        {
+          "given": "`HTML HTML` with `first_only` false",
+          "then": "Both are marked"
+        }
+      ]
+    }
+  ],
+  "out_of_scope": [
+    "Counting per section or per paragraph.",
+    "No entry in the change log.",
+    "No new dependency."
+  ],
+  "ceiling_usd": 10,
+  "after": [],
+  "paths": {
+    "tests": [
+      "tests/test_abbr_first_only.py"
+    ],
+    "source": [
+      "markdown/extensions/abbr.py"
+    ],
+    "docs": [
+      "docs/extensions/abbreviations.md"
+    ]
+  }
+}

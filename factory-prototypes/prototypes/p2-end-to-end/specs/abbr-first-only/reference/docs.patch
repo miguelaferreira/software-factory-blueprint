@@ -1,0 +1,16 @@
+diff --git a/docs/extensions/abbreviations.md b/docs/extensions/abbreviations.md
+index feb67f3c1085f6a97423f9f026ce0437ba2d96e1..35a9aed4f2437f52d38e2706ee2395540c06d9e0 100644
+--- a/docs/extensions/abbreviations.md
++++ b/docs/extensions/abbreviations.md
+@@ -62,6 +62,11 @@ The following options are provided to configure the output:
+ * **`glossary`**:
+     A dictionary where the `key` is the abbreviation and the `value` is the definition.
+ 
++* **`first_only`**:
++    When `True`, only the first occurrence of each abbreviation in a document is
++    marked. Later ones stay plain text. Each abbreviation counts on its own, and
++    counting starts again for each document. Default: `False`.
++
+ A trivial example:
+ 
+ ```python

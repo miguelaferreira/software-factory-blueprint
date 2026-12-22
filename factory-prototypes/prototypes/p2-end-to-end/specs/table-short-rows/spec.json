@@ -1,0 +1,47 @@
+{
+  "schema": "factory.p2-spec/1",
+  "id": "table-short-rows",
+  "risk": "low",
+  "title": "Table rows with missing cells",
+  "kind": "fix",
+  "size": "small",
+  "repository": "markdown",
+  "why": "When a row of a table has fewer cells than the header, the row in the HTML is short too, and borders and backgrounds break.",
+  "clauses": [
+    {
+      "id": "C1",
+      "text": "With the tables extension, every row has as many cells as the header. Cells that a row leaves out at its end are there and empty.",
+      "examples": [
+        {
+          "given": "A table with header `a | b | c` and a row `1 | 2`",
+          "then": "The row has three `<td>` elements, the last one empty"
+        }
+      ]
+    },
+    {
+      "id": "C2",
+      "text": "An added cell has the alignment of its column, like every other cell of that column.",
+      "examples": [
+        {
+          "given": "The same table with its last column aligned right",
+          "then": "The added cell is `<td style=\"text-align: right;\"></td>`"
+        }
+      ]
+    }
+  ],
+  "out_of_scope": [
+    "Rows with more cells than the header, which stay as they are today.",
+    "No entry in the change log.",
+    "No new dependency."
+  ],
+  "ceiling_usd": 8,
+  "after": [],
+  "paths": {
+    "tests": [
+      "tests/test_table_short_rows.py"
+    ],
+    "source": [
+      "markdown/extensions/**"
+    ]
+  }
+}

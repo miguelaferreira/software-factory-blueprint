@@ -1,0 +1,64 @@
+{
+  "schema": "factory.p2-spec/1",
+  "id": "title-tidy",
+  "risk": "low",
+  "title": "Titles that fit on one line",
+  "kind": "feature",
+  "size": "small",
+  "repository": "fixture-notes",
+  "why": "Titles are shown in a list with one line each. Some have line breaks, some are whole sentences, and older notes have a `name` instead.",
+  "clauses": [
+    {
+      "id": "C1",
+      "text": "`title` in `src/front.ts` returns the title on one line: white space at both ends is gone and every run of white space inside, line breaks included, is one space.",
+      "examples": [
+        {
+          "given": "Front matter with `title: \"  Two   words \"`",
+          "then": "`Two words`"
+        }
+      ]
+    },
+    {
+      "id": "C2",
+      "text": "A title longer than 80 characters is cut to its first 79 characters followed by `…`.",
+      "examples": [
+        {
+          "given": "A title of 81 times the letter `a`",
+          "then": "79 times `a`, then `…`"
+        },
+        {
+          "given": "A title of 80 times the letter `a`",
+          "then": "The title as it is"
+        }
+      ]
+    },
+    {
+      "id": "C3",
+      "text": "A note without a `title` field gets the value of its `name` field as its title, by the same rules. When both are there, `title` is used.",
+      "examples": [
+        {
+          "given": "Front matter with only `name: Old note`",
+          "then": "`Old note`"
+        }
+      ]
+    }
+  ],
+  "out_of_scope": [
+    "Cutting at a space.",
+    "No entry in the change log.",
+    "No new dependency."
+  ],
+  "ceiling_usd": 5,
+  "after": [],
+  "paths": {
+    "tests": [
+      "tests/title-tidy.test.ts"
+    ],
+    "source": [
+      "src/front.ts"
+    ],
+    "docs": [
+      "docs/guide.md"
+    ]
+  }
+}

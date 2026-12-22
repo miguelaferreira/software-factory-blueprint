@@ -1,0 +1,32 @@
+diff --git a/tests/test_table_short_rows.py b/tests/test_table_short_rows.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..b9d4ad0efc69efbc182740c897b4e80dfab3ca3b
+--- /dev/null
++++ b/tests/test_table_short_rows.py
+@@ -0,0 +1,26 @@
++"""Rows of a table that leave out cells."""
++
++import unittest
++
++import markdown
++
++
++def last_row(source: str) -> str:
++    html = markdown.markdown(source, extensions=["tables"])
++    return "".join(line.strip() for line in html.split("<tr>")[-1].split("</tr>")[0].splitlines())
++
++
++class TestTableShortRows(unittest.TestCase):
++    def test_a_missing_cell_is_empty(self) -> None:
++        self.assertEqual(last_row("a | b | c\n- | - | -\n1 | 2"), "<td>1</td><td>2</td><td></td>")
++
++    def test_several_missing_cells(self) -> None:
++        self.assertEqual(
++            last_row("| a | b | c |\n| - | - | - |\n| 1 |"), "<td>1</td><td></td><td></td>"
++        )
++
++    def test_an_added_cell_is_aligned(self) -> None:
++        self.assertEqual(
++            last_row("a | b | c\n- | - | -:\n1 | 2"),
++            '<td>1</td><td>2</td><td style="text-align: right;"></td>',
++        )

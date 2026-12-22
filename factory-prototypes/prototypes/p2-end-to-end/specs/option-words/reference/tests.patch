@@ -1,0 +1,44 @@
+diff --git a/tests/test_option_words.py b/tests/test_option_words.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..71aa1395abc0dd67cca6120c15a47d6ac480c9b7
+--- /dev/null
++++ b/tests/test_option_words.py
+@@ -0,0 +1,38 @@
++"""Options of extensions that are given as text."""
++
++import unittest
++
++import markdown
++
++
++def heading(option: str, value: str) -> str:
++    return markdown.markdown(
++        "# Head", extensions=["toc"], extension_configs={"toc": {option: value}}
++    )
++
++
++class TestOptionWords(unittest.TestCase):
++    def test_on_is_true_for_a_yes_or_no_option(self) -> None:
++        self.assertEqual(
++            heading("anchorlink", "on"),
++            '<h1 id="head"><a class="toclink" href="#head">Head</a></h1>',
++        )
++
++    def test_capital_letters_do_not_matter(self) -> None:
++        self.assertEqual(
++            heading("anchorlink", "ON"),
++            '<h1 id="head"><a class="toclink" href="#head">Head</a></h1>',
++        )
++
++    def test_on_gives_the_usual_permalink(self) -> None:
++        self.assertEqual(
++            heading("permalink", "on"),
++            '<h1 id="head">Head'
++            '<a class="headerlink" href="#head" title="Permanent link">&para;</a></h1>',
++        )
++
++    def test_false_gives_no_permalink(self) -> None:
++        self.assertEqual(heading("permalink", "false"), '<h1 id="head">Head</h1>')
++
++    def test_off_gives_no_permalink(self) -> None:
++        self.assertEqual(heading("permalink", "Off"), '<h1 id="head">Head</h1>')

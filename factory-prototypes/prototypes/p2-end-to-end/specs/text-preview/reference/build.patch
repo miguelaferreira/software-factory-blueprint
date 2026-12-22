@@ -1,0 +1,57 @@
+diff --git a/markdown/preview.py b/markdown/preview.py
+index 97506f4b12bae2c4feb98d48cf17d89f8a386cef..0dd010dda6150119b4cc98c7841bf7e63e45ee20 100644
+--- a/markdown/preview.py
++++ b/markdown/preview.py
+@@ -2,7 +2,51 @@
+ 
+ from __future__ import annotations
+ 
++from html.parser import HTMLParser
++
++from .core import markdown
++
++ELLIPSIS = "\u2026"
++VOID = frozenset({"br", "hr", "img"})
++
++
++class _FirstParagraph(HTMLParser):
++    """Collects the text of the first `<p>` that is not inside another element."""
++
++    def __init__(self) -> None:
++        super().__init__()
++        self.depth = 0
++        self.inside = False
++        self.done = False
++        self.parts: list[str] = []
++
++    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
++        if tag in VOID:
++            return
++        if tag == "p" and self.depth == 0 and not self.done:
++            self.inside = True
++        self.depth += 1
++
++    def handle_endtag(self, tag: str) -> None:
++        if tag in VOID:
++            return
++        self.depth -= 1
++        if self.inside and self.depth == 0:
++            self.inside = False
++            self.done = True
++
++    def handle_data(self, data: str) -> None:
++        if self.inside:
++            self.parts.append(data)
++
+ 
+ def preview(text: str, limit: int = 160) -> str:
+     """Return the text of the first paragraph of `text`, at most `limit` characters long."""
+-    raise NotImplementedError
++    parser = _FirstParagraph()
++    parser.feed(markdown(text))
++    parser.close()
++    words = " ".join("".join(parser.parts).split())
++    if len(words) <= limit:
++        return words
++    space = words.rfind(" ", 0, limit)
++    return words[: space if space > 0 else limit - 1] + ELLIPSIS

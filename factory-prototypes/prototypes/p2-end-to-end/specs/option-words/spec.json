@@ -1,0 +1,52 @@
+{
+  "schema": "factory.p2-spec/1",
+  "id": "option-words",
+  "risk": "low",
+  "title": "Words for yes and no in extension options",
+  "kind": "fix",
+  "size": "medium",
+  "repository": "markdown",
+  "why": "Options often come from a configuration file as text. Two of the words people write there do the wrong thing in the table of contents.",
+  "clauses": [
+    {
+      "id": "C1",
+      "text": "The text `on`, in small or capital letters, means yes for every extension option that is a yes or a no, just as `true`, `yes`, `y` and `1` do. For the `permalink` option of the table of contents it gives the usual `¶` link.",
+      "examples": [
+        {
+          "given": "The `toc` extension with `anchorlink` set to the text `on`",
+          "then": "Headings link to themselves. Today this raises an error"
+        },
+        {
+          "given": "The `toc` extension with `permalink` set to the text `on`",
+          "then": "A link that reads `¶`. Today it reads `on`"
+        }
+      ]
+    },
+    {
+      "id": "C2",
+      "text": "A text that means no (`false`, `no`, `n`, `off`, `0` or `none`, in small or capital letters) turns the `permalink` option off, as the value `False` does.",
+      "examples": [
+        {
+          "given": "The `toc` extension with `permalink` set to the text `false`",
+          "then": "No permalink. Today every heading gets a link that reads `false`"
+        }
+      ]
+    }
+  ],
+  "out_of_scope": [
+    "Any other text for `permalink`, which stays the text of the link.",
+    "New words for yes or no beyond `on`.",
+    "No entry in the change log.",
+    "No new dependency."
+  ],
+  "ceiling_usd": 8,
+  "after": [],
+  "paths": {
+    "tests": [
+      "tests/test_option_words.py"
+    ],
+    "source": [
+      "markdown/**"
+    ]
+  }
+}

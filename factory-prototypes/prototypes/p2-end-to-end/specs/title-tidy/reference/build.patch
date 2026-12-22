@@ -1,0 +1,31 @@
+diff --git a/src/front.ts b/src/front.ts
+index edbf81e057aa48f70902d978e3a9ed6a21f7508a..e4266291054449590dd210dddd39cecb9f551fcf 100644
+--- a/src/front.ts
++++ b/src/front.ts
+@@ -1,10 +1,23 @@
+ import { parse } from "yaml";
+ 
+-/** The title a note's front matter gives it, or an empty string. */
++const LONGEST = 80;
++
++/** The title a note's front matter gives it, on one line of at most 80 characters, or an empty string. */
+ export function title(front: string): string {
+   const data: unknown = parse(front);
+-  if (typeof data === "object" && data !== null && "title" in data) {
+-    return String(data.title);
++  if (typeof data === "object" && data !== null) {
++    if ("title" in data) {
++      return oneLine(String(data.title));
++    }
++    if ("name" in data) {
++      return oneLine(String(data.name));
++    }
+   }
+   return "";
+ }
++
++/** The text with every run of white space as one space, cut when it is too long. */
++function oneLine(text: string): string {
++  const line = text.trim().replace(/\s+/g, " ");
++  return line.length > LONGEST ? `${line.slice(0, LONGEST - 1)}…` : line;
++}

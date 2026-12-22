@@ -1,0 +1,53 @@
+diff --git a/tests/test_preview.py b/tests/test_preview.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..f2bce41779376a83d06fcdb11f2232bc6f434570
+--- /dev/null
++++ b/tests/test_preview.py
+@@ -0,0 +1,47 @@
++"""Plain text previews."""
++
++import unittest
++
++from markdown.preview import preview
++
++
++class TestPreview(unittest.TestCase):
++    def test_markup_is_removed(self) -> None:
++        self.assertEqual(
++            preview("Some *very* [good](http://example.com) `code`."), "Some very good code."
++        )
++
++    def test_entities_are_characters(self) -> None:
++        self.assertEqual(preview("Fish &amp; chips < 5 &copy; you"), "Fish & chips < 5 \u00a9 you")
++
++    def test_white_space_is_one_space(self) -> None:
++        self.assertEqual(preview("one\ntwo   three  \nfour"), "one two three four")
++
++    def test_only_the_first_paragraph(self) -> None:
++        self.assertEqual(preview("First.\n\nSecond."), "First.")
++
++    def test_other_blocks_are_skipped(self) -> None:
++        self.assertEqual(
++            preview("# Head\n\n* a\n\n* b\n\n> quoted\n\n    code\n\n---\n\nText."), "Text."
++        )
++
++    def test_text_that_fits_is_not_cut(self) -> None:
++        self.assertEqual(preview("one two", 7), "one two")
++
++    def test_long_text_is_cut_at_a_space(self) -> None:
++        self.assertEqual(preview("one two three", 10), "one two\u2026")
++
++    def test_the_mark_counts_towards_the_limit(self) -> None:
++        self.assertEqual(preview("one two three", 7), "one\u2026")
++
++    def test_a_long_word_is_cut(self) -> None:
++        self.assertEqual(preview("abcdefghij", 5), "abcd\u2026")
++
++    def test_the_default_limit(self) -> None:
++        self.assertEqual(len(preview("a" * 200)), 160)
++
++    def test_no_paragraph(self) -> None:
++        self.assertEqual(preview("# Only a heading") or "nothing", "nothing")
++
++    def test_an_image_does_not_hide_the_end(self) -> None:
++        self.assertEqual(preview("See ![x](y.png) this.\n\nNext."), "See this.")

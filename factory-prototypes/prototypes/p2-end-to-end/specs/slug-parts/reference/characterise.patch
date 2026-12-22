@@ -1,0 +1,23 @@
+diff --git a/tests/slug-parts.test.ts b/tests/slug-parts.test.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..fbe0e69e8706193d96c22a791a1c51a9e9e59527
+--- /dev/null
++++ b/tests/slug-parts.test.ts
+@@ -0,0 +1,17 @@
++import assert from "node:assert/strict";
++import { describe, test } from "node:test";
++import { slug } from "../src/text.ts";
++
++describe("slug before its steps get names", () => {
++  test("joins words with one dash each", () => {
++    assert.equal(slug("a, b... c"), "a-b-c");
++  });
++
++  test("drops dashes at both ends", () => {
++    assert.equal(slug("?? Really?!"), "really");
++  });
++
++  test("keeps digits", () => {
++    assert.equal(slug("Top 10"), "top-10");
++  });
++});

@@ -1,0 +1,29 @@
+diff --git a/docs/preview.md b/docs/preview.md
+new file mode 100644
+index 0000000000000000000000000000000000000000..aa18a10be0001929c4b12b1792c0f08648bb2e46
+--- /dev/null
++++ b/docs/preview.md
+@@ -0,0 +1,23 @@
++---
++title: Previews
++---
++
++# Plain Text Previews
++
++`markdown.preview.preview` returns the first paragraph of a document as plain
++text, for link lists and search results.
++
++```python
++from markdown.preview import preview
++
++preview("# News\n\nWe *moved* to a new office.")
++# 'We moved to a new office.'
++```
++
++Headings, lists, quotes and code blocks are skipped, with any paragraph inside
++them. A document without a paragraph of its own gives an empty string.
++
++* **`text`**: The document, in Markdown's basic syntax. Extensions are not used.
++
++* **`limit`**: The longest result, in characters. Default: `160`. A longer text is
++  cut at a space and ends in `…`, which counts towards the limit.

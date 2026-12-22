@@ -1,0 +1,41 @@
+diff --git a/tests/title-tidy.test.ts b/tests/title-tidy.test.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..5110f58ec2e8500ebb66253308ea51fe62229053
+--- /dev/null
++++ b/tests/title-tidy.test.ts
+@@ -0,0 +1,35 @@
++import assert from "node:assert/strict";
++import { describe, test } from "node:test";
++import { title } from "../src/front.ts";
++
++describe("title on one line", () => {
++  test("white space becomes one space", () => {
++    assert.equal(title('title: "  Two   words "'), "Two words");
++  });
++
++  test("line breaks become one space", () => {
++    assert.equal(title("title: |\n  One\n  two\n"), "One two");
++  });
++
++  test("a long title is cut", () => {
++    assert.equal(
++      title("title: 123456789 123456789 123456789 123456789 123456789 123456789 123456789 12345678901"),
++      "123456789 123456789 123456789 123456789 123456789 123456789 123456789 123456789…",
++    );
++  });
++
++  test("80 characters fit, after the white space is gone", () => {
++    assert.equal(
++      title('title: " 123456789 123456789 123456789 123456789 123456789 123456789 123456789 1234567890"'),
++      "123456789 123456789 123456789 123456789 123456789 123456789 123456789 1234567890",
++    );
++  });
++
++  test("a name stands in for a title", () => {
++    assert.equal(title('name: " Old  note"'), "Old note");
++  });
++
++  test("a title goes before a name", () => {
++    assert.equal(title('name: Old\ntitle: "New "'), "New");
++  });
++});
