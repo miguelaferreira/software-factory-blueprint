@@ -13,12 +13,14 @@ import time
 from collections.abc import Callable
 from pathlib import Path
 from typing import Protocol
-from urllib.parse import unquote, urlsplit
+from urllib.parse import unquote, urljoin, urlsplit
 
 from factory import events as ev
 
 MAX_BYTES = 200 * 1024 * 1024  # npm's metadata documents pass 20 MB, and some archives 100 MB
 DEADLINE_SECONDS = 60.0
+MOVED = (301, 302, 307, 308)
+ACCEPT_JSON = "application/json"
 
 
 class NotThere(Exception):
@@ -36,14 +38,20 @@ class Upstream(Protocol):
 
 
 class Fetcher:
-    """P11's fetch control: host list, one vetted address, a sandboxed process per hop, one timer. No redirects."""
+    """P11's fetch control: host list, one vetted address, a sandboxed process per hop, one timer. A registry's redirect
+    is refused. `moves` is for a code host, which answers for a renamed repository with one: it is a new, checked hop."""
 
-    def __init__(self, control):
-        self.control = control
+    def __init__(self, control, moves: int = 0):
+        self.control, self.moves = control, moves
 
     def get(self, url: str) -> bytes:
         self.control.store.mkdir(parents=True, exist_ok=True)
-        result = self.control.hop(url, time.time() + self.control.deadline_seconds)
+        until = time.time() + self.control.deadline_seconds
+        result = self.control.hop(url, until)
+        for _ in range(self.moves):
+            if result["status"] not in MOVED:
+                break
+            result = self.control.hop(urljoin(url, result["headers"].get("location", "")), until)
         if result["outcome"] != ev.FETCH_FETCHED:
             raise Unavailable(result["outcome"])
         if result["status"] in (404, 410):
@@ -59,6 +67,12 @@ class Fetcher:
 def live(store: Path, sandbox, hosts: frozenset[str]) -> Fetcher:
     from p11.fetcher.control import FetchControl
     return Fetcher(FetchControl(hosts, sandbox, store, deadline_seconds=DEADLINE_SECONDS, max_bytes=MAX_BYTES))
+
+
+def live_json(store: Path, sandbox, hosts: frozenset[str]) -> Fetcher:
+    """For an interface that answers JSON only, and may answer that something has moved (0150)."""
+    from p11.fetcher.control import FetchControl
+    return Fetcher(FetchControl(hosts, sandbox, store, deadline_seconds=DEADLINE_SECONDS, max_bytes=MAX_BYTES, accept=ACCEPT_JSON), moves=1)
 
 
 class Cached:

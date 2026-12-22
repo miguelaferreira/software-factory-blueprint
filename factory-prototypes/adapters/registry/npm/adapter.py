@@ -14,7 +14,7 @@ from collections.abc import Callable, Iterable
 from urllib.parse import quote, unquote
 
 from adapters.registry import versions
-from adapters.registry.interface import ASK_ARCHIVE, ASK_METADATA, Archive, ArchiveFacts, Ask, PackageFacts, Release, Unreadable
+from adapters.registry.interface import ASK_ARCHIVE, ASK_METADATA, Archive, ArchiveFacts, Ask, PackageFacts, Release, Unreadable, Usage
 
 ECOSYSTEM = "npm"
 HOST = "registry.npmjs.org"
@@ -32,6 +32,8 @@ MAX_NAME = 214
 VERSION = re.compile(r"\d+\.\d+\.\d+[0-9A-Za-z.+-]*")
 INTEGRITY = re.compile(r"sha512-[A-Za-z0-9+/]{86}==")
 REPOSITORY = re.compile(r"(?:git\+)?(?:https|git|ssh)://(?:git@)?([a-z0-9.-]+/[A-Za-z0-9._/-]{1,120})")
+FOLDER = re.compile(r"[A-Za-z0-9_@-][A-Za-z0-9._@-]*(?:/[A-Za-z0-9_@-][A-Za-z0-9._@-]*){0,7}")
+ACCOUNT = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,60}")
 MAX_MEMBERS, MAX_MANIFEST = 50_000, 2 * 1024 * 1024
 MAX_UNPACKED = 512 * 1024 * 1024
 # The registry's own bulk listing is on another host. This package holds the same list, is republished every day by a
@@ -52,6 +54,11 @@ def _object(document: bytes) -> dict:
 def _sub(document: dict, key: str) -> dict:
     found = document.get(key)
     return found if isinstance(found, dict) else {}
+
+
+def _count(value: object) -> int:
+    """The registry writes some counts as text."""
+    return int(value) if isinstance(value, (int, str)) and str(value).isdecimal() else 0
 
 
 def _runs_scripts(manifest: dict) -> bool:
@@ -125,6 +132,44 @@ class NpmRegistry:
         address = repository.get("url") if isinstance(repository, dict) else repository
         link = REPOSITORY.match(address) if isinstance(address, str) else None
         return PackageFacts(ECOSYSTEM, name, releases, latest if latest in releases else "", f"https://{link[1].removesuffix('.git')}" if link else "")
+
+    manifests = ("package.json",)
+
+    def publishers(self, document: bytes) -> tuple[str, ...]:
+        rows = _object(document).get("maintainers")
+        names = [r.get("name") for r in rows if isinstance(r, dict)] if isinstance(rows, list) else []
+        return tuple(n for n in names if isinstance(n, str) and ACCOUNT.fullmatch(n))
+
+    def deprecated(self, document: bytes) -> bool:
+        doc = _object(document)
+        return bool(_sub(_sub(doc, "versions"), str(_sub(doc, "dist-tags").get("latest"))).get("deprecated"))
+
+    def folder(self, document: bytes) -> str:
+        found = _sub(_object(document), "repository").get("directory")
+        found = found.strip("/").removeprefix("./") if isinstance(found, str) else ""
+        return found if FOLDER.fullmatch(found) else ""
+
+    def search_url(self, name: str) -> str:
+        return f"https://{HOST}/-/v1/search?text={quote(name, safe='')}&size=20"
+
+    def published_by_url(self, account: str) -> str:
+        return f"https://{HOST}/-/v1/search?text=maintainer:{quote(account, safe='')}&size=20&popularity=1.0&quality=0.0&maintenance=0.0"
+
+    def usages(self, document: bytes) -> tuple[Usage, ...]:
+        rows, found = _object(document).get("objects"), []
+        for row in rows if isinstance(rows, list) else []:
+            name = _sub(row, "package").get("name") if isinstance(row, dict) else ""
+            if isinstance(name, str) and self.name_ok(name):
+                found.append(Usage(name, _count(_sub(row, "downloads").get("monthly")), _count(row.get("dependents"))))
+        return tuple(found)
+
+    def stated_name(self, path: str, text: str) -> str:
+        try:
+            found = json.loads(text)
+        except (ValueError, RecursionError):
+            return ""
+        name = found.get("name") if isinstance(found, dict) else ""
+        return name if isinstance(name, str) and self.name_ok(name) else ""
 
     def dates(self, name: str, document: bytes) -> tuple[dict[str, str], list[str]]:
         """(publish time of every version the registry remembers, removed ones included; the versions it still lists)."""

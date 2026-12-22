@@ -85,7 +85,7 @@ class FetchControl:
     def __init__(self, hosts: frozenset[str], sandbox: FetchSandbox, store: Path, *,
                  resolver: Callable[[str], list[str]] = resolve, deadline_seconds: float = policy.DEADLINE_SECONDS,
                  max_bytes: int = policy.MAX_BODY_BYTES, test_remote: TestRemote | None = None,
-                 ledger: Ledger | None = None):
+                 ledger: Ledger | None = None, accept: str = worker.DEFAULT_ACCEPT):
         self.hosts = hosts
         self.sandbox = sandbox
         self.store = Path(store)
@@ -94,6 +94,7 @@ class FetchControl:
         self.max_bytes = max_bytes
         self.test_remote = test_remote
         self.ledger = ledger
+        self.accept = accept  # one per control, set by Z1: some interfaces refuse a request that asks for a page
 
     # -- one hop ---------------------------------------------------------------------------------------------------
 
@@ -121,7 +122,7 @@ class FetchControl:
                "address": "127.0.0.1" if test else addresses[0], "port": test.port if test else HTTPS_PORT,
                "tls": test.tls if test else True, "allow_loopback": bool(test), "deadline_epoch": deadline_epoch,
                "max_bytes": self.max_bytes, "max_header_bytes": policy.MAX_HEADER_BYTES,
-               "redirect_statuses": list(policy.REDIRECT_STATUSES), "client_name": policy.CLIENT_NAME}
+               "redirect_statuses": list(policy.REDIRECT_STATUSES), "client_name": policy.CLIENT_NAME, "accept": self.accept}
         work = Path(tempfile.mkdtemp(prefix="p11-fetch-", dir=self.store))
         try:
             out = work / "out"

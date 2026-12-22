@@ -10,6 +10,7 @@ import hashlib
 import io
 import json
 import re
+import tomllib
 import zipfile
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass
@@ -26,6 +27,7 @@ from adapters.registry.interface import (
     PackageFacts,
     Release,
     Unreadable,
+    Usage,
 )
 
 ECOSYSTEM = "pypi"
@@ -42,6 +44,8 @@ PRERELEASE = re.compile(r"\d(?:a|b|rc|\.dev|dev)\d*", re.IGNORECASE)
 REPOSITORY = re.compile(r"https://(?:github\.com|gitlab\.com|codeberg\.org|bitbucket\.org)/[A-Za-z0-9._/-]{1,120}")
 REPOSITORY_LABELS = ("repository", "source", "source code", "code", "github", "homepage")  # the labels publishers use for it, best first
 NOT_THE_REPOSITORY = re.compile(r"/(?:-/)?(?:issues|pulls|releases|wiki|discussions|blob|tree)(?:/.*)?$|\.git$")
+ACCOUNT = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,60}")
+MANIFEST_NAME = re.compile(r"^\s*name\s*=\s*[\"']?([A-Za-z0-9][A-Za-z0-9._-]*)", re.MULTILINE)
 MAX_METADATA = 2 * 1024 * 1024
 INDEX_LINK = re.compile(rb'<a href="/simple/([a-z0-9-]+)/">')
 
@@ -144,6 +148,45 @@ class PypiRegistry:
         rows = sorted(links.items(), key=lambda row: _label_rank(str(row[0]))) if isinstance(links, dict) else []
         found = [REPOSITORY.match(str(address)) for _, address in rows]
         return PackageFacts(ECOSYSTEM, name, releases, latest if latest in releases else "", next((NOT_THE_REPOSITORY.sub("", m[0]) for m in found if m), ""))
+
+    manifests = ("pyproject.toml", "setup.cfg", "setup.py")
+
+    def publishers(self, document: bytes) -> tuple[str, ...]:
+        ownership = _object(document).get("ownership")
+        rows = ownership.get("roles") if isinstance(ownership, dict) else []
+        names = [r.get("user") for r in rows if isinstance(r, dict)] if isinstance(rows, list) else []
+        return tuple(dict.fromkeys(n for n in names if isinstance(n, str) and ACCOUNT.fullmatch(n)))
+
+    def deprecated(self, document: bytes) -> bool:
+        info = _object(document).get("info")
+        marks = info.get("classifiers") if isinstance(info, dict) else []
+        return "Development Status :: 7 - Inactive" in marks if isinstance(marks, list) else False
+
+    def folder(self, document: bytes) -> str:
+        return ""  # the index has no field for it
+
+    def search_url(self, name: str) -> str:
+        return ""
+
+    def published_by_url(self, account: str) -> str:
+        return ""
+
+    def usages(self, document: bytes) -> tuple[Usage, ...]:
+        return ()
+
+    def stated_name(self, path: str, text: str) -> str:
+        if path.endswith(".toml"):
+            try:
+                doc = tomllib.loads(text)
+            except (tomllib.TOMLDecodeError, RecursionError):
+                return ""
+            tables = [doc.get("project"), (doc.get("tool") or {}).get("poetry") if isinstance(doc.get("tool"), dict) else {}]
+            name = next((t["name"] for t in tables if isinstance(t, dict) and isinstance(t.get("name"), str)), "")
+        else:
+            match = MANIFEST_NAME.search(text)
+            name = match[1] if match else ""
+        name = self.normalise(name) if name else ""
+        return name if self.name_ok(name) else ""
 
     def serve(self, document: bytes, facts: PackageFacts, admitted: frozenset[str]) -> tuple[bytes, str]:
         files = []

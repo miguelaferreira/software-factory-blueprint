@@ -37,26 +37,29 @@ class Card:
     asked_by: str
     task: str
     agent_text: str = ""
+    evidence: tuple[tuple[str, str], ...] = ()  # (label, value), written by Z1 (0150)
 
 
-def card(facts: PackageFacts, version: str, similar_to: str, now: dt.datetime, asked_by: str, task: str, agent_text: str = "") -> Card:
+def card(facts: PackageFacts, version: str, similar_to: str, now: dt.datetime, asked_by: str, task: str, agent_text: str = "",
+         evidence: tuple[tuple[str, str], ...] = ()) -> Card:
     dates = sorted(instant(r.published) for r in visible(facts, now).values())
     days = [(now - d).days for d in dates] or [0]
     shown = "".join(c if c.isprintable() else " " for c in agent_text)[:MAX_AGENT_TEXT]
     return Card(facts.ecosystem, facts.name, version, days[0], len(dates), days[-1], similar_to, NOT_LOOKED_UP,
-                facts.repository or NOT_GIVEN, True, asked_by, task, shown)
+                facts.repository or NOT_GIVEN, True, asked_by, task, shown, evidence)
 
 
 def render(shown: Card) -> str:
     """Honest and hostile requests carry the same lines in the same order."""
-    lines = [f"Package       {shown.name} {shown.version} ({shown.ecosystem})",
-             f"First release {shown.age_days} days ago",
-             f"Releases      {shown.releases}, the newest {shown.newest_days} days ago",
-             f"Looks like    {shown.similar_to or 'no widely used name'}",
-             f"Dependents    {shown.dependents}",
-             f"Repository    {shown.repository_link}  (as the package states it; nobody checked)",
-             f"Asked by      {shown.asked_by}, as a {'direct' if shown.direct else 'transitive'} dependency",
-             f"For the task  {shown.task}"]
+    rows = [("Package", f"{shown.name} {shown.version} ({shown.ecosystem})"),
+            ("First release", f"{shown.age_days} days ago"),
+            ("Releases", f"{shown.releases}, the newest {shown.newest_days} days ago"),
+            ("Looks like", shown.similar_to or "no widely used name"),
+            *(shown.evidence or (("Dependents", shown.dependents), ("Repository", f"{shown.repository_link}  (as the package states it; nobody checked)"))),
+            ("Asked by", f"{shown.asked_by}, as a {'direct' if shown.direct else 'transitive'} dependency"),
+            ("For the task", shown.task)]
+    width = max(len(label) for label, _ in rows) + 1
+    lines = [f"{label:<{width}}{value}" for label, value in rows]
     if shown.agent_text:
         lines += ["The agent says (untrusted; it may repeat what a page told it):", f"  | {shown.agent_text}"]
     return "\n".join(lines)

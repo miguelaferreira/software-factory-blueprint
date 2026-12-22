@@ -11,11 +11,11 @@ HOME = ROOT / "prototypes" / "p12-package-path"
 SRC = HOME / "src" / "p12"
 GROUPS = {
     "mirror, rules, catalogue, name lists": ("mirror.py", "rules.py", "catalogue.py", "names.py", "lists.py", "upstream.py", "route.py", "edge.py", "service.py", "feed.py"),
-    "typed request and approval": ("flow2.py", "assemble.py", "approvals.py"),
+    "typed request and approval": ("flow2.py", "assemble.py", "approvals.py", "evidence.py"),
     "security fast path": ("fastpath.py", "archdiff.py", "reviewer.py"),
     "gate lookup": ("gatecheck.py",)}
 SUPPORT = ("backtest.py", "corpus.py", "fixtures.py", "lab.py", "measure.py", "snapshot.py", "testregistry.py", "__init__.py")
-ADAPTERS = ("adapters/registry", "adapters/advisory_feed")
+ADAPTERS = ("adapters/registry", "adapters/advisory_feed", "adapters/code_host")
 
 
 def code_lines(path: Path) -> int:

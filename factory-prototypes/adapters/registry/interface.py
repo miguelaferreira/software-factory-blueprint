@@ -71,6 +71,48 @@ class ArchiveFacts:
     dependencies: tuple[str, ...] = field(default=())
 
 
+@dataclass(frozen=True)
+class Usage:
+    """What a registry's search says about one package (0150)."""
+    name: str
+    downloads: int  # in the last 30 days or month, as the registry counts
+    dependents: int
+
+
+class PackageEvidence(Protocol):
+    """What an operator may want to know before a name is approved (0150). Every value is the publisher's or the
+    registry's claim; names match a pattern, and free text stays in the document."""
+    manifests: tuple[str, ...]  # files at a repository's root, or in the package's folder, that state its name
+
+    def publishers(self, document: bytes) -> tuple[str, ...]:
+        """The accounts that may publish the package, from its metadata document."""
+        ...
+
+    def deprecated(self, document: bytes) -> bool:
+        """The publisher marked the newest release as no longer to be used."""
+        ...
+
+    def folder(self, document: bytes) -> str:
+        """Where in its repository the package says it is; "" for the root or when it doesn't say."""
+        ...
+
+    def search_url(self, name: str) -> str:
+        """An address that finds a package with its usage, or "" when the registry has none."""
+        ...
+
+    def published_by_url(self, account: str) -> str:
+        """An address that lists an account's packages, most used first, or ""."""
+        ...
+
+    def usages(self, document: bytes) -> tuple[Usage, ...]:
+        """Raises Unreadable."""
+        ...
+
+    def stated_name(self, path: str, text: str) -> str:
+        """The name a manifest file gives, normalised; "" when it gives none."""
+        ...
+
+
 class RegistryFormat(Protocol):
     ecosystem: str
     hosts: frozenset[str]  # the only hosts its addresses may name
