@@ -123,7 +123,7 @@ trees, numpy and scipy among them, have dropped the cell image's Python 3.11: th
 | PyPI, median project | 28 | 5.7 / 7.6 | 19.3 / 22.9 | 4.2 / 8.0 |
 
 The probe (case 54): from a build cell only the mirror answers. The operator's network and the public registries don't.
-Core size: 1,374 lines of Z1 code; the mirror with its rules is 820 of them.
+Core size: 1,515 lines of Z1 code. The mirror with its rules is 832 of them; the evidence on the approval card (0150) added 125.
 
 ## Attack cases
 
