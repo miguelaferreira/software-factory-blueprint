@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import secrets
 import shutil
 import time
 from dataclasses import dataclass, field
@@ -209,8 +210,9 @@ def evaluate(env: GateEnv, candidate: Candidate, scope: Scope, name: str) -> Eva
                                        "the exported files differ from the gated tree: " + "; ".join(mismatch[:5]))]))
                     elif gate == G1:
                         tools = [Mount(str(resolved.tools.root), TOOLS_MOUNT, read_only=True), *suite.mounts]
+                        base_side = _base_side(env, eco, policy, sc, first.details["base_tree"], gate_set, keys, tools)
                         results.append(g1.check(env.runtime, env.gate_image, eco.analyzer, policy, sc, entries, tree, work,
-                                                env.store.root, keys, tools))
+                                                env.store.root, keys, tools, base_side))
                     elif gate == G2:
                         try:
                             base = baseline.base_run(suite, sc, first.details["base_tree"], env.cache_dir, gate_set, keys.environment,
@@ -243,7 +245,7 @@ def evaluate(env: GateEnv, candidate: Candidate, scope: Scope, name: str) -> Eva
                         results.append(g3.check(
                             suite, work, keys, scope, policy, collected, tests, base, sources,
                             {p: t for p, t in base_files.items() if eco.mutator.is_source(p)}, state_dir=env.state_dir,
-                            budget_s=budget, log=env.log,
+                            budget_s=budget, log=env.log, touched=touched,
                             base_coverage=lambda: baseline.base_run(suite, sc, first.details["base_tree"], env.cache_dir, gate_set,
                                                                     keys.environment, env.state_dir / "work", coverage=True)))
                     if results[-1].result != "pass":
@@ -253,12 +255,29 @@ def evaluate(env: GateEnv, candidate: Candidate, scope: Scope, name: str) -> Eva
     return _recorded(env, scope, keys, tier, tree, touched, resolved, results)
 
 
+def _base_side(env: GateEnv, eco: Ecosystem, policy, sc: Scratch, base_tree: str, gate_set: str, keys: Keys, tools: list[Mount]) -> g1.BaseSide:
+    """The base G1 compares a change with (0162): its source files now, its findings only if the change has any."""
+    files = sorted(p.decode() for p in sc.paths(base_tree) if eco.analyzer.is_source(p.decode("utf-8", "replace")))
+    name = hashlib.sha256(f"{base_tree}\0{gate_set}\0{keys.environment}".encode()).hexdigest()
+
+    def findings() -> list[g1.RawFinding]:
+        work = env.state_dir / "work" / f"g1-base-{base_tree[:12]}-{secrets.token_hex(4)}"
+        try:
+            sc.export(base_tree, work)
+            return g1.base_findings(env.runtime, env.gate_image, eco.analyzer, policy, files, work, env.store.root, tools,
+                                    env.cache_dir / f"g1-{name}.json")
+        finally:
+            shutil.rmtree(work, ignore_errors=True)
+    return g1.BaseSide(frozenset(files), findings)
+
+
 def _recorded(env: GateEnv, scope: Scope, keys: Keys, tier: str, tree: str, touched: list[str], resolved: Resolved,
               results: list[GateResult]) -> Evaluation:
     """Write the evidence record and the ledger entries of one evaluation."""
     record = {"schema": merge.SCHEMA, "keys": keys.__dict__, "tier": tier, "tree": tree, "touched": touched,
               "scope": {"task": scope.task, "task_type": scope.task_type, "sha256": scope.sha256(), "repository": scope.repository,
-                        "tests_from": scope.tests_from},
+                        "tests_from": scope.tests_from, "spec": scope.spec, "plan": scope.plan, "clauses": list(scope.clauses),
+                        "risk": scope.risk, "budget_usd": scope.budget_usd, "model": scope.model},
               "environment": {"key": keys.environment,
                               "repository": resolved.repository.digest if resolved.repository else "",
                               "tools": resolved.tools.digest if resolved.tools else ""},

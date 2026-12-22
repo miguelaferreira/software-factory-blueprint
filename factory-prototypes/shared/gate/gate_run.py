@@ -3,7 +3,7 @@
 
 Two kinds of job come from Z1, in the read-only file /job/job.json or in FACTORY_GATE_JOB:
 
-    {"steps": [{"name", "argv", "timeout_s", "env"}]}      G1's tools, and other one-shot commands (0026)
+    {"steps": [{"name", "argv", "timeout_s", "env", "max_output"}]}      G1's tools, and other one-shot commands (0026)
     {"tests": {"plant": [...], "runs": [...]}}             G2 and G3: test processes, one per test file (0046)
 
 A step runs as an unprivileged user with no capabilities, in /work, in a clean environment.
@@ -94,7 +94,7 @@ def run_step(step: dict) -> dict:
     started = time.monotonic()
     proc = subprocess.Popen(argv, cwd=step.get("cwd", SOURCE), stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                             start_new_session=True)
-    tail = Tail(proc.stdout, MAX_OUTPUT)
+    tail = Tail(proc.stdout, step.get("max_output", MAX_OUTPUT))
     try:
         proc.wait(timeout=step["timeout_s"])
         timed_out = False

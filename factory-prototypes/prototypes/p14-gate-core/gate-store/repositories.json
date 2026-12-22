@@ -100,5 +100,22 @@
       "@types/node",
       "undici-types"
     ]
+  },
+  "markdown": {
+    "ecosystem": "python",
+    "test_command": {
+      "argv": [
+        "/usr/bin/python3",
+        "/factory/harness/py_unittest.py"
+      ],
+      "env": {
+        "PYTHONPATH": "/env/python"
+      },
+      "timeout_s": 120
+    },
+    "lock": "requirements.lock",
+    "allowlist": [
+      "pyyaml"
+    ]
   }
 }

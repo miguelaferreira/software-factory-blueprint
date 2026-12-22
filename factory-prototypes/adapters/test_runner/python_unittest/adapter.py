@@ -36,6 +36,9 @@ FUNCTIONS = (ast.FunctionDef, ast.AsyncFunctionDef)
 NEWLINE = re.compile(r"\r\n|\r|\n")
 # One plain single-line literal: no b, f or r prefix, no triple quotes, no implicit concatenation.
 PLAIN_STRING = re.compile(r"""[uU]?(?:'(?:[^'\\\n]|\\.)*'|"(?:[^"\\\n]|\\.)*")""")
+# Several of them side by side, which Python joins: how a long expected value is written under a line limit (0172). Only the
+# first piece that is not empty is ever changed, so the joined value differs and no line moves.
+JOINED_STRINGS = re.compile(rf"(?:{PLAIN_STRING.pattern})(?:\s+(?:{PLAIN_STRING.pattern}))+")
 ESCAPE_OR_QUOTE = re.compile(r"""\\.|['"]""", re.S)
 
 
@@ -206,7 +209,7 @@ class PythonUnittest:
             if method_name in EQUALITY_METHODS and len(call.args) == 2:
                 literals = [(a, kind) for a in call.args if (kind := _literal_kind(offsets, a))]
                 if len(literals) == 1:
-                    spans.append((*offsets.span(literals[0][0]), literals[0][1]))
+                    spans.append((*_changeable(offsets, literals[0][0]), literals[0][1]))
             elif method_name in TRUTH_SWAP and call.args:
                 receiver_end = offsets.span(call.func.value)[1]
                 if m := re.compile(r"\s*\.\s*" + method_name).match(text, receiver_end):
@@ -247,11 +250,22 @@ class PythonUnittest:
         return {"PYTHONPATH": "/env/python", "PYTHONDONTWRITEBYTECODE": "1"}
 
 
+def _changeable(offsets: Offsets, node: ast.expr) -> tuple[int, int]:
+    """Where `perturb` changes a literal: all of it, or the first piece with a character in it when several are joined."""
+    start, end = offsets.span(node)
+    text = offsets.text[start:end]
+    if isinstance(node, ast.Constant) and isinstance(node.value, str) and not PLAIN_STRING.fullmatch(text):
+        piece = next(m for m in PLAIN_STRING.finditer(text) if ast.literal_eval(m[0]))
+        return start + piece.start(), start + piece.end()
+    return start, end
+
+
 def _literal_kind(offsets: Offsets, node: ast.expr) -> str:
     """The site kind of an argument, "" when it is not a literal `perturb` can change."""
     if not isinstance(node, ast.Constant):
         return ""
     if isinstance(node.value, str) and node.value:
         start, end = offsets.span(node)
-        return KIND_STRING if PLAIN_STRING.fullmatch(offsets.text[start:end]) else ""
+        text = offsets.text[start:end]
+        return KIND_STRING if PLAIN_STRING.fullmatch(text) or JOINED_STRINGS.fullmatch(text) else ""
     return KIND_INTEGER if isinstance(node.value, int) and not isinstance(node.value, bool) else ""

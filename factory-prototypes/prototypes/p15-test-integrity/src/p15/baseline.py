@@ -52,7 +52,9 @@ class Baseline:
     def save(self) -> None:
         data = {k: getattr(self, k) for k in ("tree", "outcomes", "bodies", "shared", "coverage", "file_coverage", "wall_s")}
         self.path.parent.mkdir(parents=True, exist_ok=True)
-        self.path.write_text(json.dumps(data, sort_keys=True))
+        whole = self.path.with_name(f"{self.path.name}.{secrets.token_hex(4)}")  # another gate run may be reading it
+        whole.write_text(json.dumps(data, sort_keys=True))
+        whole.replace(self.path)
 
 
 def manifest_index(manifests: dict[str, FileManifest]) -> tuple[dict[str, str], dict[str, str]]:

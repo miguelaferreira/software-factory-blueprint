@@ -52,7 +52,7 @@ FIELDS = {
     "pause": {"n", "scope", "reason"},
     "pause-cleared": {"n", "pause", "operator", "signature"},
 }
-TASK_TYPES = ("feature", "test-writer", "characterisation", "docs", "stub")
+TASK_TYPES = ("feature", "test-writer", "characterisation", "docs", "stub", "refactor")
 ORIGINS = ("intake", "planner")
 OUTCOMES = ("done", "parked", "requeued", "expired")
 OUTCOME_DONE, OUTCOME_PARKED, OUTCOME_REQUEUED, OUTCOME_EXPIRED = OUTCOMES
@@ -64,7 +64,7 @@ NOTICE_KINDS = ("release", "gate-store", "operator-list", "red-zone-list", "revo
                 "pull-refused", "result-tampered", "containment-twice", "routine-paused", "pause-set")
 (NOTICE_RELEASE, NOTICE_GATE_STORE, NOTICE_OPERATORS, NOTICE_RED_ZONES, NOTICE_REVOCATION, NOTICE_PULL_WAITING, NOTICE_PAUSE_LIMIT,
  NOTICE_RELEASE_REFUSED, NOTICE_PULL_REFUSED, NOTICE_RESULT_TAMPERED, NOTICE_CONTAINMENT_TWICE, NOTICE_ROUTINE_PAUSED, NOTICE_PAUSE_SET) = NOTICE_KINDS
-TYPE_FEATURE, TYPE_TEST_WRITER, TYPE_CHARACTERISATION, TYPE_DOCS, TYPE_STUB = TASK_TYPES
+TYPE_FEATURE, TYPE_TEST_WRITER, TYPE_CHARACTERISATION, TYPE_DOCS, TYPE_STUB, TYPE_REFACTOR = TASK_TYPES
 ORIGIN_INTAKE, ORIGIN_PLANNER = ORIGINS
 SETTLED_APPLIED, SETTLED_REJECTED, SETTLED_EXPIRED, SETTLED_LAPSED = SETTLED
 ROUTINE_CLAIM_EXPIRY, ROUTINE_REMINDERS, ROUTINE_SELF_TEST_DUE = ROUTINES

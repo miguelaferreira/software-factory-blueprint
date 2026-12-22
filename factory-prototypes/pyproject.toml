@@ -16,7 +16,9 @@ p10-transform = ["trafilatura==2.4.0", "markdownify==1.2.4"]
 package = false
 
 [tool.pytest.ini_options]
-pythonpath = [".", "shared", "shared/stub_agent", "prototypes/p1-containment/src", "prototypes/p14-gate-core/src", "prototypes/p15-test-integrity/src", "prototypes/p18-confirmation-flow/src", "prototypes/p20-scheduler/src"]
+# P2's held-out examples run in gate cells against a candidate, never here.
+norecursedirs = ["held-out", ".*", "build", "dist", "node_modules", "venv", "*.egg", "__pycache__"]
+pythonpath = [".", "shared", "shared/stub_agent", "prototypes/p1-containment/src", "prototypes/p14-gate-core/src", "prototypes/p15-test-integrity/src", "prototypes/p18-confirmation-flow/src", "prototypes/p20-scheduler/src", "prototypes/p2-end-to-end/src"]
 testpaths = ["tests"]
 addopts = "-ra --strict-markers"
 markers = [

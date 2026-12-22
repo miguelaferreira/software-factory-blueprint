@@ -20,7 +20,7 @@ from factory import events as ev
 from p14.g1 import added_lines
 from p14.policy import Policy
 from p14.results import FAIL, MISSING, PASS, Finding, GateResult, Keys, Scope
-from p15 import collect
+from p15 import collect, interfaces
 from p15.baseline import BASE_COVERAGE_FAILED, BaseCoverageFailed, Baseline, changed_tests, own_changes
 from p15.suite import Suite
 
@@ -89,7 +89,10 @@ class Mutation:
     def add(self, name: str, mutant: Mutant | None, files: list[str], *, coverage: bool = False, stop: bool = True) -> None:
         group = self.groups[name] = Group(mutant)
         for index, path in enumerate(files):
-            extra: dict = {"group": name, "stop_group_on_fail": stop and mutant is not None, "max_output": 2000}
+            # 0164: a file that does not exit with 0 on the candidate either (no test in it, or one it skips) says nothing
+            # about a mutant by exiting so, and must not keep the mutant from the files after it.
+            stops = stop and mutant is not None and self.done.exits.get(path) == 0
+            extra: dict = {"group": name, "stop_group_on_fail": stops, "max_output": 2000}
             check = self.suite.eco.mutator.check_argv(mutant.path) if mutant and index == 0 else []
             if check:
                 extra["check"] = check
@@ -121,7 +124,7 @@ class Mutation:
                 return INVALID, noticed
             if raw.get("skipped"):
                 continue
-            ran = True
+            ran = ran or bool(result.outcomes or result.extras)
             violations += result.violations
             if not per_test and any(code in (collect.TIMED_OUT, collect.NO_END) for code, _ in result.incomplete):
                 noticed.add(path)
@@ -129,9 +132,14 @@ class Mutation:
                 full = f"{path}{ID_SEPARATOR}{local}"
                 if self.done.outcomes.get(full, collect.Outcome(collect.FAIL)).passed and not outcome.passed:
                     noticed.add(full)
+            if not per_test:  # 0164: a test no manifest lists, but which passed on the candidate, notices a mutant too
+                for local, outcome in result.extras.items():
+                    full = f"{path}{ID_SEPARATOR}{local}"
+                    if self.done.extras.get(full, collect.Outcome(collect.FAIL)).passed and not outcome.passed:
+                        noticed.add(full)
             if not per_test and any(code == collect.RESULT_MISSING for code, _ in result.incomplete):
                 noticed.add(path)
-        if not ran:
+        if not ran and not noticed:
             return NOT_RUN, noticed
         return (KILLED if noticed else SURVIVED), noticed
 
@@ -142,8 +150,10 @@ def coverage_share(lines: set[int], covered: set[int]) -> float | None:
 
 def check(suite: Suite, work: Path, keys: Keys, scope: Scope, policy: Policy, done: collect.Collected, tests: dict[str, str],
           base: Baseline, sources: list[Source], all_sources: dict[str, str], *, state_dir: Path, budget_s: float,
-          base_coverage: Callable[[], Baseline], log: Callable[..., None]) -> GateResult:
+          base_coverage: Callable[[], Baseline], log: Callable[..., None], touched: list[str] | None = None) -> GateResult:
     started = time.monotonic()
+    if policy.structure_rule(scope.task_type) == interfaces.INTERFACE:
+        return _interface(suite, keys, sources, all_sources, touched or [], started)
     rules = policy.data["g3"]["mutation"]
     rule = policy.tests_rule(scope.task_type)
     mutator = suite.eco.mutator
@@ -172,6 +182,11 @@ def check(suite: Suite, work: Path, keys: Keys, scope: Scope, policy: Policy, do
                 finding("red-by-load-error", test_id, "the file does not load on the base, so the test shows nothing yet")
             elif not outcome.red_in_body:
                 finding("not-red-on-base", test_id, f"the test must fail in its own body, not in {outcome.where}")
+        for test_id in sorted(changed & set(done.red_no_site)):
+            # Said here, where the test can still be changed. Once it is merged, G2 refuses every feature that makes it
+            # pass (0053), and the feature's builder may not touch a test.
+            finding(collect.TARGET_NO_SITE, test_id, "assert with a literal expected value in the test's own body, or no change "
+                    "that makes this test pass can be merged")
         for test_id in sorted(removed):
             finding("test-removed", test_id, "a protected test of the base is gone")
         details["red_on_base"] = sorted(t for t in changed if done.outcomes.get(t) and done.outcomes[t].red_in_body)[:LISTED]
@@ -237,6 +252,8 @@ def check(suite: Suite, work: Path, keys: Keys, scope: Scope, policy: Policy, do
             score = counts[KILLED] / judged if judged else None
             details["mutation"] = {"generated": len(mutants), "ran": judged + counts[INVALID], **counts, "score": score,
                                    "threshold": rules["threshold"], "mutable_share": details["mutable_share"]}
+            if selected and not judged and not counts[INVALID]:  # 0164: no test judged one mutant, which is not a pass
+                finding("no-mutant-judged", "changed code", f"none of {len(selected)} mutants was run against a test")
             if score is not None and score < rules["threshold"]:
                 for m in survivors:
                     finding("mutant-survived", f"{m.path}:{m.line}", f"{m.operator}: `{m.original}` became `{m.mutated}` and every test still passed")
@@ -283,6 +300,19 @@ def check(suite: Suite, work: Path, keys: Keys, scope: Scope, policy: Policy, do
             capped=capped)
     result = (MISSING if any(f.code in ("gate-cell-failed", BASE_COVERAGE_FAILED) for f in findings) else FAIL) if findings else PASS
     return GateResult(GATE, result, keys, findings, details, round(time.monotonic() - started, 4))
+
+
+def _interface(suite: Suite, keys: Keys, sources: list[Source], all_sources: dict[str, str], touched: list[str],
+               started: float) -> GateResult:
+    """0163: an `interface` task only declares. Judged by structure, on the text Z1 holds; no cell and no mutant."""
+    found = [Finding(GATE, interfaces.OTHER_FILE, path, "an interface task changes source files only")
+             for path in touched if path not in {s.path for s in sources}]
+    for source in sources:
+        found += [Finding(GATE, code, f"{source.path}:{line}" if line else source.path, message)
+                  for code, line, message in interfaces.problems(suite.eco.name, source.path, source.old, source.new, sorted(all_sources))]
+    details = {"integrity": collect.INTEGRITY_VERIFIED, "tests_rule": "none", "advisory": {}, "capped": [],
+               "structure": interfaces.INTERFACE, "mutation_applied": False}
+    return GateResult(GATE, FAIL if found else PASS, keys, found, details, round(time.monotonic() - started, 4))
 
 
 def _characterisation(suite: Suite, work: Path, keys: Keys, scope: Scope, done: collect.Collected, tests: dict[str, str],
