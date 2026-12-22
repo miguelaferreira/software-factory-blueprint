@@ -129,7 +129,8 @@ def _resolution_controls(text: str, keys: list[str]) -> dict[str, str]:
     return {k: json.dumps(data[k], sort_keys=True) for k in keys if isinstance(data, dict) and k in data}
 
 
-def check_dependencies(path: str, old: str, new: str, rules: dict) -> list[Finding]:
+def check_dependencies(path: str, old: str, new: str, rules: dict, by_name: bool = True) -> list[Finding]:
+    """`by_name=False`: the catalogue judges the names, through the lock (0145); the form is still judged here."""
     allowed = {re.sub(r"[-_.]+", "-", n).lower() for n in rules["allowlist"]}
     found = []
     if matches(path, rules["opaque_manifests"]):
@@ -168,14 +169,14 @@ def check_dependencies(path: str, old: str, new: str, rules: dict) -> list[Findi
         return found + [finding("dependency-manifest-unreadable", path, f"cannot read the manifest: {exc!r}"[:300])]
     for spec in odd:
         found.append(finding("dependency-spec-not-plain", path, f"{spec!r} is a URL, a path, an option or not a plain name"))
-    for name in names:
+    for name in names if by_name else ():
         if re.sub(r"[-_.]+", "-", name).lower() not in allowed:
             found.append(finding("dependency-not-allowed", path, f"{name} is not on the allowlist"))
     return found
 
 
 def _judge_entry(entry: Entry, scratch: Scratch, scope: Scope, policy: Policy, rules: dict,
-                 shadow: ShadowRules) -> list[Finding]:
+                 shadow: ShadowRules, by_name: bool = True) -> list[Finding]:
     problem = path_problem(entry.path)
     location = entry.path.decode("utf-8", "replace")
     if problem:
@@ -210,12 +211,12 @@ def _judge_entry(entry: Entry, scratch: Scratch, scope: Scope, policy: Policy, r
         found.append(finding("file-too-large", location, f"{len(new)} bytes"))
     elif matches(location, rules["dependencies"]["manifests"] + rules["dependencies"]["opaque_manifests"]):
         old = scratch.blob(entry.old_sha).decode("utf-8", "replace")
-        found += check_dependencies(location, old, new.decode("utf-8", "replace"), rules["dependencies"])
+        found += check_dependencies(location, old, new.decode("utf-8", "replace"), rules["dependencies"], by_name)
     return found
 
 
 def admit(candidate: Candidate, scope: Scope, policy: Policy, scratch: Scratch, keys: Keys,
-          shadow: ShadowRules, lock_findings: list[Finding] | None = None) -> GateResult:
+          shadow: ShadowRules, lock_findings: list[Finding] | None = None, by_name: bool = True) -> GateResult:
     """`lock_findings` are what Z1 refused in the candidate tree's lock file before any fetch (0044)."""
     started = time.monotonic()
     rules = policy.data
@@ -245,7 +246,7 @@ def admit(candidate: Candidate, scope: Scope, policy: Policy, scratch: Scratch, 
         found.append(finding("empty-change", "patch", "the patch changes nothing"))
         return done(FAIL)
     for entry in entries:
-        found += _judge_entry(entry, scratch, scope, policy, rules, shadow)
+        found += _judge_entry(entry, scratch, scope, policy, rules, shadow, by_name)
     changed = sum(a + d for a, d in scratch.numstat(base_tree, tree).values())
     details["changed_lines"] = changed
     if len(entries) > size["max_files"] or changed > size["max_changed_lines"]:

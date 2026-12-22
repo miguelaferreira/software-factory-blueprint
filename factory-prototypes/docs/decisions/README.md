@@ -193,3 +193,4 @@ PR #7 keep the old numbers: subtract 30 to find the record.
 | [0144](0144-p12-build-cells-reach-the-mirror-only.md) | Build cell network | A network per build with one route, a token that tells builds from agents, no fallback to open egress | Adopted for P12 (closes 0056 point 3) |
 | [0145](0145-p12-g0-asks-the-catalogue.md) | G0, dependencies | Every lock entry needs a current verdict for name, version and hash, on each gate run and at merge | Adopted for P12 |
 | [0146](0146-p12-agent-runs-reviews-and-their-budget.md) | Agent runs and spend | Twelve tasks, two flows, two repeats; graded by rule; one metered session under $10, pilot under $1 | Adopted for P12 |
+| [0147](0147-p12-what-building-the-mirror-changed.md) | What building the mirror changed | Verdicts for every archive of a version; scripts looked for inside the archive; the rules are part of the gate set; only the package route knows a build cell | Adopted for P12 |

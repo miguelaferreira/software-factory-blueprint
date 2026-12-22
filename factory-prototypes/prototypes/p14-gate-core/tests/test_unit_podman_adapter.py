@@ -45,6 +45,7 @@ def test_a_cell_on_a_run_network_keeps_its_resolver_and_empty_search_domain():
 
 
 def test_a_cell_on_a_run_network_with_no_resolver_gets_dns_none():
+    """A build cell (0144). Podman 6.2.1 refuses to start a cell with `--dns none` and a search domain."""
     argv = start(RUN_NETWORK)
     assert argv[argv.index(DNS) + 1] == NO_RESOLVER
-    assert argv[argv.index(DNS_SEARCH) + 1] == NO_SEARCH_DOMAIN
+    assert DNS_SEARCH not in argv

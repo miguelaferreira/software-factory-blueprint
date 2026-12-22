@@ -28,6 +28,8 @@ from p14.merge import MergeIdentity
 from p14.pipeline import Evaluation, GateEnv, Outcome, evaluate, integrate
 from p14.results import Candidate, Scope
 from p14.store import GateStore
+from p12 import service
+from p12.edge import MirrorEdge
 from p15 import envs
 from p18 import active as confirmed_release, apply as confirmation, build
 
@@ -83,6 +85,8 @@ class P14Session:
     measurements_dir: Path = P14_MEASUREMENTS_DIR
     factory_state: object | None = None  # a test state repository with test operators (0094 point 5); never a real one
     code_root: Path = ROOT
+    package_upstream: object | None = None  # where the mirror gets packages; None is the live registries (0138)
+    packages: object | None = None
 
     def start(self, upstream: Upstream, budget_usd: float = 1.0) -> "P14Session":
         self.factory_setup = manifest.git_state(ROOT)
@@ -95,11 +99,22 @@ class P14Session:
         self.store = confirmation.install(self.factory_state.flow, STATE_DIR / "p14" / "gate-store", self.code_root)
         self.identity = MergeIdentity(STATE_DIR / "keys").ensure()
         self.environments = envs.Environments(self.runtime, self.gate_image, STATE_DIR / "environments")
+        # 0144: every build goes through a registry mirror behind the broker. A session's mirror knows the names its own
+        # locks hold and no others, so the plane has to be up before an environment can be built.
+        locks = [(ECOSYSTEMS[self.store.ecosystem(r)].builder, lock) for r, lock, _ in self.repository_locks]
+        locks += [(eco.builder, self.store.tools(eco.name)[0]) for eco in ECOSYSTEMS.values()]
+        self.packages = service.for_locks(locks, lambda kind, **data: service.ledger_log(self.plane.ledger)(kind, **data), self.package_upstream)
         config = ControlPlaneConfig(state_dir=STATE_DIR, upstream=upstream, budget_usd=budget_usd, prototype=PROTOTYPE,
                                     release_check=confirmed_release.extra_check(self.factory_state.flow.store),
                                     test_commands=self.store.test_commands(), test_limits=self.store.test_limits(),
-                                    test_mounts=self.test_mounts())
+                                    packages=self.packages)
         self.plane = ControlPlane(config, self.runtime, f"{time.strftime('%Y%m%dT%H%M%S')}-{self.label}").start()
+        self.environments.edge = MirrorEdge(self.runtime, self.packages, config.broker_port, self.cell_image)
+        try:
+            config.test_mounts.update(self.test_mounts())
+        except BaseException:
+            self.close()  # the plane holds the host's ports
+            raise
         return self
 
     def test_mounts(self) -> dict[str, list[Mount]]:

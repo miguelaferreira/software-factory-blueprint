@@ -5,9 +5,11 @@ P1 := prototypes/p1-containment
 P14 := prototypes/p14-gate-core
 P15 := prototypes/p15-test-integrity
 P18 := prototypes/p18-confirmation-flow
-P18_PATH := .:shared:$(P14)/src:$(P15)/src:$(P18)/src
+P12 := prototypes/p12-package-path
+# P12's mirror is part of every session that builds an environment (0144), and it fetches with P11's fetcher.
+P18_PATH := .:shared:$(P14)/src:$(P15)/src:$(P18)/src:$(P12)/src:prototypes/p11-reader/src:prototypes/p10-token-economics/src
 P20 := prototypes/p20-scheduler
-P20_PATH := .:shared:shared/stub_agent:$(P14)/src:$(P15)/src:$(P18)/src:$(P20)/src
+P20_PATH := .:shared:shared/stub_agent:$(P14)/src:$(P15)/src:$(P18)/src:$(P20)/src:$(P12)/src:prototypes/p11-reader/src:prototypes/p10-token-economics/src
 # Sandbox runtime for the container suites: apple-container (default) or podman.
 RUNTIME ?= apple-container
 AGENT ?= claude-code

@@ -1,0 +1,12 @@
+{
+  "cooldown_days": 7,
+  "history_days": 30,
+  "min_releases": 2,
+  "similarity": true,
+  "popular_top": 1000,
+  "affixes": ["js", "node", "py", "python", "lib", "cli", "core", "utils", "util", "helper", "helpers", "sdk", "api", "client", "dev", "official"],
+  "reserved": [],
+  "allow_scripts": [],
+  "allow_source": [],
+  "new_names": "rules-alone"
+}

@@ -7,7 +7,7 @@ it prints one result line and ends. Whatever happens, the cell is killed and rem
 a cell that does not end in time, or ends without a result line, gives no result at all: the caller
 treats that as a failure.
 
-A build cell (0044) is the same thing with egress and a writable output mount, and no tree.
+A build cell (0044) is the same thing with a route to the registry mirror (0144) and a writable output mount, and no tree.
 """
 
 from __future__ import annotations

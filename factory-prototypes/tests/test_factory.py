@@ -25,6 +25,7 @@ from adapters.presence.interface import PresenceKey
 from adapters.state.interface import StateRepository
 from adapters.notifier.interface import Notifier
 from adapters.work_state.interface import WorkRepository
+from adapters.registry.interface import RegistryFormat
 
 ROOT = Path(__file__).resolve().parents[1]
 PROTOTYPES = sorted(p for p in (ROOT / "prototypes").iterdir() if p.is_dir())
@@ -43,6 +44,7 @@ ADAPTERS = {
     "state": (StateRepository, {"local_bare": "LocalBareState"}),
     "presence": (PresenceKey, {"secure_enclave": "SecureEnclaveKey", "fido2": "Fido2Key"}),
     "work_state": (WorkRepository, {"local_bare": "LocalBareWork"}),
+    "registry": (RegistryFormat, {"npm": "NpmRegistry", "pypi": "PypiRegistry"}),
     "notifier": (Notifier, {"macos_notification": "MacOsNotification", "work_inbox": "WorkInbox"}),
 }
 # Edits to committed records that are already pushed and can't be undone

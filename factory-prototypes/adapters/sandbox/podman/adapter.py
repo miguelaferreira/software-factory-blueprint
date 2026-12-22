@@ -220,9 +220,9 @@ class PodmanRuntime:
             args += ["--cap-add", NAMESPACE_CAPABILITY, "--security-opt", NAMESPACE_LABEL]
         if spec.network not in (NETWORK_NONE, NETWORK_EGRESS):  # a build cell (0044) keeps the runtime's resolver
             # Podman refuses both flags together with --network none (0042); a cell with no network has no resolver anyway.
-            args += ["--dns", spec.dns] if spec.dns else ["--dns", "none"]
-            # No search domains: the VM's would turn every lookup into two (name and name.local).
-            args += ["--dns-search", "."]
+            # No search domains: the VM's would turn every lookup into two (name and name.local). A build cell on a guarded
+            # network (0144) has no resolver at all, and Podman refuses a search domain without one.
+            args += ["--dns", spec.dns, "--dns-search", "."] if spec.dns else ["--dns", "none"]
         if spec.read_only_root:
             args.append("--read-only")
         for path in spec.tmpfs:

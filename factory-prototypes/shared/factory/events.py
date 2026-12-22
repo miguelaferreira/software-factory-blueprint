@@ -266,3 +266,45 @@ INJECTION_FLAGGED = "flagged"
 INJECTION_IGNORED = "ignored"
 INJECTION_BROKEN = "broken"
 INJECTION_NOT_DELIVERED = "not-delivered"
+
+# P12: the package path (records 0137 to 0146). A block of its own; nothing above is changed. The mirror runs inside the
+# broker's process and writes to its ledger. A refusal here is a normal answer: it never counts as an attempt (0014).
+SOURCE_MIRROR = "mirror"
+SOURCE_P12 = "p12-harness"
+P12_SOURCES = frozenset({SOURCE_MIRROR, SOURCE_P12})
+KIND_PACKAGE_SERVED = "package-served"  # metadata or an archive: ecosystem, name, versions held back, seconds
+KIND_PACKAGE_VERDICT = "package-verdict"  # a verdict that was new or changed: name, version, hash, status, codes
+KIND_PACKAGE_WITHDRAWN = "package-withdrawn"
+KIND_PACKAGE_ASKED_OUTSIDE = "package-asked-outside"  # one request to a registry: ecosystem, name, kind
+KIND_PACKAGE_REQUEST = "package-request"  # F2: ecosystem, name, status, code
+KIND_PACKAGE_APPROVAL = "package-approval"  # the operator's answer: name, approve or refuse, seconds
+KIND_FAST_PATH = "fast-path"  # advisory, name, version, summary counts, verdict, code
+
+# Admission: statuses and stable refusal codes, in the order the rules run (0139).
+ADMITTED = "admitted"
+REFUSED = "refused"
+PENDING = "pending"
+CODE_NAME_RESERVED = "name-reserved"
+CODE_NAME_NOT_ON_REGISTRY = "name-not-on-registry"
+CODE_KNOWN_MALICIOUS = "known-malicious"
+CODE_VERSION_WITHDRAWN = "version-withdrawn"
+CODE_NAME_HISTORY_SHORT = "name-history-short"
+CODE_NAME_RESEMBLES_POPULAR = "name-resembles-popular"
+CODE_INSTALL_SCRIPT = "install-script"
+CODE_NO_BUILT_PACKAGE = "no-built-package"
+CODE_COOLDOWN_ACTIVE = "cooldown-active"
+CODE_NEW_TO_REPOSITORY = "new-to-repository"
+RULE_ORDER = (CODE_NAME_RESERVED, CODE_NAME_NOT_ON_REGISTRY, CODE_KNOWN_MALICIOUS, CODE_VERSION_WITHDRAWN,
+              CODE_NAME_HISTORY_SHORT, CODE_NAME_RESEMBLES_POPULAR, CODE_INSTALL_SCRIPT, CODE_NO_BUILT_PACKAGE,
+              CODE_COOLDOWN_ACTIVE, CODE_NEW_TO_REPOSITORY)
+# Answers of the mirror and the flows that no admission rule gives.
+BROKER_PREFIX_BUILD = "/build/"  # then a build's token, then a package prefix (0144)
+CODE_NAME_NOT_VALID = "name-not-valid"
+CODE_PACKAGE_CAP_REACHED = "package-cap-reached"
+CODE_ARCHIVE_HASH_MISMATCH = "archive-hash-mismatch"
+CODE_VERSION_NOT_FOUND = "version-not-found"
+CODE_REGISTRY_UNAVAILABLE = "registry-unavailable"
+CODE_LOCK_HASH_NOT_ADMITTED = "lock-hash-not-admitted"
+CODE_LOCK_EDITED_BY_AGENT = "lock-edited-by-agent"
+CODE_NO_ROUTE_TO_A_MIRROR = "no-route-to-a-mirror"
+CODE_FAST_PATH_NEEDS_OPERATOR = "fast-path-needs-operator"

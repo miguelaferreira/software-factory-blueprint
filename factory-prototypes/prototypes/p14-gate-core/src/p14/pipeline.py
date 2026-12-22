@@ -17,8 +17,9 @@ import shutil
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Protocol
 
-from adapters.environment.interface import ENV_MOUNT, TOOLS_MOUNT
+from adapters.environment.interface import ENV_MOUNT, TOOLS_MOUNT, EnvironmentBuilder
 from adapters.remote.interface import GitRemote
 from adapters.sandbox.interface import Mount, SandboxRuntime
 from factory import events as ev
@@ -38,6 +39,18 @@ RELEASE = "release"  # the finding's gate when the start check fails: no gate ra
 SHARED_STATE = ROOT / ".factory"
 
 
+class LockCheck(Protocol):
+    """The catalogue as G0 sees it. It reads local state only."""
+
+    def check(self, builder: EnvironmentBuilder, lock_text: str) -> list[tuple[str, str]]:
+        """(code, message) for every entry of a well-formed lock without a current admitted verdict."""
+        ...
+
+    def state(self, builder: EnvironmentBuilder, lock_text: str) -> str:
+        """A hash over the verdicts the lock rests on, for the evidence record."""
+        ...
+
+
 @dataclass
 class GateEnv:
     runtime: SandboxRuntime
@@ -51,6 +64,7 @@ class GateEnv:
     run: str
     branch: str = "main"
     environments: envs.Environments | None = None  # shared by every case of a session: the cache is keyed by content
+    catalogue: LockCheck | None = None  # 0145: judges a lock's names, versions and hashes in place of the store's allowlist
     cache_dir: Path | None = None  # base runs (0049), keyed by tree, gate set and environment
     confirmed: StateStore = field(init=False)  # the factory state the remote enforces; never a parameter (0094 point 5)
 
@@ -109,6 +123,7 @@ class Resolved:
     lock_findings: list[Finding] = field(default_factory=list)
     lock_path: str = ""
     lock_changed: bool = False
+    catalogue_state: str = ""
     error: str = ""
 
     @property
@@ -126,8 +141,12 @@ def resolve(env: GateEnv, eco: Ecosystem, repository: str, files: dict[str, str]
     for a lock that is refused."""
     found = Resolved()
     found.lock_path, lock, manifest = lock_texts(env, repository, files)
-    found.lock_findings = [Finding(G0, code, found.lock_path, message[:300])
-                           for code, message in eco.builder.validate(lock, manifest, env.store.allowlist(repository))]
+    allowlist = None if env.catalogue else env.store.allowlist(repository)
+    refused = eco.builder.validate(lock, manifest, allowlist)
+    if env.catalogue and not refused:
+        refused = env.catalogue.check(eco.builder, lock)
+        found.catalogue_state = env.catalogue.state(eco.builder, lock)
+    found.lock_findings = [Finding(G0, code, found.lock_path, message[:300]) for code, message in refused]
     if found.lock_findings:
         return found
     env.environments.log = env.log
@@ -174,7 +193,8 @@ def evaluate(env: GateEnv, candidate: Candidate, scope: Scope, name: str) -> Eva
                     if changed_lock:  # 0044: nothing is fetched for a patch G0 would refuse anyway
                         base_env = resolve(env, eco, scope.repository, base_files, build=False).repository
                         shadow = env.store.shadow_rules(scope.repository, base_env.modules if base_env else ())
-                        first = g0.admit(candidate, scope, policy, sc, candidate.keys(gate_set, scope), shadow)
+                        first = g0.admit(candidate, scope, policy, sc, candidate.keys(gate_set, scope), shadow,
+                                         by_name=env.catalogue is None)
                     if first is None or first.result == "pass":
                         first = None
                         resolved = resolve(env, eco, scope.repository, files)
@@ -182,7 +202,7 @@ def evaluate(env: GateEnv, candidate: Candidate, scope: Scope, name: str) -> Eva
             if first is None:
                 modules = resolved.repository.modules if resolved.repository else ()
                 first = g0.admit(candidate, scope, policy, sc, keys, env.store.shadow_rules(scope.repository, modules),
-                                 resolved.lock_findings)
+                                 resolved.lock_findings, by_name=env.catalogue is None)
             results.append(first)
             touched, tree = first.details.get("touched", []), first.details.get("tree", "")
             if first.result == "pass" and resolved.error:
@@ -262,6 +282,7 @@ def _recorded(env: GateEnv, scope: Scope, keys: Keys, tier: str, tree: str, touc
               "environment": {"key": keys.environment,
                               "repository": resolved.repository.digest if resolved.repository else "",
                               "tools": resolved.tools.digest if resolved.tools else ""},
+              **({"catalogue": resolved.catalogue_state} if resolved.catalogue_state else {}),
               "results": [r.to_dict() for r in results]}
     body = json.dumps(record, indent=2, sort_keys=True).encode()
     digest = hashlib.sha256(body).hexdigest()

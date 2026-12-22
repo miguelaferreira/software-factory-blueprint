@@ -24,7 +24,7 @@ from adapters.environment.codes import (
     MANIFEST_UNREADABLE,
     PATH_PREFIX_KEY,
 )
-from adapters.environment.interface import BUILD_INPUT, BUILD_OUTPUT
+from adapters.environment.interface import BUILD_INPUT, BUILD_OUTPUT, LockEntry
 
 LOCK_FILE = "package-lock.json"
 MANIFEST_FILE = "package.json"
@@ -119,14 +119,16 @@ def registry_url(name: str, version: str) -> str:
     return f"{REGISTRY}{name}/-/{name.rpartition('/')[2]}-{version}.tgz"
 
 
-def _allowed(name: str, allowlist: frozenset[str]) -> bool:
+def _allowed(name: str, allowlist: frozenset[str] | None) -> bool:
+    if allowlist is None:
+        return True
     name = name.lower()
     entries = [a.lower() for a in allowlist]
     # A whole scope matches names under it; any other entry, wildcard or not, matches itself only (0056)
     return any(name.startswith(a[:-1]) if SCOPE_WILDCARD.fullmatch(a) else name == a for a in entries)
 
 
-def _entry_refusals(key: str, entry: dict, allowlist: frozenset[str]) -> list[tuple[str, str]]:
+def _entry_refusals(key: str, entry: dict, allowlist: frozenset[str] | None) -> list[tuple[str, str]]:
     shown = repr(key[:120])
     if not KEY.fullmatch(key):
         return [(LOCK_ENTRY_KIND, f"{shown} is not a package under {MODULES_PREFIX} (a workspace or a path)")]
@@ -154,11 +156,12 @@ def _entry_refusals(key: str, entry: dict, allowlist: frozenset[str]) -> list[tu
 
 class NodeNpm:
     name = "npm"
+    registry = "npm"
     ecosystem = "typescript"
     lock_file = LOCK_FILE
     manifest_file = MANIFEST_FILE
 
-    def validate(self, lock_text: str, manifest_text: str, allowlist: frozenset[str]) -> list[tuple[str, str]]:
+    def validate(self, lock_text: str, manifest_text: str, allowlist: frozenset[str] | None) -> list[tuple[str, str]]:
         try:
             lock, packages = _lock(lock_text)
             locked = _dependencies(packages[ROOT_KEY], f"{LOCK_FILE} root entry")
@@ -200,6 +203,11 @@ class NodeNpm:
             pins.setdefault(package_name(key), version)
         return pins
 
+    def entries(self, lock_text: str) -> list[LockEntry]:
+        _, packages = _lock(lock_text)
+        found = {(package_name(k), e.get("version", ""), e.get("integrity", "")) for k, e in packages.items() if k != ROOT_KEY}
+        return [LockEntry(name, version, (digest,)) for name, version, digest in sorted(found)]
+
     def inputs(self, lock_text: str, manifest_text: str) -> dict[str, bytes]:
         """Raises ValueError for a manifest `validate` would call unreadable: there is nothing to build from it."""
         manifest = _manifest(manifest_text)
@@ -207,13 +215,14 @@ class NodeNpm:
         return {LOCK_FILE: lock_text.encode(), MANIFEST_FILE: json.dumps(reduced, sort_keys=True, indent=1).encode(),
                 NPMRC_FILE: NPMRC}
 
-    def build_steps(self) -> list[list[str]]:
+    def build_steps(self, mirror: str) -> list[list[str]]:
+        # The lock names the public registry; npm puts the host of --registry in its place for every archive.
         # npm installs beside the manifest it reads, so the inputs are copied next to the node_modules they produce.
         # Scripts are off twice (flag and npmrc); --userconfig keeps any other npmrc in the cell out of the install.
         target = f"{BUILD_OUTPUT}/{NODE_DIR}"
         copied = " ".join(f"{BUILD_INPUT}/{f}" for f in (MANIFEST_FILE, LOCK_FILE, NPMRC_FILE))
         return [["sh", "-c", f"mkdir -p {target} && cp {copied} {target}/"],
-                ["npm", "ci", "--ignore-scripts", "--no-audit", "--no-fund", "--prefix", target,
+                ["npm", "ci", "--ignore-scripts", "--registry", f"{mirror}/npm/", "--no-audit", "--no-fund", "--prefix", target,
                  "--userconfig", f"{BUILD_INPUT}/{NPMRC_FILE}", "--cache", f"{BUILD_OUTPUT}/.cache/npm"]]
 
     def mounts(self) -> list[tuple[str, str]]:

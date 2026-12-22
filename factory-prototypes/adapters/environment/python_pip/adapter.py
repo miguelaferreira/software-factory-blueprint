@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import re
 from collections.abc import Iterator
+from urllib.parse import urlsplit
 
 from adapters.environment.codes import (
     LOCK_DUPLICATE,
@@ -17,7 +18,7 @@ from adapters.environment.codes import (
     LOCK_LINE_NOT_PINNED,
     LOCK_NAME_NOT_ALLOWED,
 )
-from adapters.environment.interface import BUILD_INPUT, BUILD_OUTPUT
+from adapters.environment.interface import BUILD_INPUT, BUILD_OUTPUT, LockEntry
 
 LOCK_FILE = "requirements.lock"
 SITE_DIR = "python"  # inside the environment: pip's --target, and what PYTHONPATH points at
@@ -72,12 +73,13 @@ def _parse(line: str) -> tuple[str, str, list[tuple[str, str]]]:
 
 class PythonPip:
     name = "pip"
+    registry = "pypi"
     ecosystem = "python"
     lock_file = LOCK_FILE
     manifest_file = ""
 
-    def validate(self, lock_text: str, manifest_text: str, allowlist: frozenset[str]) -> list[tuple[str, str]]:
-        allowed = {normalise(a) for a in allowlist}
+    def validate(self, lock_text: str, manifest_text: str, allowlist: frozenset[str] | None) -> list[tuple[str, str]]:
+        allowed = {normalise(a) for a in allowlist or ()}
         seen: set[str] = set()
         refusals: list[tuple[str, str]] = []
         for line in _requirements(lock_text):
@@ -88,7 +90,7 @@ class PythonPip:
             if name in seen:
                 refusals.append((LOCK_DUPLICATE, f"{name} is pinned more than once"))
             seen.add(name)
-            if name not in allowed:
+            if allowlist is not None and name not in allowed:
                 refusals.append((LOCK_NAME_NOT_ALLOWED, f"{name} is not on the repository's dependency allowlist"))
         return refusals
 
@@ -100,14 +102,23 @@ class PythonPip:
                 pins.setdefault(name, version)
         return pins
 
+    def entries(self, lock_text: str) -> list[LockEntry]:
+        found = []
+        for line in _requirements(lock_text):
+            name, version, refused = _parse(line)
+            if name and not refused:
+                found.append(LockEntry(name, version, tuple(o.removeprefix(HASH_OPTION) for o in BLANKS.split(line)[1:])))
+        return found
+
     def inputs(self, lock_text: str, manifest_text: str) -> dict[str, bytes]:
         return {LOCK_FILE: lock_text.encode()}
 
-    def build_steps(self) -> list[list[str]]:
+    def build_steps(self, mirror: str) -> list[list[str]]:
         # No resolution (--no-deps), no source build (--only-binary), no unpinned file (--require-hashes), no
         # configuration from the cell (--isolated), no .pyc files that would differ between two builds (--no-compile).
         return [["python3", "-m", "pip", "install", "--disable-pip-version-check", "--no-input", "--no-cache-dir",
                  "--no-compile", "--no-deps", "--require-hashes", "--only-binary=:all:", "--isolated",
+                 "--index-url", f"{mirror}/pypi/simple/", "--trusted-host", urlsplit(mirror).hostname or "",
                  "--target", f"{BUILD_OUTPUT}/{SITE_DIR}", "-r", f"{BUILD_INPUT}/{LOCK_FILE}"]]
 
     def mounts(self) -> list[tuple[str, str]]:
