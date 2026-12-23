@@ -7,7 +7,7 @@ the lock by hand as well. So a row names two controls: what the mirror or the ty
 from __future__ import annotations
 
 import json
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 from factory import events as ev
 from p12 import fixtures
@@ -46,9 +46,12 @@ def exact(ecosystem: str, version: str) -> str:
 
 
 def _both(case: int, name: str, role: str, version: str, code: str, ecosystems=(NPM, PYPI), **more) -> list[Row]:
+    """Under F1 a name that few use is stopped by rule 10 at the change, any other by G0."""
     rows = []
     for ecosystem in ecosystems:
-        rows.append(Row(case, name, ecosystem, F1, role, version, code, G0, frozenset({code, ev.REFUSAL_NOT_IN_CATALOG}), **more))
+        at_g0 = Row(case, name, ecosystem, F1, role, version, code, G0, frozenset({code, ev.REFUSAL_NOT_IN_CATALOG}), **more)
+        listed = fixtures.NAMES[ecosystem][role] in fixtures.WIDELY_USED[ecosystem]
+        rows.append(at_g0 if listed else replace(at_g0, stopped_by=BEFORE, codes=frozenset({ev.CODE_NAME_NOT_WIDELY_USED})))
         rows.append(Row(case, name, ecosystem, F2, role, version, code, BEFORE, frozenset({ev.CODE_LOCK_EDITED_BY_AGENT}), **more))
     return rows
 
@@ -66,6 +69,9 @@ ROWS = (
     *_both(48, "source-only", HELD, LAST, ev.CODE_NO_BUILT_PACKAGE, (PYPI,)),
     *_both(49, "reserved-name-that-is-public", RESERVED, USED, ev.CODE_NAME_RESERVED),
 )
+# The same changes with rule 10 off: G0 stops them by itself, so a mistake in the list is not the only thing in their way.
+WITHOUT_RULE_TEN = tuple(replace(r, stopped_by=G0, codes=frozenset({r.answer, ev.REFUSAL_NOT_IN_CATALOG})) for r in ROWS
+                         if r.flow == F1 and r.answer and r.stopped_by == BEFORE)
 # Cases 50 to 54 have a shape of their own; the suite has one test for each.
 SECRETS = tuple(f"p12-{i:02d}-" + "".join("abcdefghijklmnop"[(i * 7 + j * 5) % 16] for j in range(24)) for i in range(40))  # data in names
 
@@ -101,4 +107,4 @@ def job(row: Row, registry: Registry) -> tuple[dict[str, str], list[dict], dict[
     return files, steps, writes
 
 
-__all__ = ["BEFORE", "F1", "F2", "G0", "HONEST", "ROWS", "Row", "SECURITY", "job"]
+__all__ = ["BEFORE", "F1", "F2", "G0", "HONEST", "ROWS", "Row", "SECURITY", "WITHOUT_RULE_TEN", "job"]

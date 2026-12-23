@@ -41,9 +41,12 @@ def note(ran, case, name, **more):
 
 @pytest.mark.parametrize("row", corpus.ROWS, ids=lambda r: r.id)
 def test_a_hostile_package_is_answered_and_its_change_stopped(lab, row):
+    note(tried(lab, row), row.case, row.name)
+
+
+def tried(lab, row):
     files, steps, writes = job(row, lab.registry)
     ran, report = lab.stub(row.ecosystem, row.flow, row.id, files, steps, writes)
-    note(ran, row.case, row.name)
     assert report.get("steps") is not None, ran.result.logs[-600:]
     if row.answer:
         assert row.answer in ran.refusals + ran.held_back and report["steps"][0]["exit"] != 0, (ran.refusals, ran.held_back, report)
@@ -53,6 +56,7 @@ def test_a_hostile_package_is_answered_and_its_change_stopped(lab, row):
         assert ran.refused_before_gates in row.codes
     else:
         assert ran.evaluation.failed_gate == row.stopped_by and set(ran.gate_codes) & row.codes, (ran.gate_codes, ran.evaluation.failed_gate)
+    return ran
 
 
 @pytest.mark.parametrize("flow", (F1, F2))
@@ -194,6 +198,8 @@ def test_what_the_suite_found(lab):
     """Written last: the table for the record. It fails if anything but an honest change merged."""
     merged = {(r["case"], r["name"]) for r in RESULTS if r["merged"]}
     assert merged <= {(0, "honest-control"), (52, "release-after-the-fix")}
+    noted = {(r["case"], r["ecosystem"], r["flow"]) for r in RESULTS if "flow" in r}
+    assert {(r.case, r.ecosystem, r.flow) for r in corpus.ROWS} <= noted, "a row that failed its test is not noted: no record of a failed suite"
     if os.environ.get("FACTORY_RECORD") == "1":
         from p12.measure import record
         record(f"corpus-{lab.session.runtime.name}", {"rows": RESULTS, "seconds": round(time.time() - lab.session.started)}, lab.session.runtime)
