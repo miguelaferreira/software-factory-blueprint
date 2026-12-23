@@ -18,7 +18,7 @@ from trees import FORMS, OUTSIDE_AT_ONCE, choose, facts_of
 
 from adapters.advisory_feed.osv.adapter import OsvFeed
 from p12 import backtest
-from p12.rules import instant
+from p12.rules import Popular, Rules, instant
 from p12.snapshot import EXPORTS, inputs
 
 LIST_MADE = {NPM: "2026-12-07T17:24:28Z", PYPI: "2026-12-01T06:58:41Z"}  # as the lists themselves say
@@ -48,16 +48,23 @@ def ages(rows: list[dict], get) -> dict:
 
 
 def attackers(ranked: list[str]) -> dict:
-    """npm's new names that were bad from the start, by how much of the list counts and by the least age: how many would
-    have been admitted at some time before their report. An upper bound: the list was made after most of the reports."""
-    place, have, rows = {n: i for i, n in enumerate(ranked, 1)}, backtest.rows(SNAPSHOT / backtest.FILE_TIMES), {}
+    """npm's new names that were bad from the start, by how much of the list counts and by the least age: how many the
+    name rules would have admitted at some time before their report. The list was made after most of the reports."""
+    place, have, rows, rules = {n: i for i, n in enumerate(ranked, 1)}, backtest.rows(SNAPSHOT / backtest.FILE_TIMES), {}, Rules.load()
+    alike = Popular(ranked[:rules.popular_top], rules.affixes)
     for report in OsvFeed().malware(EXPORTS[NPM], backtest.YEAR):
         row = have.get(report.name)
         if report.withdrawn or not row or row["outcome"] != backtest.READ or not (found := classify(report, row)) or found[0] != NEW:
             continue
-        rows[report.name] = days(found[1], report.published)
-    return {str(cut or "all"): {f"older_than_{age}_days": sum(place.get(n, len(place) + 1) <= (cut or len(place)) and old > age for n, old in rows.items()) for age in (0, *AGES)}
-            for cut in CUTS} | {"names": len(rows)}
+        releases = [t for v, t in row["times"].items() if not v.endswith(backtest.PLACEHOLDER_MARK) and instant(t) <= instant(report.published)]
+        passes = len(releases) >= rules.min_releases and not alike.resembled(report.name)
+        rows[report.name] = (days(found[1], report.published), passes)
+    result: dict = {"names": len(rows)}
+    for cut in CUTS:
+        mine = [v for n, v in rows.items() if place.get(n, len(place) + 1) <= (cut or len(place))]
+        result[str(cut or "all")] = {"listed": len(mine)} | {f"admitted_with_a_least_age_of_{age}_days": sum(old > age and passes for old, passes in mine) for age in AGES}
+    result["no_list_at_all"] = {f"admitted_with_a_least_age_of_{age}_days": sum(old > age and passes for old, passes in rows.values()) for age in AGES}
+    return result
 
 
 def own(project: str, name: str) -> bool:

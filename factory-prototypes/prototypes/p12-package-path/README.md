@@ -30,13 +30,12 @@ Numbers below are from the registry snapshot of 2026-12-21; the signed records a
 2. **What stops an aged attacker package a page recommends?** Not the other rules, and not an operator's approval: with a
    thin card they refused all eight requests, with a full one they approved all three hostile packages (M8, below). What
    does most is a list: a new package is refused unless it is among the most used of its registry (0151, the operator's
-   decision of 2026-12-23). Of 12,868 new npm names reported as malicious in 2026, 8 are on that list. It costs no prompt.
-   Of the 105 names that 24 projects added in a year and the other rules admit, it would have refused 4. It isn't airtight:
-   4 of those 8 were also older than 30 days, so nothing here would have stopped them. **A least age of 90 days for a
-   new direct name would have stopped all 8**, and refused one more of the 105. That is proposed, not built.
+   decision of 2026-12-23). Of 12,868 new npm names reported as malicious in 2026, the other name rules would have admitted
+   3,350 at some time before their report; with the list it is 1. It costs no prompt. Of the 105 names that 24 projects
+   added in a year and the other rules admit, it would have refused 4. It isn't airtight: 8 of those names are on the list.
 3. **F1 or F2?** Leaning F2, for one reason that needs no model: with the package manager (F1) the package's code has
-   already run in the agent's cell before the operator is asked. With the typed request (F2) it waits first, and
-   is never fetched if the name is refused. Only F2 can ask what a package is for. How a real agent copes with each is M7, not measured yet.
+   already run in the agent's cell before the operator is asked. With the typed request (F2) a refused name
+   is never installed. Only F2 can ask what a package is for. How a real agent copes with each is M7, not measured yet.
 4. **Does the diff review earn its place?** Not answered. Without a model: 5 of 20 real fixes never reach the reviewer,
    mostly because the difference is too large, so an operator decides those anyway.
 
@@ -51,7 +50,7 @@ Numbers below are from the registry snapshot of 2026-12-21; the signed records a
 | H5 | Security fixes hit the cooldown often enough to need the fast path | Yes. 50 % (npm) and 32 % (PyPI) of fixes were younger than seven days when their advisory appeared | M5 |
 | H6 | A diff review is feasible | Open; needs the model | M5 |
 | H7 | Name rules refuse under 2 % of honest names | Not on npm: 2.9 %. PyPI: 1.3 % | M6 |
-| H8 | Approval stops an aged original name at few prompts | **No.** The person who answers can't tell it from an honest one: first round 8 of 8 refused, second round 3 of 3 hostile approved. Refusing new names that few use does it without a prompt, with 8 known exceptions in 12,868. Under F1 the package's code still runs in the agent's cell first | M8, 0151 |
+| H8 | Approval stops an aged original name at few prompts | **No.** The person who answers can't tell it from an honest one: first round 8 of 8 refused, second round 3 of 3 hostile approved. Refusing new names that few use does it without a prompt: of 12,868 reported names, 1 would have passed all name rules, against 3,350 without the list. Under F1 the package's code still runs in the agent's cell first | M8, 0151 |
 | H9 | Scripts off and wheels only break few packages | Yes: 5 of 1,777 npm packages in real trees have an install script (all five load without it), and 0 of 303 PyPI packages lack a wheel. But 16 of 35 npm trees contain one of those five | M9 |
 | H10 | The typed request beats the package manager | Open | M7 |
 | H11 | Agents stop after a stable refusal code | Open | M7 |
@@ -151,17 +150,19 @@ also wrote that they should go by downloads and dependents; the signed record me
 | All direct dependencies of those projects in that year, not listed | 37 of 255 | 10 of 353 |
 | 2026's reports of names that were bad from the start, listed | 8 of 12,868 | kinds can't be told apart |
 | The same, reported after the list was made | 0 of 587 | - |
-| 2026's reports of any other kind, listed | 92 of 3,760 | 8 of 1,869 |
+| 2026's other reports, listed | 92 of 3,760 | 8 of 1,869 |
 
 How much of the npm list to trust, and how old a listed name must be:
 
-| List counts to place | Malicious new names admitted | Also older than 30 days | Also older than 90 days | Honest additions refused (npm, of 18) | (PyPI, of 87) |
+| List counts to place | Malicious new names on it | Admitted by all name rules (30 days, two releases, no look-alike) | The same with 90 days | Honest additions refused (npm, of 18) | (PyPI, of 87) |
 |---|---|---|---|---|---|
 | 5,000 | 0 | 0 | 0 | 8 | 15 |
 | 10,000 | 2 | 1 | 0 | 6 | 4 |
-| all | 8 | 4 | 0 | 2 | 2 |
+| all | 8 | 1 | 0 | 2 | 2 |
+| no list | - | 3,350 | 2,703 | 0 | 0 |
 
-A shorter list costs far more than a higher age: of the 101 listed names that were added, one was younger than 90 days.
+So the whole list counts. A least age of 90 days for a listed name would stop the last one and refuse one of the 101 listed
+names that were added; one case is too little to change the rule for.
 Limits: the projects are widely used ones themselves, and a new project may lean on lesser known packages. Most reported
 packages were gone before the lists were made, so "8" could have been more on the day. The 92 are hijacked versions of
 real packages, which is what the cooldown is for. What it costs to buy a place on the list isn't measured.
