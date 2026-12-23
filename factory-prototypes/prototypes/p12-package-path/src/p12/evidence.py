@@ -22,6 +22,7 @@ NOT_FETCHED = "could not be fetched"
 NOT_GIVEN = "not given by the registry"
 NOTHING_THERE = "the link leads to nothing public"
 NO_LINK = "the package gives no link to a code host Z1 can read"
+ON_LIST = "place "
 NAMES_IT, NAMES_ANOTHER, NO_MANIFEST = "yes, in its own manifest file", "NO, its manifest file names", "no manifest found where one is expected"
 NOT_LISTED = "the code host lists nothing for this account"
 CLOSED_DAYS = 90
@@ -42,7 +43,7 @@ class MostUsed:
 
     def text(self, name: str) -> str:
         if name in self.places:
-            return f"place {self.places[name]:,} of the {len(self.places):,} most used names"
+            return f"{ON_LIST}{self.places[name]:,} of the {len(self.places):,} most used names"
         least = f"; the last of them has {min(self.downloads.values()):,} in 30 days" if self.downloads else ""
         return f"not among the {len(self.places):,} most used names{least}"
 

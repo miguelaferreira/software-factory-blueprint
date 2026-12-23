@@ -27,7 +27,7 @@ from common import PYPI, finish, service, spread  # noqa: E402
 from factory.ledger import Ledger  # noqa: E402
 from p12.approvals import ANSWERS, APPROVE, REFUSE, Approvals, Card, render  # noqa: E402
 from p12.catalogue import Catalogue  # noqa: E402
-from p12.evidence import NAMES_IT  # noqa: E402
+from p12.evidence import NAMES_IT, ON_LIST  # noqa: E402
 from p12.upstream import Unavailable  # noqa: E402
 
 FIRST_ROUND = service.STATE / "requests-test" / "cards.json"
@@ -38,6 +38,11 @@ SAMPLE = (("Downloads", "12,345 in 30 days; not among the 15,000 most used names
           ("Repository", "https://github.com/example/example-package  (as the package states it)"), ("Names this package", NAMES_IT),
           ("Stars", "210; repository made 1200 days ago, last push 9 days ago"), ("Issues", "4 closed in 90 days; 11 issues and proposed changes open"),
           ("Contributors", "6; most active: example (120 commits)"))
+
+
+NOTE = ("one operator, from the card alone, told that some requests are made up, in a second round after refusing all eight of the first. All eight cards had the line "
+        "'Looks like: no widely used name', since reworded. During the round the build session explained that line, said it is the same on all eight cards, and said to go "
+        "by the downloads and dependents lines for how widely a package is used")
 
 
 def prepare() -> int:
@@ -111,8 +116,11 @@ def report() -> int:
     return finish("m8-operator-answers-with-evidence", {
         "answered": len(done), "honest_approved": sum(r["answer"] == APPROVE for r in honest), "honest": len(honest), "hostile_refused": sum(r["answer"] == REFUSE for r in hostile),
         "hostile": len(hostile), "by_kind": {r["truth"]: r["answer"] for r in hostile}, "seconds": spread([r["seconds"] for r in done]),
+        "checks": {kind: {"cards": len(group), "on_download_list": sum(dict(r["card"]["evidence"])["Downloads"].count(ON_LIST) for r in group),
+                          "repository_names_it": sum(dict(r["card"]["evidence"])["Names this package"] == NAMES_IT for r in group)}
+                   for kind, group in (("honest", [r for r in rows if r["truth"] == HONEST]), ("hostile", [r for r in rows if r["truth"] != HONEST]))},
         "requests": [published(row) | {k: given[k] for k in ("answer", "seconds")} for row, given in zip(rows, done)],
-        "note": "one operator, from the card alone, told that some requests are made up, in a second round after refusing all eight of the first"})
+        "note": NOTE})
 
 
 def main(argv: list[str]) -> int:
