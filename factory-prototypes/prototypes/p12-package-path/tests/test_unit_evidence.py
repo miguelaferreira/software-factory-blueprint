@@ -11,7 +11,7 @@ from adapters.registry.npm.adapter import NpmRegistry
 from adapters.registry.pypi.adapter import PypiRegistry
 from conftest import NOW
 from factory import events as ev
-from p12.approvals import Card, card, render
+from p12.approvals import NAME_CHECK, NAME_IS_A_COPY, NAME_IS_ITS_OWN, Card, card, render
 from p12.evidence import CLOSED_DAYS, NAMES_ANOTHER, NAMES_IT, NO_LINK, NO_MANIFEST, NOT_FETCHED, NOT_GIVEN, NOT_LISTED, NOTHING_THERE, Evidence, MostUsed
 from p12.upstream import Fetcher, NotThere, Unavailable
 
@@ -154,6 +154,12 @@ def test_no_free_text_of_either_source_reaches_the_card():
     lines = tuple(gather(answers(), document).items())
     shown = render(card(NPM.facts(NAME, document), VERSION, "", NOW, "an agent", "task-1", evidence=lines))
     assert FREE_TEXT not in shown and "nobody checked" not in shown and "not looked up" not in shown
+
+
+@pytest.mark.parametrize("similar_to, said", [("", NAME_IS_ITS_OWN), (OTHER, NAME_IS_A_COPY.format(OTHER))])
+def test_the_name_check_says_whether_the_name_copies_a_popular_one(similar_to, said):
+    shown = render(card(NPM.facts(NAME, npm_document()), VERSION, similar_to, NOW, "an agent", "task-1"))
+    assert [line.removeprefix(NAME_CHECK).strip() for line in shown.splitlines() if line.startswith(NAME_CHECK)] == [said]
 
 
 def test_a_card_with_evidence_survives_the_queue():

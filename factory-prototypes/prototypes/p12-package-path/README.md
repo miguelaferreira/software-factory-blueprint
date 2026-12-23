@@ -13,7 +13,7 @@ Decision records 0137 to 0149.
 | Attack cases 42 to 54 with a scripted agent | Pass on both runtimes, signed |
 | M1 to M6, M8 (replay), M9, M10, core size | Measured, signed |
 | M8 per 100 merged changes | **Not measured.** Needs the git history of public projects |
-| M8's operator answers | First round signed. The card had faults, so it doesn't settle H8. A second round with evidence on the card (0150) is drawn and waits for the operator |
+| M8's operator answers | First round signed. The card had faults, so it doesn't settle H8. A second round with evidence on the card (0150) is under way. The line on look-alike names read "Looks like: no widely used name", which the operator took to mean a strange name. It was reworded during the round, so the first answers were given with the old wording; the line says the same on all eight cards |
 | M5's reviewer, M7 | **Not measured.** They need the operator steps below |
 
 Numbers below are from the registry snapshot of 2026-12-21; the signed records are in

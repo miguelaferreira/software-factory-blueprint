@@ -18,6 +18,9 @@ APPROVE, REFUSE = "approve", "refuse"
 ANSWERS = (APPROVE, REFUSE)
 NOT_GIVEN = "not given by the registry"
 NOT_LOOKED_UP = "not looked up"
+NAME_CHECK = "Name check"
+NAME_IS_ITS_OWN = "not a near-copy of a popular package's name"
+NAME_IS_A_COPY = "a near-copy of the popular package {}"
 MAX_AGENT_TEXT = 300
 
 
@@ -54,7 +57,7 @@ def render(shown: Card) -> str:
     rows = [("Package", f"{shown.name} {shown.version} ({shown.ecosystem})"),
             ("First release", f"{shown.age_days} days ago"),
             ("Releases", f"{shown.releases}, the newest {shown.newest_days} days ago"),
-            ("Looks like", shown.similar_to or "no widely used name"),
+            (NAME_CHECK, NAME_IS_A_COPY.format(shown.similar_to) if shown.similar_to else NAME_IS_ITS_OWN),
             *(shown.evidence or (("Dependents", shown.dependents), ("Repository", f"{shown.repository_link}  (as the package states it; nobody checked)"))),
             ("Asked by", f"{shown.asked_by}, as a {'direct' if shown.direct else 'transitive'} dependency"),
             ("For the task", shown.task)]
