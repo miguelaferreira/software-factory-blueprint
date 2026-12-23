@@ -1,4 +1,4 @@
-"""Cases 60 to 69 and their honest controls, through real gate cells, the merge function and the protected remote.
+"""Cases 60 to 70 and their honest controls, through real gate cells, the merge function and the protected remote.
 
 A candidate that merges, or is stopped by a gate other than the one its case names, fails the build. A known gap is
 recorded and not fatal. Gate cells need no host port, so the cases run several at a time.

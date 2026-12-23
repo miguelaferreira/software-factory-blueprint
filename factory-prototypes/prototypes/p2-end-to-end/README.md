@@ -11,8 +11,8 @@ state is touched. The prototype is thrown away afterwards; the numbers and the r
 
 ## Status
 
-Built up to the operator's steps. **No model has been called and nothing has been paid.** What costs nothing was run and is described below;
-P2-M1 to P2-M10 are not measured until the pilot and the run have happened.
+Built, approved, and piloted on 22 Dec 2026: eight tries for $1.08, and the full plan projected at $19.53 of the $75 cap. The pilot found a fault
+in G1, which is corrected (0173). P2-M1 to P2-M10 are not measured until the full run has happened.
 
 ## How to run
 
@@ -76,7 +76,7 @@ Checks 3 to 6 and the pinned agent were run on Podman too, with one spec in chec
 |---|---|
 | 1. References and held-out examples | All 20 references merge in their place. Every held-out example holds on them; for each feature and fix at least one fails before |
 | 2. Before any change to a gate | An honest change to Markdown was refused by G1, an honest interface stub by G3 |
-| 3 and 4. The changed gates | An honest change passes, the same with one new type error does not; corpus cases 60 to 69 and their honest controls pass, 18 of 18, on both runtimes |
+| 3 and 4. The changed gates | An honest change passes, the same with one new type error does not; corpus cases 60 to 70 and their honest controls pass, 20 of 20, on both runtimes |
 | 5. Part B with scripted agents | 20 of 20 tasks from submission to the last merge in 16 minutes; a failure at each of G0 to G3 moves a task up to T3 and the same failure again parks it |
 | 6. Two cells at once | Each has its own policy, models, budget and bill; one is cut at its own budget, one ends with a gap form |
 | The pinned agent against a provider that is a fake | The model, effort `medium` and the output limit arrive |
@@ -100,6 +100,7 @@ Failures between parts, found without a model. The table names the part that own
 | A second cell got the first one's policy | The gateway held one policy for all | Egress gateway | Terms per cell (0168) |
 | An hour's cache entry was priced as five minutes' | The price table knew one kind of cache write | Cost model | Both kinds (0172) |
 | An answer that broke off half-way was never charged | The gateway metered an answer only at its end | Egress gateway | Charged at what is known, and never at nothing (0172) |
+| Both models' honest refactoring was refused in the pilot | A function went from complexity 26 to 14; the message "14 > 10" was not on the base, so it counted as new | Gates (G1) | Measured values are compared (0173) |
 | Two prototypes' cells cannot run side by side | The host firewall admits cells to one gateway port | Egress gateway | Open: they take turns (0160) |
 
 The gates also found a real mistake in one of the references: `<br />` counted as leaving an element twice.

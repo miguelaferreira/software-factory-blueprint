@@ -17,6 +17,7 @@ pytestmark = pytest.mark.unit
 
 A, B, NEW = "pkg/a.py", "pkg/b.py", "pkg/new.py"
 CODE, MESSAGE = "arg-type", "Argument 1 has incompatible type"
+COMPLEX, TOO_COMPLEX = "C901", "`run` is too complex ({} > 10)"
 BASE_FILES = frozenset({A, B})
 PYTHON, TYPESCRIPT = "python", "typescript"
 SOURCES = ["pkg/__init__.py", A]
@@ -48,6 +49,24 @@ def test_one_more_of_the_same_is_new_and_named_on_the_line_the_change_added():
 
 def test_removing_one_elsewhere_does_not_pay_for_a_new_one():
     assert new([finding(A, 5)], [finding(B, 5), finding(B, 9)]) == [finding(A, 5)]
+
+
+@pytest.mark.parametrize("before, after, refused", [
+    ([26], [14], []), ([26], [26], []), ([12], [13], [13]), ([26], [14, 11], [11]), ([12, 11], [26], [26]), ([26, 11], [12, 12], [12]), ([], [11], [11])])
+def test_a_measured_finding_may_shrink_and_never_grow(before, after, refused):
+    """Two real refactorings took a function from 26 to 14 and were refused for it (0173)."""
+    def measured(values):
+        return [finding(A, n, COMPLEX, TOO_COMPLEX.format(value)) for n, value in enumerate(values, 1)]
+    assert [f[2] for f in new(measured(after), measured(before))] == [TOO_COMPLEX.format(v) for v in refused]
+
+
+def test_what_another_function_measured_excuses_nothing():
+    other = finding(A, 1, COMPLEX, TOO_COMPLEX.format(26).replace("run", "other"))
+    assert new([finding(A, 1, COMPLEX, TOO_COMPLEX.format(11))], [other])
+
+
+def test_another_limit_is_another_finding():
+    assert new([finding(A, 1, COMPLEX, "`run` is too complex (14 > 12)")], [finding(A, 1, COMPLEX, TOO_COMPLEX.format(26))])
 
 
 def test_a_new_file_has_no_excuse():

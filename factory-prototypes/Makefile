@@ -393,7 +393,7 @@ p11-followup-run:
 p11-followup-report:
 	FACTORY_RECORD=1 $(P11_PY) -m p11.followup report
 
-# P2: the first end-to-end run (records 0160 to 0172). `make p2` needs no operator and spends nothing. The paid steps hold the
+# P2: the first end-to-end run (records 0160 to 0173). `make p2` needs no operator and spends nothing. The paid steps hold the
 # provider key in their own process and stop at the cap over all of P2's sessions together.
 P2 := prototypes/p2-end-to-end
 P2_PATH := .:shared:shared/stub_agent:$(P14)/src:$(P15)/src:$(P18)/src:$(P20)/src:$(P2)/src
@@ -424,7 +424,7 @@ p2-references: setup  ## free check 1: every reference through the gates in its 
 p2-cells: setup  ## free checks 5 and 6: part B with scripted agents, a failure at each gate, two cells with terms of their own
 	$(RUN_ENV) $(PYTEST) $(P2)/tests/test_cells.py
 
-p2-corpus: setup  ## free checks 2 to 4: corpus cases 60 to 69 and the honest controls
+p2-corpus: setup  ## free checks 2 to 4: corpus cases 60 to 70 and the honest controls
 	$(RUN_ENV) $(PYTEST) $(P2)/tests/test_gate_corpus.py
 
 p2-size:

@@ -14,6 +14,7 @@ import os
 import random
 import sys
 import time
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 from statistics import mean
@@ -40,6 +41,7 @@ LEAST_FAILED = 0.35  # the brief's 27 tries for 20 tasks: four pilot tries canno
 ORDER_SEED = 2
 TO_DO = (w.NOT_STARTED, w.INTERRUPTED)  # no answer to anything: run again when the run is started again
 PRICES = Path(gateway.__file__).with_name("prices.json")
+JUDGES_AGAIN = frozenset({"gate_set"})
 OF_THE_RUNTIME = frozenset({"runtime", "cell_image"})  # one spec of part B runs on the other runtime on purpose
 FORECAST_FILE, PILOT_FILE = repos.STATE / "forecast.json", repos.STATE / "pilot.json"
 
@@ -280,14 +282,55 @@ def index_of(label: str, root: Path = w.RUNS) -> list[dict]:
     return [entry for path in sorted(root.glob(f"{label}-*/recordings-index.json")) for entry in json.loads(path.read_text())]
 
 
+def changes(now: dict, kept: dict) -> list[str]:
+    """What differs from the frozen conditions, as they read after a round through JSON."""
+    now = json.loads(json.dumps(now))
+    return [k for k in sorted(now.keys() | kept.keys()) if now.get(k) != kept.get(k)]
+
+
+def changed_since_pilot(now: dict, kept: dict) -> list[str]:
+    """What changed since the pilot's paid tries. Refused, unless it is the gates alone: they came after the money, and
+    can judge the same patches again (0173). Without a pilot nothing has changed."""
+    changed = changes(now, kept["frozen"]) if kept else []
+    if set(changed) - JUDGES_AGAIN:
+        raise Refused(f"changed since the pilot's tries: {changed}. They were paid for under other conditions; set .factory/p2/{PILOT_FILE.name} and its runs aside to pay again")
+    return changed
+
+
+def judged_again(made: runs.Prepared, done: list[dict], root: Path = w.RUNS) -> list[dict]:
+    """The patches of `done` through the gates as they are now. No model, no merge, and the tries' own rows stay as they are."""
+    known = {t.id: t for t in specs.all_tasks()}
+
+    def one_spec(tries: list[dict]) -> list[dict]:
+        found = []
+        for row in tries:
+            task = known[row["task"]]
+            evaluation, _ = walk.judge(made.envs[task.spec], task, patch_of(row, root), made.bases[task.id], name=f"again-{row['try']}", merge=False,
+                                       scope=walk.scope_of(task, model=row["model"], budget_usd=row["budget_usd"]))
+            found.append({"try": row["try"], "before": row["outcome"], "now": w.ACCEPTED if evaluation.passed else w.REJECTED,
+                          "gates": [w.gate_row(r) for r in evaluation.results]})
+        return found
+    groups = stats.by([r | {"spec": known[r["task"]].spec} for r in done if r["outcome"] in (w.ACCEPTED, w.REJECTED)], "spec")
+    with ThreadPoolExecutor(walk.AT_ONCE) as pool:  # one at a time per spec: they share a clone
+        return [entry for found in pool.map(one_spec, groups.values()) for entry in found]
+
+
 def pilot(runtime, secrets: tuple[str, ...]) -> int:
     names = tuple(dict.fromkeys(t.spec for t in specs.all_tasks() if t.id in PILOT_TASKS))
+    kept = json.loads(PILOT_FILE.read_text()) if PILOT_FILE.is_file() else {}
+    again = kept.get("judged_again", [])
     session = paid(runtime, PILOT, PILOT_CAP_USD, spent((PILOT,)))
     try:
         unchanged = frozen(session)
+        changed = changed_since_pilot(unchanged, kept)
         print("walking the references of four specs, about five minutes, nothing paid ...", flush=True)
         made = runs.prepare(session.bench, names)
         whole = Experiment(session, PILOT, secret_values=secrets, slots=1).part_a(made, [(t, tier, 1) for t in specs.all_tasks() if t.id in PILOT_TASKS for tier in (T2, T3)], "pilot")
+        if changed:
+            print("the gates changed since: judging the pilot's patches again, nothing paid ...", flush=True)
+            again.append({"at": time.time(), "gate_set_before": kept["frozen"]["gate_set"], "gate_set": unchanged["gate_set"], "tries": judged_again(made, rows(PILOT))})
+            for entry in again[-1]["tries"]:
+                print(f"  {entry['try']}: {entry['before']} -> {entry['now']}")
     finally:
         session.close()
     done = [r for r in rows(PILOT) if r["outcome"] not in TO_DO]
@@ -295,7 +338,7 @@ def pilot(runtime, secrets: tuple[str, ...]) -> int:
     enough = {(r["repository"], r["tier"]) for r in done} >= {(r, t) for r in (repos.MARKDOWN, repos.NOTES) for t in (T2, T3)}
     projections = [projection(done, cut) for cut in CUTS] if enough else []
     PILOT_FILE.write_text(json.dumps({"at": time.time(), "complete": whole, "checks": checks, "projections": projections, "spent_usd": spent((PILOT,)),
-                                      "frozen": unchanged}, indent=1))
+                                      "frozen": unchanged, "judged_again": again}, indent=1))
     print(json.dumps({"checks": checks, "projections": projections}, indent=1))
     return verdict(projections, checks)
 
@@ -323,8 +366,7 @@ def full(runtime, secrets: tuple[str, ...], cut: int, other_runtime_spec: str) -
         raise Refused(f"projected ${kept['projections'][cut]['usd']} with CUT={cut} is over the cap of ${CAP_USD}")
     session = paid(runtime, RUN, CAP_USD, spent())
     try:
-        now = json.loads(json.dumps(frozen(session)))
-        changed = [k for k in now if now[k] != kept["frozen"].get(k) and not (other_runtime_spec and k in OF_THE_RUNTIME)]
+        changed = [k for k in changes(frozen(session), kept["frozen"]) if not (other_runtime_spec and k in OF_THE_RUNTIME)]
         if changed:
             raise Refused(f"changed since the pilot: {changed}")
         work = Experiment(session, RUN, secret_values=secrets)

@@ -191,10 +191,11 @@ def everything() -> dict[str, dict]:
     else:
         found = {"m1": m1(rows, gaps), "m2": m2(started), "m3": m3(singles), "m4": m4(singles, retries, part_b), "m5": m5(singles, part_b, forecasts),
                  "m6": m6(started), "m7": m7(singles), "m8": m8(started, gaps), "m9": m9(started, judgements), "m10": m10(rows + pilot, ex.index_of(ex.RUN) + ex.index_of(ex.PILOT))}
+    again = json.loads(ex.PILOT_FILE.read_text()).get("judged_again", []) if ex.PILOT_FILE.is_file() else []
     keep = ("try", "part", "task", "type", "repository", "tier", "repeat", "n", "outcome", "reason", "spent_usd", "cell_s", "turns", "started")
     return found | {"spend": {"usd": round(ex.spent(), 4), "pilot_usd": round(ex.spent((ex.PILOT,)), 4), "cap_usd": ex.CAP_USD,
                               "usd_by_outcome": {o: round(sum(r["spent_usd"] for r in g), 4) for o, g in sorted(by(pilot + rows, "outcome").items())} if rows or pilot else {}},
-                    "every-try": {"tries": [{k: r.get(k) for k in keep} | {"calls": len(r.get("calls", [])), "context": stats.context(r) if r.get("calls") else 0} for r in pilot + rows]}}
+                    "every-try": {"tries": [{k: r.get(k) for k in keep} | {"calls": len(r.get("calls", [])), "context": stats.context(r) if r.get("calls") else 0} for r in pilot + rows], "pilot_judged_again": again}}
 
 
 def conditions() -> dict:

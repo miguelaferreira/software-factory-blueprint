@@ -147,6 +147,16 @@ def test_the_pilot_stops_the_run_or_lets_it_go_on(dollars, checks, code, said, c
     assert said in capsys.readouterr().out
 
 
+def test_after_the_pilot_only_the_gates_may_change():
+    """They judge the paid patches again. A model, a brief or a price that changed makes the pilot's dollars another plan's."""
+    kept = {"frozen": {"gate_set": "old", "effort": "medium", "models": {T2: "a"}}}
+    assert ex.changed_since_pilot({"gate_set": "new", "effort": "medium", "models": {T2: "a"}}, kept) == ["gate_set"]
+    assert ex.changed_since_pilot(dict(kept["frozen"]), kept) == [] == ex.changed_since_pilot({"gate_set": "new"}, {})
+    for other in ({"effort": "high"}, {"models": {T2: "b"}}, {"one_more": 1}):
+        with pytest.raises(ex.Refused):
+            ex.changed_since_pilot(kept["frozen"] | {"gate_set": "new"} | other, kept)
+
+
 def test_the_pilot_checks_that_the_effort_arrived():
     index = [{"whole": True, "credentials_removed": 0}]
     assert all(ex.pilot_checks(pilot_rows(), index).values())

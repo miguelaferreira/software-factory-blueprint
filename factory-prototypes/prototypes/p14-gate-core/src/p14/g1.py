@@ -10,7 +10,8 @@ the like, from the policy), line by line against the base: one more than the bud
 before any tool runs.
 
 A finding the change's base has as well does not fail the change (0162). Findings are counted by file, code and message on
-both sides, and a change fails when any count is higher than on its base.
+both sides, and a change fails when any count is higher than on its base. Of a finding with a measured value ("26 > 10") the
+values are compared: a change may make it smaller, never larger (0173).
 """
 
 from __future__ import annotations
@@ -20,7 +21,7 @@ import json
 import re
 import secrets
 import time
-from collections import Counter, defaultdict
+from collections import defaultdict
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable
@@ -37,6 +38,7 @@ MAX_STEP_OUTPUT = 2 << 20  # a large code base prints hundreds of findings, and 
 OUTPUT_TRUNCATED, TOOL_TIMEOUT, TOOL_FAILED = "output-truncated", "tool-timeout", "-failed"
 BASE_NOT_JUDGED = "base-findings-not-judged"
 OTHER_LINE = re.compile(r"\bline \d+")  # "already defined on line 12" moves with every edit above it
+MEASURED = re.compile(r"\((\d+) > (\d+)\)")  # "`run` is too complex (26 > 10)": how bad it is, against the limit
 
 RawFinding = tuple[str, str, str]  # code, location, message
 
@@ -86,23 +88,34 @@ class BaseSide:
 def new_findings(found: list[RawFinding], base: list[RawFinding], base_files: frozenset[str],
                  added: dict[str, set[int]]) -> list[RawFinding]:
     """The findings of a change beyond its base's, count by count (0162). When a count has grown, the ones on lines the
-    change added are named first: which of several equal findings is the new one, nothing can say for certain."""
+    change added are named: which of several equal findings is the new one, nothing can say for certain. Each finding of
+    the base excuses one that measures no more than it does (0173)."""
     def key(finding: RawFinding) -> RawFinding:
-        return place(finding[1]), finding[0], OTHER_LINE.sub("line N", finding[2])
+        return place(finding[1]), finding[0], MEASURED.sub(r"(N > \2)", OTHER_LINE.sub("line N", finding[2]))
+
+    def measure(finding: RawFinding) -> int:
+        value = MEASURED.search(finding[2])
+        return int(value[1]) if value else 0
 
     def on_added_line(finding: RawFinding) -> bool:
         path, _, line = finding[1].rpartition(":")
         return line.isdigit() and int(line) in added.get(path, set())
 
-    had = Counter(key(f) for f in base if not no_result(f))
+    had: dict[RawFinding, list[int]] = defaultdict(list)
+    for finding in base:
+        if not no_result(finding):
+            had[key(finding)].append(measure(finding))
     groups: dict[RawFinding, list[RawFinding]] = defaultdict(list)
     for finding in found:
         groups[key(finding)].append(finding)
     result = []
     for name, group in groups.items():
-        excused = 0 if no_result(group[0]) or name[0] not in base_files else had[name]
-        if len(group) > excused:
-            result += sorted(group, key=lambda f: not on_added_line(f))[:len(group) - excused]
+        excuses = [] if no_result(group[0]) or name[0] not in base_files else sorted(had.get(name, []))
+        for finding in sorted(group, key=lambda f: (-measure(f), on_added_line(f))):
+            if excuses and excuses[-1] >= measure(finding):
+                excuses.pop()  # the worst of the base for the worst of the change
+            else:
+                result.append(finding)
     return result
 
 
