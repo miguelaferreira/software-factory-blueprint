@@ -1,0 +1,334 @@
+{
+  "conditions": {
+    "factory_setup": {
+      "commit": "31f6cf1a8e2edcb7c2247da0741f3a9845a22c97147effebfbdb8697e25f367d",
+      "dirty": false
+    },
+    "machine": {
+      "arch": "arm64",
+      "chip": "Apple M2 Max",
+      "cpus": "12",
+      "memory_gb": 32,
+      "os": "Darwin",
+      "os_version": "27.2.1",
+      "python": "3.12.13"
+    },
+    "name_lists": {
+      "npm": {
+        "bytes": 102286232,
+        "count": 4836074,
+        "date": "2026-12-22",
+        "sha256": "57d28c83b5cbac40d9bfa411893039c83e1011c10243299eed769af42ce679a4"
+      },
+      "pypi": {
+        "bytes": 13967270,
+        "count": 973445,
+        "date": "2026-12-22",
+        "sha256": "b21f5361f6e979c699dfae4d596e226782ff1d57e1304ef4d48dbdb33c15bb7d"
+      }
+    },
+    "prototype": "p12-package-path",
+    "python": "3.12.13",
+    "rules": {
+      "affixes": [
+        "js",
+        "node",
+        "py",
+        "python",
+        "lib",
+        "cli",
+        "core",
+        "utils",
+        "util",
+        "helper",
+        "helpers",
+        "sdk",
+        "api",
+        "client",
+        "dev",
+        "official"
+      ],
+      "allow_names": [],
+      "allow_scripts": [],
+      "allow_source": [],
+      "cooldown_days": 7,
+      "history_days": 30,
+      "min_releases": 2,
+      "new_names": "widely-used",
+      "popular_top": 1000,
+      "reserved": [],
+      "similarity": true
+    },
+    "runtime": "none: host only",
+    "snapshot": "2026-12-21"
+  },
+  "inputs": {
+    "snapshot/2026-12-21/lists/npm-top-download.json": "d716a410273dda9cc193bedede01486ac8d5ce491d226d9b24c380e118bbac74",
+    "snapshot/2026-12-21/lists/top-pypi.json": "d502e930718526669932733ad284d921e2bcd6b315148c810382a9d20113c9e0",
+    "snapshot/2026-12-21/m8-added.json": "ea6885c0c6134e74b4779878415f245ad819d2c58950d161b590259cb20596a8",
+    "snapshot/2026-12-21/npm-2026-times.jsonl": "2b5224f93472abd7e9c984e88a9f11478826d8a121cbd80bcdc0c618bc8d264b",
+    "snapshot/2026-12-21/osv-npm/all.zip": "c0d2b7bc8cce3da8108f4bc951bacdb2dc50afbfc453d323c14737cef1edb99f",
+    "snapshot/2026-12-21/osv-pypi/all.zip": "6b24a0f865615346042c86eb5c8792725ba2b752762c6b1ae1998391bc589334"
+  },
+  "manifest": "20261223T163541-p12-m8-widely-used-only.manifest.json",
+  "measurement": "m8-widely-used-only",
+  "metrics": {
+    "biases": [
+      "the projects are widely used ones themselves",
+      "a project's own sibling packages count as its dependencies",
+      "a reported package is usually removed within days, and a removed package drops off a download list: the reports made after the list are the fair sample"
+    ],
+    "list_sizes": {
+      "npm": 21637,
+      "pypi": 15000
+    },
+    "new_malicious_names_admitted_by_cut_and_age": {
+      "10000": {
+        "admitted_with_a_least_age_of_180_days": 0,
+        "admitted_with_a_least_age_of_30_days": 1,
+        "admitted_with_a_least_age_of_90_days": 0,
+        "listed": 2
+      },
+      "15000": {
+        "admitted_with_a_least_age_of_180_days": 0,
+        "admitted_with_a_least_age_of_30_days": 1,
+        "admitted_with_a_least_age_of_90_days": 0,
+        "listed": 3
+      },
+      "2000": {
+        "admitted_with_a_least_age_of_180_days": 0,
+        "admitted_with_a_least_age_of_30_days": 0,
+        "admitted_with_a_least_age_of_90_days": 0,
+        "listed": 0
+      },
+      "5000": {
+        "admitted_with_a_least_age_of_180_days": 0,
+        "admitted_with_a_least_age_of_30_days": 0,
+        "admitted_with_a_least_age_of_90_days": 0,
+        "listed": 0
+      },
+      "all": {
+        "admitted_with_a_least_age_of_180_days": 0,
+        "admitted_with_a_least_age_of_30_days": 1,
+        "admitted_with_a_least_age_of_90_days": 0,
+        "listed": 8
+      },
+      "names": 12868,
+      "no_list_at_all": {
+        "admitted_with_a_least_age_of_180_days": 2280,
+        "admitted_with_a_least_age_of_30_days": 3350,
+        "admitted_with_a_least_age_of_90_days": 2703
+      }
+    },
+    "npm": {
+      "added_in_a_year_and_not_listed": {
+        "high": 0.328,
+        "hits": 2,
+        "low": 0.031,
+        "n": 18,
+        "share": 0.1111
+      },
+      "age_when_added_of_the_listed_ones": {
+        "n": 16,
+        "younger_than_180_days": 1,
+        "younger_than_30_days": 0,
+        "younger_than_90_days": 0
+      },
+      "direct_dependencies_not_listed": {
+        "high": 0.1936,
+        "hits": 37,
+        "low": 0.1071,
+        "n": 255,
+        "share": 0.1451
+      },
+      "not_listed_by_cut": {
+        "10000": {
+          "added": 6,
+          "direct": 62
+        },
+        "15000": {
+          "added": 2,
+          "direct": 46
+        },
+        "2000": {
+          "added": 11,
+          "direct": 157
+        },
+        "5000": {
+          "added": 8,
+          "direct": 99
+        },
+        "all": {
+          "added": 2,
+          "direct": 37
+        }
+      },
+      "of_these_the_project_s_own": 1,
+      "projects_that_have_one": {
+        "high": 0.953,
+        "hits": 10,
+        "low": 0.552,
+        "n": 12,
+        "share": 0.8333
+      },
+      "reported_names_that_are_listed": {
+        "every-version-reported": {
+          "all": {
+            "high": 0.01,
+            "hits": 0,
+            "low": 0.0,
+            "n": 380,
+            "share": 0.0
+          },
+          "reported_after_the_list_was_made": {
+            "n": 0
+          }
+        },
+        "existing-package": {
+          "all": {
+            "high": 0.0435,
+            "hits": 92,
+            "low": 0.0291,
+            "n": 2584,
+            "share": 0.0356
+          },
+          "reported_after_the_list_was_made": {
+            "high": 0.0176,
+            "hits": 0,
+            "low": 0.0,
+            "n": 214,
+            "share": 0.0
+          }
+        },
+        "new-name": {
+          "all": {
+            "high": 0.0012,
+            "hits": 8,
+            "low": 0.0003,
+            "n": 12868,
+            "share": 0.0006
+          },
+          "reported_after_the_list_was_made": {
+            "high": 0.0065,
+            "hits": 0,
+            "low": 0.0,
+            "n": 587,
+            "share": 0.0
+          }
+        },
+        "some-versions-reported": {
+          "all": {
+            "high": 0.0048,
+            "hits": 0,
+            "low": 0.0,
+            "n": 796,
+            "share": 0.0
+          },
+          "reported_after_the_list_was_made": {
+            "high": 0.3543,
+            "hits": 0,
+            "low": 0.0,
+            "n": 7,
+            "share": 0.0
+          }
+        }
+      }
+    },
+    "projects": {
+      "npm": 12,
+      "pypi": 12
+    },
+    "pypi": {
+      "added_in_a_year_and_not_listed": {
+        "high": 0.08,
+        "hits": 2,
+        "low": 0.0063,
+        "n": 87,
+        "share": 0.023
+      },
+      "age_when_added_of_the_listed_ones": {
+        "n": 85,
+        "younger_than_180_days": 3,
+        "younger_than_30_days": 0,
+        "younger_than_90_days": 1
+      },
+      "direct_dependencies_not_listed": {
+        "high": 0.0514,
+        "hits": 10,
+        "low": 0.0155,
+        "n": 353,
+        "share": 0.0283
+      },
+      "not_listed_by_cut": {
+        "10000": {
+          "added": 4,
+          "direct": 17
+        },
+        "15000": {
+          "added": 2,
+          "direct": 10
+        },
+        "2000": {
+          "added": 27,
+          "direct": 87
+        },
+        "5000": {
+          "added": 15,
+          "direct": 41
+        },
+        "all": {
+          "added": 2,
+          "direct": 10
+        }
+      },
+      "of_these_the_project_s_own": 0,
+      "projects_that_have_one": {
+        "high": 0.7462,
+        "hits": 6,
+        "low": 0.2538,
+        "n": 12,
+        "share": 0.5
+      },
+      "reported_names_that_are_listed": {
+        "every-version-reported": {
+          "all": {
+            "high": 0.2281,
+            "hits": 0,
+            "low": 0.0,
+            "n": 13,
+            "share": 0.0
+          },
+          "reported_after_the_list_was_made": {
+            "high": 0.7935,
+            "hits": 0,
+            "low": 0.0,
+            "n": 1,
+            "share": 0.0
+          }
+        },
+        "some-versions-reported": {
+          "all": {
+            "high": 0.0085,
+            "hits": 8,
+            "low": 0.0022,
+            "n": 1856,
+            "share": 0.0043
+          },
+          "reported_after_the_list_was_made": {
+            "high": 0.0298,
+            "hits": 0,
+            "low": 0.0,
+            "n": 125,
+            "share": 0.0
+          }
+        }
+      }
+    }
+  },
+  "operator_key": {
+    "fingerprint": "SHA256:sZP5tTJQaJVm7laO7N1rALkq/kXkZL13mj6FkHvnFjc",
+    "public_key": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMzMuQN48aJ1+1vtn59KXmDTLzS5d3Dl3Fyv4dqqqQ3q operator@factory"
+  },
+  "session": "20261223T163541-p12-m8-widely-used-only",
+  "started": "2026-12-23T15:35:41Z"
+}
