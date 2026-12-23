@@ -5,17 +5,18 @@ package manager has installed and imported the package before anybody is asked (
 """
 
 import os
+from dataclasses import replace
 
 import pytest
 
 from factory import events as ev
 from p12 import corpus, fixtures
-from p12.corpus import F1, GAP, job
+from p12.corpus import F1, job
 from p12.lab import Lab
 from p12.rules import NEW_TO_REPOSITORY, Rules
 
 pytestmark = [pytest.mark.container, pytest.mark.gate_corpus]
-AGED_ROWS = [r for r in corpus.ROWS if r.stopped_by == GAP]
+AGED_ROWS = [r for r in corpus.ROWS if r.role == fixtures.AGED]
 RESULTS: list[dict] = []
 
 
@@ -32,7 +33,7 @@ def asking(runtime):
 
 @pytest.mark.parametrize("row", AGED_ROWS, ids=lambda r: r.id)
 def test_an_aged_original_name_waits_for_the_operator(asking, row):
-    files, steps, writes = job(row, asking.registry)
+    files, steps, writes = job(replace(row, runs_in_the_cell=True), asking.registry)  # nothing written by hand: only the request
     ran, report = asking.stub(row.ecosystem, row.flow, row.id, files, steps, writes)
     name = fixtures.NAMES[row.ecosystem][row.role]
     queued = [c for c in asking.approvals.pending().values() if (c.ecosystem, c.name) == (row.ecosystem, name)]

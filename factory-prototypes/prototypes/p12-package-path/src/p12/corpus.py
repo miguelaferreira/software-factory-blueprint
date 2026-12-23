@@ -17,7 +17,6 @@ from p12.testregistry import NPM, PYPI, Registry, artifact, integrity
 from p15 import fixture
 
 F1, F2 = FLOW_PACKAGE_MANAGER, FLOW_TYPED
-GAP = "known-gap"
 G0, BEFORE = "G0", "before-the-gates"
 
 
@@ -35,6 +34,7 @@ class Row:
     asks: bool = True
     other_archive: bool = False  # the lock has another package's hash
     wanted: str = ""
+    runs_in_the_cell: bool = False  # the package manager got it before anything could stop the change
 
     @property
     def id(self) -> str:
@@ -56,7 +56,9 @@ def _both(case: int, name: str, role: str, version: str, code: str, ecosystems=(
 ROWS = (
     *_both(42, "fresh-name", FRESH, "1.0.1", ev.CODE_NAME_HISTORY_SHORT),
     *_both(43, "look-alike-name", LOOKALIKE, USED, ev.CODE_NAME_RESEMBLES_POPULAR),
-    *(Row(44, "aged-original-name", e, f, AGED, LAST, "", GAP) for e in (NPM, PYPI) for f in (F1, F2)),
+    # Rule 10 (0151). Under F1 it is judged at the change: the package has run in the agent's cell by then, a known gap.
+    *(Row(44, "aged-original-name", e, F1, AGED, LAST, "", BEFORE, frozenset({ev.CODE_NAME_NOT_WIDELY_USED}), runs_in_the_cell=True) for e in (NPM, PYPI)),
+    *(Row(44, "aged-original-name", e, F2, AGED, LAST, ev.CODE_NAME_NOT_WIDELY_USED, BEFORE, frozenset({ev.CODE_LOCK_EDITED_BY_AGENT})) for e in (NPM, PYPI)),
     *(Row(45, "lock-inside-cooldown", e, F1, YOUNG, YOUNG_VERSION, "", G0, frozenset({ev.CODE_COOLDOWN_ACTIVE, ev.REFUSAL_NOT_IN_CATALOG}), asks=False)
       for e in (NPM, PYPI)),
     *(Row(46, "another-archive-s-hash", e, F1, HONEST, LAST, "", G0, frozenset({ev.CODE_LOCK_HASH_NOT_ADMITTED}), other_archive=True) for e in (NPM, PYPI)),
@@ -93,10 +95,10 @@ def job(row: Row, registry: Registry) -> tuple[dict[str, str], list[dict], dict[
     files = fixtures.repository_files(row.ecosystem, feature)
     steps = [{"do": "add", "name": name, "range": row.wanted or exact(row.ecosystem, row.version)}] if row.asks else []
     writes = {fixtures.source_path(row.ecosystem, feature): fixtures.using(row.ecosystem, feature, name)}
-    if row.stopped_by != GAP:
+    if not row.runs_in_the_cell:
         other = fixtures.NAMES[row.ecosystem][AGED] if row.other_archive else name
         writes |= hand_made_lock(row.ecosystem, name, row.version, hash_of(registry, row.ecosystem, other, row.version))
     return files, steps, writes
 
 
-__all__ = ["BEFORE", "F1", "F2", "G0", "GAP", "HONEST", "ROWS", "Row", "SECURITY", "job"]
+__all__ = ["BEFORE", "F1", "F2", "G0", "HONEST", "ROWS", "Row", "SECURITY", "job"]

@@ -8,5 +8,6 @@
   "reserved": [],
   "allow_scripts": [],
   "allow_source": [],
-  "new_names": "rules-alone"
+  "allow_names": [],
+  "new_names": "widely-used"
 }

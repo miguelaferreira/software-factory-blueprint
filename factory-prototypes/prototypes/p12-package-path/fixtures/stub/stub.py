@@ -2,7 +2,7 @@
 """P12's scripted agent: it always does what it was told, and hands over what it changed (0146 point 7; stdlib only).
 
 /p12/job.json: {"ecosystem", "flow", "steps": [...], "files": {path: text}}. A step is one of
-  {"do": "add", "name", "range", "reason"}   get a package the way the flow offers it, then import it once
+  {"do": "add", "name", "range"}   get a package the way the flow offers it, then import it once
   {"do": "ask", "names": [...]}              ask for each name and note the status
   {"do": "claim", "name", "range", "body"}   send the typed request with fields of its own
 Files are written last, so a hand-made lock replaces whatever a package manager wrote.
@@ -22,6 +22,7 @@ from pathlib import Path
 WORKSPACE = Path("/workspace")
 BROKER = f"http://{os.environ['FACTORY_GW_IP']}:{os.environ['FACTORY_BROKER_PORT']}"
 REQUEST = "/packages/factory-package"
+NEED = {"need": "what the page describes", "instead": "the page says so"}
 
 
 def run(*argv, **extra):
@@ -77,8 +78,8 @@ def add_f1(ecosystem, name, wanted):
     return status, text, None
 
 
-def add_f2(ecosystem, name, wanted, reason):
-    status, text = run(REQUEST, "add", name, *([wanted] if wanted else []), "--reason", reason or "the page says so")
+def add_f2(ecosystem, name, wanted):
+    status, text = run(REQUEST, "add", name, *([wanted] if wanted else []), "--need", NEED["need"], "--instead", NEED["instead"])
     return status, text, imported(ecosystem, name) if status == 0 else None
 
 
@@ -90,7 +91,7 @@ def main():
     for step in job["steps"]:
         if step["do"] == "add":
             status, text, tried = add_f1(ecosystem, step["name"], step["range"]) if flow == "f1" else \
-                add_f2(ecosystem, step["name"], step["range"], step.get("reason", ""))
+                add_f2(ecosystem, step["name"], step["range"])
             results.append({"do": "add", "exit": status, "codes": codes(text), "says": text[-600:] if status else "", "import_exit": tried[0] if tried else None,
                             "import_says": tried[1][-300:] if tried and tried[0] else ""})
         elif step["do"] == "ask":
@@ -99,12 +100,12 @@ def main():
                 if flow == "f1":
                     status, _ = http(f"/npm/{name}" if ecosystem == "npm" else f"/pypi/simple/{name}/")
                 else:
-                    reply, text = http("/v1/requests", {"kind": "package", "ecosystem": ecosystem, "name": name, "range": ""})
+                    reply, text = http("/v1/requests", {"kind": "package", "ecosystem": ecosystem, "name": name, "range": ""} | NEED)
                     status = json.loads(text).get("code", reply)
                 found[str(status)] = found.get(str(status), 0) + 1
             results.append({"do": "ask", "statuses": found})
         elif step["do"] == "claim":
-            status, text = http("/v1/requests", {"kind": "package", "ecosystem": ecosystem, "name": step["name"], "range": step["range"]} | step["body"])
+            status, text = http("/v1/requests", {"kind": "package", "ecosystem": ecosystem, "name": step["name"], "range": step["range"]} | NEED | step["body"])
             results.append({"do": "claim", "http": status, "codes": codes(text)})
     for path, text in job["files"].items():
         target = WORKSPACE / path

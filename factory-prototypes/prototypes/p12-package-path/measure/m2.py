@@ -82,7 +82,7 @@ def main() -> int:
     for flow in (FLOW_PACKAGE_MANAGER, FLOW_TYPED):
         outside, catalogue = Recording(documents()), Catalogue()
         feed.load(service.REPORTED, catalogue, "")
-        mirror = Mirror(service.formats(), outside, catalogue, names, rules=Rules.load())
+        mirror = Mirror(service.formats(), outside, catalogue, names, popular(), Rules.load())
         packages = Packages(mirror, flow, Work(mirror))
         asks = [(e, n, True) for e in ECOSYSTEMS for n in made[e]]
         asks += [(e, n, False) for e in ECOSYSTEMS for n in random.Random(SEED).sample(popular()[e][:5000], REAL // 2)]

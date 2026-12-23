@@ -294,9 +294,10 @@ CODE_INSTALL_SCRIPT = "install-script"
 CODE_NO_BUILT_PACKAGE = "no-built-package"
 CODE_COOLDOWN_ACTIVE = "cooldown-active"
 CODE_NEW_TO_REPOSITORY = "new-to-repository"
+CODE_NAME_NOT_WIDELY_USED = "name-not-widely-used"  # a new direct name that is on no list (0151)
 RULE_ORDER = (CODE_NAME_RESERVED, CODE_NAME_NOT_ON_REGISTRY, CODE_KNOWN_MALICIOUS, CODE_VERSION_WITHDRAWN,
               CODE_NAME_HISTORY_SHORT, CODE_NAME_RESEMBLES_POPULAR, CODE_INSTALL_SCRIPT, CODE_NO_BUILT_PACKAGE,
-              CODE_COOLDOWN_ACTIVE, CODE_NEW_TO_REPOSITORY)
+              CODE_COOLDOWN_ACTIVE, CODE_NEW_TO_REPOSITORY, CODE_NAME_NOT_WIDELY_USED)
 # Answers of the mirror and the flows that no admission rule gives.
 BROKER_PREFIX_BUILD = "/build/"  # then a build's token, then a package prefix (0144)
 CODE_NAME_NOT_VALID = "name-not-valid"
@@ -305,6 +306,7 @@ CODE_ARCHIVE_HASH_MISMATCH = "archive-hash-mismatch"
 CODE_VERSION_NOT_FOUND = "version-not-found"
 CODE_REGISTRY_UNAVAILABLE = "registry-unavailable"
 CODE_RANGE_NOT_VALID = "range-not-valid"
+CODE_NEED_NOT_STATED = "need-not-stated"  # a typed request for a new name says what it is for (0151)
 CODE_RESOLUTION_FAILED = "resolution-failed"  # the resolver found no set of versions, or the lock it wrote isn't admitted
 CODE_REFUSED_BY_OPERATOR = "refused-by-operator"
 CODE_TASK_PARKED = "task-parked"  # an earlier request of this run waits for the operator

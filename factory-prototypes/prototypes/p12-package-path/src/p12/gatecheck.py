@@ -6,7 +6,7 @@ from adapters.environment.interface import EnvironmentBuilder
 from factory import events as ev
 from p12.catalogue import Catalogue, Entry
 from p12.mirror import MESSAGES, Mirror
-from p12.rules import judge_direct
+from p12.rules import Verdict, judge_direct
 
 TEXTS = MESSAGES | {
     ev.REFUSAL_NOT_IN_CATALOG: "no current verdict: the version never went through the mirror",
@@ -14,12 +14,13 @@ TEXTS = MESSAGES | {
 }
 
 
-def awaiting(mirror: Mirror, builder: EnvironmentBuilder, before: tuple[str, str], after: tuple[str, str],
-             in_factory: frozenset[str] = frozenset()) -> list[str]:
-    """The direct packages a change adds that an operator has to approve first (rule 10). Under F2 the typed request
+def held_direct(mirror: Mirror, builder: EnvironmentBuilder, before: tuple[str, str], after: tuple[str, str],
+                in_factory: frozenset[str] = frozenset()) -> dict[str, Verdict]:
+    """The direct packages a change adds that rule 10 doesn't admit, each with its verdict. Under F2 the typed request
     settles this; under F1 nobody asked, so it is read from the change. (lock, manifest) before and after."""
     had, has = builder.direct(*before), builder.direct(*after)
-    return sorted(n for n in has - had if judge_direct(n, mirror.rules, mirror.known(builder.registry, n), False, n in in_factory).status == ev.PENDING)
+    found = {n: judge_direct(n, mirror.rules, mirror.known(builder.registry, n), False, n in in_factory) for n in sorted(has - had)}
+    return {n: v for n, v in found.items() if v.status != ev.ADMITTED}
 
 
 class CatalogueCheck:

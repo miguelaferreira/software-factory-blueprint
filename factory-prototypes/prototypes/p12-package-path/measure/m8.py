@@ -89,7 +89,7 @@ def main() -> int:
                 in_factory.add(name)
                 why = held(ecosystem, name, manifest[name], when, rules, get)
                 stopped[why] = stopped.get(why, 0) + 1
-                added_names += [] if why else [{"ecosystem": ecosystem, "name": name}]
+                added_names += [] if why else [{"ecosystem": ecosystem, "name": name, "when": when.isoformat()}]
         added = prompts[NEW_TO_REPOSITORY]
         result[ecosystem] = {
             "projects": len(mine), "releases": len(steps), "names_added": added,

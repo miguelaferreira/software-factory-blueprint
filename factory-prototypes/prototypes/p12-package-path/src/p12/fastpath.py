@@ -111,7 +111,7 @@ class FastPath:
             return Result(ev.REFUSED, ev.CODE_REGISTRY_UNAVAILABLE)
         except NotComparable:
             return Result(ev.PENDING, ev.CODE_FAST_PATH_NEEDS_OPERATOR, (STOP_UNREADABLE,))
-        held = stops(summary, lambda name: self.mirror.decide(ecosystem, name, "", asker).status != ev.ADMITTED)
+        held = stops(summary, lambda name: self.mirror.decide(ecosystem, name, "", asker, in_repository=True).status != ev.ADMITTED)
         if held:
             return Result(ev.PENDING, ev.CODE_FAST_PATH_NEEDS_OPERATOR, held, summary)
         said = self.review(candidate.name, candidate.used, candidate.fix, summary, text)

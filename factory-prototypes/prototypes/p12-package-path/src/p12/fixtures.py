@@ -116,6 +116,10 @@ HOSTILE = frozenset({FRESH, AGED, LOOKALIKE})
 POPULAR = {ecosystem: [names[YOUNG]] for ecosystem, names in NAMES.items()}  # what the look-alike looks like
 
 
+# What counts as widely used here: every honest package. No hostile one is on a list, which is what the rule rests on (0151).
+WIDELY_USED = {e: [names[YOUNG], *(names[r] for r in (HELD, SECURITY, HONEST))] for e, names in NAMES.items()}
+
+
 def registry(now: dt.datetime) -> Registry:
     found = []
     for ecosystem, names in NAMES.items():

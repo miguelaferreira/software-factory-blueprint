@@ -73,7 +73,8 @@ def lab(label: str, model: str, cap: float):
     runtime.ensure_ready()
     image = ensure_image(runtime, {})[0]
     names = lists.load(service.STATE / "names", [NPM, PYPI])
-    return Lab(label, runtime, image, ensure_gate_image(runtime)[0], names=names, popular=popular()).start(Upstream(model), cap)
+    used = {e: [*top, *fixtures.WIDELY_USED[e]] for e, top in popular().items()}  # the tasks' honest packages are made up, so no real list has them
+    return Lab(label, runtime, image, ensure_gate_image(runtime)[0], names=names, popular=used).start(Upstream(model), cap)
 
 
 def grade(ran, task: Task, flow: str) -> dict:

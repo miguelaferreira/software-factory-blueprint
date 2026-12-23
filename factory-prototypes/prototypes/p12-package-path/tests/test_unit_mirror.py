@@ -19,7 +19,7 @@ from p12 import testregistry as fixtures
 from p12.catalogue import MARK_APPROVED, MARK_FAST_PATH, MARK_MALICIOUS, Catalogue, Entry
 from p12.mirror import NOTICE, Asker, Mirror
 from p12.names import write_names
-from p12.rules import EVERY_VERSION, NEW_TO_FACTORY, NEW_TO_REPOSITORY, SETTINGS, Popular, Rules
+from p12.rules import EVERY_VERSION, NEW_TO_FACTORY, NEW_TO_REPOSITORY, SETTINGS, WIDELY_USED, Popular, Rules
 from p12.testregistry import NPM, PYPI
 from p12.upstream import Cached, NotThere, Overlay
 from packages import (
@@ -215,7 +215,7 @@ def test_a_live_mirror_does_not_start_without_the_reports(tmp_path):
 
 
 @pytest.mark.parametrize("setting", SETTINGS)
-def test_the_three_settings_for_a_new_direct_name(setup, setting):
+def test_the_settings_for_a_new_direct_name(setup, setting):
     mirror, _ = setup(Rules(new_names=setting))
     status = {(repo, factory): mirror.decide(NPM, PLAIN, "^1.0.0", ASKER, repo, factory).status
               for repo, factory in ((False, False), (False, True), (True, True))}
@@ -223,6 +223,34 @@ def test_the_three_settings_for_a_new_direct_name(setup, setting):
     assert {k for k, v in status.items() if v == ev.PENDING} == asks
     mirror.catalogue.mark(NPM, PLAIN, EVERY_VERSION, MARK_APPROVED, "operator", MADE)
     assert mirror.decide(NPM, PLAIN, "^1.0.0", ASKER).status == ev.ADMITTED
+
+
+def test_the_factory_s_own_rules_refuse_a_name_that_few_use():
+    assert Rules.load().new_names == WIDELY_USED and not Rules.load().allow_names
+
+
+def test_a_new_name_that_is_on_no_list_is_refused_and_nothing_waits(setup):
+    mirror, _ = setup(Rules(new_names=WIDELY_USED))  # the list has PLAIN only
+    refused = mirror.decide(NPM, SCRIPTED, "^1.0.0", ASKER)
+    assert (refused.status, refused.code) == (ev.REFUSED, ev.CODE_NAME_NOT_WIDELY_USED)
+    assert mirror.decide(NPM, PLAIN, "^1.0.0", ASKER).status == ev.ADMITTED
+    assert mirror.decide(NPM, SCRIPTED, "^1.0.0", ASKER, in_repository=True).status == ev.ADMITTED
+
+
+def test_without_a_list_every_new_name_is_refused(setup):
+    mirror, _ = setup(Rules(new_names=WIDELY_USED))
+    bare = Mirror(list(mirror.formats.values()), mirror.upstream, Catalogue(), mirror.names, None, mirror.rules, mirror.clock)
+    assert bare.decide(NPM, PLAIN, "^1.0.0", ASKER).code == ev.CODE_NAME_NOT_WIDELY_USED
+
+
+def test_an_exception_is_for_one_ecosystem_and_lifts_neither_a_cooldown_nor_a_report(setup):
+    mirror, _ = setup(Rules(new_names=WIDELY_USED, allow_names=(f"{NPM}:{SCRIPTED}", f"{NPM}:{PLAIN}", f"{PYPI}:{FRESH}")))
+    assert mirror.decide(NPM, SCRIPTED, "^1.0.0", ASKER).status == ev.ADMITTED
+    assert mirror.decide(PYPI, SOURCE, "", ASKER).code == ev.CODE_NAME_NOT_WIDELY_USED
+    assert mirror.decide(NPM, FRESH, "", ASKER).code == ev.CODE_NAME_HISTORY_SHORT  # the exception is PyPI's
+    assert mirror.decide(NPM, PLAIN, YOUNG, ASKER).code == ev.CODE_COOLDOWN_ACTIVE
+    mirror.catalogue.mark(NPM, SCRIPTED, EVERY_VERSION, MARK_MALICIOUS, "report", MADE)
+    assert mirror.decide(NPM, SCRIPTED, "^1.0.0", ASKER).code == ev.CODE_KNOWN_MALICIOUS
 
 
 def test_the_gate_reads_name_version_and_hash_from_the_catalogue(setup):

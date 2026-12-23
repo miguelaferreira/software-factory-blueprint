@@ -22,7 +22,7 @@ from p12.approvals import Approvals, card
 from p12.assemble import LiveCopy
 from p12.catalogue import Catalogue
 from p12.flow2 import TypedFlow, Work
-from p12.gatecheck import CatalogueCheck, awaiting
+from p12.gatecheck import CatalogueCheck, held_direct
 from p12.mirror import Mirror
 from p12.route import FLOW_NONE, FLOW_PACKAGE_MANAGER, FLOW_TYPED, Packages
 from p12.rules import Rules
@@ -215,23 +215,25 @@ class Lab:
                 (tree / lock_name).write_text(work.lock)
                 if manifest_name:
                     (tree / manifest_name).write_text(work.manifest)
-            if not work and self._waits(eco, files, tree, task):
-                return b"", ev.CODE_NEW_TO_REPOSITORY
+            if not work and (code := self._rule_ten(eco, files, tree, task)):
+                return b"", code
             git(["add", "-A"], cwd=tree)
             return git(["diff", "--cached", "--binary", "--full-index", "HEAD"], cwd=tree).stdout, ""
 
-    def _waits(self, eco, files: dict[str, str], tree: Path, task: str) -> bool:
-        """Rule 10 for F1: the change is parked, and what it adds is in the operator's queue."""
+    def _rule_ten(self, eco, files: dict[str, str], tree: Path, task: str) -> str:
+        """Rule 10 for F1: the code that stops the change, or "". What an operator has to approve goes into the queue."""
         def texts(read) -> tuple[str, str]:
             return read(eco.builder.lock_file), read(eco.builder.manifest_file) if eco.builder.manifest_file else ""
         try:
-            new = awaiting(self.mirror, eco.builder, texts(files.__getitem__), texts(lambda n: (tree / n).read_text()))
+            held = held_direct(self.mirror, eco.builder, texts(files.__getitem__), texts(lambda n: (tree / n).read_text()))
         except ValueError:
-            return False  # an unreadable lock or manifest is G0's to refuse
-        for name in new:
+            return ""  # an unreadable lock or manifest is G0's to refuse
+        if refused := [v.code for v in held.values() if v.status == ev.REFUSED]:
+            return refused[0]
+        for name in held:
             facts, similar = self.mirror.facts(eco.builder.registry, name)
             self.approvals.ask(card(facts, "", similar, self.now, f"change of task {task}", task))
-        return bool(new)
+        return ev.CODE_NEW_TO_REPOSITORY if held else ""
 
     def stub(self, ecosystem: str, flow: str, name: str, files: dict[str, str], steps: list[dict], writes: dict[str, str]) -> tuple[Ran, dict]:
         """Runs the scripted agent; returns the run and the stub's own report of each step."""

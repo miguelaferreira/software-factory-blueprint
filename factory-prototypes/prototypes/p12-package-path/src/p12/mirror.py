@@ -31,11 +31,14 @@ MESSAGES = {
     ev.CODE_NO_BUILT_PACKAGE: "this package has no built archive for this platform",
     ev.CODE_COOLDOWN_ACTIVE: "this version is too recent to be used here",
     ev.CODE_NEW_TO_REPOSITORY: "an operator has to approve this package first",
+    ev.CODE_NAME_NOT_WIDELY_USED: "few others use this package, so it is not added; go on without it: use what the repository has or write the code",
     ev.CODE_NAME_NOT_VALID: "not a request the mirror serves",
     ev.CODE_PACKAGE_CAP_REACHED: "this task has asked for too many different packages",
     ev.CODE_ARCHIVE_HASH_MISMATCH: "the archive is not the one the registry describes",
     ev.CODE_VERSION_NOT_FOUND: "no such version",
     ev.CODE_RANGE_NOT_VALID: "not a plain version range",
+    ev.CODE_NEED_NOT_STATED: "a new package needs both answers: --need, what it has to do for this task, and --instead, why the standard library, "
+                             "a package the repository has or code written here will not do",
     ev.CODE_RESOLUTION_FAILED: "no admitted set of versions fits together with what the repository has",
     ev.CODE_REFUSED_BY_OPERATOR: "an operator refused this package",
     ev.CODE_TASK_PARKED: "an earlier request of this task waits for an operator; stop here",
@@ -82,6 +85,7 @@ class Mirror:
         self.formats = {f.ecosystem: f for f in formats}
         self.upstream, self.catalogue, self.names, self.rules, self.clock, self.log = upstream, catalogue, names, rules, clock, log
         self.popular = {e: Popular((popular or {}).get(e, [])[:rules.popular_top], rules.affixes) for e in self.formats}
+        self.widely_used = {e: frozenset((popular or {}).get(e, ())) for e in self.formats}
         self._spent: dict[str, set[tuple[str, str]]] = {}
         self._lock = threading.Lock()
 
@@ -91,8 +95,8 @@ class Mirror:
         def marks(kind: str) -> frozenset[str]:
             return self.catalogue.marks(ecosystem, name, kind)
         approved = marks(MARK_APPROVED)
-        return Known(name in self.names[ecosystem], marks(MARK_MALICIOUS), marks(MARK_WITHDRAWN), EVERY_VERSION in approved,
-                     approved - {EVERY_VERSION}, marks(MARK_FAST_PATH), self.popular[ecosystem])
+        return Known(name in self.names[ecosystem], marks(MARK_MALICIOUS), marks(MARK_WITHDRAWN), EVERY_VERSION in approved or f"{ecosystem}:{name}" in self.rules.allow_names,
+                     name in self.widely_used[ecosystem], approved - {EVERY_VERSION}, marks(MARK_FAST_PATH), self.popular[ecosystem])
 
     def _document(self, ecosystem: str, name: str, asker: Asker) -> tuple[bytes, PackageFacts, Known]:
         """The registry's document for a name that may be asked about; raises _Refused before anything leaves."""

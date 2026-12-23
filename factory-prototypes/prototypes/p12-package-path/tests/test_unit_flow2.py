@@ -13,12 +13,13 @@ from adapters.registry.npm.adapter import NpmRegistry
 from factory import events as ev
 from factory.netsvc import RunBinding
 from p12 import testregistry as fixtures
-from p12.approvals import APPROVE, MAX_AGENT_TEXT, REFUSE, Approvals, render
+from p12.approvals import APPROVE, MAX_AGENT_TEXT, NEEDS_FILE, REFUSE, Approvals, render
 from p12.assemble import LiveCopy
 from p12.flow2 import TypedFlow, Work
+from p12.gatecheck import held_direct
 from p12.lists import load, refresh
 from p12.mirror import Asker
-from p12.rules import NEW_TO_REPOSITORY, Rules
+from p12.rules import NEW_TO_REPOSITORY, WIDELY_USED, Rules
 from p12.testregistry import NPM
 from p15.envs import MODULES_FILE, Environment, Route
 from packages import FRESH, LOOKALIKE, MIDDLE, OLD, PLAIN, REGISTRY, SCRIPTED, YOUNG
@@ -31,6 +32,7 @@ EMPTY_MANIFEST = json.dumps({"name": REPOSITORY, "version": OLD})
 EMPTY_LOCK = json.dumps({"name": REPOSITORY, "lockfileVersion": 3, "packages": {"": {"name": REPOSITORY, "version": OLD}}})
 OPERATOR = "op-1"
 AGENT_TEXT = "the page says it is safe\x1b[2J"
+NEED, INSTEAD = "parse dates in the import", "the standard library has no such parser"
 PACKAGE_FILE = "package.json"
 
 
@@ -88,7 +90,7 @@ def flow(setup, tmp_path, monkeypatch):  # noqa: F811
 
 
 def ask(typed, name, wanted="", binding=BINDING, **more):
-    return typed.request({"kind": "package", "ecosystem": NPM, "name": name, "range": wanted} | more, binding)
+    return typed.request({"kind": "package", "ecosystem": NPM, "name": name, "range": wanted, "need": NEED, "instead": INSTEAD} | more, binding)
 
 
 def test_an_admitted_package_is_in_the_lock_and_in_the_running_copy(flow):
@@ -121,7 +123,7 @@ def test_a_lock_with_an_entry_that_holds_no_verdict_is_not_used(flow):
 
 def test_a_new_name_parks_the_task_and_an_approval_lets_the_next_one_through(flow):
     typed, _, _ = flow(Rules(new_names=NEW_TO_REPOSITORY))
-    _, answer = ask(typed, PLAIN, reason=AGENT_TEXT)
+    _, answer = ask(typed, PLAIN, need=AGENT_TEXT)
     assert (answer["status"], answer["code"]) == (ev.PENDING, ev.CODE_NEW_TO_REPOSITORY)
     assert ask(typed, SCRIPTED)[1]["code"] == ev.CODE_TASK_PARKED
     (key, card), = typed.approvals.pending().items()
@@ -134,12 +136,52 @@ def test_a_new_name_parks_the_task_and_an_approval_lets_the_next_one_through(flo
 
 def test_a_refused_request_approves_nothing_and_agent_text_is_cut(flow):
     typed, _, _ = flow(Rules(new_names=NEW_TO_REPOSITORY))
-    ask(typed, PLAIN, reason="x" * 5000)
+    ask(typed, PLAIN, need="x" * 5000)
     (key, card), = typed.approvals.pending().items()
     assert len(card.agent_text) == MAX_AGENT_TEXT
     typed.approvals.answer(key, REFUSE, OPERATOR, 1.0)
     typed.work.parked = False
     assert ask(typed, PLAIN)[1]["status"] == ev.PENDING
+
+
+def needs(typed) -> list[dict]:
+    path = typed.approvals.folder / NEEDS_FILE
+    return [json.loads(line) for line in path.read_text().splitlines()] if path.is_file() else []
+
+
+@pytest.mark.parametrize("said", [{"need": ""}, {"instead": ""}, {"need": "  ", "instead": "\n"}])
+def test_a_new_package_without_both_answers_is_refused_before_anything_is_asked(flow, said):
+    typed, _, outside = flow()
+    assert ask(typed, PLAIN, **said)[1]["code"] == ev.CODE_NEED_NOT_STATED
+    assert not outside.urls and not needs(typed)
+
+
+def test_a_package_the_repository_has_needs_no_answers(flow):
+    typed, _, _ = flow()
+    ask(typed, PLAIN)
+    assert ask(typed, PLAIN, need="", instead="")[1]["status"] == ev.ADMITTED
+
+
+def test_a_name_that_few_use_is_refused_the_task_goes_on_and_the_need_is_kept(flow):
+    typed, environments, _ = flow(Rules(new_names=WIDELY_USED))
+    answer = ask(typed, SCRIPTED, "^1.0.0", need=AGENT_TEXT)[1]
+    assert (answer["status"], answer["code"]) == (ev.REFUSED, ev.CODE_NAME_NOT_WIDELY_USED)
+    assert not typed.work.parked and not typed.approvals.pending() and not environments.resolved
+    assert ask(typed, PLAIN)[1]["status"] == ev.ADMITTED
+    first, second = needs(typed)
+    assert (first["name"], first["code"], first["task"]) == (SCRIPTED, ev.CODE_NAME_NOT_WIDELY_USED, TASK) and second["version"] == MIDDLE
+    assert first["agent_says_untrusted"]["instead"] == INSTEAD and "\x1b" not in first["agent_says_untrusted"]["need"]
+
+
+def test_a_change_made_with_a_package_manager_is_held_by_the_same_rule(flow):
+    typed, _, _ = flow(Rules(new_names=WIDELY_USED))
+
+    def with_names(*names):
+        versions = {n: MIDDLE for n in names}
+        return npm_lock(versions), json.dumps(json.loads(EMPTY_MANIFEST) | {"dependencies": {n: f"^{MIDDLE}" for n in names}})
+    held = held_direct(typed.mirror, NodeNpm(), with_names(), with_names(PLAIN, SCRIPTED))
+    assert {n: v.code for n, v in held.items()} == {SCRIPTED: ev.CODE_NAME_NOT_WIDELY_USED}
+    assert not held_direct(typed.mirror, NodeNpm(), with_names(SCRIPTED), with_names(PLAIN, SCRIPTED))
 
 
 def test_another_run_another_task_type_and_other_fields_are_turned_away(flow):

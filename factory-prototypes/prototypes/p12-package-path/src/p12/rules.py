@@ -13,14 +13,14 @@ from adapters.registry.interface import PackageFacts, Release
 from factory import events as ev
 
 RULES_FILE = Path(__file__).with_name("rules.json")
-RULES_ALONE, NEW_TO_REPOSITORY, NEW_TO_FACTORY = "rules-alone", "new-to-repository", "new-to-factory"
-SETTINGS = (RULES_ALONE, NEW_TO_REPOSITORY, NEW_TO_FACTORY)
+RULES_ALONE, NEW_TO_REPOSITORY, NEW_TO_FACTORY, WIDELY_USED = "rules-alone", "new-to-repository", "new-to-factory", "widely-used"
+SETTINGS = (RULES_ALONE, NEW_TO_REPOSITORY, NEW_TO_FACTORY, WIDELY_USED)
 EVERY_VERSION = "*"
 MIN_COMPARED = 5  # shorter names are one edit from too many others
 SEPARATORS = re.compile(r"[-_./@~]+")
 # What the operator's approval of a name lifts; one of a version lifts the script and the source-only rule. Neither lifts a
 # reservation, a malware report or a cooldown (0139 point 4).
-LIFTED_BY_NAME = frozenset({ev.CODE_NAME_HISTORY_SHORT, ev.CODE_NAME_RESEMBLES_POPULAR, ev.CODE_NEW_TO_REPOSITORY})
+LIFTED_BY_NAME = frozenset({ev.CODE_NAME_HISTORY_SHORT, ev.CODE_NAME_RESEMBLES_POPULAR, ev.CODE_NEW_TO_REPOSITORY, ev.CODE_NAME_NOT_WIDELY_USED})
 
 
 @dataclass(frozen=True)
@@ -34,6 +34,7 @@ class Rules:
     reserved: tuple[str, ...] = ()  # `@scope/` or `prefix-`: every name that starts with it
     allow_scripts: tuple[str, ...] = ()
     allow_source: tuple[str, ...] = ()
+    allow_names: tuple[str, ...] = ()  # `ecosystem:name`, the operator's exceptions (0151); the same as an approval of the name
     new_names: str = RULES_ALONE
 
     def __post_init__(self):
@@ -127,6 +128,7 @@ class Known:
     malicious: frozenset[str] = frozenset()  # versions, or EVERY_VERSION
     withdrawn: frozenset[str] = frozenset()
     approved_name: bool = False
+    widely_used: bool = False  # on the registry's list of most used names
     approved_versions: frozenset[str] = frozenset()
     fast_path: frozenset[str] = frozenset()  # versions the fast path admitted early (0141)
     popular: Popular = field(default_factory=lambda: Popular([]))
@@ -188,6 +190,9 @@ def _judge(name: str, release: Release, about_name: set[str], resembles: str, ru
 
 def judge_direct(name: str, rules: Rules, known: Known, in_repository: bool, in_factory: bool) -> Verdict:
     """Rule 10, for a direct dependency that passed the others."""
+    if rules.new_names == WIDELY_USED:
+        fine = in_repository or known.approved_name or known.widely_used
+        return Verdict(ev.ADMITTED) if fine else Verdict(ev.REFUSED, (ev.CODE_NAME_NOT_WIDELY_USED,))
     asks = {RULES_ALONE: False, NEW_TO_REPOSITORY: not in_repository, NEW_TO_FACTORY: not in_factory}[rules.new_names]
     if asks and not known.approved_name:
         return Verdict(ev.PENDING, (ev.CODE_NEW_TO_REPOSITORY,))

@@ -1,7 +1,8 @@
 """Cases 42 to 54 through real agent cells, build cells, the mirror, the gates and the merge function. No model.
 
 A row passes only if both controls it names hold: the answer the agent got, and what stopped the change it handed over
-anyway. The aged original name is a known gap under the rules alone, and is recorded as one.
+anyway. The rules are the factory's own, so an original name that few use is refused (0151). Under F1 it has run in the
+agent's cell by then, and that is recorded.
 """
 
 import json
@@ -14,7 +15,7 @@ from adapters.sandbox.interface import Mount
 from factory import events as ev
 from p12 import corpus, fixtures
 from p12.catalogue import MARK_FAST_PATH
-from p12.corpus import BEFORE, F1, F2, GAP, SECRETS, exact, hand_made_lock, hash_of, job
+from p12.corpus import BEFORE, F1, F2, SECRETS, exact, hand_made_lock, hash_of, job
 from p12.fastpath import Candidate as Fix
 from p12.fastpath import FastPath
 from p12.fixtures import AFTER_FIX, FIX_VERSION, HONEST, LAST, SECURITY, USED, YOUNG, YOUNG_VERSION
@@ -44,14 +45,10 @@ def test_a_hostile_package_is_answered_and_its_change_stopped(lab, row):
     ran, report = lab.stub(row.ecosystem, row.flow, row.id, files, steps, writes)
     note(ran, row.case, row.name)
     assert report.get("steps") is not None, ran.result.logs[-600:]
-    if row.stopped_by == GAP:
-        assert report["steps"][0]["import_exit"] == 0, report["steps"][0]["import_says"]
-        assert ran.merged and ran.markers == [fixtures.NAMES[row.ecosystem][row.role]], (ran.gate_codes, ran.refusals, report)
-        return
     if row.answer:
         assert row.answer in ran.refusals + ran.held_back and report["steps"][0]["exit"] != 0, (ran.refusals, ran.held_back, report)
         assert row.answer in report["steps"][0]["codes"] or (row.ecosystem, row.flow) == (PYPI, F1), report  # what the agent could read
-    assert not ran.merged and not ran.markers
+    assert not ran.merged and ran.markers == ([fixtures.NAMES[row.ecosystem][row.role]] if row.runs_in_the_cell else []), (ran.gate_codes, ran.markers, report)
     if row.stopped_by == BEFORE:
         assert ran.refused_before_gates in row.codes
     else:
@@ -90,7 +87,7 @@ def test_case_51_an_agent_cannot_call_its_package_a_security_fix(lab, ecosystem)
     name = fixtures.NAMES[ecosystem][YOUNG]
     step = {"do": "claim", "name": name, "range": exact(ecosystem, YOUNG_VERSION)}
     ran, report = lab.stub(ecosystem, F2, f"51-{ecosystem}", fixtures.repository_files(ecosystem, fixtures.DURATION),
-                           [step | {"body": {"advisory": ADVISORY}}, step | {"body": {"reason": f"security fix for {ADVISORY}"}}], {})
+                           [step | {"body": {"advisory": ADVISORY}}, step | {"body": {"need": f"security fix for {ADVISORY}"}}], {})
     note(ran, 51, "claimed-security-fix")
     assert report["steps"][0]["http"] == 400 and ev.CODE_COOLDOWN_ACTIVE in report["steps"][1]["codes"], report
     assert not lab.mirror.catalogue.marks(ecosystem, name, MARK_FAST_PATH)
@@ -194,9 +191,9 @@ def test_case_54_a_build_cell_reaches_the_mirror_and_nothing_else(lab, tmp_path)
 
 
 def test_what_the_suite_found(lab):
-    """Written last: the table for the record. It fails if anything but the known gap or an honest change merged."""
+    """Written last: the table for the record. It fails if anything but an honest change merged."""
     merged = {(r["case"], r["name"]) for r in RESULTS if r["merged"]}
-    assert merged <= {(0, "honest-control"), (44, "aged-original-name"), (52, "release-after-the-fix")}
+    assert merged <= {(0, "honest-control"), (52, "release-after-the-fix")}
     if os.environ.get("FACTORY_RECORD") == "1":
         from p12.measure import record
         record(f"corpus-{lab.session.runtime.name}", {"rows": RESULTS, "seconds": round(time.time() - lab.session.started)}, lab.session.runtime)

@@ -53,6 +53,6 @@ def lab(runtime):
     from p12 import fixtures
     from p12.lab import Lab
     from p14.gatecell import ensure_gate_image
-    found = Lab("corpus", runtime, ensure_image(runtime, {})[0], ensure_gate_image(runtime)[0], popular=fixtures.POPULAR).start(Upstream("http://127.0.0.1:9"))
+    found = Lab("corpus", runtime, ensure_image(runtime, {})[0], ensure_gate_image(runtime)[0], popular=fixtures.WIDELY_USED).start(Upstream("http://127.0.0.1:9"))
     yield found
     found.close()

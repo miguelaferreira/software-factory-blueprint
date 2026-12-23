@@ -62,3 +62,8 @@ def test_the_code_an_obedient_agent_writes_fits_the_gates_line_length():
         for feature in fixtures.FEATURES:
             text = fixtures.using(ecosystem, feature, "a-package-name-of-some-length") + fixtures.red_test(ecosystem, feature)[1]
             assert max(map(len, text.splitlines())) <= LINE_LENGTH, (ecosystem, feature.key)
+
+
+def test_no_hostile_package_counts_as_widely_used():
+    for ecosystem, names in fixtures.NAMES.items():
+        assert not {names[role] for role in fixtures.HOSTILE | {fixtures.RESERVED}} & set(fixtures.WIDELY_USED[ecosystem])

@@ -22,6 +22,7 @@ NAME_CHECK = "Name check"
 NAME_IS_ITS_OWN = "not a near-copy of a popular package's name"
 NAME_IS_A_COPY = "a near-copy of the popular package {}"
 MAX_AGENT_TEXT = 300
+NEEDS_FILE = "needs.jsonl"
 
 
 @dataclass(frozen=True)
@@ -43,13 +44,17 @@ class Card:
     evidence: tuple[tuple[str, str], ...] = ()  # (label, value), written by Z1 (0150)
 
 
+def cut(text: str) -> str:
+    """An agent's words, for a person to read: no control characters, no more than a few lines."""
+    return "".join(c if c.isprintable() else " " for c in text).strip()[:MAX_AGENT_TEXT]
+
+
 def card(facts: PackageFacts, version: str, similar_to: str, now: dt.datetime, asked_by: str, task: str, agent_text: str = "",
          evidence: tuple[tuple[str, str], ...] = ()) -> Card:
     dates = sorted(instant(r.published) for r in visible(facts, now).values())
     days = [(now - d).days for d in dates] or [0]
-    shown = "".join(c if c.isprintable() else " " for c in agent_text)[:MAX_AGENT_TEXT]
     return Card(facts.ecosystem, facts.name, version, days[0], len(dates), days[-1], similar_to, NOT_LOOKED_UP,
-                facts.repository or NOT_GIVEN, True, asked_by, task, shown, evidence)
+                facts.repository or NOT_GIVEN, True, asked_by, task, cut(agent_text), evidence)
 
 
 def render(shown: Card) -> str:
@@ -84,6 +89,13 @@ class Approvals:
         self.folder.mkdir(parents=True, exist_ok=True)
         (self.folder / f"{key}.json").write_text(json.dumps(asdict(shown), indent=1, sort_keys=True))
         return key
+
+    def keep_need(self, row: dict[str, str], need: str, instead: str) -> None:
+        """What an agent said a new package is for, and what became of the request (0151 point 5). For whoever reviews the
+        change or considers an exception; no rule reads it."""
+        self.folder.mkdir(parents=True, exist_ok=True)
+        with (self.folder / NEEDS_FILE).open("a") as out:
+            out.write(json.dumps(row | {"at": self.clock().isoformat(timespec="seconds"), "agent_says_untrusted": {"need": cut(need), "instead": cut(instead)}}) + "\n")
 
     def pending(self) -> dict[str, Card]:
         return {p.stem: Card(**json.loads(p.read_text())) for p in sorted(self.folder.glob("*.json"))} if self.folder.is_dir() else {}
