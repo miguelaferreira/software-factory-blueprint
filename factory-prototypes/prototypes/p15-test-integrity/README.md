@@ -35,8 +35,8 @@ image) and keeps P14's suites passing.
   pushed before the code; 0052 to 0057 likewise for review round 1.
 - **Second ecosystem**: TypeScript on Node 22 — `node:test` with type stripping, `tsc`
   and Biome, each behind the existing interfaces (0043). Fixture `fixture-notes`.
-- **Environments** (0044, 0045): `shared/gate/env_build.py` runs in a build cell (the
-  one step with egress), installing only what a hash-pinned lock names, wheels only for
+- **Environments** (0044, 0045): `shared/gate/env_build.py` runs in a build cell (it
+  reaches the package mirror only), installing only what a hash-pinned lock names, wheels only for
   Python, scripts off for npm. Mounted read-only into gate cells and the agent cell. The
   environment digest is the fifth key of every gate result.
 - **Collection** (0046): `shared/gate/gate_run.py` starts one process per test file as
@@ -87,11 +87,9 @@ evaluations written since a Unix time.
 **Egress guard.** Every agent cell runs with its guard on; there is no mode without it.
 A cell whose guard cannot start refuses to run the agent.
 
-**Build cells reach the host's network** (0056, until P12). On Apple container a build
-cell uses the runtime's default network, outside the cell range the host firewall
-covers. Nothing fetched runs there (install scripts are refused, npm runs with
-`--ignore-scripts`, pip installs hash-pinned wheels only), but an installer bug would
-have that reach.
+**Build cells reach the package mirror only** (0144, since P12). Each build gets a guarded
+network of its own. P12's case 54 probes from inside one on both runtimes: only the mirror
+answers. A session without a mirror can't build an environment.
 
 ## Layout
 

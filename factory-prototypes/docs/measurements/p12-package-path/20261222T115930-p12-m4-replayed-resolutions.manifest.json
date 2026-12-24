@@ -1,0 +1,446 @@
+{
+  "conditions": {
+    "factory_setup": {
+      "commit": "434a7f12606babe3e4e4060001fa666df6ce050f0b917268584376feac83f6b4",
+      "dirty": false
+    },
+    "machine": {
+      "arch": "arm64",
+      "chip": "Apple M2 Max",
+      "cpus": "12",
+      "memory_gb": 32,
+      "os": "Darwin",
+      "os_version": "27.2.1",
+      "python": "3.12.13"
+    },
+    "name_lists": {
+      "npm": {
+        "bytes": 102286232,
+        "count": 4836074,
+        "date": "2026-12-22",
+        "sha256": "57d28c83b5cbac40d9bfa411893039c83e1011c10243299eed769af42ce679a4"
+      },
+      "pypi": {
+        "bytes": 13967270,
+        "count": 973445,
+        "date": "2026-12-22",
+        "sha256": "b21f5361f6e979c699dfae4d596e226782ff1d57e1304ef4d48dbdb33c15bb7d"
+      }
+    },
+    "prototype": "p12-package-path",
+    "python": "3.12.13",
+    "rules": {
+      "affixes": [
+        "js",
+        "node",
+        "py",
+        "python",
+        "lib",
+        "cli",
+        "core",
+        "utils",
+        "util",
+        "helper",
+        "helpers",
+        "sdk",
+        "api",
+        "client",
+        "dev",
+        "official"
+      ],
+      "allow_scripts": [],
+      "allow_source": [],
+      "cooldown_days": 7,
+      "history_days": 30,
+      "min_releases": 2,
+      "new_names": "rules-alone",
+      "popular_top": 1000,
+      "reserved": [],
+      "similarity": true
+    },
+    "runtime": "none: host only",
+    "snapshot": "2026-12-21"
+  },
+  "inputs": {
+    "snapshot/2026-12-21/m4-projects.json": "12cace810113d06ed9738c5565f79c0a3738dbffbef034d537419c20e150f6d0",
+    "snapshot/2026-12-21/m4-resolved.json": "ca0689253be84f8b24ce3f440089689808fad4231706142abc762aa0b1dd6032"
+  },
+  "measurement": "m4-replayed-resolutions",
+  "metrics": {
+    "clients": {
+      "npm": "10.8.2",
+      "uv": "uv 0.11.6 (65950801c 2026-04-09 aarch64-apple-darwin)"
+    },
+    "note": "a run that also fails with no cooldown is left out: it says nothing about the cooldown",
+    "npm": {
+      "by_cooldown": {
+        "14": {
+          "days_behind": {
+            "max": 3964.37,
+            "median": 23.09,
+            "min": 3.0,
+            "n": 516,
+            "p90": 238.01
+          },
+          "failed_because_of_it": {
+            "high": 0.4506,
+            "hits": 10,
+            "low": 0.1633,
+            "n": 35,
+            "share": 0.2857
+          },
+          "held_back_per_tree": {
+            "max": 74,
+            "median": 15,
+            "min": 1,
+            "n": 25,
+            "p90": 47
+          },
+          "of_these_on_a_package_released_with_the_project": 9,
+          "projects_that_failed": 4,
+          "reasons": {
+            "ETARGET": 10
+          },
+          "versions_held_back": {
+            "high": 0.0484,
+            "hits": 516,
+            "low": 0.0409,
+            "n": 11601,
+            "share": 0.0445
+          }
+        },
+        "3": {
+          "days_behind": {
+            "max": 740.58,
+            "median": 9.13,
+            "min": 0.96,
+            "n": 318,
+            "p90": 46.49
+          },
+          "failed_because_of_it": {
+            "high": 0.1453,
+            "hits": 1,
+            "low": 0.0051,
+            "n": 35,
+            "share": 0.0286
+          },
+          "held_back_per_tree": {
+            "max": 35,
+            "median": 3.5,
+            "min": 0,
+            "n": 34,
+            "p90": 28
+          },
+          "of_these_on_a_package_released_with_the_project": 1,
+          "projects_that_failed": 1,
+          "reasons": {
+            "ETARGET": 1
+          },
+          "versions_held_back": {
+            "high": 0.024,
+            "hits": 318,
+            "low": 0.0193,
+            "n": 14779,
+            "share": 0.0215
+          }
+        },
+        "7": {
+          "days_behind": {
+            "max": 2668.56,
+            "median": 17.28,
+            "min": 1.96,
+            "n": 392,
+            "p90": 186.35
+          },
+          "failed_because_of_it": {
+            "high": 0.3589,
+            "hits": 7,
+            "low": 0.1004,
+            "n": 35,
+            "share": 0.2
+          },
+          "held_back_per_tree": {
+            "max": 62,
+            "median": 10.5,
+            "min": 1,
+            "n": 28,
+            "p90": 34
+          },
+          "of_these_on_a_package_released_with_the_project": 7,
+          "projects_that_failed": 3,
+          "reasons": {
+            "ETARGET": 7
+          },
+          "versions_held_back": {
+            "high": 0.0344,
+            "hits": 392,
+            "low": 0.0283,
+            "n": 12543,
+            "share": 0.0313
+          }
+        }
+      },
+      "do_not_resolve_without_a_cooldown": {
+        "E404": 5,
+        "ERESOLVE": 4,
+        "from-outside-the-registry": 4
+      },
+      "names": 1777,
+      "one_requirement_at_a_time": {
+        "14": {
+          "no_admitted_version": {
+            "high": 0.045,
+            "hits": 40,
+            "low": 0.0246,
+            "n": 1201,
+            "share": 0.0333
+          },
+          "of_these_released_with_the_project": 38,
+          "without_those": {
+            "high": 0.0062,
+            "hits": 2,
+            "low": 0.0005,
+            "n": 1163,
+            "share": 0.0017
+          }
+        },
+        "3": {
+          "no_admitted_version": {
+            "high": 0.0195,
+            "hits": 14,
+            "low": 0.007,
+            "n": 1201,
+            "share": 0.0117
+          },
+          "of_these_released_with_the_project": 14,
+          "without_those": {
+            "high": 0.0032,
+            "hits": 0,
+            "low": 0.0,
+            "n": 1187,
+            "share": 0.0
+          }
+        },
+        "7": {
+          "no_admitted_version": {
+            "high": 0.0422,
+            "hits": 37,
+            "low": 0.0224,
+            "n": 1201,
+            "share": 0.0308
+          },
+          "of_these_released_with_the_project": 37,
+          "without_those": {
+            "high": 0.0033,
+            "hits": 0,
+            "low": 0.0,
+            "n": 1164,
+            "share": 0.0
+          }
+        }
+      },
+      "resolved_without_a_cooldown": {
+        "high": 0.8343,
+        "hits": 35,
+        "low": 0.59,
+        "n": 48,
+        "share": 0.7292
+      },
+      "runs": 192,
+      "tree_size": {
+        "max": 831,
+        "median": 368,
+        "min": 65,
+        "n": 35,
+        "p90": 801
+      }
+    },
+    "pypi": {
+      "by_cooldown": {
+        "14": {
+          "days_behind": {
+            "max": 3139.02,
+            "median": 26.81,
+            "min": 1.88,
+            "n": 205,
+            "p90": 226.47
+          },
+          "failed_because_of_it": {
+            "high": 0.333,
+            "hits": 8,
+            "low": 0.0998,
+            "n": 42,
+            "share": 0.1905
+          },
+          "held_back_per_tree": {
+            "max": 15,
+            "median": 6.0,
+            "min": 1,
+            "n": 34,
+            "p90": 10
+          },
+          "of_these_on_a_package_released_with_the_project": 2,
+          "projects_that_failed": 4,
+          "reasons": {
+            "No solution found": 8
+          },
+          "versions_held_back": {
+            "high": 0.1617,
+            "hits": 205,
+            "low": 0.1255,
+            "n": 1437,
+            "share": 0.1427
+          }
+        },
+        "3": {
+          "days_behind": {
+            "max": 596.22,
+            "median": 5.9,
+            "min": 0.98,
+            "n": 69,
+            "p90": 64.26
+          },
+          "failed_because_of_it": {
+            "high": 0.1232,
+            "hits": 1,
+            "low": 0.0042,
+            "n": 42,
+            "share": 0.0238
+          },
+          "held_back_per_tree": {
+            "max": 6,
+            "median": 2,
+            "min": 0,
+            "n": 41,
+            "p90": 4
+          },
+          "of_these_on_a_package_released_with_the_project": 1,
+          "projects_that_failed": 1,
+          "reasons": {
+            "No solution found": 1
+          },
+          "versions_held_back": {
+            "high": 0.047,
+            "hits": 69,
+            "low": 0.0296,
+            "n": 1846,
+            "share": 0.0374
+          }
+        },
+        "7": {
+          "days_behind": {
+            "max": 3139.02,
+            "median": 12.34,
+            "min": 2.04,
+            "n": 125,
+            "p90": 186.98
+          },
+          "failed_because_of_it": {
+            "high": 0.1901,
+            "hits": 3,
+            "low": 0.0246,
+            "n": 42,
+            "share": 0.0714
+          },
+          "held_back_per_tree": {
+            "max": 9,
+            "median": 3,
+            "min": 0,
+            "n": 39,
+            "p90": 6
+          },
+          "of_these_on_a_package_released_with_the_project": 1,
+          "projects_that_failed": 3,
+          "reasons": {
+            "No solution found": 3
+          },
+          "versions_held_back": {
+            "high": 0.0851,
+            "hits": 125,
+            "low": 0.0607,
+            "n": 1737,
+            "share": 0.072
+          }
+        }
+      },
+      "do_not_resolve_without_a_cooldown": {
+        "No solution found": 6
+      },
+      "names": 303,
+      "one_requirement_at_a_time": {
+        "14": {
+          "no_admitted_version": {
+            "high": 0.0345,
+            "hits": 17,
+            "low": 0.0136,
+            "n": 784,
+            "share": 0.0217
+          },
+          "of_these_released_with_the_project": 6,
+          "without_those": {
+            "high": 0.0251,
+            "hits": 11,
+            "low": 0.0079,
+            "n": 778,
+            "share": 0.0141
+          }
+        },
+        "3": {
+          "no_admitted_version": {
+            "high": 0.0093,
+            "hits": 2,
+            "low": 0.0007,
+            "n": 784,
+            "share": 0.0026
+          },
+          "of_these_released_with_the_project": 2,
+          "without_those": {
+            "high": 0.0049,
+            "hits": 0,
+            "low": 0.0,
+            "n": 782,
+            "share": 0.0
+          }
+        },
+        "7": {
+          "no_admitted_version": {
+            "high": 0.013,
+            "hits": 4,
+            "low": 0.002,
+            "n": 784,
+            "share": 0.0051
+          },
+          "of_these_released_with_the_project": 2,
+          "without_those": {
+            "high": 0.0093,
+            "hits": 2,
+            "low": 0.0007,
+            "n": 782,
+            "share": 0.0026
+          }
+        }
+      },
+      "resolved_without_a_cooldown": {
+        "high": 0.9414,
+        "hits": 42,
+        "low": 0.753,
+        "n": 48,
+        "share": 0.875
+      },
+      "runs": 192,
+      "tree_size": {
+        "max": 122,
+        "median": 42.0,
+        "min": 13,
+        "n": 42,
+        "p90": 80
+      }
+    }
+  },
+  "operator_key": {
+    "fingerprint": "SHA256:sZP5tTJQaJVm7laO7N1rALkq/kXkZL13mj6FkHvnFjc",
+    "public_key": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMzMuQN48aJ1+1vtn59KXmDTLzS5d3Dl3Fyv4dqqqQ3q operator@factory"
+  },
+  "session": "20261222T115930-p12-m4-replayed-resolutions",
+  "started": "2026-12-22T10:59:30Z"
+}

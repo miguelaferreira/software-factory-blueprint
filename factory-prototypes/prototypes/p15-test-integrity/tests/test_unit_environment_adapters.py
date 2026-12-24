@@ -44,6 +44,7 @@ pytestmark = pytest.mark.unit
 
 # --- pip ---
 PIP = PythonPip()
+MIRROR = "http://192.0.2.1:18081/build/token"
 HASH_A = f"{HASH_OPTION}sha256:{'a' * 64}"
 HASH_B = f"{HASH_OPTION}sha256:{'b' * 64}"
 YAML, YAML_VERSION = "pyyaml", "6.0.2"
@@ -176,7 +177,8 @@ def test_pip_a_comment_does_not_hide_the_line_after_it():
 
 def test_pip_inputs_build_and_use():
     assert PIP.inputs(VALID_PIP_LOCK, "") == {PIP.lock_file: VALID_PIP_LOCK.encode()}
-    (step,) = PIP.build_steps()
+    (step,) = PIP.build_steps(MIRROR)
+    assert step[step.index("--index-url") + 1] == f"{MIRROR}/pypi/simple/"
     assert {"--require-hashes", "--no-deps", "--only-binary=:all:", "--isolated", "--no-compile"} <= set(step)
     assert step[-4:] == ["--target", f"{BUILD_OUTPUT}/python", "-r", f"{BUILD_INPUT}/{PIP.lock_file}"]
     assert PIP.mounts() == []
@@ -357,7 +359,8 @@ def test_npm_inputs_reduce_the_manifest_and_bring_the_factory_npmrc():
 
 
 def test_npm_build_and_use():
-    copy, install = NPM.build_steps()
+    copy, install = NPM.build_steps(MIRROR)
+    assert install[install.index("--registry") + 1] == f"{MIRROR}/npm/"
     assert copy[:2] == ["sh", "-c"]
     assert all(f"{BUILD_INPUT}/{name}" in copy[2] for name in (NPM.lock_file, NPM.manifest_file, NPMRC_FILE))
     assert install[:3] == ["npm", "ci", "--ignore-scripts"]

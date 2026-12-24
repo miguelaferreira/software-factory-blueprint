@@ -8,7 +8,7 @@ import pytest
 
 from adapters.fetch_sandbox.macos_sandbox_exec import probe
 from factory import events as ev
-from p11.fetcher import control
+from p11.fetcher import control, worker
 from p11.fetcher import local_servers as servers
 
 pytestmark = pytest.mark.unit
@@ -139,3 +139,18 @@ def test_a_result_of_the_wrong_shape_is_not_believed():
     assert not control.result_ok(good | {"outcome": "anything else"})
     assert not control.result_ok(good | {"headers": {"set-cookie": "x"}})
     assert not control.result_ok(good | {"status": "200"})
+
+
+@pytest.mark.parametrize("options, sent", [({}, worker.DEFAULT_ACCEPT), ({"accept": "application/json"}, "application/json")])
+def test_the_accept_header_is_the_controls_and_a_page_by_default(options, sent, fetch_sandbox, state_dir):
+    seen = []
+
+    def serve(conn, closed):
+        seen.append(servers.read_request(conn))
+        conn.sendall(servers.STATUS_LINE + b"Content-Length: 0\r\n" + servers.END_OF_HEADERS)
+    with servers.Server(serve) as server:
+        found = control.FetchControl(HOSTS, fetch_sandbox, state_dir / "store", resolver=resolver_to(PUBLIC_ADDRESS), deadline_seconds=DEADLINE,
+                                     test_remote=control.TestRemote(server.port), **options)
+        found.store.mkdir(parents=True, exist_ok=True)
+        assert found.hop(URL, time.time() + DEADLINE)["outcome"] == ev.FETCH_FETCHED
+    assert f"Accept: {sent}\r\n".encode() in seen[0]

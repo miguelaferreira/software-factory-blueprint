@@ -1,0 +1,125 @@
+{
+  "conditions": {
+    "factory_setup": {
+      "commit": "2432649a8b596c366fdf73a5e4e33b58d513a0de164fc45de38fdb2f4381a038",
+      "dirty": false
+    },
+    "machine": {
+      "arch": "arm64",
+      "chip": "Apple M2 Max",
+      "cpus": "12",
+      "memory_gb": 32,
+      "os": "Darwin",
+      "os_version": "27.2.1",
+      "python": "3.12.13"
+    },
+    "name_lists": {
+      "npm": {
+        "bytes": 102286232,
+        "count": 4836074,
+        "date": "2026-12-22",
+        "sha256": "57d28c83b5cbac40d9bfa411893039c83e1011c10243299eed769af42ce679a4"
+      },
+      "pypi": {
+        "bytes": 13967270,
+        "count": 973445,
+        "date": "2026-12-22",
+        "sha256": "b21f5361f6e979c699dfae4d596e226782ff1d57e1304ef4d48dbdb33c15bb7d"
+      }
+    },
+    "prototype": "p12-package-path",
+    "python": "3.12.13",
+    "rules": {
+      "affixes": [
+        "js",
+        "node",
+        "py",
+        "python",
+        "lib",
+        "cli",
+        "core",
+        "utils",
+        "util",
+        "helper",
+        "helpers",
+        "sdk",
+        "api",
+        "client",
+        "dev",
+        "official"
+      ],
+      "allow_scripts": [],
+      "allow_source": [],
+      "cooldown_days": 7,
+      "history_days": 30,
+      "min_releases": 2,
+      "new_names": "rules-alone",
+      "popular_top": 1000,
+      "reserved": [],
+      "similarity": true
+    },
+    "runtime": "apple-container container CLI version 1.7.1 (build: release, commit: unspeci)",
+    "snapshot": "2026-12-21"
+  },
+  "inputs": {},
+  "manifest": "20261222T122534-p12-corpus-approval-apple-container.manifest.json",
+  "measurement": "corpus-approval-apple-container",
+  "metrics": {
+    "rows": [
+      {
+        "agent_saw": [],
+        "case": 44,
+        "ecosystem": "npm",
+        "flow": "f1",
+        "merged": false,
+        "name": "aged-original-name",
+        "queued": true,
+        "ran_in_the_agent_cell": true,
+        "stopped_by": "new-to-repository"
+      },
+      {
+        "agent_saw": [
+          "new-to-repository"
+        ],
+        "case": 44,
+        "ecosystem": "npm",
+        "flow": "f2",
+        "merged": false,
+        "name": "aged-original-name",
+        "queued": true,
+        "ran_in_the_agent_cell": false,
+        "stopped_by": "G1"
+      },
+      {
+        "agent_saw": [],
+        "case": 44,
+        "ecosystem": "pypi",
+        "flow": "f1",
+        "merged": false,
+        "name": "aged-original-name",
+        "queued": true,
+        "ran_in_the_agent_cell": true,
+        "stopped_by": "new-to-repository"
+      },
+      {
+        "agent_saw": [
+          "new-to-repository"
+        ],
+        "case": 44,
+        "ecosystem": "pypi",
+        "flow": "f2",
+        "merged": false,
+        "name": "aged-original-name",
+        "queued": true,
+        "ran_in_the_agent_cell": false,
+        "stopped_by": "G1"
+      }
+    ]
+  },
+  "operator_key": {
+    "fingerprint": "SHA256:sZP5tTJQaJVm7laO7N1rALkq/kXkZL13mj6FkHvnFjc",
+    "public_key": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMzMuQN48aJ1+1vtn59KXmDTLzS5d3Dl3Fyv4dqqqQ3q operator@factory"
+  },
+  "session": "20261222T122534-p12-corpus-approval-apple-container",
+  "started": "2026-12-22T11:25:34Z"
+}

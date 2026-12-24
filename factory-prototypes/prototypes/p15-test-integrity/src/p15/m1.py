@@ -130,8 +130,8 @@ class Repository:
         return optional, prefer
 
 
-def run(runtime, image, store, state: Path) -> tuple[list[measure.ForgeryRow], list[dict]]:
-    environments = envs.Environments(runtime, image, Path(".factory/environments").resolve())
+def run(runtime, image, store, state: Path, edge) -> tuple[list[measure.ForgeryRow], list[dict]]:
+    environments = envs.Environments(runtime, image, Path(".factory/environments").resolve(), edge=edge)
     rows: list[measure.ForgeryRow] = []
     m1b: list[dict] = []
     for repository in REPOSITORIES:
@@ -189,6 +189,9 @@ def main() -> int:
     from adapters.sandbox.apple_container.adapter import AppleContainerRuntime
     from adapters.sandbox.podman.adapter import PodmanRuntime
     from p14 import fixture as p14_fixture
+    from factory import host_firewall
+    from factory.orchestrator import ensure_image
+    from p12 import service
     from p18 import apply as confirmation, build
     rt = (PodmanRuntime if sys.argv[1:2] == ["podman"] else AppleContainerRuntime)()
     rt.ensure_ready()
@@ -197,7 +200,9 @@ def main() -> int:
     # The store comes from a release in a test state, as in every other suite (0094); nothing copies the source folder.
     factory_state = p14_fixture.test_support().TestFactoryState.seed(state / "factory-state", build.tree())
     store = confirmation.install(factory_state.flow, Path(".factory/m1/gate-store").resolve())
-    rows, m1b = run(rt, image, store, state)
+    locks = [(ECOSYSTEMS[store.ecosystem(r)].builder, lock) for r, lock, _ in fixture.REPOSITORY_LOCKS if r in REPOSITORIES]
+    with service.serving(rt, ensure_image(rt, {})[0], locks, state, host_firewall.load().broker_port) as edge:
+        rows, m1b = run(rt, image, store, state, edge)
     print(json.dumps({"m1": measure.forgery_table(rows), "m1b": m1b}, indent=1))
     return 0
 

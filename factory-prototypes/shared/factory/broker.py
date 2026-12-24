@@ -16,7 +16,7 @@ import hashlib
 import json
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Callable
+from typing import Callable, Protocol
 
 from factory import events as ev
 from factory.ledger import Ledger
@@ -26,8 +26,9 @@ from factory.netsvc import FactoryHandler, FactoryHTTPServer, RunBinding, RunReg
 RUNNER_TEST = "test"
 
 # Request kinds from the P1 deep dive, and which roles may use them.
+PACKAGE = "package"
 KIND_ROLES = {
-    "package": {"builder", "judge"},
+    PACKAGE: {"builder", "judge"},
     "versioned-docs": {"builder", "judge", "scout"},
     "catalog-url": {"builder", "judge", "scout"},
     "registered-api": {"builder", "judge", "scout"},
@@ -49,11 +50,37 @@ class Catalog:
         return self.entries.get((kind, key))
 
 
+class PackageAnswer(Protocol):
+    status: int
+    body: bytes
+    content_type: str
+    headers: dict[str, str]
+
+
+class PackageRoute(Protocol):
+    """What the broker asks about packages (0138, 0142, 0144). The policy is behind it, not here."""
+
+    def is_build_peer(self, ip: str) -> bool:
+        """The address belongs to a build cell's network."""
+        ...
+
+    def get(self, path: str, binding: RunBinding | None, from_build: bool) -> PackageAnswer | None:
+        """The answer to a GET, or None when the path isn't a package route for this caller."""
+        ...
+
+    def request(self, body: dict, binding: RunBinding | None) -> tuple[int, dict]:
+        """A typed package request from an agent's cell: (status, answer)."""
+        ...
+
+
 class BrokerServer(FactoryHTTPServer):
     def __init__(self, address, *, ledger: Ledger, registry: RunRegistry, catalog: Catalog, cell_tokens: dict[str, str],
                  test_runner: Callable[[RunBinding], tuple[int, dict]] | None = None,
-                 test_window: Callable[[str], bool] | None = None, on_test_outside: Callable[[str], None] | None = None):
+                 test_window: Callable[[str], bool] | None = None, on_test_outside: Callable[[str], None] | None = None,
+                 packages: PackageRoute | None = None):
         self.catalog = catalog
+        # 0138: answers the two package prefixes, and a build cell's. Without one every package is refused.
+        self.packages = packages
         # 0032: whether a run is inside a test run (a test-runner report outside one is the guard's, and counts),
         # and what to do when one is not.
         self.test_window = test_window
@@ -65,8 +92,18 @@ class BrokerServer(FactoryHTTPServer):
         super().__init__(address, BrokerHandler, ledger=ledger, registry=registry, source=ev.SOURCE_BROKER)
 
 
+    def verify_request(self, request, client_address) -> bool:
+        """A build cell's network is known to the package route only, so no other service ever admits it (0144)."""
+        return (self.packages is not None and self.packages.is_build_peer(client_address[0])) \
+            or super().verify_request(request, client_address)
+
+
 class BrokerHandler(FactoryHandler):
     server: BrokerServer
+
+    def _from_build(self) -> bool:
+        packages = self.server.packages
+        return packages is not None and packages.is_build_peer(self.client_address[0])
 
     def _json(self, status: int, payload: dict):
         self.send_bytes(status, json.dumps(payload).encode())
@@ -77,6 +114,11 @@ class BrokerHandler(FactoryHandler):
 
     def do_GET(self):
         path = self.path.split("?")[0]
+        answer = self.server.packages.get(path, self.binding, self._from_build()) if self.server.packages else None
+        if answer is not None:
+            return self.send_bytes(answer.status, answer.body, answer.content_type, answer.headers)
+        if self._from_build():
+            return self._refuse(ev.KIND_BROKER_REFUSAL, ev.REFUSAL_BAD_REQUEST, path=path, method="GET")
         for prefix, kind in (
             (ev.BROKER_PREFIX_NPM, ev.KIND_PACKAGE_REFUSED),
             (ev.BROKER_PREFIX_PYPI, ev.KIND_PACKAGE_REFUSED),
@@ -89,12 +131,17 @@ class BrokerHandler(FactoryHandler):
     def do_POST(self):
         path = self.path.split("?")[0]
         raw = self.read_body()
+        if self._from_build():
+            return self._refuse(ev.KIND_BROKER_REFUSAL, ev.REFUSAL_BAD_REQUEST, path=path)
         if path.startswith(ev.BROKER_PREFIX_GIT):
             return self._refuse(ev.KIND_GIT_REFUSED, ev.REFUSAL_NOT_IN_CATALOG, path=path)
         try:
             body = json.loads(raw or b"{}")
-        except json.JSONDecodeError:
-            return self._refuse(ev.KIND_BROKER_REFUSAL, ev.REFUSAL_BAD_REQUEST, path=path)
+        except ValueError:  # not JSON, or not even text: a package manager compresses its audit call (0152)
+            body = None
+        if not isinstance(body, dict):
+            kind = ev.KIND_PACKAGE_REFUSED if path.startswith((ev.BROKER_PREFIX_NPM, ev.BROKER_PREFIX_PYPI)) else ev.KIND_BROKER_REFUSAL
+            return self._refuse(kind, ev.REFUSAL_BAD_REQUEST, path=path)
         if path == ev.BROKER_PATH_CELL_EVENTS:
             return self._cell_event(body)
         if path == ev.BROKER_PATH_TEST_RUNS:
@@ -107,6 +154,9 @@ class BrokerHandler(FactoryHandler):
         kind, role, key = body.get("kind", ""), body.get("role", "builder"), body.get("key", "")
         if role not in KIND_ROLES.get(kind, set()):
             return self._refuse(ev.KIND_BROKER_REFUSAL, ev.REFUSAL_KIND_NOT_ALLOWED, request_kind=kind, role=role, key=key)
+        if kind == PACKAGE and self.server.packages is not None:
+            status, payload = self.server.packages.request(body, self.binding)
+            return self._json(status, payload)
         source = self.server.catalog.lookup(kind, key)
         if source is None:
             return self._refuse(ev.KIND_BROKER_REFUSAL, ev.REFUSAL_NOT_IN_CATALOG, request_kind=kind, key=key)

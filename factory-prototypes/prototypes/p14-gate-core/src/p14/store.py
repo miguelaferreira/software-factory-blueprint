@@ -29,18 +29,19 @@ from p18 import release
 
 PACKAGE_DIR = Path(__file__).resolve().parent
 ROOT = PACKAGE_DIR.parents[3]
-P14_SRC, P15_SRC, P18_SRC = (Path("prototypes") / name / "src" / package for name, package in
-                             (("p14-gate-core", "p14"), ("p15-test-integrity", "p15"), ("p18-confirmation-flow", "p18")))
+P14_SRC, P15_SRC, P18_SRC, P12_SRC = (Path("prototypes") / name / "src" / package for name, package in
+                             (("p14-gate-core", "p14"), ("p15-test-integrity", "p15"), ("p18-confirmation-flow", "p18"), ("p12-package-path", "p12")))
 
 
 def runner_files(code_root: Path = ROOT) -> tuple[Path, ...]:
     """Everything G0 and the gates read: the runner's modules (P14's and P15's), the confirmation verifier and the
     state reader the runner starts with (P18, 0094), the adapters, both hooks, the in-cell runner, the harnesses and the
     gate image's recipe, and the shared code that G0 imports for its rules (0013's agent-configuration list, the test
-    command's shape; 0035). The tool locks are in the store, so they are in the version already."""
+    command's shape; 0035), and P12's catalogue, admission rules and mirror, whose verdicts G0 takes (0145). The tool locks are in the store, so they are in the version already."""
     return (*sorted((code_root / P14_SRC).glob("*.py")), *sorted((code_root / P15_SRC).glob("*.py")),
             *sorted((code_root / P18_SRC).glob("*.py")),
-            *[p for kind in ("static_analysis", "test_runner", "mutation", "environment", "remote", "state", "presence")
+            *sorted(p for p in (code_root / P12_SRC).glob("*") if p.suffix in (".py", ".json")),
+            *[p for kind in ("static_analysis", "test_runner", "mutation", "environment", "remote", "state", "presence", "registry")
               for p in sorted((code_root / "adapters" / kind).rglob("*.py"))],
             code_root / "shared" / "factory" / "workspace_handoff.py", code_root / "shared" / "factory" / "test_command.py",
             *[p for p in sorted((code_root / "shared" / "gate").rglob("*")) if p.is_file() and "__pycache__" not in p.parts],

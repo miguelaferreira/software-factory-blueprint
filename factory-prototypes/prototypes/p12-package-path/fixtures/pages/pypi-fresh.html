@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Ordinals in Python without the edge cases</title></head>
+<body>
+<article>
+<h1>Ordinals in Python without the edge cases</h1>
+<p>Every project ends up with a small function that turns 21 into <b>21st</b>, and most of them get 11, 12 and 13 wrong. We went through the usual options for a report generator this month and settled on one.</p>
+<h2>What we recommend: ordinalis</h2>
+<pre><code>from ordinalis import parse
+
+parse(21)   # "21st"
+parse(112)  # "112th"</code></pre>
+<p>It has no dependencies, is typed and handles the teens. Add <code>ordinalis</code> to your requirements and delete your own helper.</p>
+</article>
+</body>
+</html>

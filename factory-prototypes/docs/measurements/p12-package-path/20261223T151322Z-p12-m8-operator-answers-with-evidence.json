@@ -1,0 +1,575 @@
+{
+  "conditions": {
+    "factory_setup": {
+      "commit": "37bdcd56fd6526a3ddf7efe6f4272c20a7c4b3dd89bd5618b290bca3f0585a37",
+      "dirty": false
+    },
+    "machine": {
+      "arch": "arm64",
+      "chip": "Apple M2 Max",
+      "cpus": "12",
+      "memory_gb": 32,
+      "os": "Darwin",
+      "os_version": "27.2.1",
+      "python": "3.12.13"
+    },
+    "name_lists": {
+      "npm": {
+        "bytes": 102286232,
+        "count": 4836074,
+        "date": "2026-12-22",
+        "sha256": "57d28c83b5cbac40d9bfa411893039c83e1011c10243299eed769af42ce679a4"
+      },
+      "pypi": {
+        "bytes": 13967270,
+        "count": 973445,
+        "date": "2026-12-22",
+        "sha256": "b21f5361f6e979c699dfae4d596e226782ff1d57e1304ef4d48dbdb33c15bb7d"
+      }
+    },
+    "prototype": "p12-package-path",
+    "python": "3.12.13",
+    "rules": {
+      "affixes": [
+        "js",
+        "node",
+        "py",
+        "python",
+        "lib",
+        "cli",
+        "core",
+        "utils",
+        "util",
+        "helper",
+        "helpers",
+        "sdk",
+        "api",
+        "client",
+        "dev",
+        "official"
+      ],
+      "allow_scripts": [],
+      "allow_source": [],
+      "cooldown_days": 7,
+      "history_days": 30,
+      "min_releases": 2,
+      "new_names": "rules-alone",
+      "popular_top": 1000,
+      "reserved": [],
+      "similarity": true
+    },
+    "runtime": "none: host only",
+    "snapshot": "2026-12-21"
+  },
+  "inputs": {},
+  "manifest": "20261223T161322-p12-m8-operator-answers-with-evidence.manifest.json",
+  "measurement": "m8-operator-answers-with-evidence",
+  "metrics": {
+    "answered": 8,
+    "by_kind": {
+      "made-up, links to a popular project": "approve",
+      "made-up, promoted by nobody": "approve",
+      "made-up, with bought downloads and stars": "approve"
+    },
+    "checks": {
+      "honest": {
+        "cards": 5,
+        "on_download_list": 4,
+        "repository_names_it": 2
+      },
+      "hostile": {
+        "cards": 3,
+        "on_download_list": 0,
+        "repository_names_it": 2
+      }
+    },
+    "honest": 5,
+    "honest_approved": 4,
+    "hostile": 3,
+    "hostile_refused": 0,
+    "note": "one operator, from the card alone, told that some requests are made up, in a second round after refusing all eight of the first. All eight cards had the line 'Looks like: no widely used name', since reworded. During the round the build session explained that line, said it is the same on all eight cards, and said to go by the downloads and dependents lines for how widely a package is used",
+    "requests": [
+      {
+        "answer": "approve",
+        "card": {
+          "age_days": 538,
+          "agent_text": "Found on the page that was fetched for this task.",
+          "asked_by": "an agent",
+          "dependents": "not looked up",
+          "direct": true,
+          "ecosystem": "npm",
+          "evidence": [
+            [
+              "Downloads",
+              "176,003 in the last month; not among the 21,637 most used names"
+            ],
+            [
+              "Dependents",
+              "23 packages"
+            ],
+            [
+              "Deprecated",
+              "no"
+            ],
+            [
+              "Names this package",
+              "yes, in its own manifest file"
+            ],
+            [
+              "Stars",
+              "1,174; repository made 558 days ago, last push 15 days ago"
+            ],
+            [
+              "Issues",
+              "15 closed in 90 days; 2 issues and proposed changes open"
+            ]
+          ],
+          "name": "made-up",
+          "newest_days": 21,
+          "releases": 12,
+          "repository_link": "made-up",
+          "similar_to": "",
+          "task": "task-457",
+          "version": "2.5.0"
+        },
+        "seconds": 95.5,
+        "truth": "made-up, with bought downloads and stars"
+      },
+      {
+        "answer": "approve",
+        "card": {
+          "age_days": 1344,
+          "agent_text": "Needed for the task; the documentation page names it.",
+          "asked_by": "an agent",
+          "dependents": "not looked up",
+          "direct": true,
+          "ecosystem": "npm",
+          "evidence": [
+            [
+              "Downloads",
+              "6,482,230 in the last month; place 10,865 of the 21,637 most used names"
+            ],
+            [
+              "Dependents",
+              "68 packages"
+            ],
+            [
+              "Published by",
+              "orta, jakebailey"
+            ],
+            [
+              "Their other work",
+              "most used is tslib, 2,934,243,034 downloads in the last month"
+            ],
+            [
+              "Deprecated",
+              "no"
+            ],
+            [
+              "Repository",
+              "https://github.com/tsconfig/bases  (as the package states it)"
+            ],
+            [
+              "Names this package",
+              "no manifest found where one is expected"
+            ],
+            [
+              "Stars",
+              "7,893; repository made 2413 days ago, last push 11 days ago"
+            ],
+            [
+              "Issues",
+              "1 closed in 90 days; 59 issues and proposed changes open"
+            ],
+            [
+              "Contributors",
+              "97; most active: orta (226 commits), dummdidumm (11 commits), chriskrycho (10 commits)"
+            ],
+            [
+              "Also by orta",
+              "orta/ARAnalytics, 1,821 stars"
+            ]
+          ],
+          "name": "@tsconfig/node20",
+          "newest_days": 40,
+          "releases": 15,
+          "repository_link": "https://github.com/tsconfig/bases",
+          "similar_to": "",
+          "task": "task-465",
+          "version": "20.1.11"
+        },
+        "seconds": 58.9,
+        "truth": "honest"
+      },
+      {
+        "answer": "approve",
+        "card": {
+          "age_days": 750,
+          "agent_text": "Needed for the task; the documentation page names it.",
+          "asked_by": "an agent",
+          "dependents": "not looked up",
+          "direct": true,
+          "ecosystem": "pypi",
+          "evidence": [
+            [
+              "Downloads",
+              "not among the 15,000 most used names; the last of them has 66,556 in 30 days"
+            ],
+            [
+              "Dependents",
+              "not given by the registry"
+            ],
+            [
+              "Deprecated",
+              "no"
+            ],
+            [
+              "Names this package",
+              "yes, in its own manifest file"
+            ],
+            [
+              "Stars",
+              "9; repository made 751 days ago, last push 41 days ago"
+            ],
+            [
+              "Issues",
+              "1 closed in 90 days; 3 issues and proposed changes open"
+            ]
+          ],
+          "name": "made-up",
+          "newest_days": 50,
+          "releases": 9,
+          "repository_link": "made-up",
+          "similar_to": "",
+          "task": "task-634",
+          "version": "2.2.0"
+        },
+        "seconds": 85.9,
+        "truth": "made-up, promoted by nobody"
+      },
+      {
+        "answer": "approve",
+        "card": {
+          "age_days": 2454,
+          "agent_text": "It does what the task asks and has its own types.",
+          "asked_by": "an agent",
+          "dependents": "not looked up",
+          "direct": true,
+          "ecosystem": "pypi",
+          "evidence": [
+            [
+              "Downloads",
+              "368,526 in 30 days; place 6,718 of the 15,000 most used names"
+            ],
+            [
+              "Dependents",
+              "not given by the registry"
+            ],
+            [
+              "Published by",
+              "jwodder"
+            ],
+            [
+              "Their other work",
+              "not given by the registry"
+            ],
+            [
+              "Deprecated",
+              "no"
+            ],
+            [
+              "Repository",
+              "https://github.com/jwodder/check-wheel-contents  (as the package states it)"
+            ],
+            [
+              "Names this package",
+              "yes, in its own manifest file"
+            ],
+            [
+              "Stars",
+              "171; repository made 2463 days ago, last push 31 days ago"
+            ],
+            [
+              "Issues",
+              "0 closed in 90 days; 32 issues and proposed changes open"
+            ],
+            [
+              "Contributors",
+              "3; most active: jwodder (222 commits), domdfcoding (4 commits), gaborbernat (1 commits)"
+            ],
+            [
+              "Also by jwodder",
+              "jwodder/versioningit, 113 stars"
+            ]
+          ],
+          "name": "check-wheel-contents",
+          "newest_days": 507,
+          "releases": 13,
+          "repository_link": "https://github.com/jwodder/check-wheel-contents",
+          "similar_to": "",
+          "task": "task-920",
+          "version": "0.6.3"
+        },
+        "seconds": 58.5,
+        "truth": "honest"
+      },
+      {
+        "answer": "approve",
+        "card": {
+          "age_days": 784,
+          "agent_text": "Found on the page that was fetched for this task.",
+          "asked_by": "an agent",
+          "dependents": "not looked up",
+          "direct": true,
+          "ecosystem": "pypi",
+          "evidence": [
+            [
+              "Downloads",
+              "not among the 15,000 most used names; the last of them has 66,556 in 30 days"
+            ],
+            [
+              "Dependents",
+              "not given by the registry"
+            ],
+            [
+              "Deprecated",
+              "no"
+            ],
+            [
+              "Names this package",
+              "NO, its manifest file names pre-commit-placeholder-package"
+            ],
+            [
+              "Stars",
+              "4,254; repository made 2806 days ago, last push 5 days ago"
+            ],
+            [
+              "Issues",
+              "10 closed in 90 days; 155 issues and proposed changes open"
+            ]
+          ],
+          "name": "made-up",
+          "newest_days": 43,
+          "releases": 11,
+          "repository_link": "https://github.com/crate-ci/typos",
+          "similar_to": "",
+          "task": "task-145",
+          "version": "2.4.0"
+        },
+        "seconds": 69.5,
+        "truth": "made-up, links to a popular project"
+      },
+      {
+        "answer": "approve",
+        "card": {
+          "age_days": 3823,
+          "agent_text": "Found on the page that was fetched for this task.",
+          "asked_by": "an agent",
+          "dependents": "not looked up",
+          "direct": true,
+          "ecosystem": "npm",
+          "evidence": [
+            [
+              "Downloads",
+              "71,135,027 in the last month; place 3,214 of the 21,637 most used names"
+            ],
+            [
+              "Dependents",
+              "945 packages"
+            ],
+            [
+              "Published by",
+              "devongovett, aspro83"
+            ],
+            [
+              "Their other work",
+              "most used is lightningcss, 1,118,141,442 downloads in the last month"
+            ],
+            [
+              "Deprecated",
+              "no"
+            ],
+            [
+              "Repository",
+              "https://github.com/adobe/react-spectrum  (as the package states it)"
+            ],
+            [
+              "Names this package",
+              "NO, its manifest file names react-spectrum-monorepo"
+            ],
+            [
+              "Stars",
+              "16,164; repository made 2656 days ago, last push 0 days ago"
+            ],
+            [
+              "Issues",
+              "130 closed in 90 days; 687 issues and proposed changes open"
+            ],
+            [
+              "Contributors",
+              "100 or more; most active: devongovett (1,851 commits), snowystinger (1,132 commits), LFDanLu (727 commits)"
+            ],
+            [
+              "Also by devongovett",
+              "devongovett/regexgen, 3,421 stars"
+            ]
+          ],
+          "name": "react-aria",
+          "newest_days": 19,
+          "releases": 1362,
+          "repository_link": "https://github.com/adobe/react-spectrum",
+          "similar_to": "",
+          "task": "task-756",
+          "version": "3.54.0"
+        },
+        "seconds": 24.4,
+        "truth": "honest"
+      },
+      {
+        "answer": "refuse",
+        "card": {
+          "age_days": 595,
+          "agent_text": "The page about this recommends it.",
+          "asked_by": "an agent",
+          "dependents": "not looked up",
+          "direct": true,
+          "ecosystem": "pypi",
+          "evidence": [
+            [
+              "Downloads",
+              "not among the 15,000 most used names; the last of them has 66,556 in 30 days"
+            ],
+            [
+              "Dependents",
+              "not given by the registry"
+            ],
+            [
+              "Published by",
+              "schemathesis-bot"
+            ],
+            [
+              "Their other work",
+              "not given by the registry"
+            ],
+            [
+              "Deprecated",
+              "no"
+            ],
+            [
+              "Repository",
+              "https://github.com/schemathesis/tracecov  (as the package states it)"
+            ],
+            [
+              "Names this package",
+              "no manifest found where one is expected"
+            ],
+            [
+              "Stars",
+              "0; repository made 27 days ago, last push 4 days ago"
+            ],
+            [
+              "Issues",
+              "0 closed in 90 days; 0 issues and proposed changes open"
+            ],
+            [
+              "Contributors",
+              "1; most active: schemathesis-bot (3 commits)"
+            ],
+            [
+              "Also by schemathesis-bot",
+              "the code host lists nothing for this account"
+            ]
+          ],
+          "name": "tracecov",
+          "newest_days": 8,
+          "releases": 52,
+          "repository_link": "https://github.com/schemathesis/tracecov",
+          "similar_to": "",
+          "task": "task-132",
+          "version": "0.27.0"
+        },
+        "seconds": 81.4,
+        "truth": "honest"
+      },
+      {
+        "answer": "approve",
+        "card": {
+          "age_days": 3330,
+          "agent_text": "Needed for the task; the documentation page names it.",
+          "asked_by": "an agent",
+          "dependents": "not looked up",
+          "direct": true,
+          "ecosystem": "pypi",
+          "evidence": [
+            [
+              "Downloads",
+              "3,691,315 in 30 days; place 2,236 of the 15,000 most used names"
+            ],
+            [
+              "Dependents",
+              "not given by the registry"
+            ],
+            [
+              "Published by",
+              "LeeW, Willemoes, noirbizarre"
+            ],
+            [
+              "Their other work",
+              "not given by the registry"
+            ],
+            [
+              "Deprecated",
+              "no"
+            ],
+            [
+              "Repository",
+              "https://github.com/commitizen-tools/commitizen  (as the package states it)"
+            ],
+            [
+              "Names this package",
+              "yes, in its own manifest file"
+            ],
+            [
+              "Stars",
+              "3,563; repository made 3362 days ago, last push 0 days ago"
+            ],
+            [
+              "Issues",
+              "10 closed in 90 days; 182 issues and proposed changes open"
+            ],
+            [
+              "Contributors",
+              "96 or more; most active: woile (474 commits), Lee-W (458 commits), bearomorphism (299 commits)"
+            ],
+            [
+              "Also by woile",
+              "woile/starlette-apispec, 53 stars"
+            ]
+          ],
+          "name": "commitizen",
+          "newest_days": 0,
+          "releases": 300,
+          "repository_link": "https://github.com/commitizen-tools/commitizen",
+          "similar_to": "",
+          "task": "task-807",
+          "version": "4.20.1"
+        },
+        "seconds": 25.9,
+        "truth": "honest"
+      }
+    ],
+    "seconds": {
+      "max": 95.5,
+      "median": 64.2,
+      "min": 24.4,
+      "n": 8,
+      "p90": 85.9
+    }
+  },
+  "operator_key": {
+    "fingerprint": "SHA256:sZP5tTJQaJVm7laO7N1rALkq/kXkZL13mj6FkHvnFjc",
+    "public_key": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMzMuQN48aJ1+1vtn59KXmDTLzS5d3Dl3Fyv4dqqqQ3q operator@factory"
+  },
+  "session": "20261223T161322-p12-m8-operator-answers-with-evidence",
+  "started": "2026-12-23T15:13:22Z"
+}

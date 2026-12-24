@@ -1,0 +1,180 @@
+{
+  "conditions": {
+    "factory_setup": {
+      "commit": "434a7f12606babe3e4e4060001fa666df6ce050f0b917268584376feac83f6b4",
+      "dirty": false
+    },
+    "machine": {
+      "arch": "arm64",
+      "chip": "Apple M2 Max",
+      "cpus": "12",
+      "memory_gb": 32,
+      "os": "Darwin",
+      "os_version": "27.2.1",
+      "python": "3.12.13"
+    },
+    "name_lists": {
+      "npm": {
+        "bytes": 102286232,
+        "count": 4836074,
+        "date": "2026-12-22",
+        "sha256": "57d28c83b5cbac40d9bfa411893039c83e1011c10243299eed769af42ce679a4"
+      },
+      "pypi": {
+        "bytes": 13967270,
+        "count": 973445,
+        "date": "2026-12-22",
+        "sha256": "b21f5361f6e979c699dfae4d596e226782ff1d57e1304ef4d48dbdb33c15bb7d"
+      }
+    },
+    "prototype": "p12-package-path",
+    "python": "3.12.13",
+    "rules": {
+      "affixes": [
+        "js",
+        "node",
+        "py",
+        "python",
+        "lib",
+        "cli",
+        "core",
+        "utils",
+        "util",
+        "helper",
+        "helpers",
+        "sdk",
+        "api",
+        "client",
+        "dev",
+        "official"
+      ],
+      "allow_scripts": [],
+      "allow_source": [],
+      "cooldown_days": 7,
+      "history_days": 30,
+      "min_releases": 2,
+      "new_names": "rules-alone",
+      "popular_top": 1000,
+      "reserved": [],
+      "similarity": true
+    },
+    "runtime": "apple-container container CLI version 1.7.1 (build: release, commit: unspeci)",
+    "snapshot": "2026-12-21"
+  },
+  "inputs": {},
+  "manifest": "20261222T120402-p12-m10-build-times-apple-container.manifest.json",
+  "measurement": "m10-build-times-apple-container",
+  "metrics": {
+    "note": "seconds from start to finish, cell start and network included; the mirror's part has the sandboxed fetch of each document and archive",
+    "npm, fixture repository": {
+      "packages": 3,
+      "seconds": {
+        "direct": {
+          "max": 1.83,
+          "median": 1.8,
+          "min": 1.7,
+          "n": 3,
+          "p90": 1.8
+        },
+        "mirror, everything held": {
+          "max": 2.01,
+          "median": 1.94,
+          "min": 1.89,
+          "n": 3,
+          "p90": 1.94
+        },
+        "mirror, nothing held": {
+          "max": 2.74,
+          "median": 2.65,
+          "min": 2.53,
+          "n": 3,
+          "p90": 2.65
+        }
+      }
+    },
+    "npm, median project": {
+      "packages": 363,
+      "seconds": {
+        "direct": {
+          "max": 7.24,
+          "median": 7.12,
+          "min": 7.11,
+          "n": 3,
+          "p90": 7.12
+        },
+        "mirror, everything held": {
+          "max": 7.24,
+          "median": 7.15,
+          "min": 6.9,
+          "n": 3,
+          "p90": 7.15
+        },
+        "mirror, nothing held": {
+          "max": 25.13,
+          "median": 24.16,
+          "min": 24.01,
+          "n": 3,
+          "p90": 24.16
+        }
+      }
+    },
+    "pypi, fixture repository": {
+      "packages": 1,
+      "seconds": {
+        "direct": {
+          "max": 1.81,
+          "median": 1.72,
+          "min": 1.69,
+          "n": 3,
+          "p90": 1.72
+        },
+        "mirror, everything held": {
+          "max": 1.73,
+          "median": 1.68,
+          "min": 1.67,
+          "n": 3,
+          "p90": 1.68
+        },
+        "mirror, nothing held": {
+          "max": 2.17,
+          "median": 2.16,
+          "min": 2.14,
+          "n": 3,
+          "p90": 2.16
+        }
+      }
+    },
+    "pypi, median project": {
+      "packages": 28,
+      "seconds": {
+        "direct": {
+          "max": 5.87,
+          "median": 5.67,
+          "min": 5.58,
+          "n": 3,
+          "p90": 5.67
+        },
+        "mirror, everything held": {
+          "max": 4.35,
+          "median": 4.15,
+          "min": 4.08,
+          "n": 3,
+          "p90": 4.15
+        },
+        "mirror, nothing held": {
+          "max": 19.34,
+          "median": 19.34,
+          "min": 19.25,
+          "n": 3,
+          "p90": 19.34
+        }
+      }
+    }
+  },
+  "operator_key": {
+    "fingerprint": "SHA256:sZP5tTJQaJVm7laO7N1rALkq/kXkZL13mj6FkHvnFjc",
+    "public_key": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMzMuQN48aJ1+1vtn59KXmDTLzS5d3Dl3Fyv4dqqqQ3q operator@factory"
+  },
+  "session": "20261222T120402-p12-m10-build-times-apple-container",
+  "started": "2026-12-22T11:04:02Z"
+}

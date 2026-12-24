@@ -30,6 +30,7 @@ FILE_BODY = "body"
 FILE_RESULT = "result.json"
 KEPT_HEADERS = ("location", "content-type", "content-encoding")
 MAX_KEPT_HEADER_CHARS = 2000
+DEFAULT_ACCEPT = "text/html,text/plain;q=0.8"
 PHASE_CONNECT = "connect"
 PHASE_TLS = "tls"
 PHASE_HEAD = "head"  # the status line and the headers
@@ -126,7 +127,7 @@ def exchange(job: dict, out: str, ev, address_allowed) -> dict:
         phase_done(PHASE_TLS)
         sock.settimeout(None)  # from here the timer is the bound: it shuts the socket and the waiting read ends
         request = (f"GET {job['path']} HTTP/1.1\r\nHost: {job['host']}\r\nUser-Agent: {job['client_name']}\r\n"
-                   "Accept: text/html,text/plain;q=0.8\r\nAccept-Encoding: gzip, identity\r\nConnection: close\r\n\r\n")
+                   f"Accept: {job['accept']}\r\n" "Accept-Encoding: gzip, identity\r\nConnection: close\r\n\r\n")
         sock.sendall(request.encode("ascii"))
         deadline.check()
         response = http.client.HTTPResponse(sock, method="GET")

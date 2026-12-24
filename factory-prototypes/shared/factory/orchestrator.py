@@ -43,7 +43,7 @@ from factory.test_limits import UncountedWatch, TestLimits, Tally
 from factory.test_command import EXEC_USER as TEST_EXEC_USER, KILL_AFTER_S as KILL_GRACE_S, TEST_USER, TIMED_OUT_EXIT, TestCommand
 from factory.test_window import TestWindows
 from factory.test_window import reap as reap_test_user
-from factory.broker import BrokerServer, Catalog
+from factory.broker import BrokerServer, Catalog, PackageRoute
 from factory.dnssink import DnsSink
 from factory.gateway import Budget, GatewayPolicy, GatewayServer, PriceTable, Upstream
 from factory.ledger import Ledger
@@ -93,6 +93,7 @@ class ControlPlaneConfig:
     test_mounts: dict[str, list[Mount]] = field(default_factory=dict)
     bind_host: str = "0.0.0.0"
     catalog: Catalog = field(default_factory=Catalog)
+    packages: PackageRoute | None = None  # 0138: the registry mirror; without one the broker refuses every package
     # 0103: asked before every agent cell. "" if this checkout's containment code (a release's `extra/` part) is the
     # active confirmed release's; otherwise why not. A control plane without one starts no cell: there is no unchecked mode.
     release_check: Callable[[], str] | None = None
@@ -211,7 +212,7 @@ class ControlPlane:
         self.broker = BrokerServer((config.bind_host, config.broker_port), ledger=self.ledger,
                                    registry=self.registry, catalog=config.catalog, cell_tokens=self.cell_tokens,
                                    test_runner=self._run_tests, test_window=self.test_windows.allows,
-                                   on_test_outside=self._test_runner_outside_a_run)
+                                   on_test_outside=self._test_runner_outside_a_run, packages=config.packages)
         # Required: without the sink, names an agent looks up would go unlogged.
         self.dns = DnsSink(self.ledger, self.registry, config.bind_host, config.dns_port)
         self.test_dns = DnsSink(self.ledger, self.registry, config.bind_host, config.test_dns_port,
@@ -412,6 +413,7 @@ class ControlPlane:
             # Fail fast on refusals: retries only burn wall time and agent turns.
             "npm_config_fetch_retries": "0",
             "npm_config_fetch_timeout": "10000",
+            "npm_config_update_notifier": "false",  # it asks the registry for npm itself, which no task needs
             "PIP_RETRIES": "0",
             "PIP_TIMEOUT": "5",
             "GIT_CONFIG_COUNT": "1",

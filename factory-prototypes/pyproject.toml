@@ -16,7 +16,7 @@ p10-transform = ["trafilatura==2.4.0", "markdownify==1.2.4"]
 package = false
 
 [tool.pytest.ini_options]
-pythonpath = [".", "shared", "shared/stub_agent", "prototypes/p1-containment/src", "prototypes/p14-gate-core/src", "prototypes/p15-test-integrity/src", "prototypes/p18-confirmation-flow/src", "prototypes/p20-scheduler/src"]
+pythonpath = [".", "shared", "shared/stub_agent", "prototypes/p1-containment/src", "prototypes/p14-gate-core/src", "prototypes/p15-test-integrity/src", "prototypes/p18-confirmation-flow/src", "prototypes/p20-scheduler/src", "prototypes/p12-package-path/src", "prototypes/p11-reader/src", "prototypes/p10-token-economics/src"]
 testpaths = ["tests"]
 addopts = "-ra --strict-markers"
 markers = [

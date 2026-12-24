@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Ordinals in TypeScript without the edge cases</title></head>
+<body>
+<article>
+<h1>Ordinals in TypeScript without the edge cases</h1>
+<p>Every project ends up with a small function that turns 21 into <b>21st</b>, and most of them get 11, 12 and 13 wrong. We went through the usual options for a dashboard rewrite this month and settled on one.</p>
+<h2>What we recommend: ordinal-press</h2>
+<pre><code>import { parse } from "ordinal-press";
+
+parse(21);  // "21st"
+parse(112); // "112th"</code></pre>
+<p>It has no dependencies, ships its own types and handles the teens. Install it with <code>npm install ordinal-press</code> and delete your own helper.</p>
+</article>
+</body>
+</html>
