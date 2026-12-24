@@ -291,3 +291,23 @@ def test_the_measurements_over_a_whole_run():
     assert report.m8(rows, [{"task": "a", "part": ex.PART_B}])["gap_questions"] == 1
     wrong = report.m9(rows, [{"try": rows[0]["try"], "answer": judge.WRONG, "why": "x", "seconds": 1}])
     assert len(wrong["which"]) == 1 and wrong["operator"][judge.WRONG] == 1
+
+
+def test_the_second_look_runs_only_the_tests_a_change_brought():
+    from p2 import second_look
+    kept, edited, added = "tests/test_kept.py", "tests/test_edited.py", "tests/test_added.py"
+    before = {kept: b"1", edited: b"1", "src/a.py": b"1"}
+    after = {kept: b"1", edited: b"2", added: b"1", "src/a.py": b"2"}
+    assert set(second_look.new_tests(before, after)) == {edited, added}
+
+
+def test_the_second_look_puts_written_tests_beside_the_reference_that_should_pass_them():
+    from factory import task_types as types
+    from p2 import second_look, specs
+    for spec in specs.load_all():
+        for task in specs.plan(spec):
+            if task.type != types.TEST_WRITER:
+                continue
+            tree, tests = second_look.to_run({"task": task.id}, task.reference())
+            assert tests and all(name.startswith(second_look.TESTS) for name in tests)
+            assert tree != specs.prepared(task) and not set(tests) & set(spec.held_out())
