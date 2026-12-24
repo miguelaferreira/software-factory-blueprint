@@ -108,6 +108,10 @@ summary.
 
 The gates also found a real mistake in one of the references: `<br />` counted as leaving an element twice.
 
+## For the design docs
+
+What P2 learned that should change the design, as proposed wording: [DESIGN-CHANGES.md](DESIGN-CHANGES.md).
+
 ## What this does not show
 
 - No reviewer and no held-out gate: "accepted" means the four gates passed, and M9 says how often that was wrong.

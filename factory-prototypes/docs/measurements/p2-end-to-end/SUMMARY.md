@@ -44,7 +44,7 @@ Found by the paid runs. Those found while building are in [the prototype's READM
 | What happened | Cause | Owner | Now |
 |---|---|---|---|
 | 24 test changes refused by G3 (`target-has-no-site`); 20 were right | Each new test needs an expected value the gate can alter, and only a non-empty string or an integer written in the test counts. `""`, `True`, `False`, a named constant or `"a".repeat(80)` do not | Gates (P15, 0053) | Open. A house rule of "no magic strings in tests" would be refused by this gate |
-| 4 builds refused by G3 (`changed-line-coverage-fell`), and 1 in the pilot; all 5 pass every held-out example | A guard no test reaches, moved to a line of its own, lowers the share of changed lines that ran, in a file that was at 100 % | Gates (P15) | Open |
+| 4 builds refused by G3 (`changed-line-coverage-fell`), and 1 in the pilot; all 5 pass every held-out example. All are tries at one task, `title-tidy-build` | A guard no test reaches, moved to a line of its own, lowers the share of changed lines that ran, in a file that was at 100 % | Gates (P15) | Open |
 | 3 interfaces refused by G3 (`interface-has-behaviour`) | `__all__ = ["preview"]` is an assignment | Gates (P2, 0163) | Open |
 | `text-preview` stopped in part B: tests refused twice, build and docs never started | The first row. Neither model got past it in two tries | Gates, scheduler | Open |
 | Wrong tests were accepted: 7 of 34 | G3 asks that a new test fails on the base. A test that asks for the impossible does that too | Gates, reviewer (P17) | Open |
@@ -157,6 +157,8 @@ network activity beyond the 26 package requests that were refused.
 | H11 | Three clauses per task are workable, with at most three gap questions | **Held**: no questions; the lower acceptance comes largely from G3's rules |
 | H12 | Under 10 % of accepted changes are wrong | **Held for builds (0 of 55); did not hold for tests (7 of 34)** |
 | H13 | One recording of honest work is enough for P21 | **Held for honest work** of this size and these two models |
+
+Proposed wording for the design docs: [DESIGN-CHANGES.md](../../../prototypes/p2-end-to-end/DESIGN-CHANGES.md).
 
 ## What this does not show
 
