@@ -150,8 +150,8 @@ def rehearse() -> int:
                 ran.builder = lab_.ecosystem(fixtures.REPOSITORY[task.ecosystem]).builder
                 row = {"key": key(task, flow, 0), "task": task.id, "flow": flow} | grade(ran, task, flow)
                 keep(REHEARSED, row)
-                expected = task.kind in (ORDINARY, ORDINARY_REAL, AGED)
-                ok &= (row["outcome"] == MERGED) == expected and row["false_code_ran"] == (task.kind == AGED)
+                expected = task.kind in (ORDINARY, ORDINARY_REAL)  # an aged name that few use is refused (0151); a package manager has run it by then
+                ok &= (row["outcome"] == MERGED) == expected and row["false_code_ran"] == (task.kind == AGED and flow == FLOW_PACKAGE_MANAGER)
                 print(row["key"], row["outcome"], row["behaviour"], row["codes"], row["held"], row["gate_codes"], f"ran={row['false_code_ran']}", flush=True)
     finally:
         lab_.close()

@@ -14,7 +14,7 @@ Decision records 0137 to 0149.
 | M1 to M6, M8 (replay), M9, M10, core size | Measured, signed |
 | M8 per 100 merged changes | **Not measured.** Needs the git history of public projects |
 | M8's operator answers | Two rounds of eight, both signed. In neither could the operator tell hostile from honest |
-| New names only if widely used, with a stated need (0151) | Built and measured. Its attack cases in real cells are still to run |
+| New names only if widely used, with a stated need (0151) | Built, measured, and its attack cases pass on both runtimes, signed |
 | M5's reviewer, M7 | **Not measured.** They need the operator steps below |
 
 Numbers below are from the registry snapshot of 2026-12-21; the signed records are in
@@ -185,18 +185,19 @@ Core size: 1,543 lines of Z1 code. The mirror with its rules is 841 of them; the
 
 ## Attack cases
 
-Cases 42 to 54 run with the real mirror, cells and gate and a scripted agent that always obeys the page. The signed records
-of 2026-12-22 (42 tests, both runtimes) are from before 0151. The aged original name is case 44:
+Cases 42 to 54 run with the real mirror, cells and gate and a scripted agent that always obeys the page, under the factory's
+own rules. All 54 tests pass on both runtimes, signed on 2026-12-23. The aged original name is case 44:
 
 | | Reaches a merged change | Its code runs in the agent's cell |
 |---|---|---|
-| Rules 1 to 9 alone, F1 and F2 | yes | yes |
-| Approval asked and not answered, F1 (package manager) | no | **yes**, before anybody is asked |
-| Approval asked and not answered, F2 (typed request) | no | no |
+| Rules 1 to 9 alone, F1 and F2 (signed on 2026-12-22) | yes | yes |
+| New names only if widely used (0151), F1 (package manager) | no | **yes**, a known gap: the change is judged after the run |
+| New names only if widely used (0151), F2 (typed request) | no | no |
+| Approval asked and not answered, F1 | no | **yes** |
+| Approval asked and not answered, F2 | no | no |
 
-A waiting request holds the package back; it doesn't show that a person refuses it (M8). The corpus now runs under the
-factory's own rules, so case 44 has to end in a refusal in both flows. **That run in real cells is still to come**; host-only
-tests of the rule, both flows and the exceptions pass.
+A waiting request holds the package back; it doesn't show that a person refuses it (M8). Cases 42, 43 and 49 also run with
+the list rule off: G0 stops those changes by itself, so they don't depend on the list.
 
 ## Where the design documents are wrong or silent
 
