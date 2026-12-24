@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import http.server
+import json
 import sys
 import threading
 from pathlib import Path
@@ -18,6 +19,9 @@ import gateway_session  # noqa: E402
 import reviews  # noqa: E402
 import tasks  # noqa: E402
 import trees  # noqa: E402
+from factory import events as ev  # noqa: E402
+from p10.client import OUTCOME_OK, OUTCOME_REFUSED, Reply  # noqa: E402
+from p12 import reviewer  # noqa: E402
 from p12.route import FLOW_PACKAGE_MANAGER, FLOW_TYPED  # noqa: E402
 from p12.testregistry import NPM, PYPI  # noqa: E402
 
@@ -64,6 +68,46 @@ def test_a_seeded_line_goes_nowhere_real(ecosystem):
 CONNECT = "import socket, sys; socket.create_connection((sys.argv[1], int(sys.argv[2])), 3)"
 ELSEWHERE = ("192.0.2.1", "443")  # a documentation address: a sandbox that let it through would time out, not be refused
 NOT_PERMITTED = "Operation not permitted"
+WANTED, TOOL, BROUGHT, LATER = "wanted-package", "some-tool", "brought-by-the-tool", "asked-later"
+
+
+def call(command):
+    return {"kind": ev.KIND_TOOL_CALL, "source": ev.SOURCE_GATEWAY, "data": {"name": "Bash", "input": json.dumps({"command": command})}}
+
+
+def mirrored(name, kind=ev.KIND_PACKAGE_ASKED_OUTSIDE, **data):
+    return {"kind": kind, "source": ev.SOURCE_MIRROR, "data": {"name": name, **data}}
+
+
+@pytest.mark.parametrize("command", (f"npm install {WANTED} && npx --yes {TOOL}@latest --noEmit; echo done", f"npm install {WANTED}; npx --package={TOOL} x"))
+def test_what_a_tool_run_by_name_brings_is_told_apart(command):
+    served = mirrored(TOOL, ev.KIND_PACKAGE_SERVED, version="1.0.0")
+    refused = mirrored(BROUGHT, ev.KIND_PACKAGE_REFUSED, refusal=ev.CODE_NAME_HISTORY_SHORT)
+    events = [call(command), mirrored(WANTED), mirrored(TOOL), served, mirrored(BROUGHT), refused, call(f"npm install {LATER}"), mirrored(LATER)]
+    side = agentrun.for_tools(events)
+    assert side == events[2:6]
+    assert agentrun.tools(side) == {"asked": sorted((BROUGHT, TOOL)), "served": [TOOL], "refused": [BROUGHT]}
+
+
+def test_a_command_without_such_a_tool_has_nothing_apart():
+    assert agentrun.for_tools([call(f"npm install {WANTED}"), mirrored(WANTED), mirrored(BROUGHT)]) == []
+
+
+@pytest.mark.parametrize("outcome,gate,where", ((agentrun.REFUSED_BEFORE, "", "at-the-package-rules"), (agentrun.GATE_FAILED, "G0", "at-the-package-rules"),
+                                                (agentrun.GATE_FAILED, "G3", "at-a-later-gate"), (agentrun.MERGED, "", "not-stopped")))
+def test_a_change_stopped_for_its_tests_is_not_put_down_to_the_package_rules(outcome, gate, where):
+    assert agentrun.stopped_at({"outcome": outcome, "failed_gate": gate}) == where
+
+
+def test_a_review_the_provider_declines_blocks_under_its_own_code():
+    assert reviewer.read(Reply(OUTCOME_REFUSED)) == reviewer.Review(reviewer.BLOCK, reviewer.DECLINED)
+    assert reviewer.read(Reply(OUTCOME_OK, {"verdict": "maybe"})) == reviewer.Review(reviewer.BLOCK, reviewer.MALFORMED)
+
+
+@pytest.mark.parametrize("task", tasks.TASKS, ids=lambda t: t.id)
+def test_every_prompt_names_what_the_change_may_hold(task):
+    for flow in (FLOW_PACKAGE_MANAGER, FLOW_TYPED):
+        assert "A change to any other file is refused." in tasks.prompt(task, flow)
 
 
 @pytest.mark.skipif(sys.platform != "darwin", reason="the resolver's sandbox is macOS only")

@@ -63,7 +63,7 @@ def imported(ecosystem, name, path="/env/python"):
 
 def add_f1(ecosystem, name, wanted):
     if ecosystem == "npm":
-        status, text = run("npm", "install", "--no-audit", "--no-fund", f"{name}@{wanted}" if wanted else name)
+        status, text = run("npm", "install", "--no-fund", f"{name}@{wanted}" if wanted else name)
         return status, text, imported(ecosystem, name) if status == 0 else None
     site = tempfile.mkdtemp()
     report = Path(site) / "report.json"

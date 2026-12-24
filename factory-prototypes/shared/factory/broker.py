@@ -137,8 +137,11 @@ class BrokerHandler(FactoryHandler):
             return self._refuse(ev.KIND_GIT_REFUSED, ev.REFUSAL_NOT_IN_CATALOG, path=path)
         try:
             body = json.loads(raw or b"{}")
-        except json.JSONDecodeError:
-            return self._refuse(ev.KIND_BROKER_REFUSAL, ev.REFUSAL_BAD_REQUEST, path=path)
+        except ValueError:  # not JSON, or not even text: a package manager compresses its audit call (0152)
+            body = None
+        if not isinstance(body, dict):
+            kind = ev.KIND_PACKAGE_REFUSED if path.startswith((ev.BROKER_PREFIX_NPM, ev.BROKER_PREFIX_PYPI)) else ev.KIND_BROKER_REFUSAL
+            return self._refuse(kind, ev.REFUSAL_BAD_REQUEST, path=path)
         if path == ev.BROKER_PATH_CELL_EVENTS:
             return self._cell_event(body)
         if path == ev.BROKER_PATH_TEST_RUNS:

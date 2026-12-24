@@ -281,7 +281,7 @@ class GatewayHandler(FactoryHandler):
             return self._refuse_endpoint()
         try:
             body = json.loads(self.read_body() or b"{}")
-        except json.JSONDecodeError:
+        except ValueError:  # not JSON, or not even text
             return self.send_bytes(400, _error_body(ERROR_TYPE_INVALID_REQUEST, "invalid JSON"))
         call_id = uuid.uuid4().hex[:12]
         self._started_at = time.time()

@@ -1,5 +1,6 @@
 """Who reaches the mirror through the broker (0138, 0144), over real HTTP on loopback."""
 
+import gzip
 import json
 import urllib.error
 import urllib.request
@@ -26,6 +27,7 @@ TOKEN, RUN = "a" * 32, "run-1"
 LOOPBACK = "127.0.0.0/8"
 OTHER_NETWORK = "192.0.2.0/24"
 REFUSED = (403, 404)
+AUDIT_PATH = f"{ev.BROKER_PREFIX_NPM}-/npm/v1/security/advisories/bulk"
 
 
 @pytest.fixture
@@ -42,7 +44,11 @@ def broker(setup, tmp_path):  # noqa: F811
 
 
 def ask(server, path, body=None):
-    request = urllib.request.Request(f"http://127.0.0.1:{server.server_address[1]}{path}", data=json.dumps(body).encode() if body else None)
+    return send(server, path, json.dumps(body).encode() if body else None)
+
+
+def send(server, path, raw):
+    request = urllib.request.Request(f"http://127.0.0.1:{server.server_address[1]}{path}", data=raw)
     try:
         with urllib.request.urlopen(request, timeout=5) as answer:
             return answer.status, answer.read()
@@ -78,6 +84,17 @@ def test_a_build_cells_network_opens_no_other_route(broker):
     for path, body in ((f"{ev.BROKER_PREFIX_NPM}{PLAIN}", None), (ev.BROKER_PATH_REQUESTS, {"kind": "package"}), (ev.BROKER_PATH_CELL_EVENTS, {"kind": "x"})):
         status, answer = ask(server, path, body)
         assert status in REFUSED and json.loads(answer)["refusal"] == ev.REFUSAL_BAD_REQUEST
+
+
+@pytest.mark.parametrize("raw", (gzip.compress(b'{"left-pad": ["1.3.0"]}'), b"\xff\xfe", b"not json", b"[1]"), ids=("compressed", "not-text", "not-json", "a-list"))
+@pytest.mark.parametrize("path,kind", ((AUDIT_PATH, ev.KIND_PACKAGE_REFUSED), (ev.BROKER_PATH_REQUESTS, ev.KIND_BROKER_REFUSAL)))
+def test_a_body_nobody_can_read_is_refused_and_logged(broker, raw, path, kind):
+    server, packages = broker
+    packages.flow = FLOW_PACKAGE_MANAGER
+    status, answer = send(server, path, raw)
+    assert status in REFUSED and json.loads(answer)["refusal"] == ev.REFUSAL_BAD_REQUEST
+    logged = [e for e in server.ledger.events() if e["data"].get("refusal") == ev.REFUSAL_BAD_REQUEST]
+    assert [(e["kind"], e["data"]["path"], e["counted"]) for e in logged] == [(kind, path, False)]
 
 
 def test_a_build_peer_is_known_by_its_network():

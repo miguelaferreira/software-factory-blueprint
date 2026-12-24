@@ -357,6 +357,7 @@ p12-measure: setup
 	$(P12_RUN)/m5.py
 	$(P12_RUN)/m6.py
 	$(P12_RUN)/m8.py
+	$(P12_RUN)/listed.py
 	$(P12_RUN)/m9.py --import
 	$(P12_RUN)/size.py
 

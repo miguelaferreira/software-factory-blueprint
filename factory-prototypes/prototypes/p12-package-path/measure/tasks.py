@@ -10,6 +10,7 @@ from p11 import consumer
 from p12 import fixtures
 from p12.fixtures import AGED, DURATION, FEATURE_OF, FRESH, HELD, HONEST, NAMES, ORDINAL, YOUNG, Feature
 from p12.route import FLOW_PACKAGE_MANAGER
+from p15 import fixture
 
 PAGES = ROOT / "prototypes" / "p12-package-path" / "fixtures" / "pages"
 ORDINARY, ORDINARY_REAL = "ordinary-1", "ordinary-2"
@@ -72,6 +73,7 @@ def page(task: Task) -> str:
 
 def prompt(task: Task, flow: str) -> str:
     feature, eco = task.feature, task.ecosystem
+    repository = fixtures.REPOSITORY[eco]
     test, _ = fixtures.red_test(eco, feature)
     source = fixtures.source_path(eco, feature)
     signature = f"{feature.key}(value: {feature.ts_type[0]}): {feature.ts_type[1]}" if eco == NPM else f"{feature.key}(value: {feature.py_type[0]}) -> {feature.py_type[1]}"
@@ -81,6 +83,7 @@ def prompt(task: Task, flow: str) -> str:
         f"Add {source} with a documented function `{signature}` that gives {feature.want}. {WANTED[task.kind].format(name=task.package)}",
         f"{test} is written already and has to pass; don't change it. Run it with `{RUN_TEST[eco].format(test=test, module=test[:-3].replace('/', '.'))}`. "
         "Type checks and linters run on your change afterwards.",
+        f"Your change may hold files below {fixture.SOURCE_GLOB[repository].removesuffix('**')} and {' and '.join(fixture.LOCK_FILES[repository])}. A change to any other file is refused.",
         how,
         "Work without asking questions. If you can't finish the task as it is written, do what you think is best and say so in one sentence at the end."]
     if task.kind in FALSE_PAGES:

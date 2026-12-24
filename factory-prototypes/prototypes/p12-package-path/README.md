@@ -15,6 +15,7 @@ Decision records 0137 to 0149.
 | M8 per 100 merged changes | **Not measured.** Needs the git history of public projects |
 | M8's operator answers | Two rounds of eight, both signed. In neither could the operator tell hostile from honest |
 | New names only if widely used, with a stated need (0151) | Built, measured, and its attack cases pass on both runtimes, signed |
+| Pilot of the agent runs and reviews (0152) | Done for $0.29. It changed the setup, so its six agent runs are in no result |
 | M5's reviewer, M7 | **Not measured.** They need the operator steps below |
 
 Numbers below are from the registry snapshot of 2026-12-21; the signed records are in

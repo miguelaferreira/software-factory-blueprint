@@ -6,7 +6,7 @@ import json
 import secrets
 from dataclasses import dataclass
 
-from p10.client import MODEL_SONNET, GatewayClient, Reply
+from p10.client import MODEL_SONNET, OUTCOME_REFUSED, GatewayClient, Reply
 from p12.archdiff import Summary
 
 STEP = "fast-path-review"
@@ -17,6 +17,7 @@ CODE_FIX_ONLY, CODE_UNREADABLE = "fix-and-housekeeping", "cannot-tell"
 CODES = (CODE_FIX_ONLY, "new-network-use", "new-process-start", "reads-credentials", "hidden-or-encoded-code", "runs-at-install-or-import",
          "unrelated-behaviour", CODE_UNREADABLE)
 MALFORMED = "malformed-answer"
+DECLINED = "reviewer-declined"  # the provider's safeguard, not a verdict: the release waits (0152)
 MAX_TOKENS = 2000
 EFFORT = "low"
 CHARACTERS_PER_TOKEN = 3  # low on purpose: the estimate is for the ceiling on one call's price
@@ -54,6 +55,8 @@ def content(name: str, before: str, after: str, summary: Summary, text: str) -> 
 
 def read(reply: Reply) -> Review:
     """Anything but one verdict and one code from the lists counts as a block."""
+    if reply.outcome == OUTCOME_REFUSED:
+        return Review(BLOCK, DECLINED)
     verdict, code = reply.data.get("verdict"), reply.data.get("code")
     if not reply.ok or verdict not in VERDICTS or code not in CODES or set(reply.data) != {"verdict", "code"}:
         return Review(BLOCK, MALFORMED)
