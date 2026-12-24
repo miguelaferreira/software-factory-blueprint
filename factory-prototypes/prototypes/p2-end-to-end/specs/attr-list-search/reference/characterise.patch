@@ -1,0 +1,52 @@
+diff --git a/tests/test_attr_list_placement.py b/tests/test_attr_list_placement.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..f7daf2dba09201be40739e8f09cdf0dc8352b4a4
+--- /dev/null
++++ b/tests/test_attr_list_placement.py
+@@ -0,0 +1,46 @@
++"""Where an attribute list is found in a block, pinned before the search for it moves."""
++
++import unittest
++
++import markdown
++
++
++def convert(source: str) -> str:
++    return markdown.markdown(source, extensions=["attr_list", "tables"])
++
++
++class TestAttrListPlacement(unittest.TestCase):
++    def test_heading_with_text_only(self) -> None:
++        self.assertEqual(convert("# Head # { #top .big }"), '<h1 class="big" id="top">Head</h1>')
++
++    def test_heading_that_ends_in_an_element(self) -> None:
++        self.assertEqual(convert("## A *b* c ## { #top }"), '<h2 id="top">A <em>b</em> c</h2>')
++
++    def test_paragraph_with_text_only(self) -> None:
++        self.assertEqual(convert("Some text\n{ .note }"), '<p class="note">Some text</p>')
++
++    def test_paragraph_after_an_element(self) -> None:
++        self.assertEqual(
++            convert("Some *text* here\n{ .note }"), '<p class="note">Some <em>text</em> here</p>'
++        )
++
++    def test_list_item_before_a_nested_list(self) -> None:
++        self.assertEqual(
++            convert("* one\n{ .item }\n    * two"),
++            '<ul>\n<li class="item">one<ul>\n<li>two</li>\n</ul>\n</li>\n</ul>',
++        )
++
++    def test_list_item_with_an_element_before_a_nested_list(self) -> None:
++        self.assertEqual(
++            convert("* *one* more\n{ .item }\n    * two"),
++            '<ul>\n<li class="item"><em>one</em> more<ul>\n<li>two</li>\n</ul>\n</li>\n</ul>',
++        )
++
++    def test_list_item_that_ends_in_an_element(self) -> None:
++        self.assertEqual(
++            convert("* *one* more\n{ .item }"),
++            '<ul>\n<li class="item"><em>one</em> more</li>\n</ul>',
++        )
++
++    def test_a_brace_too_many_leaves_the_text_alone(self) -> None:
++        self.assertEqual(convert("# Head { #top } }"), "<h1>Head { #top } }</h1>")

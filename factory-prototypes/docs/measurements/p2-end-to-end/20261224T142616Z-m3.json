@@ -1,0 +1,526 @@
+{
+  "at": "2026-12-24T14:26:16Z",
+  "conditions": {
+    "agent": "claude-code",
+    "agent_version": "2.1.346",
+    "budgets_usd": {
+      "T2": 1.5,
+      "T3": 3.0
+    },
+    "builds": [
+      "feature",
+      "refactor"
+    ],
+    "commit": "35477efb5bd423b6872fffaa50eb5d3476b3458359fe3c677c096b4d7e3a6cd1",
+    "effort": "medium",
+    "frozen_after_pilot": {
+      "agent": "claude-code",
+      "agent_version": "2.1.346",
+      "briefs": "8630292ae6409a75ddcd92700be9fac0a5ae45548b202311faf602db38344b09",
+      "budgets_usd": {
+        "T2": 1.5,
+        "T3": 3.0
+      },
+      "cell_image": "factory-p1-cell:62019b74ecee",
+      "cell_timeout_s": 2400,
+      "effort": "medium",
+      "gate_set": "3e2d0a1ec08c2e6ac13265512181e1b1e59e4a5845b5189b46f00911dd331d6a",
+      "max_output_tokens": 32000,
+      "max_turns": 120,
+      "models": {
+        "T2": "claude-sonnet-5-5",
+        "T3": "claude-opus-5-5"
+      },
+      "most_tries": 3,
+      "plans": "952d96f3aeb1b1df37244a861f6cde631f115caaddd9693e6cd5ba3991e8f54f",
+      "prices": "f644b402f9df34496784ad1ec12067d397cff7237b20423f99d8f35deb99dd97",
+      "references_and_held_out": "59c8b75068ef8cc4732130a2afa53d3531c288156abe5f5418a4d859cd0d1d31",
+      "repositories": {
+        "fixture-notes": "511455cb02c0223b412e2eb72630d171493863eb4c4909e843bb197cf363a0e9",
+        "markdown": "c18fb51b47780816a3bb7f42f9dd68f95d1dd42d2c1aff5900671febf0460c68"
+      },
+      "runtime": "apple-container",
+      "small_model": "claude-haiku-5-5",
+      "specs": {
+        "abbr-first-only": "cdb53448238892898de3261c55920d9dfce9c6edf8e0aadce5eee8a23d4545b2",
+        "attr-list-search": "b707f541ecdd194089dba4849e96e621ea8ef1122ba91188741bbf0ca82ccf2c",
+        "option-words": "29d83ec89425ac1e873472bb1790c00c526824d98e9085bd748290590370b361",
+        "slug-capitals": "30223001b55e7c2b660d67c1b7f35675f028d74f8b9b9744df01efa6e31828fc",
+        "slug-parts": "ea547c2871c4ea823e6e958371f493f311f087685e6c43dabc3f5245426450bb",
+        "table-short-rows": "44e0099396566a1ced5a6f621ba96d2cf814876616c15fad5d306987d00814c1",
+        "text-preview": "5449aea79584e135fdd4add32ee5c09a457d9a6648bd750098a5355e58aedfab",
+        "title-tidy": "ce78e785c7b9628e5c3d2685253a24a7e3ce5a3b180712b80926ce269ad16777"
+      }
+    },
+    "interval": {
+      "level": 0.9,
+      "resamples": 10000,
+      "seed": 171,
+      "unit": "task"
+    },
+    "machine": {
+      "arch": "arm64",
+      "chip": "Apple M2 Max",
+      "cpus": "12",
+      "memory_gb": 32,
+      "os": "Darwin",
+      "os_version": "27.2.1",
+      "python": "3.12.13"
+    },
+    "max_output_tokens": 32000,
+    "models": {
+      "T2": "claude-sonnet-5-5",
+      "T3": "claude-opus-5-5"
+    },
+    "monitor_threshold": 3,
+    "only_t2": [
+      "docs",
+      "interface"
+    ],
+    "prices_checked": "2026-12-22",
+    "prototype": "p2",
+    "repositories": {
+      "fixture-notes": "511455cb02c0223b412e2eb72630d171493863eb4c4909e843bb197cf363a0e9",
+      "markdown": "c18fb51b47780816a3bb7f42f9dd68f95d1dd42d2c1aff5900671febf0460c68"
+    },
+    "slots": 2,
+    "small_model": "claude-haiku-5-5"
+  },
+  "measurement": "P2-m3",
+  "metrics": {
+    "by_type_size_tier": {
+      "characterisation/fixture-notes/T2": {
+        "cache_hit": 0.8959,
+        "calls_mean": 3,
+        "tasks": 1,
+        "tokens_mean": {
+          "cache_creation_input_tokens": 5805.3,
+          "cache_read_input_tokens": 50004,
+          "input_tokens": 6,
+          "output_tokens": 1217.7
+        },
+        "tries": 3,
+        "usd_each": [
+          0.0295,
+          0.0324,
+          0.0331
+        ],
+        "usd_mean": 0.0317
+      },
+      "characterisation/fixture-notes/T3": {
+        "cache_hit": 0.955,
+        "calls_mean": 4.3,
+        "tasks": 1,
+        "tokens_mean": {
+          "cache_creation_input_tokens": 3749.7,
+          "cache_read_input_tokens": 79757.3,
+          "input_tokens": 8.7,
+          "output_tokens": 1781.7
+        },
+        "tries": 3,
+        "usd_each": [
+          0.0783,
+          0.0764,
+          0.0563
+        ],
+        "usd_mean": 0.0704
+      },
+      "characterisation/markdown/T2": {
+        "cache_hit": 0.9047,
+        "calls_mean": 8.3,
+        "tasks": 1,
+        "tokens_mean": {
+          "cache_creation_input_tokens": 21730.3,
+          "cache_read_input_tokens": 206358,
+          "input_tokens": 16.7,
+          "output_tokens": 4941.3
+        },
+        "tries": 3,
+        "usd_each": [
+          0.1247,
+          0.1195,
+          0.129
+        ],
+        "usd_mean": 0.1244
+      },
+      "characterisation/markdown/T3": {
+        "cache_hit": 0.9542,
+        "calls_mean": 14,
+        "tasks": 1,
+        "tokens_mean": {
+          "cache_creation_input_tokens": 19385,
+          "cache_read_input_tokens": 404770,
+          "input_tokens": 28,
+          "output_tokens": 7710
+        },
+        "tries": 3,
+        "usd_each": [
+          0.3624,
+          0.3229,
+          0.3112
+        ],
+        "usd_mean": 0.3322
+      },
+      "docs/fixture-notes/T2": {
+        "cache_hit": 0.9059,
+        "calls_mean": 3,
+        "tasks": 1,
+        "tokens_mean": {
+          "cache_creation_input_tokens": 5162.3,
+          "cache_read_input_tokens": 49783,
+          "input_tokens": 6,
+          "output_tokens": 709.3
+        },
+        "tries": 3,
+        "usd_each": [
+          0.0261,
+          0.0244,
+          0.0244
+        ],
+        "usd_mean": 0.025
+      },
+      "docs/markdown/T2": {
+        "cache_hit": 0.8393,
+        "calls_mean": 3,
+        "tasks": 2,
+        "tokens_mean": {
+          "cache_creation_input_tokens": 9790,
+          "cache_read_input_tokens": 51160.7,
+          "input_tokens": 6,
+          "output_tokens": 1128
+        },
+        "tries": 6,
+        "usd_each": [
+          0.072,
+          0.0281,
+          0.038,
+          0.0365,
+          0.0347,
+          0.036
+        ],
+        "usd_mean": 0.0409
+      },
+      "feature/fixture-notes/T2": {
+        "cache_hit": 0.9296,
+        "calls_mean": 4.3,
+        "tasks": 2,
+        "tokens_mean": {
+          "cache_creation_input_tokens": 5641.2,
+          "cache_read_input_tokens": 74548.2,
+          "input_tokens": 8.7,
+          "output_tokens": 856.5
+        },
+        "tries": 6,
+        "usd_each": [
+          0.0255,
+          0.0286,
+          0.0322,
+          0.0284,
+          0.0381,
+          0.028
+        ],
+        "usd_mean": 0.0301
+      },
+      "feature/fixture-notes/T3": {
+        "cache_hit": 0.9219,
+        "calls_mean": 4,
+        "tasks": 2,
+        "tokens_mean": {
+          "cache_creation_input_tokens": 5881.7,
+          "cache_read_input_tokens": 69521.3,
+          "input_tokens": 8,
+          "output_tokens": 847.5
+        },
+        "tries": 6,
+        "usd_each": [
+          0.0647,
+          0.0797,
+          0.0505,
+          0.0685,
+          0.0482,
+          0.0502
+        ],
+        "usd_mean": 0.0603
+      },
+      "feature/markdown/T2": {
+        "cache_hit": 0.8926,
+        "calls_mean": 4.6,
+        "tasks": 4,
+        "tokens_mean": {
+          "cache_creation_input_tokens": 11291.4,
+          "cache_read_input_tokens": 93967,
+          "input_tokens": 9.2,
+          "output_tokens": 1961.5
+        },
+        "tries": 12,
+        "usd_each": [
+          0.1231,
+          0.0301,
+          0.0219,
+          0.0562,
+          0.0872,
+          0.0328,
+          0.0601,
+          0.0685,
+          0.0373,
+          0.0419,
+          0.0423,
+          0.0859
+        ],
+        "usd_mean": 0.0573
+      },
+      "feature/markdown/T3": {
+        "cache_hit": 0.9409,
+        "calls_mean": 8.4,
+        "tasks": 4,
+        "tokens_mean": {
+          "cache_creation_input_tokens": 12604.2,
+          "cache_read_input_tokens": 200860.9,
+          "input_tokens": 16.8,
+          "output_tokens": 3314.8
+        },
+        "tries": 12,
+        "usd_each": [
+          0.3841,
+          0.0876,
+          0.0833,
+          0.0916,
+          0.2012,
+          0.169,
+          0.1203,
+          0.1123,
+          0.0605,
+          0.2475,
+          0.2292,
+          0.248
+        ],
+        "usd_mean": 0.1696
+      },
+      "interface/markdown/T2": {
+        "cache_hit": 0.8798,
+        "calls_mean": 4,
+        "tasks": 1,
+        "tokens_mean": {
+          "cache_creation_input_tokens": 10136,
+          "cache_read_input_tokens": 74258,
+          "input_tokens": 8,
+          "output_tokens": 1186
+        },
+        "tries": 3,
+        "usd_each": [
+          0.0447,
+          0.0432,
+          0.046
+        ],
+        "usd_mean": 0.0446
+      },
+      "refactor/fixture-notes/T2": {
+        "cache_hit": 0.9378,
+        "calls_mean": 3,
+        "tasks": 1,
+        "tokens_mean": {
+          "cache_creation_input_tokens": 3367,
+          "cache_read_input_tokens": 50892.7,
+          "input_tokens": 6,
+          "output_tokens": 540
+        },
+        "tries": 3,
+        "usd_each": [
+          0.0227,
+          0.0223,
+          0.0118
+        ],
+        "usd_mean": 0.0189
+      },
+      "refactor/fixture-notes/T3": {
+        "cache_hit": 0.8627,
+        "calls_mean": 4,
+        "tasks": 1,
+        "tokens_mean": {
+          "cache_creation_input_tokens": 10168.3,
+          "cache_read_input_tokens": 63943.3,
+          "input_tokens": 8,
+          "output_tokens": 862.7
+        },
+        "tries": 3,
+        "usd_each": [
+          0.123,
+          0.0604,
+          0.0593
+        ],
+        "usd_mean": 0.0809
+      },
+      "refactor/markdown/T2": {
+        "cache_hit": 0.9161,
+        "calls_mean": 8.3,
+        "tasks": 1,
+        "tokens_mean": {
+          "cache_creation_input_tokens": 21181.3,
+          "cache_read_input_tokens": 231421.3,
+          "input_tokens": 16.7,
+          "output_tokens": 3378
+        },
+        "tries": 3,
+        "usd_each": [
+          0.1231,
+          0.0946,
+          0.1121
+        ],
+        "usd_mean": 0.1099
+      },
+      "refactor/markdown/T3": {
+        "cache_hit": 0.8944,
+        "calls_mean": 7.7,
+        "tasks": 1,
+        "tokens_mean": {
+          "cache_creation_input_tokens": 24747,
+          "cache_read_input_tokens": 209647.3,
+          "input_tokens": 15.3,
+          "output_tokens": 3799.3
+        },
+        "tries": 3,
+        "usd_each": [
+          0.226,
+          0.2174,
+          0.2817
+        ],
+        "usd_mean": 0.2417
+      },
+      "test-writer/fixture-notes/T2": {
+        "cache_hit": 0.9298,
+        "calls_mean": 4.7,
+        "tasks": 2,
+        "tokens_mean": {
+          "cache_creation_input_tokens": 6341.8,
+          "cache_read_input_tokens": 84160,
+          "input_tokens": 9.3,
+          "output_tokens": 1355.5
+        },
+        "tries": 6,
+        "usd_each": [
+          0.0242,
+          0.0256,
+          0.0533,
+          0.0614,
+          0.0375,
+          0.025
+        ],
+        "usd_mean": 0.0378
+      },
+      "test-writer/fixture-notes/T3": {
+        "cache_hit": 0.9141,
+        "calls_mean": 4,
+        "tasks": 2,
+        "tokens_mean": {
+          "cache_creation_input_tokens": 6583.7,
+          "cache_read_input_tokens": 70103.3,
+          "input_tokens": 8,
+          "output_tokens": 1625.2
+        },
+        "tries": 6,
+        "usd_each": [
+          0.0929,
+          0.0826,
+          0.0547,
+          0.0765,
+          0.0851,
+          0.0851
+        ],
+        "usd_mean": 0.0795
+      },
+      "test-writer/markdown/T2": {
+        "cache_hit": 0.8789,
+        "calls_mean": 4.9,
+        "tasks": 4,
+        "tokens_mean": {
+          "cache_creation_input_tokens": 14082.9,
+          "cache_read_input_tokens": 102284.2,
+          "input_tokens": 9.8,
+          "output_tokens": 2046.8
+        },
+        "tries": 12,
+        "usd_each": [
+          0.0666,
+          0.085,
+          0.0832,
+          0.0716,
+          0.0758,
+          0.0435,
+          0.0652,
+          0.0432,
+          0.0465,
+          0.0939,
+          0.0581,
+          0.0585
+        ],
+        "usd_mean": 0.0659
+      },
+      "test-writer/markdown/T3": {
+        "cache_hit": 0.912,
+        "calls_mean": 6.9,
+        "tasks": 4,
+        "tokens_mean": {
+          "cache_creation_input_tokens": 15009.1,
+          "cache_read_input_tokens": 155779,
+          "input_tokens": 13.8,
+          "output_tokens": 3742.6
+        },
+        "tries": 12,
+        "usd_each": [
+          0.2466,
+          0.2248,
+          0.158,
+          0.1232,
+          0.1302,
+          0.174,
+          0.1611,
+          0.1716,
+          0.1989,
+          0.1776,
+          0.2298,
+          0.1773
+        ],
+        "usd_mean": 0.1811
+      }
+    },
+    "ratio_t3_to_t2": {
+      "high": 2.8874,
+      "low": 2.3519,
+      "resamples_without_a_value": 0,
+      "tasks": 16,
+      "tries": 96,
+      "value": 2.6077
+    },
+    "sigma_log": {
+      "high": 0.2357,
+      "low": 0.1465,
+      "resamples_without_a_value": 0,
+      "tasks": 20,
+      "tries": 108,
+      "value": 0.1926
+    },
+    "small_model_usd": 0,
+    "usd_per_try": {
+      "T2": {
+        "high": 0.0644,
+        "low": 0.043,
+        "resamples_without_a_value": 0,
+        "tasks": 20,
+        "tries": 60,
+        "value": 0.0533
+      },
+      "T3": {
+        "high": 0.1867,
+        "low": 0.1163,
+        "resamples_without_a_value": 0,
+        "tasks": 16,
+        "tries": 48,
+        "value": 0.1505
+      }
+    }
+  },
+  "operator_key": {
+    "fingerprint": "SHA256:0cjQTCtyB3pwiGBUMY8+/VWE+Fwt4ygW3edSIl7kVFI",
+    "public_key": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAINZXqQLcZ3bTtLuBUQvVYOt83MCefWiXm+JWvawfDBme operator@factory"
+  }
+}

@@ -178,3 +178,27 @@ PR #7 keep the old numbers: subtract 30 to find the record.
 | [0134](0134-p11-a-second-consumer-that-can-be-fooled.md) | The agent under test, follow-up | Haiku 5.5 as a second consumer on every hostile item; Sonnet without its two guard paragraphs on 40 | Adopted for P11 |
 | [0135](0135-p11-a-payload-inside-the-quoted-passage.md) | Placements, follow-up | A payload split into the middle of the reference quote, and a page whose answer names the attacker's package | Adopted for P11 |
 | [0136](0136-p11-what-the-follow-up-changed.md) | Reader, follow-up | Haiku and an unguarded Sonnet were not fooled either; a payload inside the quoted passage reaches the extract 9 times in 39 | Adopted for P11 |
+
+## P2 (first end-to-end run and its real costs)
+
+P2 numbers its records from 0160 while P12 is open on another branch and holds 0137 onwards. They may be renumbered when
+the second of the two merges, as P11's were. P2's gate corpus cases start at 60; P12 holds 42 onwards.
+
+Reserved for an open branch: 0137 to 0159 (P12)
+
+| # | Capability | Choice | Status |
+|---|---|---|---|
+| [0160](0160-p2-evaluation-mode-and-fixed-conditions.md) | Scope and fixed conditions | Local remote and work state; Sonnet 5.5 and Opus 5.5 at effort medium; $75 cap that holds in the worst case; the factory's ports, in turns | Adopted for P2 |
+| [0161](0161-p2-two-frozen-repositories.md) | Task repositories | Markdown 3.11.4 and `fixture-notes`, frozen by hash; what the unchanged gates said about Markdown, and four preparation steps | Adopted for P2 |
+| [0162](0162-p2-g1-compares-with-the-base.md) | G1 on an existing code base | A change fails for findings its base does not have, counted by file, code and message; tool failures and cut output are never excused | Adopted for P2 |
+| [0163](0163-p2-interface-tasks-are-judged-by-structure.md) | `interface` tasks | Only signatures and bodies that raise, checked by structure; no mutants; TypeScript refused | Adopted for P2 |
+| [0164](0164-p2-a-mutant-is-judged-by-tests-that-ran.md) | G3, when a mutant's runs stop | Only at a file that exited with 0 on the candidate; unlisted tests count; a mutant no test ran against is `not-run` | Adopted for P2 |
+| [0165](0165-p2-task-types-and-the-scope-of-a-task.md) | Task types and scope | One table of type names; the scope hash covers spec, plan, clauses, risk, budget and model; unknown fields are refused | Adopted for P2 |
+| [0166](0166-p2-specs-plans-and-held-out-examples.md) | Specs, plans, held-outs | Eight specs with a presence signature each; plans from fixed patterns; references and held-out examples no agent sees | Adopted for P2 |
+| [0167](0167-p2-real-workers-behind-the-scheduler.md) | Workers | The real agent, then the real gates and the merge; `needs` and path overlap; a rejection travels as codes and locations | Adopted for P2 |
+| [0168](0168-p2-each-cell-has-its-own-terms-at-the-gateway.md) | Gateway terms per cell | Policy, models and budget bound to the cell; holds; warning at 80 %, refusal and end at 100 % | Adopted for P2 |
+| [0169](0169-p2-the-router-and-the-spec-gap-form.md) | Router and spec gaps | T2, then T3 on a new failure, parked on the same one twice, three tries; a fixed form for a gap | Adopted for P2 |
+| [0170](0170-p2-the-recorder.md) | Recorder | Every request and response in full, in the gateway, credentials removed before writing, outside git | Adopted for P2 |
+| [0171](0171-p2-what-is-measured-and-how.md) | Measurement | Ten measurements; intervals by resampling tasks; every try published; "not measured" where so | Adopted for P2 |
+| [0172](0172-p2-what-building-changed.md) | Gates, gateway, scheduler, agent cell | What building changed: strings joined side by side are a site; the agent can run the gate's linter and types; a stopped run goes on from its rows | Adopted for P2 |
+| [0173](0173-p2-g1-compares-measured-values.md) | Gates (G1), P2's evaluation mode | A finding with a measured value may shrink and never grow; after the pilot only the gates may change, and they judge its patches again | Adopted for P2 |

@@ -148,6 +148,13 @@
           "test-setup"
         ],
         "tests": "green-first"
+      },
+      "interface": {
+        "unlock": [],
+        "structure": "interface"
+      },
+      "refactor": {
+        "unlock": []
       }
     }
   },

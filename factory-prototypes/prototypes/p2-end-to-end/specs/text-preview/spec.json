@@ -1,0 +1,73 @@
+{
+  "schema": "factory.p2-spec/1",
+  "id": "text-preview",
+  "risk": "low",
+  "title": "A plain text preview of a document",
+  "kind": "feature-api",
+  "size": "medium",
+  "repository": "markdown",
+  "why": "Link lists and search results show a line of plain text for each page. Every site cuts it out of the HTML in its own way.",
+  "clauses": [
+    {
+      "id": "C1",
+      "text": "A new module `markdown/preview.py` has a function `preview(text, limit=160)`. It takes a document in Markdown's basic syntax, without extensions, and returns the text of its first paragraph as a reader sees it: no markup, entities as the characters they stand for, and every run of white space as one space.",
+      "examples": [
+        {
+          "given": "`preview(\"Some *very* good `code`.\")`",
+          "then": "`Some very good code.`"
+        },
+        {
+          "given": "`preview(\"Fish &amp; chips\")`",
+          "then": "`Fish & chips`"
+        }
+      ]
+    },
+    {
+      "id": "C2",
+      "text": "Only a paragraph that stands on its own counts. Headings, lists, quotes and code blocks are skipped, with any paragraph inside them. A document without such a paragraph gives an empty text.",
+      "examples": [
+        {
+          "given": "A heading, then a quote, then the paragraph `Text.`",
+          "then": "`Text.`"
+        },
+        {
+          "given": "A document with only a heading",
+          "then": "An empty text"
+        }
+      ]
+    },
+    {
+      "id": "C3",
+      "text": "A text longer than `limit` characters is cut at a space and gets `…` at its end. It keeps as many whole words as fit, and the result, `…` included, is never longer than `limit`. When not even the first word fits, that word is cut.",
+      "examples": [
+        {
+          "given": "`preview(\"one two three\", 10)`",
+          "then": "`one two…`"
+        },
+        {
+          "given": "`preview(\"abcdefghij\", 5)`",
+          "then": "`abcd…`"
+        }
+      ]
+    }
+  ],
+  "out_of_scope": [
+    "Options for extensions.",
+    "Summaries of more than one paragraph.",
+    "No entry in the change log.",
+    "No new dependency."
+  ],
+  "ceiling_usd": 15,
+  "after": [],
+  "paths": {
+    "source": [
+      "markdown/preview.py"
+    ],
+    "tests": [
+      "tests/test_preview.py"
+    ],
+    "docs": [
+      "docs/preview.md"
+    ]
+  }
+}

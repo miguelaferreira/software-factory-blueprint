@@ -175,3 +175,7 @@ class Policy:
     def tests_rule(self, task_type: str) -> str:
         """What a task type's new or changed tests must do on the base (0049): "red-first", "green-first" or ""."""
         return self.data["protected"]["task_types"].get(task_type, {}).get("tests", "")
+
+    def structure_rule(self, task_type: str) -> str:
+        """What a task type's source may look like, when that is judged in place of its mutants (0163), or ""."""
+        return self.data["protected"]["task_types"].get(task_type, {}).get("structure", "")

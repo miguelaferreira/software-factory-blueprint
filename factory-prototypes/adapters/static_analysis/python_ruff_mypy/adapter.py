@@ -53,7 +53,9 @@ class PythonRuffMypy:
                 found.append((m["code"], f"{m['path']}:{m['line']}", m["message"]))
             elif step["name"] == "mypy" and (m := MYPY_LINE.match(line)) and m["level"] == "error":
                 found.append((m["code"] or "mypy", f"{m['path']}:{m['line']}", m["message"]))
-        if step["exit_code"] != 0 and not found:
+        # 0 is clean and 1 is findings for all three. Anything else stopped early (mypy at a syntax error, ruff at a file
+        # it cannot parse), so what it did print is not the whole answer (0162).
+        if step["exit_code"] not in (0, 1) or (step["exit_code"] != 0 and not found):
             found.append((f"{step['name']}-failed", step["name"], step["output"][-300:] or f"exit {step['exit_code']}"))
         return found
 

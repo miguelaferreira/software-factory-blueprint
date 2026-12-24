@@ -1,0 +1,14 @@
+diff --git a/markdown/preview.py b/markdown/preview.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..97506f4b12bae2c4feb98d48cf17d89f8a386cef
+--- /dev/null
++++ b/markdown/preview.py
+@@ -0,0 +1,8 @@
++"""Plain text previews of a document."""
++
++from __future__ import annotations
++
++
++def preview(text: str, limit: int = 160) -> str:
++    """Return the text of the first paragraph of `text`, at most `limit` characters long."""
++    raise NotImplementedError

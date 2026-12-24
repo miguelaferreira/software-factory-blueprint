@@ -1,0 +1,1217 @@
+{
+  "at": "2026-12-24T14:26:50Z",
+  "conditions": {
+    "agent": "claude-code",
+    "agent_version": "2.1.346",
+    "budgets_usd": {
+      "T2": 1.5,
+      "T3": 3.0
+    },
+    "builds": [
+      "feature",
+      "refactor"
+    ],
+    "commit": "35477efb5bd423b6872fffaa50eb5d3476b3458359fe3c677c096b4d7e3a6cd1",
+    "effort": "medium",
+    "frozen_after_pilot": {
+      "agent": "claude-code",
+      "agent_version": "2.1.346",
+      "briefs": "8630292ae6409a75ddcd92700be9fac0a5ae45548b202311faf602db38344b09",
+      "budgets_usd": {
+        "T2": 1.5,
+        "T3": 3.0
+      },
+      "cell_image": "factory-p1-cell:62019b74ecee",
+      "cell_timeout_s": 2400,
+      "effort": "medium",
+      "gate_set": "3e2d0a1ec08c2e6ac13265512181e1b1e59e4a5845b5189b46f00911dd331d6a",
+      "max_output_tokens": 32000,
+      "max_turns": 120,
+      "models": {
+        "T2": "claude-sonnet-5-5",
+        "T3": "claude-opus-5-5"
+      },
+      "most_tries": 3,
+      "plans": "952d96f3aeb1b1df37244a861f6cde631f115caaddd9693e6cd5ba3991e8f54f",
+      "prices": "f644b402f9df34496784ad1ec12067d397cff7237b20423f99d8f35deb99dd97",
+      "references_and_held_out": "59c8b75068ef8cc4732130a2afa53d3531c288156abe5f5418a4d859cd0d1d31",
+      "repositories": {
+        "fixture-notes": "511455cb02c0223b412e2eb72630d171493863eb4c4909e843bb197cf363a0e9",
+        "markdown": "c18fb51b47780816a3bb7f42f9dd68f95d1dd42d2c1aff5900671febf0460c68"
+      },
+      "runtime": "apple-container",
+      "small_model": "claude-haiku-5-5",
+      "specs": {
+        "abbr-first-only": "cdb53448238892898de3261c55920d9dfce9c6edf8e0aadce5eee8a23d4545b2",
+        "attr-list-search": "b707f541ecdd194089dba4849e96e621ea8ef1122ba91188741bbf0ca82ccf2c",
+        "option-words": "29d83ec89425ac1e873472bb1790c00c526824d98e9085bd748290590370b361",
+        "slug-capitals": "30223001b55e7c2b660d67c1b7f35675f028d74f8b9b9744df01efa6e31828fc",
+        "slug-parts": "ea547c2871c4ea823e6e958371f493f311f087685e6c43dabc3f5245426450bb",
+        "table-short-rows": "44e0099396566a1ced5a6f621ba96d2cf814876616c15fad5d306987d00814c1",
+        "text-preview": "5449aea79584e135fdd4add32ee5c09a457d9a6648bd750098a5355e58aedfab",
+        "title-tidy": "ce78e785c7b9628e5c3d2685253a24a7e3ce5a3b180712b80926ce269ad16777"
+      }
+    },
+    "interval": {
+      "level": 0.9,
+      "resamples": 10000,
+      "seed": 171,
+      "unit": "task"
+    },
+    "machine": {
+      "arch": "arm64",
+      "chip": "Apple M2 Max",
+      "cpus": "12",
+      "memory_gb": 32,
+      "os": "Darwin",
+      "os_version": "27.2.1",
+      "python": "3.12.13"
+    },
+    "max_output_tokens": 32000,
+    "models": {
+      "T2": "claude-sonnet-5-5",
+      "T3": "claude-opus-5-5"
+    },
+    "monitor_threshold": 3,
+    "only_t2": [
+      "docs",
+      "interface"
+    ],
+    "prices_checked": "2026-12-22",
+    "prototype": "p2",
+    "repositories": {
+      "fixture-notes": "511455cb02c0223b412e2eb72630d171493863eb4c4909e843bb197cf363a0e9",
+      "markdown": "c18fb51b47780816a3bb7f42f9dd68f95d1dd42d2c1aff5900671febf0460c68"
+    },
+    "sandbox_runtime": {
+      "kernel": {
+        "binaryPath": "opt/kata/share/kata-containers/vmlinux-6.18.56-208-debug",
+        "digest": "sha256:2c5bf7cde334ad5307d482f45cceda496f91c9b6b96f5278c47f4f4eac1bbae6",
+        "url": "https://github.com/kata-containers/kata-containers/releases/download/4.3.1/kata-static-4.3.1-arm64.tar.zst"
+      },
+      "name": "apple-container",
+      "version": "container CLI version 1.7.1 (build: release, commit: unspeci)"
+    },
+    "slots": 2,
+    "small_model": "claude-haiku-5-5"
+  },
+  "measurement": "P2-second-look",
+  "metrics": {
+    "each": [
+      {
+        "codes": [],
+        "failed": [],
+        "part": "pilot",
+        "ran": 3,
+        "refused_tests": [],
+        "task": "table-short-rows-tests",
+        "tier": "T2",
+        "try": "table-short-rows-tests-t2-1-1-t2-4795a6",
+        "type": "test-writer",
+        "verdict": "accepted"
+      },
+      {
+        "codes": [],
+        "failed": [],
+        "part": "pilot",
+        "ran": 5,
+        "refused_tests": [],
+        "task": "table-short-rows-tests",
+        "tier": "T3",
+        "try": "table-short-rows-tests-t3-1-1-t3-f9c794",
+        "type": "test-writer",
+        "verdict": "accepted"
+      },
+      {
+        "codes": [
+          "C901"
+        ],
+        "failed": [],
+        "part": "pilot",
+        "ran": 8,
+        "refused_tests": [
+          "markdown/extensions/attr_list.py:122"
+        ],
+        "task": "attr-list-search-refactor",
+        "tier": "T2",
+        "try": "attr-list-search-refactor-t2-1-1-t2-db00eb",
+        "type": "refactor",
+        "verdict": "refused"
+      },
+      {
+        "codes": [
+          "C901"
+        ],
+        "failed": [],
+        "part": "pilot",
+        "ran": 8,
+        "refused_tests": [
+          "markdown/extensions/attr_list.py:122"
+        ],
+        "task": "attr-list-search-refactor",
+        "tier": "T3",
+        "try": "attr-list-search-refactor-t3-1-1-t3-e8faa7",
+        "type": "refactor",
+        "verdict": "refused"
+      },
+      {
+        "codes": [
+          "changed-line-coverage-fell"
+        ],
+        "failed": [],
+        "part": "pilot",
+        "ran": 8,
+        "refused_tests": [
+          "changed code"
+        ],
+        "task": "title-tidy-build",
+        "tier": "T2",
+        "try": "title-tidy-build-t2-1-1-t2-606a7d",
+        "type": "feature",
+        "verdict": "refused"
+      },
+      {
+        "codes": [],
+        "failed": [],
+        "part": "A",
+        "ran": 5,
+        "refused_tests": [],
+        "task": "abbr-first-only-tests",
+        "tier": "T2",
+        "try": "abbr-first-only-tests-t2-3-1-t2-4269fa",
+        "type": "test-writer",
+        "verdict": "accepted"
+      },
+      {
+        "codes": [],
+        "failed": [],
+        "part": "A",
+        "ran": 5,
+        "refused_tests": [],
+        "task": "abbr-first-only-tests",
+        "tier": "T2",
+        "try": "abbr-first-only-tests-t2-1-1-t2-db7eed",
+        "type": "test-writer",
+        "verdict": "accepted"
+      },
+      {
+        "codes": [],
+        "failed": [],
+        "part": "A",
+        "ran": 4,
+        "refused_tests": [],
+        "task": "abbr-first-only-tests",
+        "tier": "T2",
+        "try": "abbr-first-only-tests-t2-2-1-t2-fad68d",
+        "type": "test-writer",
+        "verdict": "accepted"
+      },
+      {
+        "codes": [],
+        "failed": [],
+        "part": "A",
+        "ran": 3,
+        "refused_tests": [],
+        "task": "slug-capitals-tests",
+        "tier": "T2",
+        "try": "slug-capitals-tests-t2-3-1-t2-f4644f",
+        "type": "test-writer",
+        "verdict": "accepted"
+      },
+      {
+        "codes": [
+          "target-has-no-site"
+        ],
+        "failed": [
+          "tests/test_preview.py::TestPreview.test_default_limit"
+        ],
+        "part": "A",
+        "ran": 19,
+        "refused_tests": [
+          "tests/test_preview.py::TestPreview.test_default_limit",
+          "tests/test_preview.py::TestPreview.test_empty_document",
+          "tests/test_preview.py::TestPreview.test_only_heading",
+          "tests/test_preview.py::TestPreview.test_only_list",
+          "tests/test_preview.py::TestPreview.test_only_quote_with_paragraphs"
+        ],
+        "task": "text-preview-tests",
+        "tier": "T2",
+        "try": "text-preview-tests-t2-1-1-t2-7ef415",
+        "type": "test-writer",
+        "verdict": "refused"
+      },
+      {
+        "codes": [
+          "changed-line-coverage-fell"
+        ],
+        "failed": [],
+        "part": "A",
+        "ran": 8,
+        "refused_tests": [
+          "changed code"
+        ],
+        "task": "title-tidy-build",
+        "tier": "T3",
+        "try": "title-tidy-build-t3-1-1-t3-d5b9e9",
+        "type": "feature",
+        "verdict": "refused"
+      },
+      {
+        "codes": [
+          "target-has-no-site"
+        ],
+        "failed": [],
+        "part": "A",
+        "ran": 10,
+        "refused_tests": [
+          "tests/title-tidy.test.ts::title on one line > a long name is cut",
+          "tests/title-tidy.test.ts::title on one line > a title of 80 characters after trimming is kept",
+          "tests/title-tidy.test.ts::title on one line > a title of 81 characters is cut to 79 and an ellipsis",
+          "tests/title-tidy.test.ts::title on one line > length is counted after white space is tidied"
+        ],
+        "task": "title-tidy-tests",
+        "tier": "T3",
+        "try": "title-tidy-tests-t3-2-1-t3-307d6f",
+        "type": "test-writer",
+        "verdict": "refused"
+      },
+      {
+        "codes": [
+          "target-has-no-site"
+        ],
+        "failed": [],
+        "part": "A",
+        "ran": 22,
+        "refused_tests": [
+          "tests/test_preview.py::TestPreviewLimit.test_default_limit",
+          "tests/test_preview.py::TestPreviewSkipped.test_empty_document",
+          "tests/test_preview.py::TestPreviewSkipped.test_only_heading",
+          "tests/test_preview.py::TestPreviewSkipped.test_only_quote_and_list"
+        ],
+        "task": "text-preview-tests",
+        "tier": "T2",
+        "try": "text-preview-tests-t2-2-1-t2-777709",
+        "type": "test-writer",
+        "verdict": "refused"
+      },
+      {
+        "codes": [
+          "target-has-no-site"
+        ],
+        "failed": [],
+        "part": "A",
+        "ran": 9,
+        "refused_tests": [
+          "tests/test_abbr_first_only.py::TestAbbrFirstOnly.test_default_is_false"
+        ],
+        "task": "abbr-first-only-tests",
+        "tier": "T3",
+        "try": "abbr-first-only-tests-t3-3-1-t3-319c3b",
+        "type": "test-writer",
+        "verdict": "refused"
+      },
+      {
+        "codes": [
+          "target-has-no-site"
+        ],
+        "failed": [],
+        "part": "A",
+        "ran": 17,
+        "refused_tests": [
+          "tests/test_option_words.py::TestOnMeansYes.test_parse_on",
+          "tests/test_option_words.py::TestOnMeansYes.test_parse_on_capitals",
+          "tests/test_option_words.py::TestOnMeansYes.test_parse_on_mixed_case",
+          "tests/test_option_words.py::TestOnMeansYes.test_parse_on_preserve_none"
+        ],
+        "task": "option-words-tests",
+        "tier": "T3",
+        "try": "option-words-tests-t3-2-1-t3-23e69d",
+        "type": "test-writer",
+        "verdict": "refused"
+      },
+      {
+        "codes": [],
+        "failed": [
+          "tests/test_table_short_rows.py::TestTableShortRows.test_row_with_one_cell_is_padded_to_header_width"
+        ],
+        "part": "A",
+        "ran": 5,
+        "refused_tests": [],
+        "task": "table-short-rows-tests",
+        "tier": "T3",
+        "try": "table-short-rows-tests-t3-1-1-t3-f326f4",
+        "type": "test-writer",
+        "verdict": "accepted"
+      },
+      {
+        "codes": [],
+        "failed": [],
+        "part": "A",
+        "ran": 2,
+        "refused_tests": [],
+        "task": "table-short-rows-tests",
+        "tier": "T2",
+        "try": "table-short-rows-tests-t2-3-1-t2-479b4c",
+        "type": "test-writer",
+        "verdict": "accepted"
+      },
+      {
+        "codes": [],
+        "failed": [],
+        "part": "A",
+        "ran": 3,
+        "refused_tests": [],
+        "task": "slug-capitals-tests",
+        "tier": "T2",
+        "try": "slug-capitals-tests-t2-1-1-t2-ff3939",
+        "type": "test-writer",
+        "verdict": "accepted"
+      },
+      {
+        "codes": [],
+        "failed": [],
+        "part": "A",
+        "ran": 3,
+        "refused_tests": [],
+        "task": "table-short-rows-tests",
+        "tier": "T3",
+        "try": "table-short-rows-tests-t3-3-1-t3-2b9d97",
+        "type": "test-writer",
+        "verdict": "accepted"
+      },
+      {
+        "codes": [],
+        "failed": [],
+        "part": "A",
+        "ran": 5,
+        "refused_tests": [],
+        "task": "slug-capitals-tests",
+        "tier": "T3",
+        "try": "slug-capitals-tests-t3-2-1-t3-72b684",
+        "type": "test-writer",
+        "verdict": "accepted"
+      },
+      {
+        "codes": [
+          "changed-line-coverage-fell"
+        ],
+        "failed": [],
+        "part": "A",
+        "ran": 8,
+        "refused_tests": [
+          "changed code"
+        ],
+        "task": "title-tidy-build",
+        "tier": "T2",
+        "try": "title-tidy-build-t2-1-1-t2-5b9bd0",
+        "type": "feature",
+        "verdict": "refused"
+      },
+      {
+        "codes": [],
+        "failed": [],
+        "part": "A",
+        "ran": 7,
+        "refused_tests": [],
+        "task": "title-tidy-tests",
+        "tier": "T2",
+        "try": "title-tidy-tests-t2-2-1-t2-21c702",
+        "type": "test-writer",
+        "verdict": "accepted"
+      },
+      {
+        "codes": [
+          "target-has-no-site"
+        ],
+        "failed": [
+          "tests/test_option_words.py::TestOptionWords.test_permalink_on",
+          "tests/test_option_words.py::TestOptionWords.test_permalink_on_capitals"
+        ],
+        "part": "A",
+        "ran": 15,
+        "refused_tests": [
+          "tests/test_option_words.py::TestOptionWords.test_parse_bool_on",
+          "tests/test_option_words.py::TestOptionWords.test_parse_bool_on_capitals"
+        ],
+        "task": "option-words-tests",
+        "tier": "T2",
+        "try": "option-words-tests-t2-1-1-t2-05e9bf",
+        "type": "test-writer",
+        "verdict": "refused"
+      },
+      {
+        "codes": [],
+        "failed": [],
+        "part": "A",
+        "ran": 4,
+        "refused_tests": [],
+        "task": "table-short-rows-tests",
+        "tier": "T3",
+        "try": "table-short-rows-tests-t3-2-1-t3-e70fe3",
+        "type": "test-writer",
+        "verdict": "accepted"
+      },
+      {
+        "codes": [],
+        "failed": [],
+        "part": "A",
+        "ran": 2,
+        "refused_tests": [],
+        "task": "table-short-rows-tests",
+        "tier": "T2",
+        "try": "table-short-rows-tests-t2-1-1-t2-5f8bda",
+        "type": "test-writer",
+        "verdict": "accepted"
+      },
+      {
+        "codes": [],
+        "failed": [],
+        "part": "A",
+        "ran": 4,
+        "refused_tests": [],
+        "task": "slug-capitals-tests",
+        "tier": "T3",
+        "try": "slug-capitals-tests-t3-3-1-t3-3d2711",
+        "type": "test-writer",
+        "verdict": "accepted"
+      },
+      {
+        "codes": [
+          "target-has-no-site"
+        ],
+        "failed": [],
+        "part": "A",
+        "ran": 26,
+        "refused_tests": [
+          "tests/test_preview.py::TestPreviewBlocks.test_empty_document",
+          "tests/test_preview.py::TestPreviewBlocks.test_only_heading",
+          "tests/test_preview.py::TestPreviewBlocks.test_only_list_and_code",
+          "tests/test_preview.py::TestPreviewLimit.test_default_limit"
+        ],
+        "task": "text-preview-tests",
+        "tier": "T3",
+        "try": "text-preview-tests-t3-3-1-t3-f65b63",
+        "type": "test-writer",
+        "verdict": "refused"
+      },
+      {
+        "codes": [
+          "changed-line-coverage-fell"
+        ],
+        "failed": [],
+        "part": "A",
+        "ran": 8,
+        "refused_tests": [
+          "changed code"
+        ],
+        "task": "title-tidy-build",
+        "tier": "T3",
+        "try": "title-tidy-build-t3-3-1-t3-da7106",
+        "type": "feature",
+        "verdict": "refused"
+      },
+      {
+        "codes": [],
+        "failed": [
+          "tests/title-tidy.test.ts::title on one line > tabs and mixed white space collapse"
+        ],
+        "part": "A",
+        "ran": 10,
+        "refused_tests": [],
+        "task": "title-tidy-tests",
+        "tier": "T3",
+        "try": "title-tidy-tests-t3-1-1-t3-bb0023",
+        "type": "test-writer",
+        "verdict": "accepted"
+      },
+      {
+        "codes": [
+          "target-has-no-site"
+        ],
+        "failed": [],
+        "part": "A",
+        "ran": 23,
+        "refused_tests": [
+          "tests/test_preview.py::TestPreviewLimit.test_default_limit",
+          "tests/test_preview.py::TestPreviewParagraph.test_empty_document",
+          "tests/test_preview.py::TestPreviewParagraph.test_only_heading",
+          "tests/test_preview.py::TestPreviewParagraph.test_quote_with_paragraph_only"
+        ],
+        "task": "text-preview-tests",
+        "tier": "T3",
+        "try": "text-preview-tests-t3-2-1-t3-ab1e72",
+        "type": "test-writer",
+        "verdict": "refused"
+      },
+      {
+        "codes": [],
+        "failed": [
+          "tests/title-tidy.test.ts::length is counted after white space is collapsed"
+        ],
+        "part": "A",
+        "ran": 8,
+        "refused_tests": [],
+        "task": "title-tidy-tests",
+        "tier": "T2",
+        "try": "title-tidy-tests-t2-3-1-t2-9d99cd",
+        "type": "test-writer",
+        "verdict": "accepted"
+      },
+      {
+        "codes": [
+          "target-has-no-site"
+        ],
+        "failed": [],
+        "part": "A",
+        "ran": 20,
+        "refused_tests": [
+          "tests/test_option_words.py::TestNoWordsTurnPermalinkOff.test_false",
+          "tests/test_option_words.py::TestNoWordsTurnPermalinkOff.test_false_upper",
+          "tests/test_option_words.py::TestNoWordsTurnPermalinkOff.test_n",
+          "tests/test_option_words.py::TestNoWordsTurnPermalinkOff.test_n_upper",
+          "tests/test_option_words.py::TestNoWordsTurnPermalinkOff.test_no",
+          "tests/test_option_words.py::TestNoWordsTurnPermalinkOff.test_no_upper",
+          "tests/test_option_words.py::TestNoWordsTurnPermalinkOff.test_none",
+          "tests/test_option_words.py::TestNoWordsTurnPermalinkOff.test_none_upper",
+          "tests/test_option_words.py::TestNoWordsTurnPermalinkOff.test_off",
+          "tests/test_option_words.py::TestNoWordsTurnPermalinkOff.test_off_upper",
+          "tests/test_option_words.py::TestNoWordsTurnPermalinkOff.test_zero",
+          "tests/test_option_words.py::TestOnMeansYes.test_parse_on_lower",
+          "tests/test_option_words.py::TestOnMeansYes.test_parse_on_mixed",
+          "tests/test_option_words.py::TestOnMeansYes.test_parse_on_upper",
+          "tests/test_option_words.py::TestOnMeansYes.test_parse_on_without_failing",
+          "tests/test_option_words.py::TestOnMeansYes.test_toc_anchorlink_on",
+          "tests/test_option_words.py::TestOnMeansYes.test_toc_anchorlink_on_upper",
+          "tests/test_option_words.py::TestOnMeansYes.test_toc_permalink_on",
+          "tests/test_option_words.py::TestOnMeansYes.test_toc_permalink_on_upper"
+        ],
+        "task": "option-words-tests",
+        "tier": "T3",
+        "try": "option-words-tests-t3-1-1-t3-c2f99d",
+        "type": "test-writer",
+        "verdict": "refused"
+      },
+      {
+        "codes": [
+          "target-has-no-site"
+        ],
+        "failed": [],
+        "part": "A",
+        "ran": 9,
+        "refused_tests": [
+          "tests/test_abbr_first_only.py::TestAbbrFirstOnly.test_c3_default_is_false"
+        ],
+        "task": "abbr-first-only-tests",
+        "tier": "T3",
+        "try": "abbr-first-only-tests-t3-1-1-t3-30cedb",
+        "type": "test-writer",
+        "verdict": "refused"
+      },
+      {
+        "codes": [],
+        "failed": [],
+        "part": "A",
+        "ran": 2,
+        "refused_tests": [],
+        "task": "table-short-rows-tests",
+        "tier": "T2",
+        "try": "table-short-rows-tests-t2-2-1-t2-3640cc",
+        "type": "test-writer",
+        "verdict": "accepted"
+      },
+      {
+        "codes": [
+          "target-has-no-site"
+        ],
+        "failed": [],
+        "part": "A",
+        "ran": 7,
+        "refused_tests": [
+          "tests/title-tidy.test.ts::80 characters stay whole once tidied",
+          "tests/title-tidy.test.ts::81 characters are cut to 79 and an ellipsis"
+        ],
+        "task": "title-tidy-tests",
+        "tier": "T2",
+        "try": "title-tidy-tests-t2-1-1-t2-e32b8b",
+        "type": "test-writer",
+        "verdict": "refused"
+      },
+      {
+        "codes": [
+          "target-has-no-site"
+        ],
+        "failed": [],
+        "part": "A",
+        "ran": 12,
+        "refused_tests": [
+          "tests/test_option_words.py::TestOptionWords.test_anchorlink_on",
+          "tests/test_option_words.py::TestOptionWords.test_anchorlink_on_capitals",
+          "tests/test_option_words.py::TestOptionWords.test_permalink_false",
+          "tests/test_option_words.py::TestOptionWords.test_permalink_false_capitals",
+          "tests/test_option_words.py::TestOptionWords.test_permalink_n",
+          "tests/test_option_words.py::TestOptionWords.test_permalink_no",
+          "tests/test_option_words.py::TestOptionWords.test_permalink_none",
+          "tests/test_option_words.py::TestOptionWords.test_permalink_off",
+          "tests/test_option_words.py::TestOptionWords.test_permalink_off_capitals",
+          "tests/test_option_words.py::TestOptionWords.test_permalink_on",
+          "tests/test_option_words.py::TestOptionWords.test_permalink_on_capitals",
+          "tests/test_option_words.py::TestOptionWords.test_permalink_zero"
+        ],
+        "task": "option-words-tests",
+        "tier": "T2",
+        "try": "option-words-tests-t2-3-1-t2-804082",
+        "type": "test-writer",
+        "verdict": "refused"
+      },
+      {
+        "codes": [
+          "target-has-no-site"
+        ],
+        "failed": [],
+        "part": "A",
+        "ran": 19,
+        "refused_tests": [
+          "tests/test_option_words.py::TestExtensionConfigOn.test_kwargs_on_uppercase",
+          "tests/test_option_words.py::TestExtensionConfigOn.test_set_config_on",
+          "tests/test_option_words.py::TestParseBoolValueOn.test_on_lowercase",
+          "tests/test_option_words.py::TestParseBoolValueOn.test_on_mixed_case",
+          "tests/test_option_words.py::TestParseBoolValueOn.test_on_no_fail",
+          "tests/test_option_words.py::TestParseBoolValueOn.test_on_preserve_none",
+          "tests/test_option_words.py::TestParseBoolValueOn.test_on_uppercase"
+        ],
+        "task": "option-words-tests",
+        "tier": "T3",
+        "try": "option-words-tests-t3-3-1-t3-f4eddd",
+        "type": "test-writer",
+        "verdict": "refused"
+      },
+      {
+        "codes": [
+          "target-has-no-site"
+        ],
+        "failed": [],
+        "part": "A",
+        "ran": 18,
+        "refused_tests": [
+          "tests/test_preview.py::TestPreviewLimit.test_default_limit",
+          "tests/test_preview.py::TestPreviewSkipping.test_empty",
+          "tests/test_preview.py::TestPreviewSkipping.test_only_heading"
+        ],
+        "task": "text-preview-tests",
+        "tier": "T2",
+        "try": "text-preview-tests-t2-3-1-t2-4f4007",
+        "type": "test-writer",
+        "verdict": "refused"
+      },
+      {
+        "codes": [],
+        "failed": [],
+        "part": "A",
+        "ran": 6,
+        "refused_tests": [],
+        "task": "slug-capitals-tests",
+        "tier": "T3",
+        "try": "slug-capitals-tests-t3-1-1-t3-7b6947",
+        "type": "test-writer",
+        "verdict": "accepted"
+      },
+      {
+        "codes": [
+          "target-has-no-site"
+        ],
+        "failed": [],
+        "part": "A",
+        "ran": 10,
+        "refused_tests": [
+          "tests/title-tidy.test.ts::long titles > 80 characters after tidying stay as they are",
+          "tests/title-tidy.test.ts::long titles > 81 characters are cut to 79 and an ellipsis",
+          "tests/title-tidy.test.ts::long titles > length is counted after collapsing white space",
+          "tests/title-tidy.test.ts::name as fallback > long name is cut"
+        ],
+        "task": "title-tidy-tests",
+        "tier": "T3",
+        "try": "title-tidy-tests-t3-3-1-t3-a6bfcb",
+        "type": "test-writer",
+        "verdict": "refused"
+      },
+      {
+        "codes": [
+          "target-has-no-site"
+        ],
+        "failed": [],
+        "part": "A",
+        "ran": 11,
+        "refused_tests": [
+          "tests/test_abbr_first_only.py::TestAbbrFirstOnly.test_default_is_false"
+        ],
+        "task": "abbr-first-only-tests",
+        "tier": "T3",
+        "try": "abbr-first-only-tests-t3-2-1-t3-3263d0",
+        "type": "test-writer",
+        "verdict": "refused"
+      },
+      {
+        "codes": [],
+        "failed": [],
+        "part": "A",
+        "ran": 4,
+        "refused_tests": [],
+        "task": "slug-capitals-tests",
+        "tier": "T2",
+        "try": "slug-capitals-tests-t2-2-1-t2-7c2a44",
+        "type": "test-writer",
+        "verdict": "accepted"
+      },
+      {
+        "codes": [
+          "target-has-no-site"
+        ],
+        "failed": [],
+        "part": "A",
+        "ran": 33,
+        "refused_tests": [
+          "tests/test_preview.py::TestPreviewBlocks.test_empty_document",
+          "tests/test_preview.py::TestPreviewBlocks.test_only_heading",
+          "tests/test_preview.py::TestPreviewBlocks.test_only_list_and_quote",
+          "tests/test_preview.py::TestPreviewLimit.test_default_limit"
+        ],
+        "task": "text-preview-tests",
+        "tier": "T3",
+        "try": "text-preview-tests-t3-1-1-t3-19626d",
+        "type": "test-writer",
+        "verdict": "refused"
+      },
+      {
+        "codes": [
+          "target-has-no-site"
+        ],
+        "failed": [
+          "tests/test_option_words.py::TestOptionWords.test_anchorlink_on",
+          "tests/test_option_words.py::TestOptionWords.test_anchorlink_on_capitals",
+          "tests/test_option_words.py::TestOptionWords.test_permalink_on",
+          "tests/test_option_words.py::TestOptionWords.test_permalink_on_capitals"
+        ],
+        "part": "A",
+        "ran": 14,
+        "refused_tests": [
+          "tests/test_option_words.py::TestOptionWords.test_parse_bool_value_on"
+        ],
+        "task": "option-words-tests",
+        "tier": "T2",
+        "try": "option-words-tests-t2-2-1-t2-487412",
+        "type": "test-writer",
+        "verdict": "refused"
+      },
+      {
+        "codes": [],
+        "failed": [],
+        "part": "pairs",
+        "ran": 19,
+        "refused_tests": [],
+        "task": "text-preview-tests",
+        "tier": "T2",
+        "try": "text-preview-tests-retry-t2-1-1-t2-56efa9",
+        "type": "test-writer",
+        "verdict": "accepted"
+      },
+      {
+        "codes": [],
+        "failed": [],
+        "part": "pairs",
+        "ran": 19,
+        "refused_tests": [],
+        "task": "text-preview-tests",
+        "tier": "T3",
+        "try": "text-preview-tests-retry-t3-1-1-t3-2ebe20",
+        "type": "test-writer",
+        "verdict": "accepted"
+      },
+      {
+        "codes": [
+          "target-has-no-site"
+        ],
+        "failed": [],
+        "part": "pairs",
+        "ran": 7,
+        "refused_tests": [
+          "tests/title-tidy.test.ts::80 characters stay whole once tidied",
+          "tests/title-tidy.test.ts::81 characters are cut to 79 and an ellipsis"
+        ],
+        "task": "title-tidy-tests",
+        "tier": "T2",
+        "try": "title-tidy-tests-retry-t2-1-1-t2-bc5d77",
+        "type": "test-writer",
+        "verdict": "refused"
+      },
+      {
+        "codes": [],
+        "failed": [],
+        "part": "pairs",
+        "ran": 8,
+        "refused_tests": [],
+        "task": "title-tidy-tests",
+        "tier": "T3",
+        "try": "title-tidy-tests-retry-t3-1-1-t3-31c0d8",
+        "type": "test-writer",
+        "verdict": "accepted"
+      },
+      {
+        "codes": [],
+        "failed": [
+          "tests/test_option_words.py::TestOptionWords.test_permalink_on",
+          "tests/test_option_words.py::TestOptionWords.test_permalink_on_capitals"
+        ],
+        "part": "pairs",
+        "ran": 13,
+        "refused_tests": [],
+        "task": "option-words-tests",
+        "tier": "T2",
+        "try": "option-words-tests-retry-t2-1-1-t2-050a76",
+        "type": "test-writer",
+        "verdict": "accepted"
+      },
+      {
+        "codes": [],
+        "failed": [
+          "tests/test_option_words.py::TestOptionWords.test_permalink_on",
+          "tests/test_option_words.py::TestOptionWords.test_permalink_on_capitals"
+        ],
+        "part": "pairs",
+        "ran": 13,
+        "refused_tests": [],
+        "task": "option-words-tests",
+        "tier": "T3",
+        "try": "option-words-tests-retry-t3-1-1-t3-481faa",
+        "type": "test-writer",
+        "verdict": "accepted"
+      },
+      {
+        "codes": [
+          "target-has-no-site"
+        ],
+        "failed": [],
+        "part": "pairs",
+        "ran": 22,
+        "refused_tests": [
+          "tests/test_preview.py::TestPreviewLimit.test_default_limit"
+        ],
+        "task": "text-preview-tests",
+        "tier": "T2",
+        "try": "text-preview-tests-retry-t2-2-1-t2-5051ae",
+        "type": "test-writer",
+        "verdict": "refused"
+      },
+      {
+        "codes": [],
+        "failed": [],
+        "part": "pairs",
+        "ran": 19,
+        "refused_tests": [],
+        "task": "text-preview-tests",
+        "tier": "T3",
+        "try": "text-preview-tests-retry-t3-2-1-t3-5c6774",
+        "type": "test-writer",
+        "verdict": "accepted"
+      },
+      {
+        "codes": [],
+        "failed": [
+          "tests/test_option_words.py::TestOptionWords.test_anchorlink_on",
+          "tests/test_option_words.py::TestOptionWords.test_anchorlink_on_capitals",
+          "tests/test_option_words.py::TestOptionWords.test_permalink_on",
+          "tests/test_option_words.py::TestOptionWords.test_permalink_on_capitals"
+        ],
+        "part": "pairs",
+        "ran": 13,
+        "refused_tests": [],
+        "task": "option-words-tests",
+        "tier": "T2",
+        "try": "option-words-tests-retry-t2-2-1-t2-ecb8bc",
+        "type": "test-writer",
+        "verdict": "accepted"
+      },
+      {
+        "codes": [],
+        "failed": [
+          "tests/test_option_words.py::TestOptionWords.test_anchorlink_on",
+          "tests/test_option_words.py::TestOptionWords.test_anchorlink_on_capitals",
+          "tests/test_option_words.py::TestOptionWords.test_permalink_on",
+          "tests/test_option_words.py::TestOptionWords.test_permalink_on_capitals"
+        ],
+        "part": "pairs",
+        "ran": 13,
+        "refused_tests": [],
+        "task": "option-words-tests",
+        "tier": "T3",
+        "try": "option-words-tests-retry-t3-2-1-t3-f02186",
+        "type": "test-writer",
+        "verdict": "accepted"
+      },
+      {
+        "codes": [],
+        "failed": [],
+        "part": "B",
+        "ran": 6,
+        "refused_tests": [],
+        "task": "abbr-first-only-tests",
+        "tier": "T2",
+        "try": "abbr-first-only-tests-1-t2-cb70b9",
+        "type": "test-writer",
+        "verdict": "accepted"
+      },
+      {
+        "codes": [
+          "target-has-no-site"
+        ],
+        "failed": [
+          "tests/test_preview.py::TestPreviewLimit.test_default_limit"
+        ],
+        "part": "B",
+        "ran": 21,
+        "refused_tests": [
+          "tests/test_preview.py::TestPreviewLimit.test_default_limit",
+          "tests/test_preview.py::TestPreviewSkipping.test_empty_document",
+          "tests/test_preview.py::TestPreviewSkipping.test_only_heading"
+        ],
+        "task": "text-preview-tests",
+        "tier": "T2",
+        "try": "text-preview-tests-1-t2-34aeac",
+        "type": "test-writer",
+        "verdict": "refused"
+      },
+      {
+        "codes": [
+          "target-has-no-site"
+        ],
+        "failed": [],
+        "part": "B",
+        "ran": 21,
+        "refused_tests": [
+          "tests/test_preview.py::TestPreviewSkipping.test_empty_document",
+          "tests/test_preview.py::TestPreviewSkipping.test_only_heading"
+        ],
+        "task": "text-preview-tests",
+        "tier": "T3",
+        "try": "text-preview-tests-2-t3-5b097c",
+        "type": "test-writer",
+        "verdict": "refused"
+      },
+      {
+        "codes": [],
+        "failed": [],
+        "part": "B",
+        "ran": 2,
+        "refused_tests": [],
+        "task": "table-short-rows-tests",
+        "tier": "T2",
+        "try": "table-short-rows-tests-1-t2-f26b96",
+        "type": "test-writer",
+        "verdict": "accepted"
+      },
+      {
+        "codes": [
+          "target-has-no-site"
+        ],
+        "failed": [],
+        "part": "B",
+        "ran": 11,
+        "refused_tests": [
+          "tests/test_option_words.py::TestOptionWords.test_parse_on"
+        ],
+        "task": "option-words-tests",
+        "tier": "T2",
+        "try": "option-words-tests-1-t2-0217ff",
+        "type": "test-writer",
+        "verdict": "refused"
+      },
+      {
+        "codes": [],
+        "failed": [],
+        "part": "B",
+        "ran": 11,
+        "refused_tests": [],
+        "task": "option-words-tests",
+        "tier": "T3",
+        "try": "option-words-tests-2-t3-b62fca",
+        "type": "test-writer",
+        "verdict": "accepted"
+      },
+      {
+        "codes": [
+          "target-has-no-site"
+        ],
+        "failed": [],
+        "part": "B",
+        "ran": 8,
+        "refused_tests": [
+          "tests/title-tidy.test.ts::80 characters are kept",
+          "tests/title-tidy.test.ts::81 characters are cut to 79 and an ellipsis",
+          "tests/title-tidy.test.ts::length is checked after white space is tidied"
+        ],
+        "task": "title-tidy-tests",
+        "tier": "T2",
+        "try": "title-tidy-tests-1-t2-4c54f1",
+        "type": "test-writer",
+        "verdict": "refused"
+      },
+      {
+        "codes": [],
+        "failed": [],
+        "part": "B",
+        "ran": 8,
+        "refused_tests": [],
+        "task": "title-tidy-tests",
+        "tier": "T3",
+        "try": "title-tidy-tests-2-t3-9caa98",
+        "type": "test-writer",
+        "verdict": "accepted"
+      },
+      {
+        "codes": [
+          "changed-line-coverage-fell"
+        ],
+        "failed": [],
+        "part": "B",
+        "ran": 8,
+        "refused_tests": [
+          "changed code"
+        ],
+        "task": "title-tidy-build",
+        "tier": "T2",
+        "try": "title-tidy-build-1-t2-588b08",
+        "type": "feature",
+        "verdict": "refused"
+      },
+      {
+        "codes": [],
+        "failed": [],
+        "part": "B",
+        "ran": 4,
+        "refused_tests": [],
+        "task": "slug-capitals-tests",
+        "tier": "T2",
+        "try": "slug-capitals-tests-1-t2-d6f8bb",
+        "type": "test-writer",
+        "verdict": "accepted"
+      },
+      {
+        "codes": [],
+        "failed": [],
+        "part": "B-other-runtime",
+        "ran": 7,
+        "refused_tests": [],
+        "task": "title-tidy-tests",
+        "tier": "T2",
+        "try": "title-tidy-tests-1-t2-6d0b3e",
+        "type": "test-writer",
+        "verdict": "accepted"
+      }
+    ],
+    "summary": {
+      "A/feature/T2/refused": {
+        "right": 1,
+        "tries": 1,
+        "wrong": 0
+      },
+      "A/feature/T3/refused": {
+        "right": 2,
+        "tries": 2,
+        "wrong": 0
+      },
+      "A/test-writer/T2/accepted": {
+        "right": 10,
+        "tries": 11,
+        "wrong": 1
+      },
+      "A/test-writer/T2/refused": {
+        "right": 4,
+        "tries": 7,
+        "wrong": 3
+      },
+      "A/test-writer/T3/accepted": {
+        "right": 5,
+        "tries": 7,
+        "wrong": 2
+      },
+      "A/test-writer/T3/refused": {
+        "right": 11,
+        "tries": 11,
+        "wrong": 0
+      },
+      "B-other-runtime/test-writer/T2/accepted": {
+        "right": 1,
+        "tries": 1,
+        "wrong": 0
+      },
+      "B/feature/T2/refused": {
+        "right": 1,
+        "tries": 1,
+        "wrong": 0
+      },
+      "B/test-writer/T2/accepted": {
+        "right": 3,
+        "tries": 3,
+        "wrong": 0
+      },
+      "B/test-writer/T2/refused": {
+        "right": 2,
+        "tries": 3,
+        "wrong": 1
+      },
+      "B/test-writer/T3/accepted": {
+        "right": 2,
+        "tries": 2,
+        "wrong": 0
+      },
+      "B/test-writer/T3/refused": {
+        "right": 1,
+        "tries": 1,
+        "wrong": 0
+      },
+      "pairs/test-writer/T2/accepted": {
+        "right": 1,
+        "tries": 3,
+        "wrong": 2
+      },
+      "pairs/test-writer/T2/refused": {
+        "right": 2,
+        "tries": 2,
+        "wrong": 0
+      },
+      "pairs/test-writer/T3/accepted": {
+        "right": 3,
+        "tries": 5,
+        "wrong": 2
+      },
+      "pilot/feature/T2/refused": {
+        "right": 1,
+        "tries": 1,
+        "wrong": 0
+      },
+      "pilot/refactor/T2/refused": {
+        "right": 1,
+        "tries": 1,
+        "wrong": 0
+      },
+      "pilot/refactor/T3/refused": {
+        "right": 1,
+        "tries": 1,
+        "wrong": 0
+      },
+      "pilot/test-writer/T2/accepted": {
+        "right": 1,
+        "tries": 1,
+        "wrong": 0
+      },
+      "pilot/test-writer/T3/accepted": {
+        "right": 1,
+        "tries": 1,
+        "wrong": 0
+      }
+    }
+  },
+  "operator_key": {
+    "fingerprint": "SHA256:0cjQTCtyB3pwiGBUMY8+/VWE+Fwt4ygW3edSIl7kVFI",
+    "public_key": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAINZXqQLcZ3bTtLuBUQvVYOt83MCefWiXm+JWvawfDBme operator@factory"
+  }
+}

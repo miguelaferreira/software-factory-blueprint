@@ -1,0 +1,62 @@
+diff --git a/tests/test_abbr_first_only.py b/tests/test_abbr_first_only.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..ea411a63d104c5d34b5a0552eb0a1a16acaae9b8
+--- /dev/null
++++ b/tests/test_abbr_first_only.py
+@@ -0,0 +1,56 @@
++"""The `first_only` option of the abbreviations extension."""
++
++import unittest
++from collections.abc import Callable
++from typing import Any
++
++import markdown
++
++SOURCE = "HTML or CSS, HTML, CSS.\n\n*[HTML]: Hyper\n*[CSS]: Style"
++
++
++def convert(source: str, first_only: bool) -> str:
++    return markdown.markdown(
++        source, extensions=["abbr"], extension_configs={"abbr": {"first_only": first_only}}
++    )
++
++
++class TestAbbrFirstOnly(unittest.TestCase):
++    def test_only_the_first_is_marked(self) -> None:
++        self.assertEqual(
++            convert("HTML and HTML.\n\nMore HTML.\n\n*[HTML]: Hyper Text", True),
++            '<p><abbr title="Hyper Text">HTML</abbr> and HTML.</p>\n<p>More HTML.</p>',
++        )
++
++    def test_each_abbreviation_counts_on_its_own(self) -> None:
++        self.assertEqual(
++            convert(SOURCE, True),
++            '<p><abbr title="Hyper">HTML</abbr> or <abbr title="Style">CSS</abbr>, HTML, CSS.</p>',
++        )
++
++    def test_reading_order_across_nested_elements(self) -> None:
++        self.assertEqual(
++            convert("*see HTML* or HTML\n\n*[HTML]: Hyper Text", True),
++            '<p><em>see <abbr title="Hyper Text">HTML</abbr></em> or HTML</p>',
++        )
++
++    def test_text_after_an_unmarked_one_stays_in_place(self) -> None:
++        self.assertEqual(
++            convert("HTML, *a* HTML b, **HTML** c\n\n*[HTML]: Hyper", True),
++            '<p><abbr title="Hyper">HTML</abbr>, <em>a</em> HTML b, <strong>HTML</strong> c</p>',
++        )
++
++    def test_counting_starts_again_for_each_document(self) -> None:
++        converter: Callable[..., Any] = markdown.Markdown
++        md = converter(extensions=["abbr"], extension_configs={"abbr": {"first_only": True}})
++        md.convert(SOURCE)
++        self.assertEqual(
++            md.convert("HTML HTML\n\n*[HTML]: Hyper Text"),
++            '<p><abbr title="Hyper Text">HTML</abbr> HTML</p>',
++        )
++
++    def test_false_marks_every_one(self) -> None:
++        self.assertEqual(
++            convert("HTML HTML\n\n*[HTML]: Hyper Text", False),
++            '<p><abbr title="Hyper Text">HTML</abbr> <abbr title="Hyper Text">HTML</abbr></p>',
++        )

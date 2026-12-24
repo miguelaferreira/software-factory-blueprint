@@ -1,0 +1,13 @@
+diff --git a/markdown/extensions/tables.py b/markdown/extensions/tables.py
+index 1a230db3853b357f3a9840ac7b32da40130c63e0..7f65564d22d64e09b9a2d4852c5e700e7c359d26 100644
+--- a/markdown/extensions/tables.py
++++ b/markdown/extensions/tables.py
+@@ -135,7 +135,7 @@ class TableProcessor(BlockProcessor):
+         cells = self._split_row(row)
+         # We use align here rather than cells to ensure every row
+         # contains the same number of columns.
+-        for i, a in enumerate(align):
++        for i, a in enumerate(align[:len(cells)]):
+             c = etree.SubElement(tr, tag)
+             try:
+                 c.text = cells[i].strip(' ')

@@ -1,0 +1,12 @@
+diff --git a/docs/guide.md b/docs/guide.md
+index 5c106975524e288193f5472dea4be95ff7cf95d1..0561927a164b9606d25c0457c760106fe7b916bc 100644
+--- a/docs/guide.md
++++ b/docs/guide.md
+@@ -1,3 +1,7 @@
+ # Guide
+ 
+ Slugs join words with dashes.
++
++A title is shown on one line. White space at its ends is dropped and every run
++inside is one space. A title longer than 80 characters is cut to 79 and ends in
++`…`. A note without a `title` field uses its `name` field.

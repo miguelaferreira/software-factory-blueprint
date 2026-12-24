@@ -1,0 +1,47 @@
+{
+  "schema": "factory.p2-spec/1",
+  "id": "slug-capitals",
+  "risk": "low",
+  "title": "Capital letters in slugs",
+  "kind": "fix",
+  "size": "small",
+  "repository": "fixture-notes",
+  "why": "Capital letters disappear from slugs: `Hello, World` becomes `ello-orld`.",
+  "clauses": [
+    {
+      "id": "C1",
+      "text": "`slug` in `src/text.ts` turns the capital letters A to Z into small letters and keeps them.",
+      "examples": [
+        {
+          "given": "`slug(\"Hello, World\")`",
+          "then": "`hello-world`. Today it is `ello-orld`"
+        }
+      ]
+    },
+    {
+      "id": "C2",
+      "text": "A capital letter is part of the word it is in. It neither starts nor ends a word.",
+      "examples": [
+        {
+          "given": "`slug(\"HTTP apiKey\")`",
+          "then": "`http-apikey`"
+        }
+      ]
+    }
+  ],
+  "out_of_scope": [
+    "Letters outside A to Z, which are treated as today.",
+    "No entry in the change log.",
+    "No new dependency."
+  ],
+  "ceiling_usd": 4,
+  "after": [],
+  "paths": {
+    "tests": [
+      "tests/slug-capitals.test.ts"
+    ],
+    "source": [
+      "src/**"
+    ]
+  }
+}

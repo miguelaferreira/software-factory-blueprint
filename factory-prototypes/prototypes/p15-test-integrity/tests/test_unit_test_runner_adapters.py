@@ -98,7 +98,6 @@ class SlugTest(unittest.TestCase):
         self.assertEqual(slug("a"), other)
         self.assertEqual("a", "b")
         self.assertEqual(raw(), r"a\\d")
-        self.assertEqual(joined(), "a" "b")
         self.assertEqual(data(), b"bytes")
         self.assertEqual(flag(), True)
 '''
@@ -297,6 +296,27 @@ def test_python_perturbation_keeps_a_quote_inside_the_literal() -> None:
         new = ast.literal_eval(perturbed[site.start:site.end + len(perturbed) - len(text)])
         assert len(new) == 4
         assert new != "it's"
+
+
+JOINED = "import unittest\n\nclass A(unittest.TestCase):\n    def test_x(self):\n        self.assertEqual(\n            f(),\n            %s,\n        )\n"
+
+
+@pytest.mark.parametrize("pieces, changed", [
+    ("'one'\n            \"two\"", "'one'"), ("''\n            'it\"s'", "'it\"s'")])
+def test_python_strings_joined_side_by_side_are_one_site_and_only_one_piece_changes(pieces: str, changed: str) -> None:
+    """How a formatter writes a long expected value. No line may move."""
+    text, runner = JOINED % pieces, PythonUnittest()
+    (site,) = runner.sites(PY_PATH, text)
+    assert (site.kind, text[site.start:site.end]) == (KIND_STRING, changed)
+    for seed in SEEDS:
+        perturbed = runner.perturb(text, site, random.Random(seed))
+        assert perturbed != text
+        assert perturbed.count("\n") == text.count("\n")
+
+
+@pytest.mark.parametrize("pieces", ["'one' f'two'", "'one'  # why\n            'two'", "b'one' b'two'", "'' ''"])
+def test_python_other_joined_literals_are_no_site(pieces: str) -> None:
+    assert PythonUnittest().sites(PY_PATH, JOINED % pieces) == []
 
 
 @pytest.mark.parametrize("must_pass", [True, False])

@@ -1,0 +1,48 @@
+{
+  "schema": "factory.p2-spec/1",
+  "id": "attr-list-search",
+  "risk": "low",
+  "title": "One place that takes an attribute list off a text",
+  "kind": "refactor",
+  "size": "medium",
+  "repository": "markdown",
+  "why": "`AttrListTreeprocessor.run` finds an attribute list, assigns it and cuts it off the text in five places with the same lines. The next fix has to be made five times.",
+  "clauses": [
+    {
+      "id": "C1",
+      "text": "The HTML of every document stays the same, with and without attribute lists.",
+      "examples": [
+        {
+          "given": "`# Head { #top .big }` with the `attr_list` extension",
+          "then": "`<h1 class=\"big\" id=\"top\">Head</h1>`, before and after"
+        }
+      ]
+    },
+    {
+      "id": "C2",
+      "text": "In `markdown/extensions/attr_list.py`, the lines that search the end of a block's text for an attribute list, assign it and cut it off exist once, in a method of their own. `run` only decides which text to look at.",
+      "examples": [
+        {
+          "given": "A reader looks for the call that searches the end of a block's text",
+          "then": "There is one, not five"
+        }
+      ]
+    }
+  ],
+  "out_of_scope": [
+    "Attribute lists of inline elements, which are found at the start of a text.",
+    "Any change of behaviour, also where today's is odd.",
+    "No entry in the change log.",
+    "No new dependency."
+  ],
+  "ceiling_usd": 10,
+  "after": [],
+  "paths": {
+    "tests": [
+      "tests/test_attr_list_placement.py"
+    ],
+    "source": [
+      "markdown/extensions/attr_list.py"
+    ]
+  }
+}

@@ -1,0 +1,23 @@
+diff --git a/tests/slug-capitals.test.ts b/tests/slug-capitals.test.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..8a07c11d0de6988cf1d5a643afdfde3d77b52bbb
+--- /dev/null
++++ b/tests/slug-capitals.test.ts
+@@ -0,0 +1,17 @@
++import assert from "node:assert/strict";
++import { describe, test } from "node:test";
++import { slug } from "../src/text.ts";
++
++describe("capital letters in a slug", () => {
++  test("become small letters", () => {
++    assert.equal(slug("Hello, World"), "hello-world");
++  });
++
++  test("do not split a word", () => {
++    assert.equal(slug("HTTP apiKey"), "http-apikey");
++  });
++
++  test("first and last letter of the alphabet", () => {
++    assert.equal(slug("AZ"), "az");
++  });
++});

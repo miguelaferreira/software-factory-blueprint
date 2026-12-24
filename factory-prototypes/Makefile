@@ -392,3 +392,61 @@ p11-followup-run:
 
 p11-followup-report:
 	FACTORY_RECORD=1 $(P11_PY) -m p11.followup report
+
+# P2: the first end-to-end run (records 0160 to 0173). `make p2` needs no operator and spends nothing. The paid steps hold the
+# provider key in their own process and stop at the cap over all of P2's sessions together.
+P2 := prototypes/p2-end-to-end
+P2_PATH := .:shared:shared/stub_agent:$(P14)/src:$(P15)/src:$(P18)/src:$(P20)/src:$(P2)/src
+P2_PY := PYTHONPATH=$(P2_PATH) $(PY) python
+P2_AWAKE := caffeinate -is
+.PHONY: p2 p2-help p2-unit p2-source p2-references p2-cells p2-corpus p2-size p2-approve p2-pilot p2-run p2-judge p2-report p2-second-look
+
+p2-help:
+	@echo "make p2         - P2 with no operator and no money: unit suite, references and held-outs through the gates, part B with scripted agents, corpus cases 60-69, core size (RUNTIME=...)"
+	@echo "make p2-source  - fetch Markdown 3.11.4 from PyPI once and check its hash (everything above needs it)"
+	@echo "OPERATOR STEPS, in order; each takes DRY=1:"
+	@echo "make p2-approve KEY=<handle> OPERATOR=<id> - read and approve the eight specs, one touch each (about 35 minutes)"
+	@echo "make p2-pilot KEY=<handle>  - 8 tries, cap \$$6, then the projection (ANTHROPIC_API_KEY in this shell only)"
+	@echo "make p2-run KEY=<handle>    - the full run, cap \$$75 over pilot and run; goes on where it stopped (CUT=1..3 applies the brief's cuts)"
+	@echo "make p2-run KEY=<handle> RUNTIME=podman SPEC=title-tidy - one spec of part B on the other runtime"
+	@echo "make p2-judge   - judge ten accepted changes, without the model's name (about 20 minutes)"
+	@echo "make p2-report  - P2-M1 to P2-M10 from what the runs left; signed records from a clean tree (no model call)"
+	@echo "make p2-second-look - runs refused builds and every test an agent wrote against what is known to be right (no model call)"
+
+p2-unit: setup
+	$(PYTEST) -m unit $(P2)
+
+p2-source: setup
+	$(P2_PY) -m p2.repos
+
+p2-references: setup  ## free check 1: every reference through the gates in its place, every held-out example before and after
+	FACTORY_RECORD=1 $(P2_PY) -m p2.walk $(RUNTIME)
+
+p2-cells: setup  ## free checks 5 and 6: part B with scripted agents, a failure at each gate, two cells with terms of their own
+	$(RUN_ENV) $(PYTEST) $(P2)/tests/test_cells.py
+
+p2-corpus: setup  ## free checks 2 to 4: corpus cases 60 to 70 and the honest controls
+	$(RUN_ENV) $(PYTEST) $(P2)/tests/test_gate_corpus.py
+
+p2-size:
+	$(P2_PY) -m p2.size
+
+p2: p2-unit p2-source p2-references p2-corpus p2-cells p2-size
+
+p2-approve: setup  ## OPERATOR STEP
+	$(P2_PY) -m p2.approve $(if $(DRY),--dry-run) $(if $(KEY),--key $(KEY)) $(if $(OPERATOR),--operator $(OPERATOR))
+
+p2-pilot: setup  ## OPERATOR STEP, paid: cap $$6
+	$(if $(DRY),,$(P2_AWAKE)) env $(P2_PY) -m p2.experiment pilot --runtime $(RUNTIME) $(if $(DRY),--dry-run) $(if $(KEY),--key $(KEY))
+
+p2-run: setup  ## OPERATOR STEP, paid: cap $$75 over all of P2
+	$(if $(DRY),,$(P2_AWAKE)) env $(P2_PY) -m p2.experiment run --runtime $(RUNTIME) $(if $(DRY),--dry-run) $(if $(KEY),--key $(KEY)) $(if $(CUT),--cut $(CUT)) $(if $(SPEC),--only-spec $(SPEC))
+
+p2-judge: setup  ## OPERATOR STEP
+	$(P2_PY) -m p2.judge $(if $(DRY),--dry-run)
+
+p2-report: setup
+	FACTORY_RECORD=1 $(P2_PY) -m p2.report
+
+p2-second-look: setup  ## was refused work wrong, are accepted tests right? no model call, about a minute
+	FACTORY_RECORD=1 $(P2_PY) -m p2.second_look $(RUNTIME)

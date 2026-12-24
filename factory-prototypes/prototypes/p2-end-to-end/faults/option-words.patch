@@ -1,0 +1,26 @@
+diff --git a/markdown/extensions/toc.py b/markdown/extensions/toc.py
+index 57960ad89bf810c89ce5810dd2e83cbc608129d8..6b9682d2709f15f5de727c6685d96e1be0ff56aa 100644
+--- a/markdown/extensions/toc.py
++++ b/markdown/extensions/toc.py
+@@ -274,7 +274,7 @@ class TocTreeprocessor(Treeprocessor):
+         self.use_anchors: bool = parseBoolValue(config["anchorlink"])
+         self.anchorlink_class: str = config["anchorlink_class"]
+         self.use_permalinks = parseBoolValue(config["permalink"], False)
+-        if self.use_permalinks is None:
++        if not self.use_permalinks:
+             self.use_permalinks = config["permalink"]
+         self.permalink_class: str = config["permalink_class"]
+         self.permalink_title: str = config["permalink_title"]
+diff --git a/markdown/util.py b/markdown/util.py
+index 29ffa247de8a6432653f26abb235d669093c232f..8ec130f0508942f14fc48ee4d18c8bbfee42a396 100644
+--- a/markdown/util.py
++++ b/markdown/util.py
+@@ -144,7 +144,7 @@ def parseBoolValue(value: str | None, fail_on_errors: bool = True, preserve_none
+         return bool(value)
+     elif preserve_none and value.lower() == 'none':
+         return None
+-    elif value.lower() in ('true', 'yes', 'y', 'on', '1'):
++    elif value.lower() in ('true', 'yes', 'y', '1'):
+         return True
+     elif value.lower() in ('false', 'no', 'n', 'off', '0', 'none'):
+         return False

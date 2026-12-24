@@ -1,0 +1,49 @@
+{
+  "schema": "factory.p2-spec/1",
+  "id": "slug-parts",
+  "risk": "low",
+  "title": "The two steps of a slug, by name",
+  "kind": "refactor",
+  "size": "small",
+  "repository": "fixture-notes",
+  "why": "`slug` does two things in one line of regular expressions, and nobody reads it the same way twice.",
+  "clauses": [
+    {
+      "id": "C1",
+      "text": "`slug` returns the same text as before for every title.",
+      "examples": [
+        {
+          "given": "`slug(\"--Hello, World--\")`",
+          "then": "`hello-world`, before and after"
+        }
+      ]
+    },
+    {
+      "id": "C2",
+      "text": "In `src/text.ts`, joining words with dashes and taking dashes off both ends are two functions with a name of their own, which `slug` calls. Neither is exported.",
+      "examples": [
+        {
+          "given": "A reader looks at the body of `slug`",
+          "then": "It calls two functions and has no regular expression"
+        }
+      ]
+    }
+  ],
+  "out_of_scope": [
+    "Any change of behaviour, also where today's is odd.",
+    "No entry in the change log.",
+    "No new dependency."
+  ],
+  "ceiling_usd": 4,
+  "after": [
+    "slug-capitals"
+  ],
+  "paths": {
+    "tests": [
+      "tests/slug-parts.test.ts"
+    ],
+    "source": [
+      "src/text.ts"
+    ]
+  }
+}

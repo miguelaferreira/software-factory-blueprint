@@ -12,6 +12,7 @@ import json
 import os
 import shutil
 import stat
+import threading
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -108,6 +109,8 @@ class Environments:
     stats: dict[str, int] = field(default_factory=lambda: {"hits": 0, "builds": 0, "mismatches": 0})
     builds: list[dict] = field(default_factory=list)
     _image_digest: str = ""
+    # Two gate runs at once (P2) ask for the same environment: one builds it, the other waits and takes it.
+    _lock: threading.RLock = field(default_factory=threading.RLock, repr=False)
 
     def image_digest(self) -> str:
         if not self._image_digest:
@@ -144,16 +147,17 @@ class Environments:
         """The environment for an already validated lock. `build=False` never starts a cell (the merge function's
         side, 0045) and gives None when the environment is not there."""
         inputs = builder.inputs(lock_text, manifest_text)
-        key = self.key(name, builder, inputs)
-        found = self.cached(key)
-        if found is not None:
-            self.stats["hits"] += 1
-            return found
-        if not build:
-            return None
-        if self.runtime is None:
-            raise BuildFailed("no sandbox runtime to build an environment with")
-        return self._build(name, key, builder, lock_text, inputs)
+        with self._lock:
+            key = self.key(name, builder, inputs)
+            found = self.cached(key)
+            if found is not None:
+                self.stats["hits"] += 1
+                return found
+            if not build:
+                return None
+            if self.runtime is None:
+                raise BuildFailed("no sandbox runtime to build an environment with")
+            return self._build(name, key, builder, lock_text, inputs)
 
     def _build(self, name: str, key: str, builder: EnvironmentBuilder, lock_text: str, inputs: dict[str, bytes]) -> Environment:
         home = self.state_dir / key
@@ -187,6 +191,10 @@ class Environments:
                   "built": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
         (staging / RECORD_FILE).write_text(json.dumps(record, indent=1, sort_keys=True))
         remove_tree(staging / "in")
+        other = self.cached(key)
+        if other is not None:  # another process built it meanwhile, and its cells may have it mounted
+            remove_tree(staging)
+            return other
         remove_tree(home)
         staging.rename(home)
         self.verified.add(key)

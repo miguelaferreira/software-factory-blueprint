@@ -1,0 +1,68 @@
+diff --git a/markdown/extensions/abbr.py b/markdown/extensions/abbr.py
+index 320ee52e59c63f038398b6d7afa23edfd0c63f10..e55084992d14890ba9009ad63dc8f1e0e91bc5fb 100644
+--- a/markdown/extensions/abbr.py
++++ b/markdown/extensions/abbr.py
+@@ -47,6 +47,10 @@ class AbbrExtension(Extension):
+                 'A dictionary where the `key` is the abbreviation and the `value` is the definition.'
+                 "Default: `{}`"
+             ],
++            'first_only': [
++                False,
++                'Mark only the first occurrence of each abbreviation in a document. Default: `False`.'
++            ],
+         }
+         """ Default configuration options. """
+         super().__init__(**kwargs)
+@@ -83,15 +87,16 @@ class AbbrExtension(Extension):
+             self.load_glossary(self.config['glossary'][0])
+         self.abbrs.update(self.glossary)
+         md.registerExtension(self)
+-        md.treeprocessors.register(AbbrTreeprocessor(md, self.abbrs), 'abbr', 7)
++        md.treeprocessors.register(AbbrTreeprocessor(md, self.abbrs, self.getConfig('first_only')), 'abbr', 7)
+         md.parser.blockprocessors.register(AbbrBlockprocessor(md.parser, self.abbrs), 'abbr', 16)
+ 
+ 
+ class AbbrTreeprocessor(Treeprocessor):
+     """ Replace abbreviation text with `<abbr>` elements. """
+ 
+-    def __init__(self, md: Markdown | None = None, abbrs: dict | None = None):
++    def __init__(self, md: Markdown | None = None, abbrs: dict | None = None, first_only: bool = False):
+         self.abbrs: dict = abbrs if abbrs is not None else {}
++        self.first_only = first_only
+         self.RE: re.RegexObject | None = None
+         super().__init__(md)
+ 
+@@ -125,6 +130,24 @@ class AbbrTreeprocessor(Treeprocessor):
+                         tail = tail[:m.start()]
+                 el.tail = tail
+ 
++    def unmark_repeated(self, root: etree.Element) -> None:
++        ''' Turn every `abbr` element but the first of each abbreviation back into text. '''
++        parents = {child: parent for parent in root.iter() for child in parent}
++        seen: set[str] = set()
++        for abbr in list(root.iter('abbr')):
++            name = abbr.text or ''
++            if name not in seen:
++                seen.add(name)
++                continue
++            parent = parents[abbr]
++            index = list(parent).index(abbr)
++            text = name + (abbr.tail or '')
++            if index:
++                parent[index - 1].tail = (parent[index - 1].tail or '') + text
++            else:
++                parent.text = (parent.text or '') + text
++            parent.remove(abbr)
++
+     def run(self, root: etree.Element) -> etree.Element | None:
+         ''' Step through tree to find known abbreviations. '''
+         if not self.abbrs:
+@@ -136,6 +159,8 @@ class AbbrTreeprocessor(Treeprocessor):
+         self.RE = re.compile(f"\\b(?:{ '|'.join(re.escape(key) for key in abbr_list) })\\b")
+         # Step through tree and modify on matches
+         self.iter_element(root)
++        if self.first_only:
++            self.unmark_repeated(root)
+ 
+ 
+ class AbbrBlockprocessor(BlockProcessor):

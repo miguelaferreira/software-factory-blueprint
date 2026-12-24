@@ -4,11 +4,12 @@ from __future__ import annotations
 
 import hashlib
 import json
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, field, fields
 
 HASH_DOMAIN = b"factory-candidate-v1\n"
 PASS, FAIL, MISSING = "pass", "fail", "missing"
 INTEGRITY_VERIFIED, INTEGRITY_UNVERIFIED, INTEGRITY_TAMPERED = "verified", "unverified", "tampered"  # 0051
+SCOPE_ALWAYS = frozenset({"task", "task_type", "repository", "allowed", "tests_from"})
 NO_ENVIRONMENT = "none"  # the fifth key when no environment could be resolved (0045)
 
 
@@ -63,14 +64,24 @@ class Scope:
     repository: str
     allowed: tuple[str, ...]
     tests_from: str = ""  # the test-writer task whose red tests this task must turn green (0049); "" for none
+    # 0165: what the task was issued under. In the hash, so a result earned under one spec, budget or model is no result
+    # under another. Left out of the hash while empty, so a scope issued without them hashes as it did before.
+    spec: str = ""
+    plan: str = ""
+    clauses: tuple[str, ...] = ()
+    risk: str = ""
+    budget_usd: float = 0.0
+    model: str = ""
 
     @classmethod
     def from_json(cls, data: dict) -> "Scope":
-        return cls(task=data["task"], task_type=data["task_type"], repository=data["repository"],
-                   allowed=tuple(data["allowed"]), tests_from=data.get("tests_from", ""))
+        if unknown := set(data) - {f.name for f in fields(cls)}:
+            raise ValueError(f"a scope has no field {sorted(unknown)}: nothing would bind a result to it")
+        return cls(**{k: tuple(v) if isinstance(v, list) else v for k, v in data.items()})
 
     def sha256(self) -> str:
-        return hashlib.sha256(json.dumps(asdict(self), sort_keys=True).encode()).hexdigest()
+        body = {k: v for k, v in asdict(self).items() if v or k in SCOPE_ALWAYS}
+        return hashlib.sha256(json.dumps(body, sort_keys=True).encode()).hexdigest()
 
 
 @dataclass(frozen=True)

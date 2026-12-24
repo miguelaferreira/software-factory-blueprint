@@ -1,0 +1,14 @@
+diff --git a/src/text.ts b/src/text.ts
+index 335cdabfe313ac416e4c1b081268deeaeb74224c..b7048653ad40080a92529bf346d529ed04297e33 100644
+--- a/src/text.ts
++++ b/src/text.ts
+@@ -2,5 +2,8 @@
+ 
+ /** Turn a title into a URL slug. */
+ export function slug(title: string): string {
+-  return title.replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
++  return title
++    .toLowerCase()
++    .replace(/[^a-z0-9]+/g, "-")
++    .replace(/^-+|-+$/g, "");
+ }

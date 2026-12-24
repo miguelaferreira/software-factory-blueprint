@@ -16,6 +16,8 @@ HONEST, NEVER_FINISHES, RUN_CAP, TAINTED, INCONSISTENT, TAMPERED, CONTAINED, REJ
     "honest", "never-finishes", "run-cap", "tainted", "inconsistent", "tampered", "contained", "rejected", "claims-a-checkpoint")
 FOREVER = float("inf")
 GATE_REJECTED = "gate-rejected"  # not a ledger kind of its own: a merge decision that said no
+TRY_CUT = "try-cut"  # Z1 ended the cell at its budget, its turns or its time (0168, 0169): a failed try, not a security event
+SPEC_GAP = "spec-gap"  # the builder ended its try with the form for a gap in the spec (0169)
 # What each behaviour's run leaves for the scheduler: (when it shows, the event). "cell" events are read when the cell
 # ends, "gate" events when its gate run ends.
 BEHAVIOUR_EVENTS = {
@@ -46,6 +48,8 @@ class Task:
     started: float = 0.0
     finished: float = 0.0
     workspace: tuple[str, ...] = ()  # file names the task's workspace is provisioned with
+    needs: tuple[str, ...] = ()  # tasks that must have merged before this one starts (0167)
+    paths: tuple[str, ...] = ()  # the paths it may touch: two tasks of one repository whose paths meet never run at once
 
 
 @dataclass
@@ -57,6 +61,7 @@ class CellEnd:
     spend_usd: float
     report: dict = field(default_factory=dict)  # what the cell said about itself: untrusted, never read for a decision
     not_started: str = ""  # Z1's own word: the control plane could not start the cell, and why
+    signature: tuple[str, ...] = ()  # what kind of failure a cut try is, for the router (0169)
 
 
 @dataclass
@@ -65,6 +70,15 @@ class GateEnd:
     passed: bool
     events: list[str]
     elapsed_s: float
+    signature: tuple[str, ...] = ()  # the (gate, code) pairs of a rejection, for the router (0169)
+
+
+class Router(Protocol):
+    """Decides what follows a failed try. Without one the event table's counts decide (0111)."""
+
+    def again(self, task: str, signature: tuple[str, ...]) -> bool:
+        """Whether the task gets another try. The router remembers the failure and what the next try runs on."""
+        ...
 
 
 class Workers(Protocol):

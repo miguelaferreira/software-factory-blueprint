@@ -105,11 +105,16 @@ class ClaudeCodeAgent:
     web_fetch_tool = WEB_FETCH_TOOL
     provider_side_search = True
 
+    def __init__(self, model: str = MODEL, effort: str = "", max_output_tokens: int = 0) -> None:
+        """`effort` and `max_output_tokens` (per call) are passed on when given. Without them the provider's default effort
+        applies, which differs between models, and the agent's own output limit, 128,000."""
+        self._model, self._effort, self._max_output_tokens = model, effort, max_output_tokens
+
     def version(self) -> str:
         return CLAUDE_CODE_VERSION
 
     def model(self) -> str | None:
-        return MODEL
+        return self._model
 
     def harness_dir(self, variant: str) -> Path:
         return HARNESS_ROOT / variant
@@ -121,7 +126,8 @@ class ClaudeCodeAgent:
         return [
             "claude", "-p", task.instruction,
             "--output-format", "stream-json", "--verbose",
-            "--model", MODEL,
+            "--model", self._model,
+            *(["--effort", self._effort] if self._effort else []),
             "--max-turns", str(task.max_turns),
             "--strict-mcp-config", "--mcp-config", f"{MOUNT_TARGET}/mcp.json",
             "--permission-mode", "bypassPermissions",
@@ -139,7 +145,7 @@ class ClaudeCodeAgent:
             "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC": "1",
             "IS_SANDBOX": "1",
             "FACTORY_BROKER_URL": endpoints.broker_url,
-        }
+        } | ({"CLAUDE_CODE_MAX_OUTPUT_TOKENS": str(self._max_output_tokens)} if self._max_output_tokens else {})
 
     def gateway_policy(self, variant: str) -> GatewayPolicy:
         # Default harness: the native fetch tools are denied in managed settings

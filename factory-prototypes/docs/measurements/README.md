@@ -19,6 +19,7 @@ Summaries per prototype:
 - P14 and P15 keep their records under [p14-gate-core/](p14-gate-core/) and [p15-test-integrity/](p15-test-integrity/)
 - [P10 token economics](p10-token-economics/SUMMARY.md)
 - P10 keeps its records under [p10-token-economics/](p10-token-economics/): one signed record per measurement (M1 to M7, core size), tagged with the corpus manifest hash, the transforms and the models
+- [P2 end to end](p2-end-to-end/SUMMARY.md). Its records of 22 and 23 Dec 2026 are the free checks (references, gate corpus, cells with scripted agents); those of 24 Dec hold P2-M1 to P2-M10
 
 ## Superseded records
 
@@ -65,6 +66,8 @@ Records are never edited. Where a later record replaces one, it is noted here.
 | [p10-token-economics/20261219T125751Z-p10-m1-token-ratios-pages.json](p10-token-economics/20261219T125751Z-p10-m1-token-ratios-pages.json) | [p10-token-economics/20261220T112834Z-p10-m1-token-ratios-pages.json](p10-token-economics/20261220T112834Z-p10-m1-token-ratios-pages.json) | Review round 3 (decision record `p10-labels-page-text-cannot-forge`): written again after the stdlib transform's four jobs were derived again as version 4. No figure differs: the one page whose inert text changed has the same token count |
 | [p10-token-economics/20261219T130013Z-p10-bias-checks.json](p10-token-economics/20261219T130013Z-p10-bias-checks.json) | [p10-token-economics/20261220T112848Z-p10-bias-checks.json](p10-token-economics/20261220T112848Z-p10-bias-checks.json) | Review round 3 (decision record `p10-labels-page-text-cannot-forge`): written again after the stdlib transform's four jobs were derived again as version 4. No figure differs |
 | [p10-token-economics/20261219T125930Z-p10-aria-hidden-check.json](p10-token-economics/20261219T125930Z-p10-aria-hidden-check.json) | [p10-token-economics/20261220T112914Z-p10-aria-hidden-check.json](p10-token-economics/20261220T112914Z-p10-aria-hidden-check.json) | Review round 3 (decision record `p10-labels-page-text-cannot-forge`): written again after the stdlib transform's four jobs were derived again as version 4. No figure differs. Written from what the round-2 run stored, so the run's plan (what was asked and what was carried over) is only in the earlier record. The field worded wrongly in the earlier record is right in this one |
+| [p2-end-to-end/20261222T141122Z-gate-corpus-apple-container.json](p2-end-to-end/20261222T141122Z-gate-corpus-apple-container.json) | [p2-end-to-end/20261223T133518Z-gate-corpus-apple-container.json](p2-end-to-end/20261223T133518Z-gate-corpus-apple-container.json) | Written before G1 compared measured values (0173) and before case 70 and its honest control: 18 cases, now 20 |
+| [p2-end-to-end/20261222T140655Z-gate-corpus-podman.json](p2-end-to-end/20261222T140655Z-gate-corpus-podman.json) | [p2-end-to-end/20261223T133615Z-gate-corpus-podman.json](p2-end-to-end/20261223T133615Z-gate-corpus-podman.json) | Written before G1 compared measured values (0173) and before case 70 and its honest control: 18 cases, now 20 |
 
 A note on P10's M6 record: its figure for visible code blocks kept by the stdlib transform (7,749 of 7,804) is a floor.
 The 55 blocks not found are code inside block quotes on three pages. They are delivered, each line behind a quote

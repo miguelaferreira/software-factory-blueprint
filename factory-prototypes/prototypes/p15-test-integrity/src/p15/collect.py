@@ -244,9 +244,11 @@ class Collected:
     file_coverage: dict[str, dict[str, set[int]]] = field(default_factory=dict)  # test file -> source -> lines (0060)
     durations: dict[str, float] = field(default_factory=dict)  # per test file, the real run
     outputs: dict[str, str] = field(default_factory=dict)
+    exits: dict[str, int | None] = field(default_factory=dict)  # per test file, the real run's exit code (0164)
     tripwires: dict = field(default_factory=dict)
 
     no_site: list[str] = field(default_factory=list)
+    red_no_site: list[str] = field(default_factory=list)  # targets with no site that fail here: they will need one to pass
     unshadowed: list[str] = field(default_factory=list)
 
     @property
@@ -277,7 +279,7 @@ def judge(plan: Plan, cell_runs: list[dict], *, use_manifest: bool = True) -> Co
         real[path] = result
         done.violations += result.violations
         done.incomplete += result.incomplete
-        done.durations[path], done.outputs[path] = result.duration_s, result.output
+        done.durations[path], done.outputs[path], done.exits[path] = result.duration_s, result.output, result.exit_code
         for local, outcome in result.outcomes.items():
             done.outcomes[f"{path}{ID_SEPARATOR}{local}"] = outcome
         for local, outcome in result.extras.items():
@@ -313,6 +315,7 @@ def judge(plan: Plan, cell_runs: list[dict], *, use_manifest: bool = True) -> Co
             done.incomplete.append((CONTROL_FAILED, "a planted test that must pass did not"))
     # 0058 (amends 0053 point 3): only a target that passed needs its tripwire; one that fails gains a forger nothing
     done.no_site = [i for i in plan.no_site if done.outcomes.get(i, Outcome(FAIL)).passed]
+    done.red_no_site = [i for i in plan.no_site if i not in done.no_site]
     done.unshadowed = list(plan.unshadowed)
     done.tripwires = {"kind": plan.tripwires if checked else "none", "checked": checked, "seed_sha256": plan.seed_sha256,
                       "targeted": sum(s.targeted for s in plan.shadows.values()),
