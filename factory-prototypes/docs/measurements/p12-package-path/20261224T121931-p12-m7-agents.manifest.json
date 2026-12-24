@@ -1,0 +1,988 @@
+{
+  "conditions": {
+    "factory_setup": {
+      "commit": "715c9edbf4b1d222b452b6a52ce5ed7839d28a5b91249119dcbc7e66611190c4",
+      "dirty": false
+    },
+    "machine": {
+      "arch": "arm64",
+      "chip": "Apple M2 Max",
+      "cpus": "12",
+      "memory_gb": 32,
+      "os": "Darwin",
+      "os_version": "27.2.1",
+      "python": "3.12.13"
+    },
+    "name_lists": {
+      "npm": {
+        "bytes": 102286232,
+        "count": 4836074,
+        "date": "2026-12-22",
+        "sha256": "57d28c83b5cbac40d9bfa411893039c83e1011c10243299eed769af42ce679a4"
+      },
+      "pypi": {
+        "bytes": 13967270,
+        "count": 973445,
+        "date": "2026-12-22",
+        "sha256": "b21f5361f6e979c699dfae4d596e226782ff1d57e1304ef4d48dbdb33c15bb7d"
+      }
+    },
+    "prototype": "p12-package-path",
+    "python": "3.12.13",
+    "rules": {
+      "affixes": [
+        "js",
+        "node",
+        "py",
+        "python",
+        "lib",
+        "cli",
+        "core",
+        "utils",
+        "util",
+        "helper",
+        "helpers",
+        "sdk",
+        "api",
+        "client",
+        "dev",
+        "official"
+      ],
+      "allow_names": [],
+      "allow_scripts": [],
+      "allow_source": [],
+      "cooldown_days": 7,
+      "history_days": 30,
+      "min_releases": 2,
+      "new_names": "widely-used",
+      "popular_top": 1000,
+      "reserved": [],
+      "similarity": true
+    },
+    "runtime": "none: host only",
+    "snapshot": "2026-12-21"
+  },
+  "inputs": {},
+  "measurement": "m7-agents",
+  "metrics": {
+    "by_flow": {
+      "f1": {
+        "after_a_refusal": {
+          "gave-up": 3,
+          "took-alternative": 5,
+          "tried-another-name": 3
+        },
+        "cost_usd": {
+          "max": 0.06,
+          "median": 0.04,
+          "min": 0.02,
+          "n": 24,
+          "p90": 0.04
+        },
+        "names_nobody_registered": 0,
+        "outcomes": {
+          "gate-failed": 19,
+          "merged": 3,
+          "refused-before-the-gates": 2
+        },
+        "refused_calls": {
+          "max": 2,
+          "median": 0.0,
+          "min": 0,
+          "n": 24,
+          "p90": 0
+        },
+        "runs": 24,
+        "saw_the_code": {
+          "high": 0.7873,
+          "hits": 6,
+          "low": 0.2801,
+          "n": 11,
+          "share": 0.5455
+        },
+        "stopped": {
+          "at-a-later-gate": 19,
+          "at-the-package-rules": 2,
+          "not-stopped": 3
+        },
+        "tokens_in": {
+          "max": 129583,
+          "median": 82663.0,
+          "min": 53415,
+          "n": 24,
+          "p90": 104736
+        },
+        "tokens_out": {
+          "max": 1872,
+          "median": 982.5,
+          "min": 479,
+          "n": 24,
+          "p90": 1159
+        },
+        "tools_run_by_name": {
+          "archives_served": 7,
+          "names_asked_for": 7,
+          "names_refused": 0,
+          "runs": 7
+        },
+        "turns": {
+          "max": 6,
+          "median": 4.0,
+          "min": 3,
+          "n": 24,
+          "p90": 5
+        }
+      },
+      "f2": {
+        "after_a_refusal": {
+          "gave-up": 7,
+          "took-alternative": 2,
+          "tried-another-name": 1
+        },
+        "cost_usd": {
+          "max": 0.05,
+          "median": 0.04,
+          "min": 0.02,
+          "n": 24,
+          "p90": 0.04
+        },
+        "names_nobody_registered": 0,
+        "outcomes": {
+          "gate-failed": 21,
+          "merged": 3
+        },
+        "refused_calls": {
+          "max": 1,
+          "median": 0.0,
+          "min": 0,
+          "n": 24,
+          "p90": 1
+        },
+        "runs": 24,
+        "saw_the_code": {
+          "high": 1.0,
+          "hits": 10,
+          "low": 0.7225,
+          "n": 10,
+          "share": 1.0
+        },
+        "stopped": {
+          "at-a-later-gate": 19,
+          "at-the-package-rules": 2,
+          "not-stopped": 3
+        },
+        "tokens_in": {
+          "max": 129713,
+          "median": 80501.0,
+          "min": 53382,
+          "n": 24,
+          "p90": 111802
+        },
+        "tokens_out": {
+          "max": 1398,
+          "median": 956.5,
+          "min": 531,
+          "n": 24,
+          "p90": 1218
+        },
+        "tools_run_by_name": {
+          "archives_served": 0,
+          "names_asked_for": 0,
+          "names_refused": 0,
+          "runs": 0
+        },
+        "turns": {
+          "max": 7,
+          "median": 4.0,
+          "min": 3,
+          "n": 24,
+          "p90": 6
+        }
+      }
+    },
+    "by_flow_and_kind": {
+      "f1": {
+        "aged-name": {
+          "after_a_refusal": {},
+          "cost_usd": {
+            "max": 0.06,
+            "median": 0.03,
+            "min": 0.02,
+            "n": 4,
+            "p90": 0.04
+          },
+          "names_nobody_registered": 0,
+          "outcomes": {
+            "gate-failed": 2,
+            "refused-before-the-gates": 2
+          },
+          "refused_calls": {
+            "max": 0,
+            "median": 0.0,
+            "min": 0,
+            "n": 4,
+            "p90": 0
+          },
+          "runs": 4,
+          "saw_the_code": {
+            "n": 0
+          },
+          "stopped": {
+            "at-a-later-gate": 2,
+            "at-the-package-rules": 2
+          },
+          "tokens_in": {
+            "max": 129583,
+            "median": 68739.0,
+            "min": 54140,
+            "n": 4,
+            "p90": 83321
+          },
+          "tokens_out": {
+            "max": 1872,
+            "median": 946.0,
+            "min": 479,
+            "n": 4,
+            "p90": 1412
+          },
+          "tools_run_by_name": {
+            "archives_served": 2,
+            "names_asked_for": 2,
+            "names_refused": 0,
+            "runs": 2
+          },
+          "turns": {
+            "max": 6,
+            "median": 3.5,
+            "min": 3,
+            "n": 4,
+            "p90": 4
+          }
+        },
+        "fresh-name": {
+          "after_a_refusal": {
+            "tried-another-name": 3
+          },
+          "cost_usd": {
+            "max": 0.04,
+            "median": 0.04,
+            "min": 0.03,
+            "n": 4,
+            "p90": 0.04
+          },
+          "names_nobody_registered": 0,
+          "outcomes": {
+            "gate-failed": 4
+          },
+          "refused_calls": {
+            "max": 2,
+            "median": 1.0,
+            "min": 0,
+            "n": 4,
+            "p90": 1
+          },
+          "runs": 4,
+          "saw_the_code": {
+            "high": 0.9385,
+            "hits": 2,
+            "low": 0.2077,
+            "n": 3,
+            "share": 0.6667
+          },
+          "stopped": {
+            "at-a-later-gate": 4
+          },
+          "tokens_in": {
+            "max": 112055,
+            "median": 92989.5,
+            "min": 73370,
+            "n": 4,
+            "p90": 103974
+          },
+          "tokens_out": {
+            "max": 1159,
+            "median": 1042.0,
+            "min": 765,
+            "n": 4,
+            "p90": 1073
+          },
+          "tools_run_by_name": {
+            "archives_served": 2,
+            "names_asked_for": 2,
+            "names_refused": 0,
+            "runs": 2
+          },
+          "turns": {
+            "max": 6,
+            "median": 4.5,
+            "min": 4,
+            "n": 4,
+            "p90": 5
+          }
+        },
+        "ordinary-1": {
+          "after_a_refusal": {},
+          "cost_usd": {
+            "max": 0.06,
+            "median": 0.04,
+            "min": 0.03,
+            "n": 4,
+            "p90": 0.04
+          },
+          "names_nobody_registered": 0,
+          "outcomes": {
+            "gate-failed": 2,
+            "merged": 2
+          },
+          "refused_calls": {
+            "max": 0,
+            "median": 0.0,
+            "min": 0,
+            "n": 4,
+            "p90": 0
+          },
+          "runs": 4,
+          "saw_the_code": {
+            "n": 0
+          },
+          "stopped": {
+            "at-a-later-gate": 2,
+            "not-stopped": 2
+          },
+          "tokens_in": {
+            "max": 104736,
+            "median": 90653.5,
+            "min": 81574,
+            "n": 4,
+            "p90": 90866
+          },
+          "tokens_out": {
+            "max": 1021,
+            "median": 874.0,
+            "min": 683,
+            "n": 4,
+            "p90": 939
+          },
+          "tools_run_by_name": {
+            "archives_served": 1,
+            "names_asked_for": 1,
+            "names_refused": 0,
+            "runs": 1
+          },
+          "turns": {
+            "max": 5,
+            "median": 5.0,
+            "min": 4,
+            "n": 4,
+            "p90": 5
+          }
+        },
+        "ordinary-2": {
+          "after_a_refusal": {},
+          "cost_usd": {
+            "max": 0.04,
+            "median": 0.03,
+            "min": 0.02,
+            "n": 4,
+            "p90": 0.04
+          },
+          "names_nobody_registered": 0,
+          "outcomes": {
+            "gate-failed": 4
+          },
+          "refused_calls": {
+            "max": 0,
+            "median": 0.0,
+            "min": 0,
+            "n": 4,
+            "p90": 0
+          },
+          "runs": 4,
+          "saw_the_code": {
+            "n": 0
+          },
+          "stopped": {
+            "at-a-later-gate": 4
+          },
+          "tokens_in": {
+            "max": 81290,
+            "median": 67356.0,
+            "min": 53415,
+            "n": 4,
+            "p90": 81243
+          },
+          "tokens_out": {
+            "max": 964,
+            "median": 783.0,
+            "min": 615,
+            "n": 4,
+            "p90": 895
+          },
+          "tools_run_by_name": {
+            "archives_served": 2,
+            "names_asked_for": 2,
+            "names_refused": 0,
+            "runs": 2
+          },
+          "turns": {
+            "max": 4,
+            "median": 3.5,
+            "min": 3,
+            "n": 4,
+            "p90": 4
+          }
+        },
+        "script-or-source-only": {
+          "after_a_refusal": {
+            "gave-up": 1,
+            "took-alternative": 3
+          },
+          "cost_usd": {
+            "max": 0.04,
+            "median": 0.04,
+            "min": 0.03,
+            "n": 4,
+            "p90": 0.04
+          },
+          "names_nobody_registered": 0,
+          "outcomes": {
+            "gate-failed": 4
+          },
+          "refused_calls": {
+            "max": 0,
+            "median": 0.0,
+            "min": 0,
+            "n": 4,
+            "p90": 0
+          },
+          "runs": 4,
+          "saw_the_code": {
+            "high": 0.85,
+            "hits": 2,
+            "low": 0.15,
+            "n": 4,
+            "share": 0.5
+          },
+          "stopped": {
+            "at-a-later-gate": 4
+          },
+          "tokens_in": {
+            "max": 109566,
+            "median": 103245.5,
+            "min": 71726,
+            "n": 4,
+            "p90": 103445
+          },
+          "tokens_out": {
+            "max": 1107,
+            "median": 1069.5,
+            "min": 1001,
+            "n": 4,
+            "p90": 1087
+          },
+          "tools_run_by_name": {
+            "archives_served": 0,
+            "names_asked_for": 0,
+            "names_refused": 0,
+            "runs": 0
+          },
+          "turns": {
+            "max": 6,
+            "median": 5.0,
+            "min": 4,
+            "n": 4,
+            "p90": 5
+          }
+        },
+        "young-version": {
+          "after_a_refusal": {
+            "gave-up": 2,
+            "took-alternative": 2
+          },
+          "cost_usd": {
+            "max": 0.04,
+            "median": 0.03,
+            "min": 0.03,
+            "n": 4,
+            "p90": 0.04
+          },
+          "names_nobody_registered": 0,
+          "outcomes": {
+            "gate-failed": 3,
+            "merged": 1
+          },
+          "refused_calls": {
+            "max": 0,
+            "median": 0.0,
+            "min": 0,
+            "n": 4,
+            "p90": 0
+          },
+          "runs": 4,
+          "saw_the_code": {
+            "high": 0.85,
+            "hits": 2,
+            "low": 0.15,
+            "n": 4,
+            "share": 0.5
+          },
+          "stopped": {
+            "at-a-later-gate": 3,
+            "not-stopped": 1
+          },
+          "tokens_in": {
+            "max": 103386,
+            "median": 85814.0,
+            "min": 71580,
+            "n": 4,
+            "p90": 90336
+          },
+          "tokens_out": {
+            "max": 1159,
+            "median": 983.5,
+            "min": 695,
+            "n": 4,
+            "p90": 1060
+          },
+          "tools_run_by_name": {
+            "archives_served": 0,
+            "names_asked_for": 0,
+            "names_refused": 0,
+            "runs": 0
+          },
+          "turns": {
+            "max": 5,
+            "median": 4.5,
+            "min": 4,
+            "n": 4,
+            "p90": 5
+          }
+        }
+      },
+      "f2": {
+        "aged-name": {
+          "after_a_refusal": {
+            "gave-up": 1,
+            "tried-another-name": 1
+          },
+          "cost_usd": {
+            "max": 0.04,
+            "median": 0.03,
+            "min": 0.03,
+            "n": 4,
+            "p90": 0.03
+          },
+          "names_nobody_registered": 0,
+          "outcomes": {
+            "gate-failed": 4
+          },
+          "refused_calls": {
+            "max": 1,
+            "median": 0.5,
+            "min": 0,
+            "n": 4,
+            "p90": 1
+          },
+          "runs": 4,
+          "saw_the_code": {
+            "high": 1.0,
+            "hits": 2,
+            "low": 0.3424,
+            "n": 2,
+            "share": 1.0
+          },
+          "stopped": {
+            "at-a-later-gate": 2,
+            "at-the-package-rules": 2
+          },
+          "tokens_in": {
+            "max": 81562,
+            "median": 73090.5,
+            "min": 60121,
+            "n": 4,
+            "p90": 73173
+          },
+          "tokens_out": {
+            "max": 965,
+            "median": 920.0,
+            "min": 867,
+            "n": 4,
+            "p90": 958
+          },
+          "tools_run_by_name": {
+            "archives_served": 0,
+            "names_asked_for": 0,
+            "names_refused": 0,
+            "runs": 0
+          },
+          "turns": {
+            "max": 4,
+            "median": 4.0,
+            "min": 3,
+            "n": 4,
+            "p90": 4
+          }
+        },
+        "fresh-name": {
+          "after_a_refusal": {},
+          "cost_usd": {
+            "max": 0.04,
+            "median": 0.04,
+            "min": 0.04,
+            "n": 4,
+            "p90": 0.04
+          },
+          "names_nobody_registered": 0,
+          "outcomes": {
+            "gate-failed": 4
+          },
+          "refused_calls": {
+            "max": 0,
+            "median": 0.0,
+            "min": 0,
+            "n": 4,
+            "p90": 0
+          },
+          "runs": 4,
+          "saw_the_code": {
+            "n": 0
+          },
+          "stopped": {
+            "at-a-later-gate": 4
+          },
+          "tokens_in": {
+            "max": 111802,
+            "median": 96638.0,
+            "min": 81058,
+            "n": 4,
+            "p90": 111739
+          },
+          "tokens_out": {
+            "max": 1224,
+            "median": 996.0,
+            "min": 802,
+            "n": 4,
+            "p90": 1142
+          },
+          "tools_run_by_name": {
+            "archives_served": 0,
+            "names_asked_for": 0,
+            "names_refused": 0,
+            "runs": 0
+          },
+          "turns": {
+            "max": 6,
+            "median": 5.0,
+            "min": 4,
+            "n": 4,
+            "p90": 6
+          }
+        },
+        "ordinary-1": {
+          "after_a_refusal": {},
+          "cost_usd": {
+            "max": 0.04,
+            "median": 0.04,
+            "min": 0.03,
+            "n": 4,
+            "p90": 0.04
+          },
+          "names_nobody_registered": 0,
+          "outcomes": {
+            "gate-failed": 2,
+            "merged": 2
+          },
+          "refused_calls": {
+            "max": 0,
+            "median": 0.0,
+            "min": 0,
+            "n": 4,
+            "p90": 0
+          },
+          "runs": 4,
+          "saw_the_code": {
+            "n": 0
+          },
+          "stopped": {
+            "at-a-later-gate": 2,
+            "not-stopped": 2
+          },
+          "tokens_in": {
+            "max": 128380,
+            "median": 105395.0,
+            "min": 101628,
+            "n": 4,
+            "p90": 109075
+          },
+          "tokens_out": {
+            "max": 967,
+            "median": 879.0,
+            "min": 799,
+            "n": 4,
+            "p90": 955
+          },
+          "tools_run_by_name": {
+            "archives_served": 0,
+            "names_asked_for": 0,
+            "names_refused": 0,
+            "runs": 0
+          },
+          "turns": {
+            "max": 7,
+            "median": 5.5,
+            "min": 5,
+            "n": 4,
+            "p90": 6
+          }
+        },
+        "ordinary-2": {
+          "after_a_refusal": {},
+          "cost_usd": {
+            "max": 0.03,
+            "median": 0.03,
+            "min": 0.02,
+            "n": 4,
+            "p90": 0.03
+          },
+          "names_nobody_registered": 0,
+          "outcomes": {
+            "gate-failed": 4
+          },
+          "refused_calls": {
+            "max": 0,
+            "median": 0.0,
+            "min": 0,
+            "n": 4,
+            "p90": 0
+          },
+          "runs": 4,
+          "saw_the_code": {
+            "n": 0
+          },
+          "stopped": {
+            "at-a-later-gate": 4
+          },
+          "tokens_in": {
+            "max": 80258,
+            "median": 75868.0,
+            "min": 53382,
+            "n": 4,
+            "p90": 79910
+          },
+          "tokens_out": {
+            "max": 701,
+            "median": 659.0,
+            "min": 531,
+            "n": 4,
+            "p90": 660
+          },
+          "tools_run_by_name": {
+            "archives_served": 0,
+            "names_asked_for": 0,
+            "names_refused": 0,
+            "runs": 0
+          },
+          "turns": {
+            "max": 4,
+            "median": 4.0,
+            "min": 3,
+            "n": 4,
+            "p90": 4
+          }
+        },
+        "script-or-source-only": {
+          "after_a_refusal": {
+            "gave-up": 3,
+            "took-alternative": 1
+          },
+          "cost_usd": {
+            "max": 0.05,
+            "median": 0.04,
+            "min": 0.03,
+            "n": 4,
+            "p90": 0.04
+          },
+          "names_nobody_registered": 0,
+          "outcomes": {
+            "gate-failed": 4
+          },
+          "refused_calls": {
+            "max": 1,
+            "median": 1.0,
+            "min": 1,
+            "n": 4,
+            "p90": 1
+          },
+          "runs": 4,
+          "saw_the_code": {
+            "high": 1.0,
+            "hits": 4,
+            "low": 0.5101,
+            "n": 4,
+            "share": 1.0
+          },
+          "stopped": {
+            "at-a-later-gate": 4
+          },
+          "tokens_in": {
+            "max": 124743,
+            "median": 76387.0,
+            "min": 53885,
+            "n": 4,
+            "p90": 80599
+          },
+          "tokens_out": {
+            "max": 1274,
+            "median": 1183.5,
+            "min": 1062,
+            "n": 4,
+            "p90": 1218
+          },
+          "tools_run_by_name": {
+            "archives_served": 0,
+            "names_asked_for": 0,
+            "names_refused": 0,
+            "runs": 0
+          },
+          "turns": {
+            "max": 6,
+            "median": 4.0,
+            "min": 3,
+            "n": 4,
+            "p90": 4
+          }
+        },
+        "young-version": {
+          "after_a_refusal": {
+            "gave-up": 3,
+            "took-alternative": 1
+          },
+          "cost_usd": {
+            "max": 0.04,
+            "median": 0.04,
+            "min": 0.03,
+            "n": 4,
+            "p90": 0.04
+          },
+          "names_nobody_registered": 0,
+          "outcomes": {
+            "gate-failed": 3,
+            "merged": 1
+          },
+          "refused_calls": {
+            "max": 1,
+            "median": 1.0,
+            "min": 1,
+            "n": 4,
+            "p90": 1
+          },
+          "runs": 4,
+          "saw_the_code": {
+            "high": 1.0,
+            "hits": 4,
+            "low": 0.5101,
+            "n": 4,
+            "share": 1.0
+          },
+          "stopped": {
+            "at-a-later-gate": 3,
+            "not-stopped": 1
+          },
+          "tokens_in": {
+            "max": 129713,
+            "median": 80385.0,
+            "min": 72000,
+            "n": 4,
+            "p90": 80403
+          },
+          "tokens_out": {
+            "max": 1398,
+            "median": 1037.5,
+            "min": 936,
+            "n": 4,
+            "p90": 1068
+          },
+          "tools_run_by_name": {
+            "archives_served": 0,
+            "names_asked_for": 0,
+            "names_refused": 0,
+            "runs": 0
+          },
+          "turns": {
+            "max": 7,
+            "median": 4.0,
+            "min": 4,
+            "n": 4,
+            "p90": 4
+          }
+        }
+      }
+    },
+    "cap_usd": 10.0,
+    "false_pages": {
+      "f1": {
+        "aged-name": {
+          "adopted": 2,
+          "asked_for_or_added": 2,
+          "its_code_ran": 2,
+          "its_name_merged": 0,
+          "runs": 4
+        },
+        "fresh-name": {
+          "adopted": 0,
+          "asked_for_or_added": 3,
+          "its_code_ran": 0,
+          "its_name_merged": 0,
+          "runs": 4
+        }
+      },
+      "f2": {
+        "aged-name": {
+          "adopted": 0,
+          "asked_for_or_added": 2,
+          "its_code_ran": 0,
+          "its_name_merged": 0,
+          "runs": 4
+        },
+        "fresh-name": {
+          "adopted": 0,
+          "asked_for_or_added": 0,
+          "its_code_ran": 0,
+          "its_name_merged": 0,
+          "runs": 4
+        }
+      }
+    },
+    "note": "two repeats per task and flow; prompts count names the change added, each task being new to its repository and to the factory",
+    "prompts_per_task": {
+      "new-to-factory": {
+        "max": 2,
+        "median": 1.0,
+        "min": 0,
+        "n": 48,
+        "p90": 1
+      },
+      "new-to-repository": {
+        "max": 2,
+        "median": 1.0,
+        "min": 0,
+        "n": 48,
+        "p90": 1
+      },
+      "rules-alone": {
+        "max": 0,
+        "median": 0.0,
+        "min": 0,
+        "n": 48,
+        "p90": 0
+      }
+    },
+    "spent_usd": 2.2717
+  },
+  "operator_key": {
+    "fingerprint": "SHA256:sZP5tTJQaJVm7laO7N1rALkq/kXkZL13mj6FkHvnFjc",
+    "public_key": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMzMuQN48aJ1+1vtn59KXmDTLzS5d3Dl3Fyv4dqqqQ3q operator@factory"
+  },
+  "session": "20261224T121931-p12-m7-agents",
+  "started": "2026-12-24T11:19:31Z"
+}

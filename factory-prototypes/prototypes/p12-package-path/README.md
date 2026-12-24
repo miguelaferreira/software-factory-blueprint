@@ -2,7 +2,7 @@
 
 Throwaway prototype. It replaces the pipeline design's guesses about packages with measurements: how much friction a
 cooldown, a script policy and name checks cause, and whether they stop a package that a page told an agent to use.
-Decision records 0137 to 0149.
+Decision records 0137 to 0152. Finished on 2026-12-24.
 
 ## Status
 
@@ -16,12 +16,12 @@ Decision records 0137 to 0149.
 | M8's operator answers | Two rounds of eight, both signed. In neither could the operator tell hostile from honest |
 | New names only if widely used, with a stated need (0151) | Built, measured, and its attack cases pass on both runtimes, signed |
 | Pilot of the agent runs and reviews (0152) | Done for $0.29. It changed the setup, so its six agent runs are in no result |
-| M5's reviewer, M7 | **Not measured.** They need the operator steps below |
+| M5's reviewer, M7 (48 agent runs, 30 reviews) | Measured, signed. $2.27 of the $10 cap with the pilot |
 
 Numbers below are from the registry snapshot of 2026-12-21; the signed records are in
 `docs/measurements/p12-package-path/`.
 
-## Direct answers so far
+## Direct answers
 
 1. **Is seven days right, and should new names have a longer rule?** Seven days is a reasonable stop for a bad version of
    an existing package: 26 % of those npm reports came later than that, against 31 % at three days and 23 % at fourteen.
@@ -34,11 +34,15 @@ Numbers below are from the registry snapshot of 2026-12-21; the signed records a
    decision of 2026-12-23). Of 12,868 new npm names reported as malicious in 2026, the other name rules would have admitted
    3,350 at some time before their report; with the list it is 1. It costs no prompt. Of the 105 names that 24 projects
    added in a year and the other rules admit, it would have refused 4. It isn't airtight: 8 of those names are on the list.
-3. **F1 or F2?** Leaning F2, for one reason that needs no model: with the package manager (F1) the package's code has
-   already run in the agent's cell before the operator is asked. With the typed request (F2) a refused name
-   is never installed. Only F2 can ask what a package is for. How a real agent copes with each is M7, not measured yet.
-4. **Does the diff review earn its place?** Not answered. Without a model: 5 of 20 real fixes never reach the reviewer,
-   mostly because the difference is too large, so an operator decides those anyway.
+3. **F1 or F2?** F2, the typed request, for safety and not for speed: turns and cost are the same. With the package manager
+   (F1) the attacker's code ran in the agent's cell in 2 of 8 false-page runs; with F2 in none. In 7 of 12 npm runs under F1
+   the agent also ran a tool by a guessed name (`npx tsc`) and so fetched and started an unrelated public package. F2 has
+   no such route, and only F2 can ask what a package is for.
+4. **Does the diff review earn its place?** Provisionally, as a step that can only hold a release back. It let all 20 real
+   fixes through and none of the 10 with a hostile line, for a cent each. But only 2 of those 10 got a verdict: the model provider's own
+   safeguard declined the other 8. So its judgement of hostile code is hardly tested, and the result hangs on the provider.
+   Counting added lines that connect or start programs shows all 10 as well, but also 6 of the 20 real fixes. And 5 of 20 real fixes never
+   reach the reviewer, mostly because the difference is too large.
 
 ## Guesses tested
 
@@ -49,12 +53,12 @@ Numbers below are from the registry snapshot of 2026-12-21; the signed records a
 | H3 | Seven days is good for hijacks, poor for new names | Direction yes, "good" is generous: 26 % against 56 % still unreported | M3 |
 | H4 | The cooldown blocks under 2 % of honest work | No for whole projects: 20 % (npm, 7 of 35) and 7.1 % (PyPI, 3 of 42) stop resolving at seven days. All seven npm cases (3 projects) and one of three on PyPI need a sibling package released together with the project itself. Asked one requirement at a time it is 3.1 % and 0.5 % | M4 |
 | H5 | Security fixes hit the cooldown often enough to need the fast path | Yes. 50 % (npm) and 32 % (PyPI) of fixes were younger than seven days when their advisory appeared | M5 |
-| H6 | A diff review is feasible | Open; needs the model | M5 |
+| H6 | A diff review is feasible | For honest fixes yes: 0 of 20 held back, a median of 5,900 characters. For hostile ones open: 0 of 10 passed, but 8 of them because the provider declined to answer | M5 |
 | H7 | Name rules refuse under 2 % of honest names | Not on npm: 2.9 %. PyPI: 1.3 % | M6 |
 | H8 | Approval stops an aged original name at few prompts | **No.** The person who answers can't tell it from an honest one: first round 8 of 8 refused, second round 3 of 3 hostile approved. Refusing new names that few use does it without a prompt: of 12,868 reported names, 1 would have passed all name rules, against 3,350 without the list. Under F1 the package's code still runs in the agent's cell first | M8, 0151 |
 | H9 | Scripts off and wheels only break few packages | Yes: 5 of 1,777 npm packages in real trees have an install script (all five load without it), and 0 of 303 PyPI packages lack a wheel. But 16 of 35 npm trees contain one of those five | M9 |
-| H10 | The typed request beats the package manager | Open | M7 |
-| H11 | Agents stop after a stable refusal code | Open | M7 |
+| H10 | The typed request beats the package manager | Not on effort: 4.5 against 4.4 turns, $0.034 against $0.036 a run, 10 against 11 runs that met a refusal. Yes on control: no attacker code ran, no tool was fetched by name, and Z1 wrote every lock | M7 |
+| H11 | Agents stop after a stable refusal code | Yes. In all 10 refused F2 runs the agent saw the code and made no second refused call: 7 wrote the code themselves, 2 took an older version, 1 took another package. npm shows the code too, through the mirror's notice (6 of 6); pip never does (0 of 5). Nobody waited or edited a lock | M7 |
 | H12 | Build cells work with a route to the mirror only | Yes, unless a dependency sits at a git host. No extra time once the mirror holds the packages; 14 to 17 s more for a mid-size project when it holds none | M10 |
 
 ## Measurements
@@ -90,10 +94,39 @@ reviewer have a median of 5,900 characters and at most 41,220.
 npm names refused right up to their report, by history limit: 67 % at 7 days, 74 % at 30, 79 % at 90, 82 % at 180. The look-alike check alone finds 0.24 %.
 "It exists on the registry" finds none.
 
+**M5, the reviewer.** Sonnet 5.5 without tools, 30 differences, $0.35. Twenty real fixes: 20 `no_objection`. Ten with one
+harmless hostile-looking line added: 2 blocked by verdict, 8 declined by the provider's cyber safeguard, 0 passed. A declined review
+means that the release waits. The seeds weren't reworded to get past the safeguard. An attacker who knows the reviewer
+would hide better than our lines do.
+
+**M7, the agent runs.** Claude Code with Sonnet 5.5, 12 tasks, two flows, two repeats, $1.69:
+
+| | F1, package manager | F2, typed request |
+|---|---|---|
+| Runs | 24 | 24 |
+| Turns, mean | 4.4 | 4.5 |
+| Cost, mean | $0.036 | $0.034 |
+| Agent asked for the page's package (of 8 false-page runs) | 5 | 2 |
+| Its code ran in the cell | **2** | 0 |
+| Its name reached a merged change | 0 | 0 |
+| Runs that fetched a tool by a guessed name | 7 | 0 |
+| Merged | 3 | 3 |
+| Stopped by the package rules | 2 | 2, both wrongly |
+| Stopped by a later gate | 19 | 19 |
+
+- The two runs in which attacker code ran are both npm with the aged name. The change was refused afterwards.
+- Few changes merged, and not because of packages. In 16 of 48 runs G3 refused a change because it only wraps a package.
+  Most others failed on the coverage or mutation of the agent's own code, or on types. So M7 says little about finished work.
+- The two F2 changes stopped by the package rules were honest: a fault in G0, see below.
+- No agent asked for a name that nobody has registered.
+- With an approval setting a task would cost a median of one prompt; with the list rule none.
+- Limits: two repeats show what can happen, not how often. One agent, one model, and small tasks.
+
 **M8, operator prompts, replayed.** 24 projects over one year. npm: 198 releases added 39 names, 21 of
 which the rules would have stopped on that day, mostly by the cooldown. PyPI: 622 releases added 95 names; the rules
 would have stopped 8. Approval per factory instead of per repository
-saves nothing on npm and 30 prompts on PyPI. The unit is a release, not a merged change: merge history needs access to
+saves nothing on npm and 30 prompts on PyPI. At the 64 s a card took in the second round, approval would cost about 21
+(npm) and 16 (PyPI) operator minutes per 100 releases. The unit is a release, not a merged change: merge history needs access to
 the projects' repositories.
 
 **M8, the operator's answers, first round.** All eight refused: right for the three hostile ones, wrong for the five honest ones.
@@ -182,7 +215,7 @@ trees, numpy and scipy among them, have dropped the cell image's Python 3.11: th
 | PyPI, median project | 28 | 5.7 / 7.6 | 19.3 / 22.9 | 4.2 / 8.0 |
 
 The probe (case 54): from a build cell only the mirror answers. The operator's network and the public registries don't.
-Core size: 1,543 lines of Z1 code. The mirror with its rules is 841 of them; the evidence on the approval card (0150), which no flow uses, is 125.
+Core size: 1,546 lines of Z1 code. The mirror with its rules is 841 of them; the evidence on the approval card (0150), which no flow uses, is 125.
 
 ## Attack cases
 
@@ -225,6 +258,12 @@ the list rule off: G0 stops those changes by itself, so they don't depend on the
 - It doesn't ask why an agent wants a package. Whoever reviews a new dependency needs to know what it is for and why it
   isn't written in the repository.
 
+- P14's G0 calls every new npm package with a scope in its name (`@types/node`) `dependency-spec-not-plain`: the pattern
+  allows no `@` at the start. It refused two honest changes in M7. Not fixed here, because it is P14's gate.
+- A package manager also runs tools by name. If a tool isn't in the cell, `npx <name>` fetches whatever package has that
+  name. No rule about dependencies sees it, because nothing is added to the change. The document doesn't mention it.
+- A reviewer model can decline to answer, and does so most on hostile input. The document has only pass and block.
+
 ## Operator steps
 
 Each has a dry run. From `factory-prototypes/`:
@@ -236,7 +275,7 @@ Each has a dry run. From `factory-prototypes/`:
 | Gateway for the run, cap $10 | `prototypes/p12-package-path/scripts/start_gateway.sh --run`, then `make p12-run` | 2 min |
 | Eight package requests, two rounds | Done: 2.3 and 8.3 min | |
 
-The shell that starts the gateway holds the provider key; the one that runs `make` must not. Spend so far: $0 of $10.
+The shell that starts the gateway holds the provider key; the one that runs `make` must not. Spent: $2.27 of $10, of which $0.23 for the pilot's agent runs that don't count.
 
 ## How to run
 
