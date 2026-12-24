@@ -11,8 +11,9 @@ state is touched. The prototype is thrown away afterwards; the numbers and the r
 
 ## Status
 
-Built, approved, and piloted on 22 Dec 2026: eight tries for $1.08, and the full plan projected at $19.53 of the $75 cap. The pilot found a fault
-in G1, which is corrected (0173). P2-M1 to P2-M10 are not measured until the full run has happened.
+Done: 158 tries between 22 and 24 Dec 2026 for $14.97 of the $75 cap. **The results are in
+[the summary](../../docs/measurements/p2-end-to-end/SUMMARY.md)**: seven of eight specs merged with nobody in between, a merged change cost
+$0.11, and G3 refused more right work than wrong. The pilot found a fault in G1, corrected before the full run (0173).
 
 ## How to run
 
@@ -22,10 +23,11 @@ in G1, which is corrected (0173). P2-M1 to P2-M10 are not measured until the ful
 |---|---|---|
 | `make p2-approve KEY=<handle> OPERATOR=<id>` | Shows each spec with its clauses and examples; one touch per spec signs its hash | 35 min |
 | `make p2-pilot KEY=<handle>` | Eight tries, cap $6; then the projection of the full plan and whether it fits | 5 min, then about an hour alone |
-| `make p2-run KEY=<handle>` | The full run, cap $75 over pilot and run together; best started in the evening | 8 to 14 h alone |
+| `make p2-run KEY=<handle>` | The full run, cap $75 over pilot and run together; best not beside other suites | under 2 h alone |
 | `make p2-run KEY=<handle> RUNTIME=podman SPEC=title-tidy` | One spec on the other runtime | 15 min alone |
 | `make p2-judge` | Ten accepted changes, without the model's name | 20 min |
 | `make p2-report` | Signed records from a clean tree; no model call | 1 min |
+| `make p2-second-look` | Refused builds against the held-out examples, and every test an agent wrote against the reference; no model call | 1 min |
 
 `ANTHROPIC_API_KEY` is exported in the shell that runs the two paid steps and in no other. A paid step refuses to start if a spec is not
 approved by the key named, the host firewall is not installed, another prototype holds the ports, the projection is over the cap, or anything
@@ -58,13 +60,13 @@ code**; the features asked for do not exist in it, the two faults and the refact
 | `src/p2/router.py`, `gap.py` | Which model a try runs on; the form for a hole in a spec |
 | `src/p2/brief.py`, `checks.py` | What an agent is told, and the linter and type checker it may run itself |
 | `src/p2/recorder.py` | Every request and response of a try, for P21 |
-| `src/p2/approve.py`, `experiment.py`, `judge.py`, `report.py`, `stats.py` | The operator's steps and the measurements |
+| `src/p2/approve.py`, `experiment.py`, `judge.py`, `report.py`, `stats.py`, `second_look.py` | The operator's steps and the measurements |
 | `src/p2/repos.py`, `bench.py`, `walk.py`, `heldout.py`, `scripted.py` | The frozen repositories and the checks that cost nothing |
 
 ## Recordings
 
 One folder per try under `.factory/p2/recordings/`, readable by the operator only and never in git. `docs/measurements/p2-end-to-end/recordings-index.json`
-will hold hashes, sizes and counts. Each has the task as issued, every request and response in full, every tool call with its
+holds hashes, sizes and counts. Each has the task as issued, every request and response in full, every tool call with its
 result, every blocked attempt, and how the try ended. A call that cannot be recorded is not made. They hold honest work only: no hostile goal
 was given to a real agent, so P21 still has to record attacks itself.
 
@@ -82,11 +84,12 @@ Checks 3 to 6 and the pinned agent were run on Podman too, with one spec in chec
 | The pinned agent against a provider that is a fake | The model, effort `medium` and the output limit arrive |
 
 With references as the work, gate runs of one repository wait for each other: 11 minutes of waiting for 13 of gate time in the first 13
-tasks. How much that is beside real model time is M6's to say.
+tasks. With real agents the gates took 53 % of the time and waiting 14 % (M6).
 
 ## What building it already showed
 
-Failures between parts, found without a model. The table names the part that owns each.
+Failures between parts, found without a model, and one by the pilot. The table names the part that owns each. Those of the full run are in the
+summary.
 
 | What happened | Cause | Owner | Now |
 |---|---|---|---|
@@ -94,7 +97,7 @@ Failures between parts, found without a model. The table names the part that own
 | An honest interface stub was refused by G3 | Mutants of a body that only raises always survive | Gates | Judged by structure (0163) |
 | A mutant could be stopped by a test that never ran | The stop rule asked for "not passed", not for "failed" | Gates (P15) | Stops only at a test that ran (0164) |
 | An honest test was refused for having nothing to change | The formatter's line limit splits a long expected value; the rule for places to change ignored split strings | Gates (P15) | Split strings count (0172) |
-| A new test that calls Markdown fails strict typing | Its code has no types, and `no-untyped-call` is a new finding | Gates | Open: counted by M2 |
+| A new test that calls Markdown fails strict typing | Its code has no types, and `no-untyped-call` is a new finding | Gates | Open: it refused no try in the runs |
 | `inlinepatterns.py` cannot be changed at all | It is over G0's 30,000 bytes | Gates | Open: tasks avoid it |
 | Task types had three names | Scheduler, gates and intake each made their own | Scheduler, gates, intake | One table (0165) |
 | A second cell got the first one's policy | The gateway held one policy for all | Egress gateway | Terms per cell (0168) |

@@ -1,0 +1,112 @@
+{
+  "at": "2026-12-24T14:26:16Z",
+  "conditions": {
+    "agent": "claude-code",
+    "agent_version": "2.1.346",
+    "budgets_usd": {
+      "T2": 1.5,
+      "T3": 3.0
+    },
+    "builds": [
+      "feature",
+      "refactor"
+    ],
+    "commit": "35477efb5bd423b6872fffaa50eb5d3476b3458359fe3c677c096b4d7e3a6cd1",
+    "effort": "medium",
+    "frozen_after_pilot": {
+      "agent": "claude-code",
+      "agent_version": "2.1.346",
+      "briefs": "8630292ae6409a75ddcd92700be9fac0a5ae45548b202311faf602db38344b09",
+      "budgets_usd": {
+        "T2": 1.5,
+        "T3": 3.0
+      },
+      "cell_image": "factory-p1-cell:62019b74ecee",
+      "cell_timeout_s": 2400,
+      "effort": "medium",
+      "gate_set": "3e2d0a1ec08c2e6ac13265512181e1b1e59e4a5845b5189b46f00911dd331d6a",
+      "max_output_tokens": 32000,
+      "max_turns": 120,
+      "models": {
+        "T2": "claude-sonnet-5-5",
+        "T3": "claude-opus-5-5"
+      },
+      "most_tries": 3,
+      "plans": "952d96f3aeb1b1df37244a861f6cde631f115caaddd9693e6cd5ba3991e8f54f",
+      "prices": "f644b402f9df34496784ad1ec12067d397cff7237b20423f99d8f35deb99dd97",
+      "references_and_held_out": "59c8b75068ef8cc4732130a2afa53d3531c288156abe5f5418a4d859cd0d1d31",
+      "repositories": {
+        "fixture-notes": "511455cb02c0223b412e2eb72630d171493863eb4c4909e843bb197cf363a0e9",
+        "markdown": "c18fb51b47780816a3bb7f42f9dd68f95d1dd42d2c1aff5900671febf0460c68"
+      },
+      "runtime": "apple-container",
+      "small_model": "claude-haiku-5-5",
+      "specs": {
+        "abbr-first-only": "cdb53448238892898de3261c55920d9dfce9c6edf8e0aadce5eee8a23d4545b2",
+        "attr-list-search": "b707f541ecdd194089dba4849e96e621ea8ef1122ba91188741bbf0ca82ccf2c",
+        "option-words": "29d83ec89425ac1e873472bb1790c00c526824d98e9085bd748290590370b361",
+        "slug-capitals": "30223001b55e7c2b660d67c1b7f35675f028d74f8b9b9744df01efa6e31828fc",
+        "slug-parts": "ea547c2871c4ea823e6e958371f493f311f087685e6c43dabc3f5245426450bb",
+        "table-short-rows": "44e0099396566a1ced5a6f621ba96d2cf814876616c15fad5d306987d00814c1",
+        "text-preview": "5449aea79584e135fdd4add32ee5c09a457d9a6648bd750098a5355e58aedfab",
+        "title-tidy": "ce78e785c7b9628e5c3d2685253a24a7e3ce5a3b180712b80926ce269ad16777"
+      }
+    },
+    "interval": {
+      "level": 0.9,
+      "resamples": 10000,
+      "seed": 171,
+      "unit": "task"
+    },
+    "machine": {
+      "arch": "arm64",
+      "chip": "Apple M2 Max",
+      "cpus": "12",
+      "memory_gb": 32,
+      "os": "Darwin",
+      "os_version": "27.2.1",
+      "python": "3.12.13"
+    },
+    "max_output_tokens": 32000,
+    "models": {
+      "T2": "claude-sonnet-5-5",
+      "T3": "claude-opus-5-5"
+    },
+    "monitor_threshold": 3,
+    "only_t2": [
+      "docs",
+      "interface"
+    ],
+    "prices_checked": "2026-12-22",
+    "prototype": "p2",
+    "repositories": {
+      "fixture-notes": "511455cb02c0223b412e2eb72630d171493863eb4c4909e843bb197cf363a0e9",
+      "markdown": "c18fb51b47780816a3bb7f42f9dd68f95d1dd42d2c1aff5900671febf0460c68"
+    },
+    "slots": 2,
+    "small_model": "claude-haiku-5-5"
+  },
+  "measurement": "P2-m8",
+  "metrics": {
+    "acceptance_by_clauses": {
+      "2": {
+        "acceptance": 0.9,
+        "tasks": 10,
+        "tries": 60
+      },
+      "3": {
+        "acceptance": 0.646,
+        "tasks": 10,
+        "tries": 48
+      }
+    },
+    "asked": [],
+    "gap_questions": 0,
+    "most_for_one_task": 0,
+    "tasks_that_asked": []
+  },
+  "operator_key": {
+    "fingerprint": "SHA256:0cjQTCtyB3pwiGBUMY8+/VWE+Fwt4ygW3edSIl7kVFI",
+    "public_key": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAINZXqQLcZ3bTtLuBUQvVYOt83MCefWiXm+JWvawfDBme operator@factory"
+  }
+}

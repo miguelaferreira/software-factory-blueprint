@@ -19,7 +19,7 @@ Summaries per prototype:
 - P14 and P15 keep their records under [p14-gate-core/](p14-gate-core/) and [p15-test-integrity/](p15-test-integrity/)
 - [P10 token economics](p10-token-economics/SUMMARY.md)
 - P10 keeps its records under [p10-token-economics/](p10-token-economics/): one signed record per measurement (M1 to M7, core size), tagged with the corpus manifest hash, the transforms and the models
-- P2 keeps its records under [p2-end-to-end/](p2-end-to-end/). Those of 22 Dec 2026 are the free checks (references, gate corpus, cells with scripted agents): no model was called, and P2-M1 to P2-M10 are not among them
+- [P2 end to end](p2-end-to-end/SUMMARY.md). Its records of 22 and 23 Dec 2026 are the free checks (references, gate corpus, cells with scripted agents); those of 24 Dec hold P2-M1 to P2-M10
 
 ## Superseded records
 
